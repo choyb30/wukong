@@ -1500,44 +1500,89 @@ function tex(g,k,scale=.7){
  const img=texArt[k];if(!img.naturalWidth)return null
  const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix([scale,0,0,scale,0,0]));return p
 }
+// Speed: each sprite is cut once from its large sheet into a small canvas of its own
+// (same pixels, plus a 1px margin), so the dozens of props drawn every frame don't
+// make the browser resample the whole sheet each time. Output is unchanged.
+const spriteCuts=new Map()
+function spriteCut(img,sx,sy,sw,sh){
+ const key=img.src+'|'+sx+','+sy+','+sw+','+sh
+ let cut=spriteCuts.get(key)
+ if(!cut){
+  const x0=Math.max(0,Math.floor(sx)-1),y0=Math.max(0,Math.floor(sy)-1)
+  const x1=Math.min(img.naturalWidth,Math.ceil(sx+sw)+1),y1=Math.min(img.naturalHeight,Math.ceil(sy+sh)+1)
+  const cv=document.createElement('canvas');cv.width=x1-x0;cv.height=y1-y0
+  cv.getContext('2d').drawImage(img,-x0,-y0)
+  cut={cv,dx:sx-x0,dy:sy-y0};spriteCuts.set(key,cut)
+ }
+ return cut
+}
+function cutImage(g,img,sx,sy,sw,sh,x,y,w,h){
+ const k=spriteCut(img,sx,sy,sw,sh)
+ g.drawImage(k.cv,k.dx,k.dy,sw,sh,x,y,w,h)
+}
 function sprite(g,i,x,y,size,flip){
  if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
  if(typeof i==='string'){
   const r=props2Rects[i]||biomeRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:envArt
   if(!r||!img.naturalWidth)return
   const w=size*r[2]/r[3]
-  if(flip){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(img,r[0],r[1],r[2],r[3],-w/2,y-size,w,size);g.restore()}
-  else g.drawImage(img,r[0],r[1],r[2],r[3],x-w/2,y-size,w,size)
+  if(flip){g.save();g.translate(x,0);g.scale(-1,1);cutImage(g,img,r[0],r[1],r[2],r[3],-w/2,y-size,w,size);g.restore()}
+  else cutImage(g,img,r[0],r[1],r[2],r[3],x-w/2,y-size,w,size)
   return
  }
  if(i>=9){
   if(places.naturalWidth){
    const k=i-9,y0=[0,312,613,909,1244],j=Math.floor(k/4)
-   g.drawImage(places,k%4*313.5+3,y0[j]+2,307,y0[j+1]-y0[j]-4,x-size/2,y-size,size,size)
+   cutImage(g,places,k%4*313.5+3,y0[j]+2,307,y0[j+1]-y0[j]-4,x-size/2,y-size,size,size)
   }
   return
  }
  if(!grove.naturalWidth)return
  const rect=props[i],w=size*rect[2]/rect[3]
- g.drawImage(grove,...rect,x-w/2,y-size,w,size)
+ cutImage(g,grove,...rect,x-w/2,y-size,w,size)
 }
 const unitsPerMetre=12,edge=Math.sqrt(5000000)*unitsPerMetre
+// Ground tiles are painted once and kept in a small cache (oldest dropped first).
+const tileCacheSize=20
+function cacheTile(m,key,tile){
+ if(m.tiles.size>=tileCacheSize){
+  const first=m.tiles.keys().next().value
+  m.tiles.get(first).width=0;m.tiles.delete(first)
+ }
+ m.tiles.set(key,tile)
+}
 function terrain(m,x,y,h){
  const left=Math.round(x),top=Math.round(y)
+ let painted=false
  for(let j=Math.floor(top/512);j*512<top+h;j++)
  for(let i=Math.floor(left/512);i*512<left+400;i++){
   const key=i+','+j
   let tile=m.tiles.get(key)
-  if(!tile){
-   tile=m.render(i*512,j*512)
-   if(m.tiles.size>=12){
-    const first=m.tiles.keys().next().value
-    m.tiles.get(first).width=0;m.tiles.delete(first)
-   }
-  }else m.tiles.delete(key)
-  m.tiles.set(key,tile)
+  if(!tile){tile=m.render(i*512,j*512);painted=true}
+  else m.tiles.delete(key)
+  cacheTile(m,key,tile)
   c.drawImage(tile,i*512-left,j*512-top)
  }
+ // Speed: on frames that painted no new ground, paint at most one tile just outside
+ // the view, ahead of the direction of travel, so walking into a new area doesn't
+ // have to paint two or three tiles in the same frame.
+ const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y
+ m.tileLook={x:left,y:top}
+ if(painted||run?.subzone||Math.abs(vx)>200||Math.abs(vy)>200)return
+ const cx=left+200+vx*40,cy=top+h/2+vy*40
+ let best=null,bestD=Infinity
+ for(let j=Math.floor((top-200)/512);j*512<top+h+200;j++)
+ for(let i=Math.floor((left-200)/512);i*512<left+600;i++){
+  if(m.tiles.has(i+','+j))continue
+  const d=Math.hypot(i*512+256-cx,j*512+256-cy)
+  if(d<bestD){bestD=d;best=[i,j]}
+ }
+ if(!best)return
+ const [i,j]=best,key=i+','+j,tile=m.render(i*512,j*512)
+ // Keep the tiles on screen newest so the prefetched one is dropped before them.
+ m.tiles.delete(key);const shown=[...m.tiles].slice(-6)
+ cacheTile(m,key,tile)
+ for(const [k,t] of shown){m.tiles.delete(k);m.tiles.set(k,t)}
 }
 // First map exploration (phase 8). Only Flower-Fruit Mountain uses these.
 // Positions are percentages of the region's width, like the atlas routes.
@@ -2868,11 +2913,15 @@ function mapBuild(level){
  // the characters; flat ones (flowers, rocks, stones) stay painted into the ground tiles.
  const flat=new Set(['yellowflowers','pinkflowers','pebble','rock','flowerrock','fernrock','bucket','firewood','log','step1','step2','step3','step4','silvergrass','peony','reeds','waterfern','mossstone','fungus','ginseng','lingzhi','rhododendron','juniper','lichen','env_petals','env_silvergrass','env_reeds','env_waterfern','env_fordstones','env_shoots','env_fungus','env_ginseng','env_lingzhi','env_rhododendron','env_juniper','env_stairriser','env_jujube','snow_juniper'])
  const isTall=o=>typeof o.kind==='string'?!flat.has(o.kind):o.kind===24||o.kind===6||o.kind===4||o.kind===1||o.size>=60
+ let tallKey='',tallOut=[]
  function tall(x0,y0,x1,y1){
+  // propsView asks twice per frame (behind and in front of Wukong) with the same window.
+  const key=last+','+x0+','+y0+','+x1+','+y1
+  if(key===tallKey)return tallOut
   const out=[]
   for(let i=Math.floor(x0/512);i<=Math.floor(x1/512);i++)for(let j=Math.floor(y0/512);j<=Math.floor(y1/512);j++)
    for(const o of layoutTile(i,j))if(isTall(o)&&o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1)out.push(o)
-  return out.sort((a,b)=>a.y-b.y)
+  tallKey=key;return tallOut=out.sort((a,b)=>a.y-b.y)
  }
  const blockers=new Map()
  // Solid scenery whose base lies inside one tile.
@@ -3030,6 +3079,8 @@ function mapBuild(level){
     const sx=gx+noise(gx,gy,611)*128,sy=gy+noise(gx,gy,612)*128
     const bm=biomeOf(sx,sy)
     const rad=64+noise(gx,gy,613)*68,ang=noise(gx,gy,614)*6.283,flip=noise(gx,gy,615)<.5
+    // Speed: skip splats that land wholly outside this tile (they paint nothing here).
+    if(sx+rad<X||sx-rad>X+512||sy+rad<Y||sy-rad>Y+512)continue
     if(bm.tex==='bamboo')splatTex(g,texArt.bamboo,sx,sy,rad,ang,flip,.48)
     else if(bm.tex==='pine')splatTex(g,texArt.pine,sx,sy,rad,ang,flip,.46)
     else if(bm.path==='dirt'||bm.path==='blossom')splatTex(g,texArt.foothills,sx,sy,rad*.9,ang,flip,.24)
