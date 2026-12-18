@@ -90,3 +90,6 @@ Common jobs and where to look:
 - Ask which function and lines it needs, then paste only that part of app.js (open it in a text editor and copy those lines).
 - Ask for the changed function back in full, not the whole file, and paste it over the old one.
 - After a big update, ask it to refresh the line numbers in this map using the grep command above.
+
+## Name and hosting (2026-12-18)
+The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v16). app.js is unchanged, so the code map above is still current.

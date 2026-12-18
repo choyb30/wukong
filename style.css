@@ -132,3 +132,7 @@ body:has(#satchel[open]){overflow:hidden}
 #panel .journeyCard b{font-size:13px;display:block}
 #panel .journeyCard canvas{border-radius:9px}
 #panel .journeyCard button{margin:14px 0 0}
+
+/* Keep the app name on one line on narrow phones */
+header strong{white-space:nowrap}
+@media(max-width:360px){header strong{letter-spacing:.03em}nav button{padding:6px 4px}}

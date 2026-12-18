@@ -1,6 +1,6 @@
 {
-  "name": "Wukong · Daily journey",
-  "short_name": "Wukong",
+  "name": "Wukong's Vow",
+  "short_name": "Wukong's Vow",
   "start_url": "./#today",
   "scope": "./",
   "display": "standalone",

@@ -2,7 +2,7 @@
 // straight away; artwork loads from the cache first. Bump VERSION when
 // artwork files change so players download the new versions.
 const prefix='wukong-'+self.registration.scope+'-'
-const VERSION=prefix+'v15'
+const VERSION=prefix+'v16'
 const FILES=['./art/foothill-camp.png','./art/satchel.png','./art/peak.webp','./art/water.webp','./art/jade-lion.webp','./art/shore.webp','./art/ridge.webp','./art/stone-hall.webp','./','./index.html','./style.css','./habit-progression-addon.js','./art/lingtai.png','./lingtai-interlude-spec.js','./lingtai.js','./app.js','./manifest.webmanifest','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png',  "./art/0.gif",  "./art/1.gif",  "./art/2.gif",  "./art/3.gif",  "./art/4.gif",  "./art/arms.webp",  "./art/beasts.webp",  "./art/bodies.webp",  "./art/cast1.webp",  "./art/cast2.webp",  "./art/courts.webp",  "./art/demons.webp",  "./art/east.webp",  "./art/faces.webp",  "./art/grove.webp",  "./art/landmarks.webp",  "./art/lineup.webp",  "./art/valleys.webp",  "./art/west.webp","./art/props2.webp","./art/tex-grass.webp","./art/tex-sand.webp","./art/tex-water.webp","./art/biome-flora.webp","./art/biome-env.webp","./art/tex-foothills.webp","./art/tex-river.webp","./art/tex-bamboo.webp","./art/tex-pine.webp","./art/tex-ravine.webp","./art/tex-snow.webp"]
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))})
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))})
