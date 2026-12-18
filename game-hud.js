@@ -27,7 +27,7 @@ const gameHUD=(()=>{
  }
  function close(){clearTimeout(hold);picker.hidden=true;row.inert=false}
  function options(i){
-  if(!active||run.travel||run.animal)return
+  if(!active||run.fighter?.locked||(run.travel&&!run.fighter)||run.animal)return
   const set=current()
   picker.replaceChildren()
   const header=document.createElement('strong')
@@ -41,10 +41,11 @@ const gameHUD=(()=>{
    b.disabled=!!why
    b.textContent=name+(why?' · '+why:old===i?' ✓':old>=0?' ⇄':'')
    b.onclick=()=>{
+    if(run.fighter?.locked)return
     slots=next
     try{localStorage.setItem(storage,JSON.stringify(slots))}catch{}
     close();stamp=''
-    if(formStage<2&&!slots.includes(selected))el('moves').children[slots.find(n=>n!==null&&n<5)].click()
+    if(!run.travel&&formStage<2&&!slots.includes(selected))el('moves').children[slots.find(n=>n!==null&&n<5)].click()
    }
    picker.append(b)
   })
@@ -69,34 +70,35 @@ const gameHUD=(()=>{
   if(animal!==lastAnimal){close();lastAnimal=animal}
   const sources=[...el('skills').children,el('stone')]
   if(!el('moves').children.length||sources.length<(animal?5:10))return
-  const signature=[animal,selected,formStage,stats.n,stats.atk,el('attack').disabled,...slots,...sources.map(b=>b.textContent+b.disabled+b.title)].join('|')
+  const signature=[!!r.fighter?.locked,animal,selected,formStage,stats.n,stats.atk,el('attack').disabled,...slots,...sources.map(b=>b.textContent+b.disabled+b.title)].join('|')
   if(signature===stamp)return
   stamp=signature
-  const set=animal?[0,5,6,7,8]:current(),labels=namesForSlots()
+  const set=animal?[0,5,6,7,8]:r.fighter?.locked||current(),labels=namesForSlots()
   ;[...row.children].forEach((slot,i)=>{
    const k=set[i],basic=k!==null&&k<5,empty=k===null
    const source=basic||empty?el('attack'):sources[k-5]
    const b=slot.firstChild
-   const label=empty?'Equip':animal&&i?(i===4?'Return':forms72[r.animal.i][3+i][0]):k===14?source.lastChild.textContent:labels[k]
+   const label=empty?(r.fighter?.locked?'Empty':'Equip'):animal&&i?(i===4?'Return':forms72[r.animal.i][3+i][0]):k===14?source.lastChild.textContent:labels[k]
    const glyph=empty?'+':basic?['⚔','✧','↷','↑','ϟ'][k]:animal?(i===4?'↶':source.lastChild.textContent):source.firstChild.textContent
    text(b.firstChild,glyph);text(b.children[1],label)
    text(b.lastChild,basic?el('moves').children[k].lastChild.textContent:'')
    slot.classList.toggle('basic',basic)
-   b.disabled=!empty&&source.disabled;b.title=empty?'Equip':basic?label:source.title||label
+   b.disabled=empty?!!r.fighter?.locked:source.disabled;b.title=empty?'Equip':basic?label:source.title||label
    b.dataset.ability=empty?'empty':animal?label:labels[k]
    b.onclick=()=>{
     if(!picker.hidden)return
+    if(r.travel)return options(i)
     if(empty)return options(i)
     if(basic){
      if(!animal&&formStage<2&&selected!==k)el('moves').children[k].click()
      el('attack').click()
     }else (el('skills').children[k-5]||el('stone')).click()
    }
-   slot.lastChild.hidden=animal
+   slot.lastChild.hidden=animal||!!r.fighter?.locked
   })
  }
  return {
-  live:false,wing:0,height:470,width:400,scale:2,
+  loadout:current,live:false,wing:0,height:470,width:400,scale:2,
   center(){return this.live?Math.round(this.height/2)+(run.travel?0:24):260},
   layout(on,r){
    document.body.classList.toggle('playing',!!on)
@@ -104,7 +106,7 @@ const gameHUD=(()=>{
    this.live=!!on;this.wing=0
    if(!on)return [400,r?600:470,2]
    const ratio=field.clientWidth/Math.max(1,field.clientHeight)
-   const height=Math.max(540,Math.round(400/ratio))
+   const fort=!!(r?.fighter&&!r.travel&&!r.roam),height=fort?Math.max(945,Math.round(560/ratio)):Math.max(540,Math.round(400/ratio))
    this.wing=Math.max(0,Math.round((height*ratio-400)/2))
    return [400+2*this.wing,height,Math.min(3,devicePixelRatio||1)*field.clientHeight/height]
   },
@@ -113,6 +115,12 @@ const gameHUD=(()=>{
    const special=!!(r.travel?.full||r.hall||r.vista)
    this.live=!special
    if(field.classList.contains('special')!==special)field.classList.toggle('special',special)
+   const editor=!!(r.fighter&&r.travel?.full&&!r.fighter.locked)
+   if(hud.classList.contains('editKit')!==editor){
+    hud.classList.toggle('editKit',editor);close();stamp=''
+    if(editor)combat(r)
+   }
+   if(editor)combat(r)
    if(special)return
    const stage=r.wave+(r.travel?1:0)
    text(staff.lastChild,r.hp+' / '+stats.hp)
@@ -120,14 +128,15 @@ const gameHUD=(()=>{
    if(staff.firstChild.style.width!==pct)staff.firstChild.style.width=pct
    text(place.firstChild,r.subzone?locationName():atlas[r.land.id][0])
    if(!r.travel){
-    text(place.lastChild,'Lv '+(arenaWins()+1)+' · Stage '+stage+'/10 · '+(r.roam?.pack?.name||r.zoneName||'Battle'))
-    text(el('damage'),'Damage  '+(r.damage||0))
+    text(place.lastChild,'Lv '+(arenaWins()+1)+' · Stage '+stage+'/10 · '+(r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'))
+    const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=45?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(45-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
+    text(el('damage'),timer+'Damage  '+(r.damage||0))
     combat(r)
    }
   },
   note(r,q,len){
    const [title,body]=r.localGoal?[r.localGoal.name,southCamp.detail(r,r.localGoal)]:q?[q.title,q.detail]:quest(r)
-   text(place.lastChild,'Lv '+(arenaWins()+1)+' · Quest '+(r.wave+1)+'/10 · '+Math.round(len/unitsPerMetre)+' m')
+   text(place.lastChild,'Lv '+(arenaWins()+1)+ (r.fighter?(r.fighter.locked?' · Loadout locked': ' · Map to equip'):' · Quest '+(r.wave+1)+'/10')+' · '+Math.round(len/unitsPerMetre)+' m')
    const follow=el('attack').textContent==='Follow quest'
    if(hud.classList.contains('follow')!==follow)hud.classList.toggle('follow',follow)
    text(task.firstChild,'◆ '+title)

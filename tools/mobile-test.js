@@ -27,7 +27,7 @@ async function test(engine){
  await p.locator('#mapBtn').tap()
  assert(await p.evaluate(()=>run.travel.full))
  await p.locator('#mapBtn').tap()
- await p.evaluate(()=>{const n=goal(run);engage(run,n,false);for(const f of run.foes)f.t=100;run.inv=100;focusHUD()})
+ await p.evaluate(()=>{const n=goal(run);run.px=n.x;run.py=n.y+96;step(.01);for(const f of run.foes)f.t=100;run.inv=100;focusHUD()})
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,664]]){
   await p.setViewportSize({width,height})
   await p.waitForTimeout(260)
@@ -71,7 +71,7 @@ async function test(engine){
  await p.reload({waitUntil:'domcontentloaded',timeout:12000})
  await p.waitForFunction(()=>typeof props2!=='undefined'&&props2.naturalWidth&&db.checkpoint,null,{timeout:18000})
  assert(await p.evaluate(async()=>{
-  for(const src of ['art/satchel.png','art/foothill-camp.png']){
+  for(const src of ['art/satchel.png','art/foothill-camp.png','art/forts.png','art/fort-details.png','art/foes-foothills.png','art/foothills-map.jpg','art/mountain-map.jpg']){
    const picture=new Image()
    picture.src=src
    await picture.decode()
@@ -80,7 +80,7 @@ async function test(engine){
   return true
  }))
  assert.deepEqual(errors,[])
- console.log('PASS',engine.name(),b.version(),'touch, checkpoint, metadata, offline reload with Satchel and camp art')
+ console.log('PASS',engine.name(),b.version(),'touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views')
  }finally{server.close();await b.close()}
 }
 ;(async()=>{for(const engine of [chromium,webkit])try{await test(engine)}catch(e){console.error(e);process.exitCode=1}})()

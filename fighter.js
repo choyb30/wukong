@@ -1,0 +1,294 @@
+// Story level 1 only. Positions use the same top-left origin as the atlas.
+const Fighter=(()=>{
+ const camps=[
+  ['Smoldering Foothill',.295,.895,1,3,'Hemp Rope & Bindings','Hemp Rope'],
+  ['The Hollow Grove',.130,.910,4,5,'Waterproof Pitch & Resin','Waterproof Pitch'],
+  ['The Timber Quarry',.125,.820,6,7,'Heavy Lashed Timber Logs','Lashed Logs'],
+  ['Red Ridge Stronghold',.195,.765,8,10,"Chieftain's Iron Cleats","Chieftain's Cleats"]
+ ].map(([name,u,v,first,last,item,short],id)=>({id,name,u,v,first,last,item,short}))
+ const waves=[
+  ['Scout'],['Scout','Scout'],['Scout','Scout','Scout'],
+  ['Raider','Slinger'],['Raider','Raider','Slinger'],
+  ['Brute','Vanguard'],['Vanguard','Brute','Vanguard'],
+  ['Chieftain','Shaman'],['Shaman','Chieftain','Shaman'],['Havoc']
+ ]
+ const titles={Scout:'Red Sash Scout',Raider:'Red Sash Raider',Slinger:'Mountain Slinger',Brute:'Foothill Brute',Vanguard:'Timber Vanguard',Chieftain:'Camp Chieftain',Shaman:'Cinder Shaman',Havoc:'Demon King of Havoc'}
+ function normalize(f={}){
+  let cleared=0
+  while(cleared<4&&f.cleared?.[cleared]===true&&f.materials?.includes(camps[cleared].item))cleared++
+  return {cleared:camps.map(o=>o.id<cleared),materials:camps.slice(0,cleared).map(o=>o.item),
+   drinks:Math.min(2,Math.max(0,Math.floor(+f.drinks||0))),wait:Math.min(8,Math.max(0,+f.wait||0)),
+   fighting:!!f.fighting,built:cleared===4&&!!f.built,
+   locked:Array.isArray(f.locked)&&f.locked.length===5&&f.locked.some(k=>Number.isInteger(k)&&k>=0&&k<5)&&
+    f.locked.every(k=>k===null||(Number.isInteger(k)&&k>=0&&k<15))?f.locked:null}
+ }
+ const index=f=>f.cleared.filter(Boolean).length
+ const ready=f=>camps.every(o=>f.cleared[o.id]&&f.materials.includes(o.item))
+ const checklist=f=>'Raft Materials: '+camps.map(o=>(f.materials.includes(o.item)?'[✓] ':'[ ] ')+o.short).join(', ')
+ function install(w,nodes){
+  const sites=camps.map(o=>({...o,x:o.u*edge,y:o.v*edge,region:0,pack:[]}))
+  const [a,b,d,e]=sites
+  const stone=w.spurs.find(s=>s.to==='stone').pts
+  const shrine=w.spurs.find(s=>s.to==='shrine').pts
+  const point=(x,y)=>({x,y})
+  const start=point(nodes[0].x,nodes[0].y+178)
+  const fire=point(w.local.pot.x+78,w.local.pot.y+30)
+  function spur(...pts){
+   const path=new Path2D()
+   pts.forEach(p=>path.lineTo(p.x,p.y))
+   w.spurs.push({pts,path,to:'fighter'})
+   return pts
+  }
+  // Join the southern trail, Birth Stone spur and shrine trail into a loop.
+  const south=spur(start,point(10500,23250),point(9450,23280),a)
+  const cross=spur(a,point(6800,23700),stone[36],point(4610,24260),b)
+  const west=spur(b,point(3100,23380),d,point(4040,21110),e)
+  spur(d,point(4700,22350),stone[25])
+  const north=spur(e,point(6180,20300),stone[10])
+  w.forts=sites
+  w.fortRoad=[...south,...cross.slice(1),...west.slice(1)]
+  w.returnRoad=[...north,...stone.slice(0,10).reverse(),...shrine.slice(0,-1).reverse(),nodes[1]]
+  w.safeFire=fire
+  for(const o of sites){
+   w.clearings.push({...o,r:396});w.keep.push({...o,r:388})
+   FortArt.place(w,o)
+  }
+ }
+ function enemy(kind,o,j){
+  const hp={Scout:34,Raider:54,Slinger:36,Brute:86,Vanguard:67,Chieftain:142,Shaman:60,Havoc:430}[kind]
+  const x=o.x+[0,-86,86][j],y=o.y+[0,-52,-57][j],boss=kind==='Havoc'
+  return {x,y,homeX:x,homeY:y,region:0,featured:boss,boss,slot:boss?3:['Slinger','Shaman','Vanguard'].includes(kind)?2:1,
+   seed:j*2,kind:boss?1:0,role:'punch',unit:kind,hp,max:hp,cycle:0,t:.45+j*.38,faceAngle:Math.PI/2}
+ }
+ function target(r){return r.land.wild.forts[Math.min(3,index(r.fighter))]}
+ function prepare(r){
+  const f=r.fighter,w=r.land.wild,o=target(r)
+  r.healsUsed=f.drinks;r.action=""
+  if(ready(f)){
+   r.wave=9;o.pack=[]
+   r.fortPath=[...w.returnRoad,r.land.route.raftLanding]
+  }else{
+   r.wave=Math.max(o.first-1,Math.min(o.last-1,r.wave))
+   o.pack=waves[r.wave].map((k,j)=>enemy(k,o,j))
+   r.fortPath=w.fortRoad.slice(0,w.fortRoad.indexOf(o)+1)
+  }
+ }
+ function questReturn(){
+  const cp=db.alternateStory
+  return cp&&!cp.fighter&&(cp.wave>0||cp.collected?.includes(100))?cp:null
+ }
+ function resumeAtBank(){
+  const cp=questReturn()
+  return cp&&!(cp.wave===1&&[80,81,82,101].every(id=>cp.collected?.includes(id)))
+ }
+ function objective(r){
+  const o=target(r),f=r.fighter,done=ready(f)
+  return {type:done?'launch':'fight',point:done?r.land.route.raftLanding:o,via:[],route:r.fortPath,
+   title:done?(resumeAtBank()?'Resume mountain quests':'Build the raft'):o.name+' · '+(r.wave+1)+'/10',label:done?'South bank landing':o.name,
+   detail:(done?'Follow the trail to the south bank. ':[...new Set(waves[r.wave])].map(k=>titles[k]).join(' + ')+' · '+(2-f.drinks)+' heals left. ')+checklist(f)}
+ }
+ // Both objective lists run in the same story world. A checkpoint keeps
+ // the other list's wave and surviving foes while position and inventory travel.
+ function canTrack(r){
+  return !!(r?.travel&&r.land.wild?.forts&&!freeMode&&!r.subzone&&!r.trial&&!r.hall&&
+   !r.fighter?.locked&&!r.companion&&!r.blessing&&!db.alternateStory?.subzone&&
+   !db.alternateStory?.blessing)
+ }
+ function track(r){
+  if(!canTrack(r))return false
+  if(r.travel.full)toggleMap()
+  saveQuest(r)
+  const cp=db.checkpoint,next=db.alternateStory||{level:0,world:4,wave:0,fighter:!r.fighter}
+  // Never revive consumed items or issue a shrine bonus twice.
+  db.alternateStory=cp
+  db.checkpoint={...next,world:4,level:0,hp:r.hp,px:r.px,py:r.py,speed:r.speed,power:r.power,
+   collected:[...new Set([...(next.collected||[]),...r.collected])]}
+  run=null;keys.clear();drag=null
+  cultivationView();startFight();saveQuest(run)
+  return true
+ }
+ function enterNearby(r){
+  if(r.fighter||!r.land.wild?.forts||r.travel.auto||r.localGoal||!canTrack(r))return false
+  const next=r.land.wild.forts[db.fighter?index(db.fighter):0]
+  return !!(next&&inReach(r,next,146)&&track(r))
+ }
+ // Preserve the original idle-menu shortcut, including remote Lingtai saves.
+ function alternate(){
+  if(run||freeMode||db.wins!==0||!db.checkpoint||db.fighter?.locked||db.fighter?.fighting)return
+  const cp=db.checkpoint
+  if(cp.fighter&&!db.alternateStory)return
+  if(!cp.subzone&&!cp.blessing&&!db.alternateStory?.subzone&&!db.alternateStory?.blessing){
+   startFight()
+   if(canTrack(run))track(run)
+   return
+  }
+  db.checkpoint=db.alternateStory||null
+  db.alternateStory=cp
+  cultivationView();startFight()
+ }
+ function offerSwitch(){
+  if(run||freeMode||db.wins!==0||!db.checkpoint||db.fighter?.locked||db.fighter?.fighting)return
+  if(db.checkpoint.fighter&&!db.alternateStory||!db.checkpoint.fighter&&db.fighter?.built)return
+  const label=db.checkpoint.fighter?'Resume mountain quests':db.alternateStory?'Resume foothill camps':'Track foothill camps'
+  panel.insertAdjacentHTML('beforeend','<button id="changeStory" onclick="Fighter.alternate()">'+label+'</button>')
+ }
+ function launch(r){
+  if(!ready(r.fighter)||!inReach(r,r.land.route.raftLanding,68))return false
+  // A quest already in progress continues after the gauntlet at the landing.
+  if(questReturn()){
+   if(!canTrack(r)){
+    // Older saves can have a suspended lesson in a different coordinate space.
+    if(!db.alternateStory.subzone&&!db.alternateStory.blessing)return false
+    checkpoint(r);run=null;alternate();return true
+   }
+   if(!track(r))return false
+   if(run.wave===1&&[80,81,82,101].every(has))return buildRaftComplete(run)
+   if(has(112)){db.fighter.built=true;persist()}
+   run.message='All four camps cleared · Mountain quests resumed';run.notice=run.time+4
+   return true
+  }
+  r.fighter.built=true
+  if(!r.collected.includes(112))r.collected.push(112)
+  finish(true);return true
+ }
+ function checkpoint(r){
+  const f=r.fighter
+  f.fighting=!r.travel
+  db.checkpoint={world:4,level:0,fighter:true,wave:r.wave-(r.travel?0:1),px:r.px,py:r.py,
+   hp:r.hp,collected:r.collected,power:r.power,speed:r.speed,subzone:null}
+  db.fighter=f
+  persist()
+ }
+ function reset(r){
+  const f=r.fighter,w=r.land.wild,p=r.travel?{x:r.px,y:r.py}:r
+  const village=w.village,fire=w.safeFire,home=dist(p,fire)<=dist(p,village)?fire:{x:village.x-160,y:village.y+58}
+  Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
+  Object.assign(r,{wave:target(r).first-1,hp:stats.hp,travel:{},px:home.x,py:home.y})
+  checkpoint(r)
+  active=false;drag=null;keys.clear();run=null;deck();paint()
+  panel.innerHTML='<small>DEFEAT</small><h2>Fallen in the Foothills.</h2><p>Retreating to '+(home===fire?'Campfire':'Village')+'.</p><button class="gold" onclick="startFight()">Continue</button>'
+  const overlay=panel.lastChild
+  setTimeout(()=>{if(!run&&overlay.isConnected&&!freeMode&&location.hash==='#game'&&!modal.open)startFight()},2400)
+ }
+ function cleared(r){
+  const o=target(r),f=r.fighter
+  o.pack=[]
+  Object.assign(r,{travel:{},px:r.x,py:r.y,combat:null,foes:[],stone:0,animal:null,cloudTarget:null,haste:0,punch:null,pending:false,hazards:[],swing:0,action:'',pop:null})
+  r.buff.fill(0);drag=null;keys.clear()
+  if(r.wave===o.last){
+   f.cleared[o.id]=true;f.materials.push(o.item)
+   f.drinks=0;f.locked=null
+   r.message='Recovered · '+o.item;r.notice=r.time+4
+  }else{
+   r.regroup=2
+   r.message='Next wave · Stage '+(r.wave+1);r.notice=r.time+1.9
+  }
+  prepare(r);checkpoint(r);deck()
+ }
+ // Nutrition, sleep and earlier region rewards do not count as completed habits.
+ function habitXP(){
+  return Object.values(db.days).reduce((sum,d)=>sum+rewards(d)[0]+(fullDay(d)?d.bonus:0),0)
+ }
+ function rank(){
+  const king=habitXP()>=100,n=habitsDone()
+  return {king,playerAtkMult:king?1.25:n?1:.9,playerDmgTakenMult:king?.85:n?1:1.3,stagger:king?3:n?2:1}
+ }
+ function begin(r){
+  const f=r.fighter
+  Object.assign(r.combat,rank())
+  r.healsUsed=f.drinks;r.battleTime=0
+  if(!r.roam){
+   f.locked??=gameHUD.loadout()
+   if(!f.locked.includes(selected))selected=f.locked.find(k=>k!==null&&k<5)??0
+  }
+  checkpoint(r)
+ }
+ const blocked=r=>!!r.fighter&&(r.fighter.drinks>=2||r.fighter.wait>0)
+ function drink(r){
+  r.healsUsed=++r.fighter.drinks;r.fighter.wait=8
+ }
+ const sturdy=f=>f.unit==='Havoc'||(f.unit==='Brute'&&f.plan)
+ function hit(r,f,raw,basic){
+  if(!r.roam)FortArt.impact(r,f,basic?65:92)
+  const critical=r.buff[3]>0
+  const shield=f.unit==='Vanguard'&&!(f.broken>0)
+  if(shield&&basic&&Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-f.faceAngle)>.15)return 0
+  if(shield&&!basic)f.broken=3
+  const armor=r.combat.king?0:r.wave>=8?12:r.wave>=6?8:0
+  const chip=armor&&basic&&raw<=11&&!stats.n&&!equipped(0)[2]
+  const dealt=Math.max(critical?2:1,raw-armor)
+  if(!sturdy(f)&&!f.dash){
+   f.stress=(f.stress||0)+r.combat.stagger*(basic?1:2)
+   if(f.stress>=7){f.stress=0;f.plan=null;f.t=.75;f.stunned=.34}
+  }
+  return chip?Math.min(2,dealt):dealt
+ }
+ function clock(r,dt){
+  const f=r.fighter
+  f.wait=Math.max(0,f.wait-dt)
+  if(r.travel)return
+  r.battleTime+=dt
+  const king=r.foes.find(e=>e.unit==='Havoc')
+  if(!king||king.hp<=0)return
+  if(!king.called&&king.hp<=king.max*.8){
+   king.called=true
+   for(const j of [1,2])r.foes.push(scaleFoe(r,enemy('Scout',target(r),j)))
+  }
+  if(king.hp<king.max*.5)king.phase2=true
+ }
+ function tick(f,r,dt,hurt){
+  const kind=f.unit,king=kind==='Havoc',ranged=kind==='Slinger'||kind==='Shaman'
+  const rate=f.phase2?1.75:kind==='Chieftain'&&r.battleTime>=25?1.5:1
+  f.broken=Math.max(0,(f.broken||0)-dt)
+  if(f.stunned>0){f.stunned-=dt;return}
+  dt*=rate
+  if(f.dash){
+   const p=f.dash,q=Math.min(1,(p.t+=dt)/.24)
+   f.x=p.ox+(p.x-p.ox)*q;f.y=p.oy+(p.y-p.oy)*q
+   if(!p.hit&&dist(f,r)<p.width){hurt(p.power);p.hit=true}
+   if(q===1){f.dash=null;f.release=.26}
+   return
+  }
+  if(f.plan){
+   const p=f.plan
+   if((p.left-=dt)>0)return
+   f.plan=null;f.release=.26;f.lastMove=p.type
+   f.t=f.combo?.12:king?1.1:kind==='Raider'?.91:1.32
+   if(p.lane){f.dash={...p,t:0};return}
+   if(kind==='Brute'||kind==='Chieftain'||king)FortArt.impact(r,f,p.radius)
+   r.bursts.push({...p,t:.32})
+   if(kind==='Shaman'||king)r.hazards.push({x:p.x,y:p.y,radius:king?26:49,life:king?2.2:3.5,effect:'ember'})
+   if((p.ground?dist(r,p):dist(r,f))<=p.radius&&(p.ground||Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-p.a)>=Math.cos(p.arc))){
+    hurt(p.power*(king&&r.battleTime>=45?2.5:1),king&&f.phase2,king&&r.battleTime>=45)
+   }
+   return
+  }
+  const d=dist(f,r)||1,a=Math.atan2(r.y-f.y,r.x-f.x)
+  if(f.unit!=='Vanguard'||d>96)f.faceAngle=a
+  const reach=ranged?230:kind==='Scout'?154:king?135:kind==='Brute'?104:87
+  const pace={Scout:153,Raider:142,Brute:66,Vanguard:83,Chieftain:101,Havoc:112}[kind]||79
+  const dir=d>reach*.81?1:ranged&&d<115?-1:0
+  f.x+=Math.cos(a)*pace*dt*dir;f.y+=Math.sin(a)*pace*dt*dir
+  for(const e of r.foes)if(e!==f){
+   const gap=dist(e,f)||1,push=Math.max(0,42-gap)*dt*4/gap
+   f.x+=(f.x-e.x)*push;f.y+=(f.y-e.y)*push
+  }
+  if((f.t-=dt)>0||d>reach)return
+  const follow=f.combo
+  f.combo=!follow&&(kind==='Raider'||f.phase2)
+  const lane=kind==='Scout',duration=lane?.6:follow?.38:king?.94:kind==='Brute'?1.1:kind==='Raider'?.39:.72
+  const radius=ranged?(kind==='Shaman'?53:32):lane?180:reach+14
+  const power={Havoc:1.4,Brute:1.55,Chieftain:1.2,Scout:.84,Raider:.65,Shaman:.51}[kind]||.78
+  f.plan={a,duration,left:duration,lane,ground:ranged,radius,width:26,power,arc:king?1.98:kind==='Brute'?1.4:.94,
+   ox:f.x,oy:f.y,x:lane?f.x+180*Math.cos(a):r.x,y:lane?f.y+180*Math.sin(a):r.y,
+   type:lane?'charge':ranged?'pit':king?'chop':'punch',
+   label:({Scout:'Lunge',Raider:follow?'Slice II':'Slice I',Shaman:'Ash',Slinger:'Rock',Brute:'Crush',Vanguard:'Bash',Chieftain:'Cleave',Havoc:'Havoc'})[kind]}
+ }
+ function cue(f){
+  if(f.phase2){circle(0,0,58,'#ed202446');circle(0,0,54,'#ec3629',true)}
+  if(f.unit==='Vanguard'&&!f.broken){
+   c.strokeStyle='#ffdc88';c.lineWidth=4;c.beginPath();c.arc(0,0,34,f.faceAngle-1.39,f.faceAngle+1.39);c.stroke()
+  }
+ }
+ return {camps,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,install,prepare,target,objective,launch,checkpoint,reset,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
+})()

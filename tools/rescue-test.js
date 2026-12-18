@@ -1,3 +1,4 @@
+// Unflagged world-4 saves retain the original quest route.
 // Exercise both new Story checkpoints in isolated browser storage.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{
@@ -6,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const p=await browser.newPage({serviceWorkers:'block'})
   await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/#game')
   await p.evaluate(()=>{
-   startFight();attackNow();acceptStory();active=false
+   db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();attackNow();acceptStory();active=false
    engage(run,goal(run),true);run.foes=[];run.hp=50;waveDone(run)
   })
   for(const expected of ['Reassure','Lift branch']){

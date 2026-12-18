@@ -55,14 +55,14 @@ function oldSave(){
  check('old backup imports and upgrades',await p.evaluate(()=>db.version===2&&db.wins===1&&db.tasks.length===3))
  // 5. Story fight plays through
  await p.evaluate(()=>{localStorage.clear()});await p.goto(base+'#game');await p.reload();await p.waitForTimeout(1200)
- await p.evaluate(()=>{startFight();attackNow();acceptStory();attackNow()})
+ await p.evaluate(()=>{startFight();attackNow()})
  let engaged=false
  for(let i=0;i<60&&!engaged;i++){await p.waitForTimeout(400);engaged=await p.evaluate(()=>!run.travel)}
  check('walking to the first camp starts a fight',engaged)
  let cleared=false
  for(let i=0;i<80&&!cleared;i++){await p.waitForTimeout(400);cleared=await p.evaluate(()=>!run||!!run.travel)}
  check('first fight resolves',cleared)
- check('checkpoint saved after the fight',await p.evaluate(()=>JSON.parse(localStorage.wukong1).checkpoint?.collected.includes(110)))
+ check('checkpoint saved after the fight',await p.evaluate(()=>JSON.parse(localStorage.wukong1).checkpoint?.wave===1&&run.fighter.locked.length===5))
  // 6. A game error pauses instead of freezing
  await p.evaluate(()=>{window.__step=step;let once=true;step=dt=>{if(once){once=false;throw Error('test fault')}return __step(dt)};active=true})
  await p.waitForTimeout(400)

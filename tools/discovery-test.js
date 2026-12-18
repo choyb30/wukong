@@ -25,7 +25,7 @@ const {chromium,devices}=require('playwright'),assert=require('node:assert/stric
   await p.reload()
   const saved=await p.evaluate(()=>{
    startFight();active=false
-   const r=run
+   let r=run
    function check(test,name){if(!test)throw Error(name)}
    function visit(id){
     const o=r.stops.find(s=>s.id===id)
@@ -57,6 +57,10 @@ const {chromium,devices}=require('playwright'),assert=require('node:assert/stric
    r.hp=60;visit(131);check(r.hp===90,'peach')
    visit(120);visit(124);visit(130)
    visit(129);tap('Challenge warden');roamDone(r,false);check(!has(129),'retreat')
+   if(r.fighter){
+    check(!run&&db.checkpoint.fighter&&db.checkpoint.wave===0&&!db.checkpoint.collected.includes(129),'camp reset on retreat')
+    startFight();active=false;r=run
+   }
    visit(129);tap('Challenge warden');fight();check(has(129),'warden win')
    visit(127)
    const old=Math.random

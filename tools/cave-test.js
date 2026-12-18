@@ -1,3 +1,4 @@
+// Unflagged world-4 saves retain the original quest route.
 // Fresh mobile browser context. Exercise the replay entry point, then a story
 // checkpoint interrupted during the guardian fight, with no real user data.
 const {chromium,devices}=require('playwright')
@@ -25,7 +26,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
   console.log('PASS peak, closed curtain, cliff walls and replay isolation')
   await p.reload()
   await p.evaluate(()=>{
-   startFight();active=false
+   db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
    const r=run,w=r.land.wild,f=w.falls
    r.wave=3;r.collected=[99,100,101,102,103,110,111,112,113]
    r.px=f.x;r.py=f.y-580;saveQuest(r)
@@ -62,6 +63,8 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
    hallAction(r);for(let j=0;j<180&&r.hall.auto;j++)step(.033)
    hallAction(r)
    if(!r.foes[0]?.jade)throw Error('guardian after reload')
+   // Cross is an unlocked basic attack. The rusty aura makes Jab-only trading lethal.
+   $("moves").children[1].click()
    active=true
    for(let i=0;i<1200&&r.roam;i++){if(i%9===0)attackNow();step(.033)}
    active=false

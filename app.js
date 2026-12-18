@@ -23,12 +23,12 @@ function migrate(x){
   // A missing flag is a pre-interlude save, even halfway through the lessons.
   if('subzone' in cp&&(cp.world!==4||cp.subzone!=='lingtai'||!LingtaiInterlude.isInterludeStage(cp.wave)))cp.subzone=null
   if(!Array.isArray(cp.collected))cp.collected=[]
-  if(!cp.collected.includes(99)){
+  if(!cp.fighter&&!cp.collected.includes(99)){
    cp.collected.push(99)
    if((cp.wave>0&&!cp.blessing)||cp.summoned)cp.collected.push(100+cp.wave)
   }
  }
- migrateSatchel(x)
+ if(x.fighter||cp?.fighter)x.fighter=Fighter.normalize(x.fighter||{}); migrateSatchel(x)
  x.version=SAVE_VERSION
  return x
 }
@@ -63,14 +63,14 @@ function cultivationView(){
  box.hidden=level!==0
  if(box.hidden)return
  const cleared=db.checkpoint?.level===level?db.checkpoint.wave:0
- const state=WukongHabitProgression.getCultivationState(xp,level,cleared)
- const aura=WukongHabitProgression.getDailyAura(db.days,key)
+ const fighting=!db.checkpoint||db.checkpoint.fighter,state=WukongHabitProgression.getCultivationState(fighting?Fighter.habitXP():xp,level,fighting?Math.max(4,cleared):cleared)
+ const aura=WukongHabitProgression.getDailyAura(db.days,key);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
  const effects={rusty:'−10% attack · +30% damage taken',neutral:'Standard attack and defence',cultivated:'+25% attack · −15% damage taken'}
  box.innerHTML='<div class=row><small>CULTIVATION</small><b>'+aura.label+' aura</b></div>'+
-  '<h3>'+state.activeForm.name+'</h3><span>'+effects[aura.id]+'</span>'+
+  '<h3>'+state.activeForm.name+'</h3><span>'+(fighting?(Fighter.rank().king?' +25% attack · −15% damage taken · Armor piercing':habitsDone()?'Standard attack and defence':effects.rusty):effects[aura.id])+'</span>'+
   '<progress aria-label="Cultivation progress" value="'+state.progressPct+'" max="100"></progress>'+
   '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next rank')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
-  '<p>'+esc(state.hint)+'</p>'
+  '<p>'+esc((fighting&&state.bottlenecked&&cleared<8?'Clear the eighth stage to release banked Qi.':state.hint))+'</p>'
 }
 let habitStorageProblem=false
 const habitAdapter=WukongHabitsFirstW25.createW25Adapter({
@@ -232,7 +232,7 @@ function storyOffers(m){
   shift(w.falls,72,72),k.guide,shift(k.yard,60,0),shift(k.gate,78,20),k.scout,shift(n[8],-68,58)]
 }
 function pendingOffer(r){
- return !!r?.travel&&!!r.land.route&&r.legacyFight!==r.wave&&!r.collected.includes(100+r.wave)
+ if(r?.fighter)return false; return !!r?.travel&&!!r.land.route&&r.legacyFight!==r.wave&&!r.collected.includes(100+r.wave)
 }
 function inReach(r,p,range=93){return Math.hypot(r.px-p.x,r.py-p.y)<=range}
 function offerStory(r){
@@ -316,7 +316,7 @@ function refreshStats(inBag=false){
  const old=stats
  $('gearSummary').innerHTML='<div><small>'+n+' HABITS · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
  stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2],atk:12+n+formStage*2+equipped(0)[2]}
- if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1)
+ if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1);if(run?.fighter&&run.combat)Object.assign(run.combat,Fighter.rank())
  if(run&&old)run.hp=Math.max(1,run.hp+stats.hp-old.hp)
  $('stats').innerHTML='<small>HABIT POWER · '+n+' COMPLETED</small><div class=row><b>♥ '+stats.hp+' HP</b><b>✦ '+stats.atk+' attack</b></div><p>Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+[ 'Swift hands · faster attacks','Heavy blows · double damage','Jade heart · heal on kills','Wind step · faster movement','Sun shield · halve damage'].map((t,i)=>'<div class=row>'+t+'<b>'+(stats.n>=[1,3,5,8,12][i]?'Active':[1,3,5,8,12][i]+' habits')+'</b></div>').join('')
  if(run?.animal&&formLock(run.animal.i))run.animal=null
@@ -372,25 +372,25 @@ function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);acti
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
  panel.innerHTML=(run?'':'<div id=idleSpace></div>')+'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run?.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(run?(mountainReplay?'Quest replay · Paused':'Battle paused'):locationName())+'</h2><small>'+chapter()[2]+'</small><p>♥ '+stats.hp+' max HP　 ✦ '+(run?.combat?Math.round(stats.atk*run.combat.playerAtkMult*10)/10:stats.atk)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
- if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run)
+ if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run?.fighter?.locked)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="Fighter.reset(run)">Abandon camp</button>')
  if(!run&&!mountainReplay){
-  if(freeMode||db.wins>0||db.checkpoint){
+  Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
    panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay()">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
-  }else panel.insertAdjacentHTML('beforeend','<p>Flower-Fruit quests · Talk to the gold ! to begin.</p>')
+  }else panel.insertAdjacentHTML('beforeend','<p>The Fighter Update · Follow the trail to four camps.</p>')
  }
  if(mountainReplay)panel.insertAdjacentHTML('beforeend','<button onclick="exitMountainReplay()">Leave quest replay</button>')
 }
 function startFight(challenge=false){$('arenaTitle').textContent=locationName()
  if(!run){const bonus=gift()?.index;run={subzone:null,challenge,guard:bonus===2,stone:0,rockWait:0,cd:Array(6).fill(0),buff:Array(6).fill(0),pulse:0,x:200,y:302,hp:stats.hp,wave:0,power:bonus===0?1.25:1,speed:bonus===1?1.25:1,foes:[],cool:0,inv:0}
  const cp=!freeMode&&db.checkpoint
- if(cp&&cp.level===db.wins&&Number.isInteger(cp.wave)&&cp.wave>=0&&cp.wave<=9)run.wave=cp.wave
+ if(cp&&cp.level===db.wins&&Number.isInteger(cp.wave)&&cp.wave>=0&&cp.wave<=9)run.wave=cp.wave;if(!freeMode&&db.wins===0&&(!cp||cp.fighter))run.fighter=db.fighter=Fighter.normalize(db.fighter||{})
  openLand(run)
  if(cp&&cp.level===db.wins&&cp.wave===run.wave){
   run.speed=Number(cp.speed)||1;run.power=Number(cp.power)||1;run.collected=Array.isArray(cp.collected)?cp.collected:[];run.hp=Math.max(1,Math.min(stats.hp,Number(cp.hp)||stats.hp))
   if(cp.world===4&&Number.isFinite(cp.px)&&Number.isFinite(cp.py)){run.px=clampX(cp.px);run.py=clampY(cp.py)}
   if(cp.world===4&&cp.subzone==='lingtai'&&run.land.route&&LingtaiInterlude.isInterludeStage(run.wave)){
    lingtai.enter(run,cp)
-  }else if(cp.world===4&&Array.isArray(cp.survivors)){
+  }else if(!run.fighter&&cp.world===4&&Array.isArray(cp.survivors)){
    const camp=goal(run);run.summoned=!!cp.summoned
    // Honour a retreat from a pre-update fight, even on a converted stage.
    if(run.land.route&&cp.survivors.some(hp=>hp>0)&&camp.pack.some(f=>cp.survivors[f.seed/2]!==f.max))
@@ -404,8 +404,8 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
     if(run.land.route&&run.wave===9&&f.featured&&f.hp<=f.max/2)f.phase2=true
    }
   }
-  if(run.land.route&&run.wave===0&&has(110))goal(run).pack=[]
-  if(run.land.route&&run.wave===3&&!has(45)&&has(89))
+  if(!run.fighter&&run.land.route&&run.wave===0&&has(110))goal(run).pack=[]
+  if(!run.fighter&&run.land.route&&run.wave===3&&!has(45)&&has(89))
    run.puzzle={lit:has(90)?[0,1]:[0],steps:[],show:-1,on:null}
   // Older builds let players save on top of the falls.
   const f=run.land.wild?.falls
@@ -421,7 +421,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
   if(cp.blessing){
    if(run.subzone&&run.wave===5)run.journeyCard=LingtaiInterlude.TRANSITIONS.departToLingtai
    run.blessing=true;deck();paint();blessings();return}
- }}
+ }if(run.fighter){if(run.fighter.fighting)return Fighter.reset(run);Fighter.prepare(run);if(!cp)saveQuest(run)} }
  active=true;panel.innerHTML='';last=performance.now();deck();focusHUD()
 }
 const stages=10
@@ -790,7 +790,7 @@ function rigClean(tile,trim=0){
 }
 function rigMesh(key,source,trim){
  if(rigMeshes.has(key))return rigMeshes.get(key)
- const tile=rigClean(source,trim),N=11,w=tile.width,cells=[]
+ const tile=trim===false?source:rigClean(source,trim),N=11,w=tile.width,cells=[]
  let data=null
  try{data=tile.getContext('2d').getImageData(0,0,w,w).data}catch{}
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
@@ -918,16 +918,16 @@ function mountainCue(p,q,impact){
 }
 
 function paintedBody(f,r,size){
- const id=f.region*3+f.slot-1,tile=castPortrait(f.region,f.slot)
+ const id=f.region*3+f.slot-1,fort=f.unit&&FortArt.body(f.unit),tile=fort?.tile||castPortrait(f.region,f.slot)
  if(!tile||!paintedPlans[id])return false
  const locked=f.trap>0||r.buff[2]>0,t=locked?0:r.fxTime+f.seed
  const wind=f.plan?1-f.plan.left/f.plan.duration:0
  const strike=f.release?Math.sin(f.release/.32*Math.PI):0
  const hit=Math.max(0,f.flash||0)*6
  const dir=f.plan?Math.sign(Math.cos(f.plan.a))||1:f.dash?Math.sign(Math.cos(f.dash.a))||1:f.returning||!r.foes?f.heading||1:Math.sign(r.x-f.x)||1
- const mesh=rigMesh(f.region*4+f.slot,tile,paintedPlans[id][2])
+ const mesh=fort?.mesh||rigMesh(f.region*4+f.slot,tile,paintedPlans[id][2])
  if(!mesh)return false
- const rig=paintedRigs[id]||(paintedRigs[id]=autoRig(id,mesh.box))
+ const rig=fort?.rig||paintedRigs[id]||(paintedRigs[id]=autoRig(id,mesh.box))
  const pose=rigPose(rig,{t,walk:locked?0:f.moving||0,phase:f.gait||0,wind,strike,hit})
  if(f.region===0&&r.foes)mountainPose(f,pose,wind)
  const W=tile.width,N=mesh.N
@@ -1035,7 +1035,7 @@ function beginCombat(r){
  r.combat=combatModifiers(r.wave-1)
  if(!r.combat)return
  r.healsUsed=0
- for(const f of r.foes)scaleFoe(r,f)
+ for(const f of r.foes)scaleFoe(r,f);if(r.fighter)Fighter.begin(r)
 }
 // Keep world-4 survivors in original HP units, including partial health.
 // Re-engaging the same pack or resuming a save must never stack the multiplier.
@@ -1065,7 +1065,7 @@ function engageRoam(r,p){
  beginCombat(r);deck()
 }
 function roamDone(r,won){
- r.combat=null
+ if(r.fighter&&!won)return Fighter.reset(r); r.combat=null
  if(r.hall)return settleLion(r,won)
  const p=r.roam.pack
  r.wave--;r.roam=null
@@ -1113,7 +1113,7 @@ function leash(body,center,radius){
  body.y=center.y+(body.y-center.y)*radius/distance
 }
 function withdraw(r,n){
- r.combat=null
+ if(r.fighter)return Fighter.reset(r); r.combat=null
  n.pack=r.foes
  for(const f of n.pack)Object.assign(f,{plan:null,dash:null,trap:0,venom:0,t:1,flash:0,release:0,hop:0,returning:true})
  r.wave--;r.travel={};r.px=r.x;r.py=r.y;r.foes=[];r.animal=null;r.punch=null;r.swing=0;r.pending=false;r.buff.fill(0);r.stone=0
@@ -1129,7 +1129,7 @@ function upgrade(i){
  if(!lingtai.showCard(run))startFight()
 }
 function waveDone(r){
- r.combat=null
+ if(r.fighter)return Fighter.cleared(r); r.combat=null
  r.land.nodes[r.wave-1].pack=[];r.summoned=false
  r.px=r.x;r.py=r.y
  if(r.wave===stages)return finish(true)
@@ -1203,7 +1203,7 @@ function armory(){
  popup('<small>'+n+' HABITS COMPLETED</small><h2>Equipment</h2><p>Each daily checkmark counts once. Your strongest unlocked item equips automatically until you choose one. Gear changes combat stats. Your form keeps its own appearance.</p>'+gear.map((items,s)=>'<h3>'+['Weapons','Armour'][s]+'</h3>'+items.map(([name,count,power],i)=>'<div class=track><span>'+name+'<br><small>+'+power+(s?' HP':' attack')+'</small></span><button onclick="equip('+s+','+i+')" '+(i>gearLimit()||count>n||equipped(s)===items[i]?'disabled':'')+'>'+(i>gearLimit()?'After Lv 1':count>n?count+' habits':equipped(s)===items[i]?'Equipped':'Equip')+'</button></div>').join('')).join('')+'<button onclick="db.loadout=null;draw();armory()">Auto-equip strongest</button>')
 }
 function saveQuest(r){
- if(freeMode)return
+ if(r.fighter&&!freeMode)return Fighter.checkpoint(r); if(freeMode)return
  // In battle the counter points one stage ahead. Only camp enemies belong
  // in survivors, including the live second wave of the forest ambush.
  const campFight=r.land.route&&!r.travel&&!r.roam
@@ -1459,13 +1459,13 @@ function drawAtlas(m,r){
   c.lineWidth=5;c.strokeStyle='#3b8fb3cc';c.lineCap='round';c.stroke();c.restore()
  }
  c.beginPath()
- for(const n of m.nodes)c.lineTo(px(n.x),py(n.y))
+ for(const n of r.fighter?[...m.wild.fortRoad,...(Fighter.ready(r.fighter)?r.fortPath.slice(1):[])]:m.nodes)c.lineTo(px(n.x),py(n.y))
  c.lineWidth=4;c.strokeStyle='#271707ad';c.stroke();c.setLineDash([5,3]);c.lineWidth=2;c.strokeStyle='#ffe69f';c.stroke();c.setLineDash([])
  c.textAlign='center';c.font='bold 11px system-ui'
- m.nodes.forEach((n,i)=>{
+ ;(r.fighter?m.wild.forts:m.nodes).forEach((n,i)=>{
   const x=px(n.x),y=py(n.y)
-  circle(x,y,11,'#ffe8b1');circle(x,y,9.8,i===r.wave?'#ffbf48':i===9?'#9e361c':'#142927')
-  c.fillStyle=i===r.wave?'#291702':'white';c.fillText(i<r.wave?'✓':String(i+1),x,y+4)
+  circle(x,y,11,'#ffe8b1');circle(x,y,9.8,i===(r.fighter?Fighter.index(r.fighter):r.wave)?'#ffbf48':i===9?'#9e361c':'#142927')
+  c.fillStyle=i===(r.fighter?Fighter.index(r.fighter):r.wave)?'#291702':'white';c.fillText(i<(r.fighter?Fighter.index(r.fighter):r.wave)?'✓':String(i+1),x,y+4)
  })
  for(const t of m.shrines){
   const x=px(t.x),y=py(t.y)
@@ -2652,7 +2652,7 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
 }
 const propSolid={camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
 const solidSize={0:.16,1:.16,2:.16,3:.14,4:.32,6:.36,7:.1}
-function mapBuild(level){
+function mapBuild(level,forts=false){
  let seed=(level+941)*48611
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const id=Math.min(9,level),peaches=[]
@@ -2693,7 +2693,7 @@ function mapBuild(level){
  pen.lineWidth=125
  for(const n of nodes)peaches.push({x:n.x-187,y:n.y+103})
  const wild=id===0&&level===0?firstMapFeatures(nodes,path,shrines):null
- if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0])}
+ if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0])};if(wild&&forts)Fighter.install(wild,nodes)
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
   let v=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(level+1,83492791)^Math.imul(k,2654435761)
@@ -2937,7 +2937,7 @@ function mapBuild(level){
   const X=i*512,Y=j*512,list=[]
   for(const o of wild?layoutTile(i,j):scatter(X,Y)){
    if(o.x<X||o.x>=X+512||o.y<Y||o.y>=Y+512)continue
-   if(o.walkable)continue
+   if(o.fort){FortArt.blocks(o,list);continue}if(o.walkable)continue
    const k=typeof o.kind==='string'?propSolid[o.kind]:o.kind>=9&&o.kind!==24?.28:solidSize[o.kind]
    if(o.kind==='wall'||o.kind==='wallshort'){
     // Inset the end caps so adjacent wall pieces do not share a solid.
@@ -3304,10 +3304,10 @@ function mapBuild(level){
   g.restore()
  }
  if(wild){foothills.slope(g,X,Y,wild,shrines);southCamp.ground(g,wild,X,Y)}
- const trees=scatter(X,Y)
+ if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y)
  trees.sort((a,b)=>a.y-b.y)
  for(const o of trees){
-  if(wild&&o.kind!==5&&o.kind!==7){
+  if(o.fort)continue;if(wild&&o.kind!==5&&o.kind!==7){
    const ob=biomeOf(o.x,o.y),sn=ob.snow>=.5
    // Single soft, feathered dappled canopy shadow (no harsh double-oval sticker rings).
    const sx=o.x+o.size*.18,sy=o.y+o.size*.03,rx=o.size*.58,ry=o.size*.22
@@ -3756,7 +3756,7 @@ function trailCompass(r,cy){
 }
 
 function openLand(r){
- r.land=mapBuild(arenaWins())
+ r.land=mapBuild(arenaWins(),!freeMode&&arenaWins()===0)
  if(r.land.wild&&(!freeMode||mountainReplay)){
   r.land.route=mountainRoute(r.land)
   r.land.route.offers=storyOffers(r.land)
@@ -3834,7 +3834,7 @@ function mountainRoute(m){
 }
 function mission(r){
  if(!r?.land?.route||!r.travel||r.hall)return null
- const m=r.land,k=m.route,w=m.wild,n=m.nodes,i=r.wave
+ if(r.fighter)return Fighter.objective(r); const m=r.land,k=m.route,w=m.wild,n=m.nodes,i=r.wave
  const [type,title,note]=mountainStages[i]
  if(pendingOffer(r)){
   const name=storySpeaker(r)[0],point=k.offers[i]
@@ -3865,7 +3865,7 @@ function mission(r){
     :'Search the grassy south bank of the stream for river reeds.'
    return task(item,'Raft materials '+gathered+'/3',hint,[],k.raftPaths[nextIdx])
   }
-  return task(k.raftLanding,'Build the raft','Return to the south riverbank landing west of the bridge and lash the raft together.',[],k.raftPaths[3])
+  if(w.forts&&(!db.fighter||!Fighter.ready(db.fighter)))return task(k.raftLanding,'Raid the foothill camps','Open Map and tap Track camps. '+Fighter.checklist(db.fighter||Fighter.normalize()),[],k.raftPaths[3]);return task(k.raftLanding,'Build the raft','Return to the south riverbank landing west of the bridge and lash the raft together.',[],k.raftPaths[3])
  }
  case 'escort':
   if(!done(83))return task(n[1],'Meet the young monkey')
@@ -3911,10 +3911,10 @@ function completeStory(r){
  waveDone(r)
 }
 function buildRaftComplete(r){
- const q=mission(r)
- if(q?.type!=='gather'||!inReach(r,r.land.route.raftLanding,68))return false
+ if(r.fighter)return Fighter.launch(r); const q=mission(r)
+ if(q?.type!=='gather'||!inReach(r,r.land.route.raftLanding,68)||![80,81,82].every(has))return false
  r.travel.auto=false;r.travel.path=null;r.action=''
- markStory(r,112)
+ if(r.land.wild.forts){if(!db.fighter||!Fighter.ready(db.fighter))return false;db.fighter.built=true}markStory(r,112)
  const healed=Math.min(15,Math.max(0,stats.hp-r.hp))
  r.hp+=healed
  completeStory(r)
@@ -4178,7 +4178,7 @@ function missionTick(r,dt){
  const near=(p,d)=>Math.hypot(r.px-p.x,r.py-p.y)<d
  const stop=()=>{a.auto=false;a.path=null}
  r.action=''
- if(!q||q.type==='fight')return
+ if(r.fighter){if(q.type==='launch'&&near(q.point,68)){stop();r.action=q.title==='Build the raft'?'Build raft':q.title}return}; if(!q||q.type==='fight')return
  if(q.type==='offer'){
   if(inReach(r,q.point)){stop();r.action='Talk · '+storySpeaker(r)[0]}
   return
@@ -4211,7 +4211,7 @@ function missionTick(r,dt){
   r.gatherTarget=null
   if([80,81,82].every(has)&&near(k.raftLanding,68)){
    stop()
-   r.action='Build raft'
+   r.action=w.forts&&(!db.fighter||!Fighter.ready(db.fighter))?'Track camps':'Build raft'
   }
   return
  }
@@ -4322,7 +4322,7 @@ function rescueChild(r){
  return true
 }
 function missionAction(r){
- if(southCamp.action(r))return true
+ if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(southCamp.action(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
  if(r.action==='Guide closer'&&mission(r)?.type==='rescue'){
@@ -4339,11 +4339,11 @@ function missionAction(r){
   r.action='';r.gatherTarget=null;r.travel.path=null
   markStory(r,item.id)
   const count=[80,81,82].filter(has).length
-  r.message=count===3?'All raft materials gathered · Head to the riverbank landing':'Collected '+item.name+' · '+count+'/3'
+  r.message=count===3?(r.land.wild.forts&&(!db.fighter||!Fighter.ready(db.fighter))?'Reeds and timber gathered · Map → Track camps':'All raft materials gathered · Head to the riverbank landing'):'Collected '+item.name+' · '+count+'/3'
   r.notice=r.time+1.8
   return true
  }
- if(r.action==='Build raft')return buildRaftComplete(r)
+ if(r.action==='Track camps')return Fighter.track(r);if(r.action==='Build raft')return buildRaftComplete(r)
  if(r.action==='Enter stone hall'){
   return enterHall(r)
  }
@@ -4549,10 +4549,10 @@ function objectiveView(r,q,cy){
  c.restore()
 }
 
-function goal(r){return r.land.nodes[r.wave]}
+function goal(r){return r.fighter?Fighter.target(r):r.land.nodes[r.wave]}
 
 function explore(r,dt,x,y){
- southCamp.sync(r)
+ if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r)
  const n=goal(r),a=r.travel
  r.time+=dt;r.fxTime+=dt
  if(drag||keys.size){a.auto=false;a.path=null}
@@ -4637,10 +4637,10 @@ function explore(r,dt,x,y){
  if(r.land.wild){
   roamTick(r,dt)
   const pack=r.roamers.find(p=>!p.gone&&p.foes.some(f=>Math.hypot(r.px-f.x,r.py-f.y)<(p.name?74:96)))
-  if(pack&&!(a.auto&&task&&task.type!=='fight'))return engageRoam(r,pack)
+  if(pack&&!r.fighter?.locked&&!(r.fighter&&a.auto)&&!(a.auto&&task&&task.type!=='fight'))return engageRoam(r,pack)
  }
  const campDistance=Math.hypot(n.x-r.px,n.y-r.py)
- if((!task||task.type==='fight')&&n.pack.some(f=>(!f.returning||campDistance<175)&&Math.hypot(r.px-f.x,r.py-f.y)<106)){
+ if(!r.fighter?.locked&&(!task||task.type==='fight')&&(r.fighter?campDistance<148:n.pack.some(f=>(!f.returning||campDistance<175)&&Math.hypot(r.px-f.x,r.py-f.y)<106))){
   for(const f of n.pack)f.returning=false
   return engage(r,n,!!a.auto)
  }
@@ -4675,7 +4675,7 @@ function puzzles(r,w){
   if(!near(l,48)||p.lit.includes(l.i)){continue}
   if(l.i===p.lit.length){p.lit.push(l.i);say(p.lit.length<3?l.mark+' The lantern catches light':'✦ All three burn. The falls part!',3)}
   else{p.lit=[];say('The flames gutter out. Begin again.')}
-  if(r.land.route&&r.wave===3){
+  if(!r.fighter&&r.land.route&&r.wave===3){
    r.collected=r.collected.filter(id=>id!==89&&id!==90)
    if(p.lit.length<3){for(let i=0;i<p.lit.length;i++)r.collected.push(89+i);saveQuest(r)}
   }
@@ -5268,9 +5268,9 @@ function mountainLight(m,r,cy,h){
 // whose foot is above his are drawn before him, the rest after, so he walks behind
 // canopies and roofs and in front of their bases.
 function propsView(m,r,cy,h,front){
- for(const o of m.tall(r.px-330,r.py-cy-40,r.px+330,r.py-cy+h+300)){
+ const reach=r.fighter?gameHUD.width/2+155:330;for(const o of m.tall(r.px-reach,r.py-cy-40,r.px+reach,r.py-cy+h+300)){
   if(front!==undefined&&(o.y>r.py)!==front)continue
-  sprite(c,o.kind,o.x-r.px+200,o.y-r.py+cy,o.size,o.flip)
+  if(o.fort)FortArt.draw(o,o.x-r.px+200,o.y-r.py+cy,r);else sprite(c,o.kind,o.x-r.px+200,o.y-r.py+cy,o.size,o.flip)
  }
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -5335,12 +5335,12 @@ function walkView(r){
   }
   return
  }
- for(const [i,o] of m.nodes.entries()){
+ for(const [i,o] of (r.fighter?m.wild.forts:m.nodes).entries()){
   const x=o.x-r.px+200,y=o.y-r.py+cy
   if(i!==r.wave&&(x< -180||x>580||y< -120||y>h+150))continue
-  if(i<r.wave){mapLabel(x,y,'✓ Cleared','#9cffa9');continue}
-  if(i===r.wave&&q&&q.type!=='fight')continue
-  if(i===r.wave){
+  if(i<(r.fighter?Fighter.index(r.fighter):r.wave)){mapLabel(x,y,'✓ Cleared','#9cffa9');continue}
+  if(i===(r.fighter?Fighter.index(r.fighter):r.wave)&&q&&q.type!=='fight')continue
+  if(i===(r.fighter?Fighter.index(r.fighter):r.wave)){
    c.save();c.translate(200-r.px,cy-r.py)
    const viewer={x:r.px,fxTime:r.fxTime,buff:r.buff}
    for(const f of o.pack)if(Math.abs(f.x-r.px)<260&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
@@ -5755,7 +5755,7 @@ function rushTrail(f){
 }
 
 function warnings(r){
- c.save();c.beginPath();c.rect(r.x-200,r.y-216,400,426);c.clip()
+ c.save();c.beginPath();if(r.fighter)c.rect(r.x-gameHUD.width/2,r.y-gameHUD.center(),gameHUD.width,gameHUD.height);else c.rect(r.x-200,r.y-216,400,426);c.clip()
  for(const f of r.foes){
   if(f.plan)enemyMagic(f.plan,1-f.plan.left/f.plan.duration,false)
   if(f.dash?.type==='leap')enemyMagic(f.dash,1,false);else if(f.dash)rushTrail(f)
@@ -5771,14 +5771,14 @@ function warnings(r){
  c.restore()
 }
 function breakPlans(r){
- for(const f of r.foes)if(f.plan){f.plan=null;f.t=.85}
+ for(const f of r.foes)if(f.plan&&!Fighter.sturdy(f)){f.plan=null;f.t=.85}
 }
 function loreGuide(){
  const id=Math.min(9,arenaWins()),a=atlas[id]
  return '<h2>'+a[0]+'</h2><p>'+a[2]+'</p><article><b>'+a[3].split('|').join(' · ')+'</b><p>'+tactics[id]+'</p><small>Featured at stage '+themes[id][6]+' · * Created for the game</small></article><p>Tap the guide beside the trail to receive a blessing once per region. Your guide appears near each active camp.</p>'
 }
 function finish(win){
- const advice=!win&&run?.combat&&!freeMode?WukongHabitProgression.getDefeatAdvice({
+ if(run?.fighter){if(!win)return Fighter.reset(run);if(!run.fighter.built||!Fighter.ready(run.fighter))return}; const advice=!win&&run?.combat&&!freeMode?WukongHabitProgression.getDefeatAdvice({
   stageIndex:run.wave-1,totalHabitsDone:habitsDone(),level:db.wins,daysMap:db.days,dateKeyFn:key,gearTable:gear
  }):''
  const limited=!!run?.challenge,cleared=run?.wave;active=false;drag=null;keys.clear();run=null;deck()
@@ -5886,13 +5886,13 @@ const foesArt=[[73,88,450,499],[570,0,684,586],[0,631,609,619],[613,598,641,650]
 const chapters=[['Flower-Fruit Mountain','Demon King of Havoc','Ch. 2 · Rescue the captured monkeys'],['Double-Fork Ridge','General Yin','Ch. 13 · Face the tiger spirit'],['The Bear’s Banquet','Mountain Lord','Ch. 13 · Challenge the bear spirit']]
 function chapter(){const [title,num,boss]=volume()
  if((!freeMode||mountainReplay)&&arenaWins()===0){
-  const i=mountainReplay?(run?.wave||0):Math.min(9,Math.max(0,db.checkpoint?.wave|0))
+  if(!freeMode&&(!db.checkpoint||db.checkpoint.fighter))return [title,boss,db.fighter&&Fighter.ready(db.fighter)?'Build the raft at the south bank':Fighter.camps[db.fighter?Fighter.index(db.fighter):0]?.name];const i=mountainReplay?(run?.wave||0):Math.min(9,Math.max(0,db.checkpoint?.wave|0))
   return [title,boss,'Ch. '+num+' · '+mountainStages[Math.min(i,9)][1]]
  }
  return [title,boss,'Ch. '+num+' · '+(arenaWins()>=10?'Epilogue trials':volume()[3+(freeMode?0:Math.min(9,Math.max(0,db.checkpoint?.wave|0)))].split('|')[0])]}
 function drawFoe(f,r){
- const size=f.boss?88:58,wind=!!f.plan
- c.save();c.translate(f.x,f.y)
+ const size=FortArt.sizes[f.unit]||(f.boss?88:58),wind=!!f.plan
+ c.save();c.translate(f.x,f.y);if(f.unit)Fighter.cue(f)
  c.fillStyle='#21112855';c.beginPath();c.ellipse(0,size*.4,size*.36,6,0,0,7);c.fill()
  c.save()
  if(f.flash>0){c.globalAlpha=.8;c.shadowColor='#ffffbb';c.shadowBlur=3}
@@ -6040,10 +6040,10 @@ function protection(f){
  const guarded=f.slot===2&&((f.region===1&&f.plan)||(f.region===7&&Math.sin(run.fxTime*2)>0))
  return guarded ? .55 : 1
 }
-function magicHit(f,amount){
+function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
  let hit=Math.round(amount*(run.combat?.playerAtkMult??1)*protection(f)*(run.buff[3]>0?2:1))
- f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
+ if(run.fighter)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
 }
@@ -6164,7 +6164,7 @@ function tiger(r,t){
 }
 function showArts(r){
  const t=r.fxTime||0,b=r.buff,tau=Math.PI*2,gold='#ffe16b'
- c.save();c.beginPath();c.rect(r.x-200,r.y-216,400,426);c.clip();c.lineCap='round';c.lineJoin='round'
+ c.save();c.beginPath();if(r.fighter)c.rect(r.x-gameHUD.width/2,r.y-gameHUD.center(),gameHUD.width,gameHUD.height);else c.rect(r.x-200,r.y-216,400,426);c.clip();c.lineCap='round';c.lineJoin='round'
  function burst(x,y,p,color){
  if(p<0||p>1)return
  c.save();c.translate(x,y);c.globalAlpha=1-p
@@ -6250,7 +6250,7 @@ function infant(r,dt,move,x){
   r.face=Math.cos(a)<0?-1:1
   r.hand=-(r.hand||1)
   r.chase=false;r.punch={a,t:0,id:selected}
-  r.cool=delay[selected]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
+  r.cool=r.fighter?.45:delay[selected]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
  }
  let p=r.punch
  if(!p)return
@@ -6261,11 +6261,11 @@ function infant(r,dt,move,x){
   for(let e of r.foes){
    if(p.id===2?dist(e,r)>65:dist(e,fist)>(e.boss?37:27)&&dist(r,e)>27)continue
    let damage=Math.round((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*power[p.id]*(stats.n>=3?2:1))
-   e.hp-=damage;r.damage=(r.damage||0)+damage
+ if(r.fighter)damage=Fighter.hit(r,e,damage,true);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:damage,life:.48}
    e.flash=.14
-   e.x=clampX(e.x+Math.cos(p.a)*(p.id===3?25:5))
-   e.y=clampY(e.y+Math.sin(p.a)*(p.id===3?25:5))
+   if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(p.a)*(p.id===3?25:5))
+   if(!Fighter.sturdy(e)&&damage)e.y=clampY(e.y+Math.sin(p.a)*(p.id===3?25:5))
    if(e.hp<=0&&stats.n>=5)r.hp=Math.min(stats.hp,r.hp+4)
   }
  }
@@ -6644,7 +6644,7 @@ function spareImpSeed(foes){
  return [12,10,8,6,4,2].find(seed=>!foes.some(f=>f.seed===seed))
 }
 function step(dt){
- let r=run,n=stats.n
+ let r=run,n=stats.n;if(r.fighter){if(r.hp<=0)return Fighter.reset(r);Fighter.clock(r,dt)}
  if((r.land?.wild||r.subzone)&&!r.travel?.full)mountainTime.advance(dt)
  let x=drag?drag.x-drag.a:+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=drag?drag.y-drag.b:+keys.has('ArrowDown')-keys.has('ArrowUp'),m=Math.hypot(x,y)
  if(r.vista){r.time+=dt;return}
@@ -6661,10 +6661,10 @@ function step(dt){
  x=target.x-r.x;y=target.y-r.y;m=Math.hypot(x,y);if(m<49)m=0}
  let move=!r.cloudTarget&&m>(drag?6:0),speed=r.animal?[290,175,215][r.animal.i]:r.buff[4]>0?260:n>=8?205:165
  r.bound=Math.max(0,r.bound-dt)
- if(drag)speed*=Math.min(1,m/25)
+ if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&dist(r,z)<z.radius))speed*=.9
  if(r.bound)speed*=.32
  if(move&&!r.stone){r.x=clampX(r.x+x/m*dt*speed);r.y=clampY(r.y+y/m*dt*speed)}
- const camp=r.roam||r.land.nodes[r.wave-1]
+ const camp=r.roam||(r.fighter?goal(r):r.land.nodes[r.wave-1])
  if(r.hall)confineDuel(r)
  else if(r.land.wild){
   const f=r.land.wild.falls
@@ -6680,9 +6680,9 @@ function step(dt){
  if(move&&x&&!r.pending)r.face=Math.sign(x)
  r.swing=Math.max(0,(r.swing||0)-dt/(r.swingDuration||.32))
  }
- function hurt(scale){
- if(unlimited()||r.stone||r.inv>0)return
- const damage=Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??1))
+ function hurt(scale,unblockable=false,lethal=false){
+ if(unlimited()||(!unblockable&&(r.stone||r.inv>0)))return
+ const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??1))
  r.hp=Math.max(0,r.hp-damage);r.inv=.55;r.hurt=.24
  }
  r.drum=Math.max(0,r.drum-dt);r.haze=Math.max(0,r.haze-dt)
@@ -6691,7 +6691,7 @@ function step(dt){
   if(z.effect==='ember')hurt(.35)
   else r.bound=Math.max(r.bound,.35)
  }
- r.hurt=Math.max(0,r.hurt-dt)
+ if(r.fighter&&r.hp<=0)return Fighter.reset(r);r.hurt=Math.max(0,r.hurt-dt)
  r.bursts=r.bursts.filter(p=>(p.t-=dt)>0)
  r.foes.sort((a,b)=>dist(a,r)-dist(b,r))
  if(r.cloudTarget||r.animal||r.buff[4]>0){r.pending=false;r.punch=null}
@@ -6704,29 +6704,29 @@ function step(dt){
  const target=r.foes[0]
  r.face=target.x<r.x?-1:1;r.aim=Math.atan2(target.y-r.y,Math.abs(target.x-r.x))
  r.swing=1;r.swingDuration=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1)
- r.cool=r.swingDuration}
+ r.cool=r.fighter?.45:r.swingDuration}
  if(r.pending&&r.swing<=.55){
  r.pending=false
  for(const f of r.foes){
  if(!near(f)||f.hp<=0)continue
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
  if(formStage!==3&&dot<0)continue
- magicHit(f,stats.atk*r.power*(n>=3?2:1))
+ magicHit(f,stats.atk*r.power*(n>=3?2:1),true)
  if(formStage===2)break
  }
  }
  }
  for(let f of r.foes){
  f.flash=(f.flash||0)-dt
- if(f.hp<=0||f.trap>0||r.buff[2]>0)continue
+ if(f.hp<=0||(!Fighter.sturdy(f)&&(f.trap>0||r.buff[2]>0)))continue
  const ox=f.x,oy=f.y
  f.release=Math.max(0,(f.release||0)-dt)
- monsterTick(f,r,dt,hurt)
+ if(f.unit)Fighter.tick(f,r,dt,hurt);else monsterTick(f,r,dt,hurt)
  if(r.hall){confineDuel(f);confineDuel(r)}else leash(f,camp,217)
  stride(f,f.x-ox,f.y-oy,dt)
  }
  r.foes=r.foes.filter(f=>f.hp>0)
- if(!r.roam&&r.land.route&&r.wave===5&&!has(115)&&r.foes.length<=1){
+ if(!r.fighter&&!r.roam&&r.land.route&&r.wave===5&&!has(115)&&r.foes.length<=1){
   const c5=r.land.nodes[4],hp5=Math.ceil((40+8*arenaWins())*(1+.18*4+.016*16)*.75)
   for(const [j,[dx,dy]] of [[-95,-55],[95,-55]].entries()){
    r.foes.push(reinforcement(r,{region:0,slot:1+j,featured:false,kind:0,role:j?'kick':'punch',seed:spareImpSeed(r.foes),called:true,homeX:c5.x+dx,homeY:c5.y+dy,x:c5.x+dx*1.4,y:c5.y+dy*1.4,boss:false,t:.7+j*.3,cycle:0},hp5))
@@ -6734,7 +6734,7 @@ function step(dt){
   markStory(r,115)
   r.message='Ambush reinforcements leap from the trees!';r.notice=r.time+2.6
  }
- if(!r.roam&&r.land.route&&r.wave===10){
+ if(!r.fighter&&!r.roam&&r.land.route&&r.wave===10){
   const king=r.foes.find(f=>f.featured&&f.boss)
   if(king&&!king.phase2&&king.hp<=king.max/2){
    king.phase2=true
@@ -6769,7 +6769,7 @@ function scenery(){
 }
 courts.onload=()=>paint()
 function paint(){
- let r=run;gameHUD.frame(r);c.clearRect(-gameHUD.wing,0,gameHUD.width,gameHUD.height)
+ let r=run;gameHUD.frame(r);if(BirdMap.frame(r))return;c.clearRect(-gameHUD.wing,0,gameHUD.width,gameHUD.height)
  if(r?.vista){ridgeView(r);return}
  if(r?.hall){$('player').style.display='none';hallView(r);return}
  if(r?.travel){$('player').style.display='none';walkView(r);return}
@@ -6786,7 +6786,7 @@ function paint(){
  c.restore()
  for(const f of r.foes){
   const dx=f.x-r.x,dy=f.y-r.y
-  if(Math.abs(dx)>185||Math.abs(dy)>185){
+  if(r.fighter&&Math.abs(dx)<gameHUD.width/2-12&&Math.abs(dy)<gameHUD.height/2-115)continue;if(Math.abs(dx)>185||Math.abs(dy)>185){
    const k=175/Math.max(Math.abs(dx),Math.abs(dy))
    circle(200+k*dx,gameHUD.center()+k*dy,6,'#67212a');circle(200+k*dx,gameHUD.center()+k*dy,4,'#ff9174')
   }
@@ -6803,7 +6803,7 @@ function paint(){
   c.fillStyle=smoke;c.fillRect(0,80,400,380)
  }
  if(r.drum>0)mapLabel(200,gameHUD.center()-99,'Drum · Enemies move faster')
- if(r.foes?.some(f=>f.phase2))mapLabel(200,gameHUD.center()-99,'Havoc · Phase 2','#ff9f72')
+ if(!r.fighter&&r.foes?.some(f=>f.phase2))mapLabel(200,gameHUD.center()-99,'Havoc · Phase 2','#ff9f72')
  if(r.hurt>0){c.strokeStyle='#ff5446';c.lineWidth=5;c.strokeRect(2-gameHUD.wing,2,gameHUD.width-4,gameHUD.height-4)}
  if(!gameHUD.live){ c.fillStyle='#33190ccc';c.fillRect(289,48,111,25);c.fillStyle='#ffe283';c.fillText('Damage '+(r.damage||0),295,65)}
  if(drag){circle(drag.a,drag.b,32,'#ffffff55',true);circle(drag.x,drag.y,13,'#ffffff77')}
@@ -6839,9 +6839,9 @@ canvas.onpointerdown=e=>{
  if(run?.travel?.full){
   if(run.subzone){toggleMap();return}
   const p=point(e)
-  if(run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
-  const t=run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
-  if(t&&run.collected.includes(t.id)){
+  if(!run.land.wild?.forts&&run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
+  const t=run.land.wild?.forts?BirdMap.shrine(e):run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
+  if(run.land.wild?.forts&&!t)return;if(!run.fighter?.locked&&t&&run.collected.includes(t.id)){
    southCamp.stop(run);run.travel.path=null;run.companion=null;run.trial=null;run.action=''
    run.px=t.x;run.py=t.y+50;run.message='☁ '+t.title;run.notice=run.time+2;saveQuest(run)
   }else if(t){run.message='Visit '+t.title+' to unlock travel';run.notice=run.time+2}
@@ -7274,7 +7274,7 @@ const satchel=(()=>{
   function quest(key,name,icon,rank,count,desc,hint){
    if(count)out.push({key,name,icon,rank,count,desc,hint,category:'Quest'})
   }
-  quest('peaches','Golden Peach',0,'celestial',!have(31)&&sum([40,41,42,43,44]),'These golden peaches belong to the troop.','Bring all five to the Monkey Village storehouse.')
+ if(db.fighter&&!freeMode)for(const o of Fighter.camps)quest('fort'+o.id,o.item,25+o.id,'jade',+db.fighter.materials.includes(o.item),o.name+' · Stage '+o.last,'Build the raft at the south bank with all four materials.');  quest('peaches','Golden Peach',0,'celestial',!have(31)&&sum([40,41,42,43,44]),'These golden peaches belong to the troop.','Bring all five to the Monkey Village storehouse.')
   quest('shard','Birthplace Stone Shard',5,'celestial',+have(32),'A keepsake from the stone that gave you life.','The stone remembers your first steps. Visit the pale flame beside it after dusk.')
   quest('tablet','Water Curtain Tablet',6,'',+(have(103)||have(45)),'A record of the three marks on the tablet beside the pool.','Sun rises, moon follows, stars last. Walk to the lanterns in that order.')
   quest('reeds','River Reeds',2,'',!have(112)&&sum([80,81]),'A strong bundle to bind the raft.','Take two bundles and a log to the landing on the south bank.')
@@ -7302,7 +7302,7 @@ const satchel=(()=>{
   return out
  }
  function art(i){
-  if(i>=16)return '<i class="art" aria-hidden="true" style="background-image:url(art/foothill-camp.png);background-size:300% 300%;background-position:'+(i-16)%3*50+'% '+Math.floor((i-16)/3)*50+'%"></i>'
+  if(i>=25&&i<=28)return '<i class="art" aria-hidden="true" style="background-image:url(art/fort-details.png);background-size:400% 300%;background-position:'+(i-25)*100/3+'% 100%"></i>';if(i>=16)return '<i class="art" aria-hidden="true" style="background-image:url(art/foothill-camp.png);background-size:300% 300%;background-position:'+(i-16)%3*50+'% '+Math.floor((i-16)/3)*50+'%"></i>'
   return '<i class="art" aria-hidden="true" style="--x:'+(i%4)*100/3+'%;--y:'+Math.floor(i/4)*100/3+'%"></i>'}
  const empty='<div class="empty tile"><svg viewBox="-50 -50 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><circle r="45"/><circle r="40"/>'+Array.from({length:8},(_,i)=>'<path transform="rotate('+45*i+')" d="M0-7Q-18-22 0-36Q18-22 0-7Z"/>').join('')+'<circle r="6"/></svg></div>'
  function tile(o,qty=false){
@@ -7335,7 +7335,7 @@ const satchel=(()=>{
    effect='Heals '+o.heal+' HP · '+o.count+' in bag'+(field?' · '+run.hp+' / '+stats.hp+' HP':' · Use while exploring')
    use.textContent=!o.count?'Empty':field&&run.hp>=stats.hp?'Full HP':'Use one'
    use.disabled=!field||run.hp>=stats.hp||!o.count
-   buy.textContent=o.price?'Buy · '+o.price+' copper':'Brew at camp'
+   buy.textContent=o.price?'Buy · '+o.price+' copper':'Brew at camp';if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=2?'Camp limit':Math.ceil(run.fighter.wait)+'s'}
    buy.disabled=!o.price||wallet().copper<o.price
   }else if(o?.category==='Gear'){
    const wearing=equipped(o.slot,true)===gear[o.slot][o.index]
@@ -7396,9 +7396,9 @@ const satchel=(()=>{
   const o=current(),w=wallet()
   if(!o||get('use').disabled)return
   if(o.heal){
-   if(!inField()||!w[o.key]||run.hp>=stats.hp)return
+   if(Fighter.blocked(run)||!inField()||!w[o.key]||run.hp>=stats.hp)return
    const gain=Math.min(stats.hp-run.hp,o.heal)
-   run.hp+=gain;w[o.key]--
+   run.hp+=gain;w[o.key]--;if(run.fighter)Fighter.drink(run)
    if(w[o.key]===0&&w.pin===o.key)w.pin=null
    commit('+'+gain+' HP · '+run.hp+' / '+stats.hp+' HP · '+w[o.key]+' remaining')
   }else if(o.category==='Gear'){
@@ -7424,22 +7424,22 @@ const satchel=(()=>{
  // The existing pause panel doubles as the battle kit. Only consume owned
  // supplies here. Do not open the store or replace the pre-fight checkpoint.
  function battlePanel(r){
-  const cap=WukongHabitProgression.getHealCarryCap(habitsDone())
+  const cap=r.fighter?2:WukongHabitProgression.getHealCarryCap(habitsDone())
   const kit=document.createElement('div')
   kit.id='battleKit'
   kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+' aura</b>'+
-    '<p>Battle heals · '+Math.max(0,cap-r.healsUsed)+' / '+cap+' left</p>'
+    '<p>Battle heals · '+Math.max(0,cap-r.healsUsed)+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
   const stock=inventory().filter(o=>o.heal&&o.count)
   if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Satchel.</span>')
   for(const o of stock){
    const b=document.createElement('button')
    b.textContent=o.name+' ×'+o.count+' · +'+o.heal+' HP'
-   b.disabled=r.hp>=stats.hp||r.healsUsed>=cap
+   b.disabled=r.hp>=stats.hp||r.healsUsed>=cap;if(Fighter.blocked(r))b.disabled=true
    b.onclick=()=>{
-    if(active||run!==r||r.travel||freeMode||!r.combat||!wallet()[o.key]||r.hp>=stats.hp||r.healsUsed>=WukongHabitProgression.getHealCarryCap(habitsDone()))return
-    r.hp=Math.min(stats.hp,r.hp+o.heal);r.healsUsed++
+    if(active||run!==r||r.travel||freeMode||!r.combat||!wallet()[o.key]||r.hp>=stats.hp||Fighter.blocked(r)||r.healsUsed>=cap)return
+    r.hp=Math.min(stats.hp,r.hp+o.heal);if(r.fighter)Fighter.drink(r);else r.healsUsed++
     if(--wallet()[o.key]===0&&wallet().pin===o.key)wallet().pin=null
-    persist();menu()
+    if(r.fighter)saveQuest(r);else persist();menu()
    }
    kit.append(b)
   }

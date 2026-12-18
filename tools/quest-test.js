@@ -1,3 +1,4 @@
+// Unflagged world-4 saves retain the original quest route.
 // Serve game locally. The route simulation skips actual combat to isolate objective transitions.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{
@@ -7,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/#game')
- const start=()=>p.evaluate(()=>{startFight();active=false;window.m=run.land;window.w=m.wild})
+ const start=()=>p.evaluate(()=>{db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false;window.m=run.land;window.w=m.wild})
  await start()
  await p.evaluate(
 (()=>{
@@ -38,6 +39,8 @@ for(const action of ['Reassure','Lift branch']){
 check(r.wave===1,'both children safe');startFight();active=false
 take()
 for(let i=0;i<3;i++){follow();check(r.action.startsWith('Gather '),'gather');missionAction(r)}
+follow();check(r.action==='Track camps'&&!buildRaftComplete(r),'camp gate at landing')
+db.fighter=Fighter.normalize({cleared:[true,true,true,true],materials:Fighter.camps.map(o=>o.item)})
 follow();check(r.action==='Build raft','build raft');missionAction(r);startFight();active=false
 check(r.wave===2&&has(112),'raft')
 take();follow();if(r.roam){roamDone(r,true);follow()}check(r.wave===3&&has(113),'bridge')

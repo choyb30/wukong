@@ -1,3 +1,4 @@
+// Unflagged world-4 saves retain the original quest route.
 // Run against a local server with Playwright. Use isolated storage for story checks.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{
@@ -6,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const p=await browser.newPage({serviceWorkers:'block'})
   await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/#game')
   const checks=await p.evaluate(()=>{
-   startFight();active=false
+   db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
    const r=run,k=r.land.route
    r.wave=8;r.collected.push(108,86,45)
    const reach=p=>{r.px=p.x;r.py=p.y}

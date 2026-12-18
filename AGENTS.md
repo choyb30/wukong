@@ -12,10 +12,13 @@ app.js is about 7,400 dense lines (around 105,000 tokens), and CLAUDE.md is abou
 6. CLAUDE.md holds the same rules and map for Claude. GEMINI.md points here. When you update the map here, copy it to CLAUDE.md.
 
 ## Code map of app.js
-Line numbers as of Wukong 25 · Mount Lingtai Fangcun with habit progression, app.js 7,403 lines.
+Line numbers as of Wukong 25 · The Fighter Update, app.js 7,404 lines.
 
 | Lines | System | Key names |
 |---|---|---|
+| bird-map.js | Story map and objectives | `BirdMap.frame`, `shrine`, `Fighter.track`, `enterNearby`, `launch`. See app.js 3708, 3817, 3863–3866, 4504, 6721 and 6791–6796. |
+| fort-art.js | Fighter camp art | `place`, `blocks`, `ground`, `draw`, `body`, `impact`. See app.js 921, 2891, 3256, 5222, 5843, fighter.js and game-hud.js. |
+| fighter.js | Level 1 gauntlet | `install`, `objective`, `begin`, `hit`, `tick`, `rank`, `reset`, `cleared`, `launch`. See app.js 383–425, 1034–1040, 4501–4604, 6595–6700 and game-hud.js. |
 | 1–53 | Setup and saves | `$`, `SAVE_VERSION`, `freshSave`, `migrate`, `persist` |
 | 54–170 | Habit tracker UI and copper | habitAdapter, `key` (date key), `esc`, `rewards`, `score`, `popup`, `draw` (main page), `cleanCount`, `migrateSatchel`, `fullDay`, `fullStreak`, `copperRate`, `toggle`, `checkHabit`, `walletView`, `copperHelp`, `evolution`, `historyView`, `edit`, `prefs` |
 | 171–197 | Settings and backups | `settings`, `backup` (export), `showNotice`, `snoozeBackup`, `restore` (import), `freeMode`, `practiceGift` |
@@ -57,16 +60,16 @@ Line numbers as of Wukong 25 · Mount Lingtai Fangcun with habit progression, ap
 | 5902–5949 | Abilities and stone form | `arts`, `stoneButton`, `stoneForm`, `drawStone` |
 | 5950–6006 | HUD and skill bar | `requiredStage`, `lockReason`, `skillbar`, `keyButton`, `layoutHUD`, `focusHUD`, `codex`, `protection`, `magicHit`, `cast` |
 | 6007–6191 | Ability effects | `tickArts`, `strokeFX`, `tiger`, `showArts`, `burst`, `deck`, `attackNow` |
-| 6192–6471 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
-| 6472–6590 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
-| 6591–6699 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
-| 6700–6758 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
-| 6759–6847 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
-| 6848–7204 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
-| 7205–7399 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
-| 7400–7403 | Service worker registration |  |
+| 6192–6472 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
+| 6473–6591 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
+| 6592–6700 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
+| 6701–6759 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
+| 6760–6848 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
+| 6849–7205 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
+| 7206–7400 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
+| 7401–7404 | Service worker registration |  |
 
-**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7374). Run tools/progression-test.js after balance changes.
+**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7375). Run tools/progression-test.js after balance changes.
 
 **Mount Lingtai** uses `lingtai-interlude-spec.js` for the layout and `lingtai.js` for transitions, local navigation, collision, art, cards and the atlas. In app.js see `storySpeaker` (224), `startFight` (383), `waveDone` (1131), `saveQuest` (1205) and `travelHUD` (5441). Run tools/lingtai-test.js.
 
@@ -74,8 +77,8 @@ Other files: `index.html` (page layout and dialogs), `style.css` (touch layout),
 
 Common jobs and where to look:
 - Save format change: `migrate`, `SAVE_VERSION` (1–53), then `saveQuest` (1205).
-- Habit rewards or copper: `checkHabit`, `copperRate` (114–157), shop in `satchel` (7205).
-- Southern Foothills quests, camp, trade: `southCamp` (6850), terrain in `foothills` (1573).
+- Habit rewards or copper: `checkHabit`, `copperRate` (114–157), shop in `satchel` (7206).
+- Southern Foothills quests, camp, trade: `southCamp` (6851), terrain in `foothills` (1573).
 - A map 1 main quest: `mountainStages`, `mission` (3723–3880), then `missionTick`, `missionAction` (4125–4342).
 - Movement or Follow quest: `explore` (4503), route help in `trailBearing`, `routePoint` (4354–4378).
 - Map 1 scenery, trails or collision: `firstMapFeatures` (1831), `paintTrail` (2510), `layoutTile`, `solids` (2841–2935).
@@ -83,7 +86,7 @@ Common jobs and where to look:
 - An enemy's look or animation: `paintedPlans`, `paintedRigs` (648–690), fallback `beastBody` (497).
 - Fight balance or enemy attacks: `planAttack`, `landAttack`, `monsterTick` (5504–5581), rewards in `finish` (5729).
 - Talks and side quests: `people`, `talkPick` (1359–1409), story offers (212–279).
-- Hero look or weapons: `heroSprite`, `heldWeapon` (6472–6590).
+- Hero look or weapons: `heroSprite`, `heldWeapon` (6473–6591).
 
 ## Using ChatGPT in the browser (no folder access)
 - Upload this AGENTS.md, HANDOFF.md and START-HERE.md, not app.js or the whole zip.
@@ -93,7 +96,7 @@ Common jobs and where to look:
 
 
 ## Name and hosting (2026-12-18)
-The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v21). Wukong 26 (ChatGPT build with the game HUD) shipped with the frame rate pass re-applied; `terrain()` and its prefetch also cover the HUD side wings (`gameHUD.wing`). New builds from ChatGPT must keep `spriteCut`/`cutImage`, the `tall()` memo and `tileCacheSize`.
+The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v23). Each ChatGPT build so far shipped with the frame rate pass re-applied; `terrain()` and its prefetch also cover the HUD side wings (`gameHUD.wing`). New builds from ChatGPT must keep `spriteCut`/`cutImage`, the `tall()` memo and `tileCacheSize`.
 
 ## Frame rate pass (2026-12-18)
 Hayden reported low FPS on iPhone. Drawing was about 97% of each frame; game logic about 3%. Visuals, animation, gameplay and saves are unchanged.
@@ -103,3 +106,4 @@ Hayden reported low FPS on iPhone. Drawing was about 97% of each frame; game log
 - `render()` skips texture splats that fall wholly outside the tile.
 - Tried and dropped: caching the `mountainLight` colour wash at quarter size (slower). Not changed: `renderArm` (16 clipped strips per arm); after the sprite change it costs under 0.5 ms a frame in Chromium. Revisit only if a real iPhone still lags in fights.
 - Measured in headless Chromium, which draws canvases in software; a real iPhone draws on the GPU, so its numbers will differ. Profiling scripts are not in the repo.
+- sw.js loads code with cache:'no-cache' and installs with cache:'reload', so phones see updates straight away. Keep this.

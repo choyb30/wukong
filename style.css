@@ -234,6 +234,108 @@ body.playing{overflow:hidden;overscroll-behavior:none;--safe:max(10px,env(safe-a
 .playing #field.special #hud.crossing #attack{grid-column:auto}
 .playing #field.special #hud.crossing:has(#mapBtn:not([hidden])) #attack{bottom:calc(100% + 6px)}
 
+/* The atlas doubles as the safe loadout editor. */
+.playing #field #hud.editKit #jadeRow{display:grid;grid-column:1/-1;grid-row:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.playing #field #hud.editKit #attack{display:none}
+.playing #hud.editKit #choices:not([hidden]){bottom:56px}
+.playing #field #hud.editKit #mapBtn{grid-row:2}
+.playing #hud #choices:not([hidden]){overflow:auto;overscroll-behavior:contain}
+
+/* The survey overlays the existing Canvas. Leave the safe loadout row exposed. */
+#birdAtlas:not([hidden]){
+ position:absolute;inset:var(--top) var(--safe) auto;max-width:1024px;margin:auto;
+ display:grid;grid-template-rows:auto auto 1fr;gap:12px;pointer-events:none;
+ color:#fff3d9;--rim:1px solid #d6b66c73
+}
+#birdAtlas strong{letter-spacing:0;color:inherit}
+#birdAtlas button{pointer-events:auto;touch-action:manipulation;min-height:40px;margin:0;padding:5px 9px;background:#102823;border:var(--rim);border-radius:10px;font-size:13px;font-weight:650;color:#ffdf9b;line-height:1.15}
+.surveyHead{display:flex;justify-content:space-between;gap:5px;align-items:center;margin-right:56px;text-align:left}
+.surveyHead strong{display:block;font:700 clamp(15px,4.6vw,21px) Georgia,serif}
+.surveyHead span{display:block;font-size:12px;margin-top:4px;color:#f3d58f}
+.surveyTabs{display:flex;gap:6px}
+.surveyTabs button{flex:1}
+#birdAtlas button[aria-pressed=true]{background:linear-gradient(#ffe593,#deac51);color:#302215;border-color:#ffe7a3}
+.surveyBody{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:9px}
+#birdView{min-height:0}
+.surveyKey{display:grid;gap:9px;align-content:center;min-width:0}
+.surveyLegend{display:flex;justify-content:space-evenly;gap:5px;font-size:13px;font-weight:650;color:#ffe092}
+.surveyLegend span:first-child{color:#90d6ff}
+.surveyLegend span:last-child{color:#99f4cf}
+.surveyList{display:grid;gap:3px}
+.surveyList>div{display:flex;align-items:center;gap:9px;padding:5px 12px;border:1px solid transparent;border-radius:9px;background:#ffffff09;text-align:left;font-size:14px}
+.surveyList b{border-radius:50%;border:1px solid #d7b568;color:#ffdf99;text-align:center;width:23px;line-height:21px}
+.surveyList span{margin-left:auto;font-size:12px;color:#e4cf9f}
+.surveyList .next{background:#88622345;border:var(--rim);color:#ffe29d}
+.surveyList .next b{background:#ffdb83;color:#182c26}
+.surveyList .cleared span{color:#97f5cf}
+.surveyHint{font-size:12px;line-height:1.3;color:#ebdfc5}
+#field:has(#birdAtlas:not([hidden])) #hud #attack{display:none}
+@media(orientation:portrait){
+ #birdAtlas.entire .surveyList{display:none}
+ #birdAtlas.entire .surveyBody{align-content:center;grid-template-rows:minmax(0,min(100vw,100%)) auto}
+ #birdAtlas.entire .surveyKey{align-content:start}
+}
+@media(max-height:730px) and (orientation:portrait){
+ #birdAtlas:not([hidden]),.surveyKey,.surveyBody{gap:6px}
+ .surveyList>div{padding:2px 8px;font-size:13px}
+ .surveyList b{width:20px;line-height:18px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ .surveyHead{margin-right:51px}
+ #birdAtlas button{font-size:11px;padding:4px 5px}
+ .surveyHead span,.surveyHint{font-size:11px}
+ .surveyList>div{padding:1px 7px}
+ .surveyList{gap:1px}
+}
+@media(orientation:landscape){
+ #birdAtlas:not([hidden]){gap:7px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr}
+ .surveyHead{margin-right:0}
+ .surveyTabs{margin-right:56px}
+ .surveyTabs button{flex:auto}
+ .surveyBody{grid-column:1/-1;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(220px,29vw,300px);gap:14px}
+ .surveyKey{gap:6px}
+ .surveyList>div{font-size:13px;gap:6px;padding:3px 7px}
+}
+@media(orientation:landscape) and (max-height:460px){
+ .surveyHead strong{font-size:15px}
+ .surveyHead span{font-size:11px}
+ #birdAtlas button{font-size:12px;padding:4px 6px}
+ .surveyList>div{padding:1px 5px;font-size:12px}
+ .surveyList{gap:1px}
+ .surveyKey{gap:4px}
+ .surveyHint{font-size:11px}
+ .surveyTabs{gap:3px}
+}
+@media(orientation:landscape) and (max-height:355px){
+ .surveyList>div:not(.next){display:none}
+}
+
+#birdAtlas .surveyHead span,#birdJournal{white-space:nowrap}
+#birdAtlas .surveyList small{display:none;font:12px/1.4 system-ui;letter-spacing:normal;color:#d7d3bb}
+#birdAtlas .surveyList strong{text-align:left}
+#birdAtlas .surveyLegend span:nth-child(2){color:#ffdb83}
+@media(min-height:780px) and (orientation:portrait),(min-height:635px) and (orientation:landscape){
+ #birdAtlas .surveyList small{display:block}
+ #birdAtlas .surveyList>div{padding:8px 10px}
+}
+@media(max-width:364px){
+ #birdAtlas .surveyHead strong{font-size:14px}
+ #birdAtlas .surveyHead span{font-size:10px}
+ #birdAtlas .surveyList>div{font-size:12px}
+ #birdAtlas .surveyList span{font-size:10px}
+}
+@media(max-width:460px){
+ #birdAtlas .surveyTabs button{font-size:12px;padding:4px}
+}
+@media(orientation:landscape) and (max-width:765px){
+ #birdAtlas .surveyHead strong{font-size:13px}
+ #birdAtlas .surveyHead span{font-size:10px}
+ #birdAtlas button{font-size:11px;padding:3px}
+ #birdAtlas .surveyTabs{width:204px}
+}
+
+#birdAtlas .surveyList span{white-space:nowrap}
+
 /* Keep the app name on one line on narrow phones */
 header strong{white-space:nowrap}
 @media(max-width:360px){header strong{letter-spacing:.03em}nav button{padding:6px 4px}}

@@ -1,3 +1,32 @@
+## Wukong 25 · Main story camps and bird’s-eye map
+
+The Fighter route has four distinct outposts, eight enemy designs and a unique Quest icon for each raft material. Follow the quest card southwest toward the bamboo and signal fires. At Red Ridge, watch the red sweep indicator inside the ring. Low bamboo spikes splinter when a hit lands nearby. The stone and timber walls stay in place.
+
+See [all four camps](previews/fighter/all-four.jpg), [the Stage 10 fight](previews/fighter/Havoc.png) and [the four raft materials](previews/fighter/materials.png). Use Settings to export your save before switching to a different website or device.
+
+Serve the Wukong folder over HTTP and open `#game`. Choose **Start story** on a fresh save or **Continue story** on a saved game. All four camps are on the normal Flower-Fruit Mountain map. Turn off Unlimited practice for story progression.
+
+Open **Map → Foothill camps** to see the four numbered camps, raid order, stages and drops. The blue dot marks your location. **Whole mountain** covers the entire level. Tap a lit shrine to travel or open the Journal for discoveries. See [the camp map](previews/fighter/Map.png) and [the mountain](previews/fighter/Mountain.png).
+
+A new run starts with Smoldering Foothill. In an older quest save, walk into the next camp or select **Map → Track camps**. Choose **Track quests** between camps to return to the NPC objectives. If you have started Old Fisher’s quest, collect his reeds and timber plus the four camp drops to build the raft, then continue to The Crossing. A direct camp run without an accepted quest advances to Level 2 at launch. Quest replay remains separate and does not save progress.
+
+Tap the quest card to follow the dirt trail, or walk into the marked clearing. Open **Map** to change the five slots before entering. Camp battles lock the loadout until the camp clears or resets. Tap a basic attack to close in and drag to dodge. Use Pause for battle healing or to abandon a camp.
+
+| Southwest camp | Map position from top left | Stages | Drop |
+|---|---|---|---|
+| Smoldering Foothill | 0.295, 0.895 | 1–3 | Hemp Rope & Bindings |
+| The Hollow Grove | 0.130, 0.910 | 4–5 | Waterproof Pitch & Resin |
+| The Timber Quarry | 0.125, 0.820 | 6–7 | Heavy Lashed Timber Logs |
+| Red Ridge Stronghold | 0.195, 0.765 | 8–10 | Chieftain's Iron Cleats |
+
+HP carries forward across all ten stages. Two healing items are available per camp attempt, subject to owned stock and an eight-second cooldown. Death, retreat, abandoning or reloading an active battle resets the current camp at a safe landmark. Spent items stay spent. Earlier clears and materials stay in the Satchel. After defeating Havoc, follow the trail to the south bank and choose **Build raft**.
+
+Basic attacks recover in 0.45 seconds. The Quarry absorbs 8 damage per hit and Red Ridge absorbs 12. Flank a Vanguard or use a damaging skill to open its shield. Avoid burning ash and dodge the Chieftain before its 25-second speed increase. The Demon King calls two Scouts at 80% HP, attacks in unblockable pairs below half, and hits for 2.5× after 45 seconds of battle. Completed habits and perfect-day bonuses count toward 100 Habit XP for armor piercing. Sleep and nutrition still count toward evolution.
+
+See `test-results.txt` for the file list and checks. Screenshots in `previews/fighter/` use isolated browser fixtures. The map backgrounds use the same terrain and trail geometry as the playable world.
+
+## Earlier releases and original story route
+
 ## Wukong the jade update
 Serve Wukong over HTTP and open #game, then start or resume a story. The live HUD is in game-hud.js and style.css. app.js bridges camera size, canvas input and HUD state. Today retains the earlier jade background. Cache v19. Preload art/faces.webp and reject partial or empty cached portraits.
 Tap the quest card to follow when no action prompt is shown. Use the floating prompt to interact and the Foothills link to open the camp guide. Map and Satchel retain their existing availability rules.

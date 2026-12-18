@@ -1,3 +1,4 @@
+// Unflagged world-4 saves retain the original quest route.
 // Run against an isolated HTTP server. The browser starts with an empty profile.
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict')
 const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
@@ -11,7 +12,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  const shot=async(name,selector)=>{if(process.env.SHOTS)await p.locator(selector).screenshot({path:process.env.SHOTS+'/'+name+'.png'})}
  await p.goto(base+'#today')
  assert.deepEqual(await p.evaluate(()=>{
-  for(let i=0;i<10;i++)db.days[key(i)]={...day,done:db.tasks.slice()}
+  db.checkpoint??={level:0,world:4,wave:0,collected:[99]};for(let i=0;i<10;i++)db.days[key(i)]={...day,done:db.tasks.slice()}
   db.loadout=[4,4];draw()
   equip(0,3);equip(1,3)
   return [db.version,habitsDone(),equipped(0)[0],equipped(1)[0],db.loadout]
@@ -30,7 +31,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  console.log('PASS capped automatic, manual and Satchel gear, stored loadout, ranks and banked Qi')
  await p.goto(base+'#game')
  const hp=await p.evaluate(()=>{
-  startFight();active=false
+  db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
   const r=run
   const out=[]
   for(let i=0;i<10;i++){
@@ -63,14 +64,14 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  assert(before[6]<before[1])
  await p.reload()
  assert.deepEqual(await p.evaluate(()=>{
-  startFight();active=false
+  db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
   const n=goal(run)
   engage(run,n,false)
   return [n.pack[0].max,n.pack[0].hp]
  }),before.slice(0,2))
  console.log('PASS ten enemy curves, player damage, incoming hit and checkpoint HP round trip')
  await p.evaluate(()=>{
-  db=freshSave();run=null;draw();startFight();active=false
+  db=freshSave();run=null;draw();db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
   const r=run
   r.wave=4
   const n=goal(r);r.px=n.x;r.py=n.y+110
@@ -91,7 +92,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  await shot('defeat','#field')
  console.log('PASS shared healing allowance, pause/resume, inventory costs and defeat advice')
  const rm=await p.evaluate(()=>{
-  db=freshSave();draw();startFight();active=false
+  db=freshSave();draw();db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
   const r=run
   r.wave=3
   const p=roamFoes(4,40)
@@ -103,8 +104,8 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  assert.deepEqual(rm,[48,30,'rusty',1.3])
  assert.deepEqual(await p.evaluate(()=>{
   run=null;db=freshSave();db.wins=1
-  for(let i=0;i<10;i++)db.days[key(i)]={...day,done:db.tasks.slice()}
-  draw();startFight();active=false
+  db.checkpoint??={level:0,world:4,wave:0,collected:[99]};for(let i=0;i<10;i++)db.days[key(i)]={...day,done:db.tasks.slice()}
+  draw();db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
   const n=goal(run),hp=n.pack[0].max
   engage(run,n,false);magicHit(n.pack[0],20)
   return [run.combat,hp-n.pack[0].hp,equipped(0)[0],equipped(1)[0],$('cultivation').hidden]
@@ -137,8 +138,8 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.goto(base+'#today')
   await p.reload()
   assert(await p.evaluate(()=>!!window.WukongHabitProgression&&!!$('cultivation').textContent))
-  assert(await p.evaluate(async()=>!!await (await caches.open((await caches.keys()).find(k=>k.endsWith('-v15')))).match('./habit-progression-addon.js')))
-  console.log('PASS offline cold reload and v15 add-on cache')
+  assert(await p.evaluate(async()=>!!await (await caches.open((await caches.keys()).find(k=>k.endsWith('-v22')))).match('./habit-progression-addon.js')))
+  console.log('PASS offline cold reload and v22 add-on cache')
  }
  assert.deepEqual(errors,[])
  }finally{await browser.close()}

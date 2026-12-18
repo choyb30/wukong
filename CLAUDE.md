@@ -398,10 +398,13 @@ This optional edition includes Wukong 24’s habit progression.
 - Run tools/lingtai-test.js with BASE_URL pointing at the served folder and an optional SHOTS directory. It stages a forest victory and exercises live quest actions, both cards, reload at each stage, legacy saves, full return, replay isolation, bridge collision and offline art. No physical-device testing. See test-results.txt for the suite results for this edition.
 
 ## Code map of app.js
-Line numbers as of Wukong 25 · Mount Lingtai Fangcun with habit progression, app.js 7,403 lines.
+Line numbers as of Wukong 25 · The Fighter Update, app.js 7,404 lines.
 
 | Lines | System | Key names |
 |---|---|---|
+| bird-map.js | Story map and objectives | `BirdMap.frame`, `shrine`, `Fighter.track`, `enterNearby`, `launch`. See app.js 3708, 3817, 3863–3866, 4504, 6721 and 6791–6796. |
+| fort-art.js | Fighter camp art | `place`, `blocks`, `ground`, `draw`, `body`, `impact`. See app.js 921, 2891, 3256, 5222, 5843, fighter.js and game-hud.js. |
+| fighter.js | Level 1 gauntlet | `install`, `objective`, `begin`, `hit`, `tick`, `rank`, `reset`, `cleared`, `launch`. See app.js 383–425, 1034–1040, 4501–4604, 6595–6700 and game-hud.js. |
 | 1–53 | Setup and saves | `$`, `SAVE_VERSION`, `freshSave`, `migrate`, `persist` |
 | 54–170 | Habit tracker UI and copper | habitAdapter, `key` (date key), `esc`, `rewards`, `score`, `popup`, `draw` (main page), `cleanCount`, `migrateSatchel`, `fullDay`, `fullStreak`, `copperRate`, `toggle`, `checkHabit`, `walletView`, `copperHelp`, `evolution`, `historyView`, `edit`, `prefs` |
 | 171–197 | Settings and backups | `settings`, `backup` (export), `showNotice`, `snoozeBackup`, `restore` (import), `freeMode`, `practiceGift` |
@@ -443,16 +446,16 @@ Line numbers as of Wukong 25 · Mount Lingtai Fangcun with habit progression, ap
 | 5902–5949 | Abilities and stone form | `arts`, `stoneButton`, `stoneForm`, `drawStone` |
 | 5950–6006 | HUD and skill bar | `requiredStage`, `lockReason`, `skillbar`, `keyButton`, `layoutHUD`, `focusHUD`, `codex`, `protection`, `magicHit`, `cast` |
 | 6007–6191 | Ability effects | `tickArts`, `strokeFX`, `tiger`, `showArts`, `burst`, `deck`, `attackNow` |
-| 6192–6471 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
-| 6472–6590 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
-| 6591–6699 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
-| 6700–6758 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
-| 6759–6847 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
-| 6848–7204 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
-| 7205–7399 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
-| 7400–7403 | Service worker registration |  |
+| 6192–6472 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
+| 6473–6591 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
+| 6592–6700 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
+| 6701–6759 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
+| 6760–6848 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
+| 6849–7205 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
+| 7206–7400 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
+| 7401–7404 | Service worker registration |  |
 
-**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7374). Run tools/progression-test.js after balance changes.
+**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7375). Run tools/progression-test.js after balance changes.
 
 **Mount Lingtai** uses `lingtai-interlude-spec.js` for the layout and `lingtai.js` for transitions, local navigation, collision, art, cards and the atlas. In app.js see `storySpeaker` (224), `startFight` (383), `waveDone` (1131), `saveQuest` (1205) and `travelHUD` (5441). Run tools/lingtai-test.js.
 
@@ -460,8 +463,8 @@ Other files: `index.html` (page layout and dialogs), `style.css` (touch layout),
 
 Common jobs and where to look:
 - Save format change: `migrate`, `SAVE_VERSION` (1–53), then `saveQuest` (1205).
-- Habit rewards or copper: `checkHabit`, `copperRate` (114–157), shop in `satchel` (7205).
-- Southern Foothills quests, camp, trade: `southCamp` (6850), terrain in `foothills` (1573).
+- Habit rewards or copper: `checkHabit`, `copperRate` (114–157), shop in `satchel` (7206).
+- Southern Foothills quests, camp, trade: `southCamp` (6851), terrain in `foothills` (1573).
 - A map 1 main quest: `mountainStages`, `mission` (3723–3880), then `missionTick`, `missionAction` (4125–4342).
 - Movement or Follow quest: `explore` (4503), route help in `trailBearing`, `routePoint` (4354–4378).
 - Map 1 scenery, trails or collision: `firstMapFeatures` (1831), `paintTrail` (2510), `layoutTile`, `solids` (2841–2935).
@@ -469,7 +472,7 @@ Common jobs and where to look:
 - An enemy's look or animation: `paintedPlans`, `paintedRigs` (648–690), fallback `beastBody` (497).
 - Fight balance or enemy attacks: `planAttack`, `landAttack`, `monsterTick` (5504–5581), rewards in `finish` (5729).
 - Talks and side quests: `people`, `talkPick` (1359–1409), story offers (212–279).
-- Hero look or weapons: `heroSprite`, `heldWeapon` (6472–6590).
+- Hero look or weapons: `heroSprite`, `heldWeapon` (6473–6591).
 
 
 ## Wukong 25 · Habits First and Today
@@ -482,9 +485,52 @@ Tap the quest card to follow when no action prompt is shown. Use the floating pr
 In battle tap a basic slot to select and close in. Tap the corner arrows or hold a slot to swap. Empty slots appear until more skills unlock. Animal forms temporarily replace the four secondary slots. The local preference wukong25_loadout_v1 is separate from wukong1 and is not part of a save export.
 Run tools/hud-test.js and tools/mobile-test.js using BASE_URL for HUD changes. The four PNG previews use an isolated test save with a staged encounter.
 
+## Wukong 25 · The Fighter Update
+
+Serve the Wukong folder over HTTP and open `#game`. Start story enters the gauntlet on a new Level 1 save. For an existing Level 1 quest checkpoint, choose **Start Fighter Update** from the idle Game menu. Continue story still follows that checkpoint. Reload outside combat to select **Resume original quests** or **Resume Fighter Update** while still on Level 1. Both routes share the Satchel. Finishing a route advances the story to Level 2. Unlimited practice and the original quest replay are independent.
+
+Tap the quest card to follow the dirt trail, or walk into the marked clearing. Open **Map** to change the five slots before entering. Camp battles lock the loadout until the camp clears or resets. Tap a basic attack to close in and drag to dodge. Use Pause for battle healing or to abandon a camp.
+
+| Southwest camp | Map position from top left | Stages | Drop |
+|---|---|---|---|
+| Smoldering Foothill | 0.295, 0.895 | 1–3 | Hemp Rope & Bindings |
+| The Hollow Grove | 0.130, 0.910 | 4–5 | Waterproof Pitch & Resin |
+| The Timber Quarry | 0.125, 0.820 | 6–7 | Heavy Lashed Timber Logs |
+| Red Ridge Stronghold | 0.195, 0.765 | 8–10 | Chieftain's Iron Cleats |
+
+HP carries forward across all ten stages. Two healing items are available per camp attempt, subject to owned stock and an eight-second cooldown. Death, retreat, abandoning or reloading an active battle resets the current camp at a safe landmark. Spent items stay spent. Earlier clears and materials stay in the Satchel. After defeating Havoc, follow the trail to the south bank and choose **Build raft**.
+
+Basic attacks recover in 0.45 seconds. The Quarry absorbs 8 damage per hit and Red Ridge absorbs 12. Flank a Vanguard or use a damaging skill to open its shield. Avoid burning ash and dodge the Chieftain before its 25-second speed increase. The Demon King calls two Scouts at 80% HP, attacks in unblockable pairs below half, and hits for 2.5× after 45 seconds of battle. Completed habits and perfect-day bonuses count toward 100 Habit XP for armor piercing. Sleep and nutrition still count toward evolution.
+
+See `test-results.txt` for the file list and checks. Screenshots in `previews/fighter/` use isolated browser fixtures. The atlas uses the existing illustrated island, so the decorative shoreline differs from the playable terrain on the survey map. The coordinates above use the playable world.
+
+Implementation notes
+
+- Load fighter.js before app.js. Cache v20 includes the module. Its definitions defer access to app globals until runtime.
+- The optional `db.fighter` record lives in the v2 save with four clear flags, four earned material names, drink count, cooldown, locked slots, battle marker and raft flag. `db.checkpoint.fighter` opts a world-4 Level 1 checkpoint into this route. `db.alternateStory` stores a swapped-out checkpoint. Unflagged checkpoints continue the historical ten-quest route. Keep replay and practice writes isolated.
+- Trail wave indices are zero-based, fights one-based. Between camp waves a short regroup preserves the loadout. Only the south-bank action can grant the level win. The progression module still supplies enemy scaling. The Fighter rank applies player attack, damage taken and stagger. Existing art and the original quest table are unchanged.
+- Run `BASE_URL=http://127.0.0.1:8040 node tools/fighter-test.js` with a local server on port 8040 and Playwright installed. The first pass isolates transitions. The last playthrough uses actual attacks with six completed five-habit days.
+
+## Wukong 25 · The Fighter Update · Four illustrated camps
+
+- Load fort-art.js before fighter.js. Cache v21 adds the module, forts.png, fort-details.png and foes-foothills.png. The original art files remain intact. FortArt places individual transparent pieces at the four existing Fighter sites. New art uses the same 512-unit ground cache, exploration blockers and depth sorting. Doors follow the actual trail directions. Keep all nine approaches clear.
+- Each enemy uses a distinct cutout and head pivot on the existing animation rig. The camera pulls back during Fighter camp combat. Signals, resin, forge and braziers have ambient effects. Damage still comes from combat attacks and ember zones. Low bamboo stakes splinter on nearby hits for this visit. Structural walls stay in place.
+- Save version 2, world 4 and the four existing Fighter material IDs stay in use. No migration is needed. The Quest tab displays an individual icon for each drop. No changes to the legacy quest sequence, habit rewards or Unlimited practice.
+- Run tools/fort-art-test.js with Playwright and BASE_URL pointing at the game root. Set WEBKIT=1 for WebKit. It checks the nine approaches, distinct landmarks and enemy meshes, spike impact and four restored inventory icons. See test-results.txt for the exact suites run and previews/fighter/ for screenshots. Image numbers 1–4 identify the four sites, while 5 shows the Demon King in the fourth camp.
+
+## Wukong 25 · Main story camps and bird’s-eye map
+
+All non-practice Flower-Fruit Mountain saves load the four forts in openLand. On a new save the game tracks camps first. An existing quest save stays on its current quest. Enter the next uncleared fort on foot or use Map → Track camps. Between camp attempts, Track quests resumes the NPC chain. The map and movement share the same world coordinates. No change to other regions, practice or quest replay.
+
+Fighter.track snapshots the other objective list in the existing alternateStory slot, keeping separate waves and survivor records. It shares position, HP, power, inventory and collected IDs when switching objectives on the mountain. The map cannot switch objectives during a camp lock, an escort, a trial or an off-map lesson. Save format stays at version 2 and checkpoint world 4. The Old Fisher story now requires the four drops in addition to the reeds and log. The gauntlet can still finish Level 1 directly if no mountain quest has been accepted. Existing crossed-river saves retain their progress.
+
+BirdMap uses the main 2D canvas and HTML controls. Render only on open, image load, view change and resize. Use the original game’s terrain projection for any rebake. The southwest image covers x 1536–13312 and y 19456–26112. The full survey covers 0 to edge on both axes. Use the same projection for drawing and shrine hits. The service worker precaches both JPEGs and bird-map.js under v22. Original illustration assets still support replay and other map views.
+
+Run tools/story-map-test.js for integration and tools/fighter-test.js for the player-driven combat run. Also check tools/quest-test.js, tools/discovery-test.js and tools/mobile-test.js when changing the landing or map. See test-results.txt for this build.
+
 
 ## Name and hosting (2026-12-18)
-The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v21). Wukong 26 (ChatGPT build with the game HUD) shipped with the frame rate pass re-applied; `terrain()` and its prefetch also cover the HUD side wings (`gameHUD.wing`). New builds from ChatGPT must keep `spriteCut`/`cutImage`, the `tall()` memo and `tileCacheSize`.
+The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v23). Each ChatGPT build so far shipped with the frame rate pass re-applied; `terrain()` and its prefetch also cover the HUD side wings (`gameHUD.wing`). New builds from ChatGPT must keep `spriteCut`/`cutImage`, the `tall()` memo and `tileCacheSize`.
 
 ## Frame rate pass (2026-12-18)
 Hayden reported low FPS on iPhone. Drawing was about 97% of each frame; game logic about 3%. Visuals, animation, gameplay and saves are unchanged.
@@ -494,3 +540,4 @@ Hayden reported low FPS on iPhone. Drawing was about 97% of each frame; game log
 - `render()` skips texture splats that fall wholly outside the tile.
 - Tried and dropped: caching the `mountainLight` colour wash at quarter size (slower). Not changed: `renderArm` (16 clipped strips per arm); after the sprite change it costs under 0.5 ms a frame in Chromium. Revisit only if a real iPhone still lags in fights.
 - Measured in headless Chromium, which draws canvases in software; a real iPhone draws on the GPU, so its numbers will differ. Profiling scripts are not in the repo.
+- sw.js loads code with cache:'no-cache' and installs with cache:'reload', so phones see updates straight away. Keep this.

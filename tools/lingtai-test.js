@@ -1,3 +1,4 @@
+// Unflagged world-4 saves retain the original quest route.
 // Local HTTP origin only. Starts with a clean profile, stages the end of the forest battle,
 // then uses actual Follow, quest, reward and retry logic for both transitions.
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict')
@@ -22,7 +23,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  }
  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
  await p.goto(base+'#game')
- const load=async()=>{await p.reload();await p.evaluate(()=>{startFight();active=false;paint()})}
+ const load=async()=>{await p.reload();await p.evaluate(()=>{db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false;paint()})}
  const verify=async(wave,zone)=>{
   const result=await p.evaluate(()=>[db.version,db.checkpoint.world,run.wave,db.checkpoint.wave,run.subzone,db.checkpoint.subzone,run.land.solid(run.px,run.py),has(140),has(148),db.satchel.tonic])
   assert.deepEqual(result,[2,4,wave,wave,zone,zone,false,true,true,2])
@@ -40,7 +41,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.evaluate(()=>{missionAction(run);acceptStory();active=false;saveQuest(run);paint()})
  }
  await p.evaluate(()=>{
-  startFight();active=false
+  db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false
   const r=run
   r.wave=4;r.collected=[99,100,101,102,103,104,80,81,82,112,115,140,148]
   db.satchel.tonic=2
