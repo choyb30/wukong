@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="../icons/icon-180.png"><title>Wukong · iPhone check</title>
+<style>
+body{margin:auto;max-width:420px;background:#11241f;color:#f5ecd3;font:16px/1.4 system-ui;padding:15px}h1{font-size:24px}h1,a,strong{color:#ffcf79}button{background:#355444;color:white;padding:14px;border:1px solid #ac9c6f;border-radius:14px;font:inherit}#pad{display:flex;align-items:center;justify-content:space-around;height:145px;background:#1e3832;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none}#stick,#stone{display:grid;place-items:center;border-radius:50%;height:100px;width:100px;background:#385b4d;touch-action:none}#stone{background:#74483a}p{margin:12px 0}output{display:block;padding:10px 0;color:#94e7ce}
+</style><h1>Wukong · iPhone check</h1>
+<p id="mode"></p>
+<p>Slide one thumb inside Move. Keep it down while tapping Stone with the other thumb.</p>
+<div id="pad"><div id="stick">Move</div><div id="stone">Stone</div></div>
+<output id="result">Waiting for both touches</output>
+<p id="storage"></p><button onclick="location.reload()">Reload to check storage</button>
+<p>To test standalone mode, add this check to your Home Screen and open it there. Reload again. This page uses one test key and never reads your game save.</p>
+<p><a href="../#game">Open Wukong</a> · Add the game itself to your Home Screen separately. Export progress before switching from Safari.</p>
+<script>
+const el=id=>document.getElementById(id)
+el('mode').textContent=(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'Standalone':'Browser')+' · '+innerWidth+' × '+innerHeight
+try{
+ const key='wukong_device_check',old=localStorage.getItem(key)
+ localStorage.setItem(key,'checked')
+ el('storage').textContent=old==='checked'?'Storage marker found after reopening.':'Storage marker written. Reload to verify.'
+}catch{el('storage').textContent='Storage unavailable.'}
+let finger,origin,moved,topY
+el('stick').onpointerdown=e=>{
+ if(e.pointerType!=='touch')return
+ finger=e.pointerId;origin=e.clientX;moved=false;topY=scrollY
+ e.target.setPointerCapture(finger)
+}
+el('stick').onpointermove=e=>{
+ if(e.pointerId===finger&&Math.abs(e.clientX-origin)>8){moved=true;el('result').textContent='Keep holding Move and tap Stone'}
+}
+el('stick').onlostpointercapture=()=>{finger=null}
+el('stone').onpointerdown=e=>{
+ if(e.pointerType==='touch'&&finger!=null&&finger!==e.pointerId&&moved)
+ el('result').textContent=Math.abs(scrollY-topY)<2?'Both touches registered. Page stayed still.':'Both touches registered, but the page moved.'
+}
+</script></html>

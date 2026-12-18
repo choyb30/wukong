@@ -1,0 +1,74 @@
+Wukong 25 · Lingtai on Wukong 24
+
+Playwright / Chromium on Linux. Tests run with isolated browser storage. No physical phone was tested. The quest suite simulates combat victories. Replay uses automatic controls and Unlimited HP. The Lingtai suite stages the end of the forest fight, then checks the round trip. Its screenshots use staged saves.
+
+Run from the Wukong directory with Node, Playwright and Chromium. Serve on localhost, set BASE_URL to the server origin without a trailing slash, then run node tools/NAME-test.js. The smoke suite serves its own copy. CHROME optionally points to your Chromium executable.
+
+=== PASS · quest-test.js ===
+PASS 10 stages, simulated combat wins, blessing and victory
+PASS stealth with timed movement through brush
+PASS restored Raft materials 1/3
+PASS restored Cross the bridge together
+PASS restored Light Moon · 1/3
+PASS restored Reach the training yard
+PASS restored Slip past sentry 1/2
+PASS restored Finish the camp fight
+
+=== PASS · replay-test.js ===
+{
+  log: [
+    [ 2630, 3, 'Light Star · 2/3' ],
+    [ 2644, 3, 'Enter the cave' ],
+    [ 2663, 3, 'Enter stone hall' ],
+    [ 2664, 3, 'fight' ],
+    [ 2711, 4, 'roam' ],
+    [ 2827, 3, 'fight' ],
+    [ 2835, 4, 'Talk to Wounded Monkey' ],
+    [ 2837, 4, 'Clear camp 5' ],
+    [ 3128, 5, 'roam' ],
+    [ 3143, 4, 'Clear camp 5' ],
+    [ 3270, 5, 'fight' ],
+    [ 3506, 5, 'Talk to Subhuti' ],
+    [ 3528, 5, 'Strike dummies · 0/3' ],
+    [ 3543, 5, 'Strike dummies · 1/3' ],
+    [ 3548, 5, 'Strike dummies · 2/3' ],
+    [ 3552, 6, 'Talk to Subhuti' ],
+    [ 3554, 6, 'Wait for third watch' ],
+    [ 3565, 6, 'Knock at the back gate' ],
+    [ 3566, 7, 'Talk to Senior Disciple' ],
+    [ 3568, 7, 'Reach Crescent Moon shrine' ],
+    [ 3579, 7, 'Leave the red ring · 0/3' ],
+    [ 3639, 7, 'Leave the red ring · 1/3' ],
+    [ 3700, 7, 'Leave the red ring · 2/3' ],
+    [ 3761, 8, 'Talk to Monkey Scout' ],
+    [ 3764, 8, 'Slip past sentry 1/2' ],
+    [ 3851, 8, 'Slip past sentry 2/2' ],
+    [ 3965, 8, 'Deliver the warning' ],
+    [ 3974, 9, 'Talk to Elder Gibbon' ],
+    [ 3976, 9, 'Rescue the troop' ],
+    [ 4223, 10, 'fight' ]
+  ],
+  offers: [
+    0, 1, 2, 3, 4,
+    5, 6, 7, 8, 9
+  ],
+  position: [ 19625.152759078414, 5929.117206465449 ],
+  action: '',
+  panel: 'QUEST REPLAY · 10 / 10\nTroop rescued\n\nYour story save is unc',
+  activeRun: false
+}
+
+=== PASS · progression-test.js ===
+PASS capped automatic, manual and Satchel gear, stored loadout, ranks and banked Qi
+PASS ten enemy curves, player damage, incoming hit and checkpoint HP round trip
+PASS shared healing allowance, pause/resume, inventory costs and defeat advice
+PASS roaming pack, Rusty, Steady, Level 2, practice challenge and four replay links
+PASS offline cold reload and v15 add-on cache
+
+=== PASS · lingtai-test.js ===
+PASS Story blessing reload, both cards, three quests, stage 9 landing and camp state
+PASS legacy checkpoints without a subzone stay on Map 0
+PASS direct lesson replay, rope bridge, blocking and no writes
+PASS #quests and #stealth skip storyboards without touching saves
+PASS offline startup, Level 1 preview and Lingtai art
+

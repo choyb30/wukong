@@ -1,0 +1,162 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Wukong • Daily journey</title>
+<link rel=stylesheet href="style.css">
+<link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="icons/icon-180.png"><link rel=icon href="icons/icon-192.png"><meta name=theme-color content="#13100d"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black><meta name=apple-mobile-web-app-title content=Wukong>
+<header><strong>☼　WUKONG</strong><nav><button onclick="historyView()">History</button><button onclick="settings()">Settings</button></nav></header>
+<main><div class=tabs><a href="#today">Today</a><a href="#game">⚔ Game</a></div><div id=today><aside id=notice hidden></aside><section id=hero></section><div class=row><h2 id=date></h2><span id=streak></span></div><div id=wallet><button onclick="copperHelp()" aria-label="Copper balance and habit rewards"><i class=coin21></i><span><b><span id=balance>0</span> copper</b> <small>ⓘ</small><span id=walletText></span></span></button><button id=packToday onclick="satchel.open()"><i class=pack21></i>Satchel</button></div><div id=payout role=status hidden></div><article id=cultivation hidden></article><article class=row id=gearSummary></article><div id=grid><article id=habits></article><aside id=health></aside></div>
+</div>
+<div id=game hidden><div class=row><h2 id=arenaTitle>Pine Court</h2><button onclick="gallery()">Forms</button><button onclick="pauseFight()">Pause</button></div>
+<div id=sandbox hidden><small>∞ UNLIMITED · NO XP</small><div class=row><select aria-label="Wukong form" id=formPick onchange="resetPractice()"></select><label>Level <input id=levelPick type=number min=1 max=9999 onchange="resetPractice()"></label></div></div><div id=field><canvas width=400 height=470></canvas><img id=player alt=Wukong><div id=hud hidden><div id=moves></div><div id=skills></div><button id=stone onclick="stoneForm()">Stone</button><button id=mapBtn hidden onclick="toggleMap()">Map</button><button id=packField onclick="satchel.open()" hidden>Satchel</button><button id=attack onclick="attackNow()">Attack</button></div><button id=quickPause hidden aria-label="Pause fight" onclick="pauseFight()">❚❚</button><div id=panel></div></div><button onclick="armory()">Equipment</button> <button onclick="codex()">Ability guide</button><p id=hint>Drag or use arrow keys to move. Approach enemies to fight.</p><article id=stats></article></div></main>
+<dialog><button aria-label="Close" style="float:right" onclick="modal.close()">✕</button><div id=body></div></dialog>
+<dialog id="satchel" aria-label="Flower-Fruit Mountain Satchel"><div id="satchelHost"></div></dialog>
+<template id="satchelTemplate">
+<style>
+*{box-sizing:border-box}
+:host{font-family:Arial,sans-serif;color:#3b240f;--gold:#edc077;--pine:#18473c}
+main{position:relative;width:min(94vw,590px,72dvh);container-type:inline-size;margin:26px auto 36px;isolation:isolate}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid #4cd1ac;outline-offset:3px}
+button:active{transform:translateY(1px)}[hidden]{display:none!important}
+#bag{position:relative;background:linear-gradient(90deg,#2e1711,#75442b 1%,#45251a 2% 98%,#75442b 99%,#2e1711);padding:1.3cqw;border:2px solid #482513;border-radius:2.2cqw;box-shadow:0 15px 36px #100a06a8,inset 0 0 0 2px #d9aa65,inset 0 0 0 5px #613620}
+header{height:17.6cqw;color:#ffedbe;position:relative;border-radius:1.3cqw 1.3cqw 0 0;background:repeating-linear-gradient(178deg,#42180600 0 3px,#41160918 5px 7px,#97704109 8px 14px),linear-gradient(#301710,#523423 67%,#341b14);box-shadow:inset 0 0 0 2px #ad8151;text-align:center}
+.rail{position:absolute;top:-1.9cqw;left:-3.1cqw;right:-3.1cqw;height:6.7cqw;border:2px solid #552616;border-radius:1.5cqw;background:linear-gradient(90deg,#dea85e,#fecf76 6%,#79341f 7% 93%,#eab068 94%);box-shadow:inset 0 0 0 2px #f9cf813b,inset 0 -5px 5px #1a0b0566,0 3px 3px #1e0e0a90}
+.crest,.crest:before{position:absolute;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%)}
+.crest{width:55%;height:11.4cqw;left:22.5%;top:-4.1cqw;background:linear-gradient(#f8d890,#96602c,#ffc266);z-index:2;display:flex;align-items:center;justify-content:center;gap:1.5cqw;color:#ffdc84;font:italic 900 5.6cqw Georgia,serif;letter-spacing:.17cqw;text-shadow:1px 2px #48190c,0 2px 3px #1a0d04}
+.crest:before{content:"";inset:3px;z-index:-1;background:linear-gradient(#3b190f,#7d3721 56%,#482214)}
+.crest .art{width:8cqw;height:8cqw}
+.knot{position:absolute;top:-.9cqw;width:5.2cqw;height:5.2cqw;transform:rotate(45deg);box-shadow:0 0 0 .35cqw #492010,0 0 0 .75cqw #e6ad5e,inset 0 0 0 .6cqw #e5b665;background:#286155}
+.knot.left{left:17.6%}.knot.right{right:17.6%}
+.coin{display:flex;align-items:center;justify-content:center;font-size:4.6cqw;font-weight:bold;position:absolute;top:8cqw;width:100%;gap:.6cqw;text-shadow:0 2px 2px #1a0803}
+.coin .art{width:6cqw;height:6cqw}
+#close{position:absolute;right:-2.6cqw;top:-4cqw;background:radial-gradient(ellipse at top,#51917c,#0d372f);height:10cqw;width:10cqw;border-radius:50%;border:.6cqw solid #e2b468;color:#f5d593;box-shadow:0 0 0 .4cqw #492717,inset 0 0 0 2px #294338,0 4px 6px #210c078c;font:bold 7cqw/.86 Arial;z-index:4}
+#close:after{content:'';position:absolute;inset:-6px}
+.place{position:absolute;z-index:3;left:50%;bottom:-2.4cqw;transform:translateX(-50%);white-space:nowrap;border:2px solid #c79a55;background:#4c2b1c;color:#f3d699;padding:.67cqw 2.2cqw;border-radius:1.5cqw;font-size:2.8cqw;box-shadow:0 0 0 1px #482511}
+.paper{position:relative;background-color:#efdbb4;background-image:radial-gradient(ellipse at 60% 20%,#fffae990,transparent 52%),repeating-linear-gradient(15deg,#98521305 0 1px,transparent 1px 3px),radial-gradient(ellipse at bottom left,#a7692544,transparent 57%);box-shadow:inset 0 0 3cqw #8447188a,inset 0 0 0 .4cqw #b38952}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5cqw;padding:5cqw 3.4cqw 2.8cqw}
+nav button,.actions button,#launch{border:.36cqw solid #643d21;background:linear-gradient(#fff8dc,#d6b584);font-weight:bold;box-shadow:inset 0 0 0 .45cqw #f7dca3,inset 0 0 0 .76cqw #a87a4b,0 .65cqw .7cqw #60310d52;display:flex;justify-content:center;align-items:center;gap:.54cqw;height:8.4cqw;font-size:3.25cqw;border-radius:2.2cqw}
+nav button[aria-selected=true]{background:linear-gradient(#22594d,#37806d);box-shadow:0 0 2.4cqw #2ef6c7,inset 0 0 0 .48cqw #ffe3a1,inset 0 0 0 .83cqw #163a33;color:#fff5d2;text-shadow:0 1px 2px #143630}
+nav .art{width:5.6cqw;height:5.6cqw}
+.all{display:grid;grid-template-columns:1.65cqw 1.65cqw;gap:.54cqw;margin-right:1cqw}
+.all b{background:currentColor;height:1.65cqw;border-radius:.3cqw;box-shadow:0 1px 1px #49281899}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:23.5cqw;height:70cqw;gap:1.55cqw;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a37d48 transparent;padding:1.2cqw 3.4cqw 1.6cqw;mask-image:linear-gradient(#000 95%,transparent)}
+.item{display:flex;flex-direction:column;align-items:stretch;color:#301d0f;position:relative;font-size:2.7cqw;line-height:1.05;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.item:hover .tile{filter:brightness(1.08)}
+.name{margin-top:.78cqw;letter-spacing:-.07cqw}
+.tile{display:block;position:relative;aspect-ratio:1;background:linear-gradient(145deg,#fcf1dd,#c5af8e);border-radius:14%;box-shadow:inset 0 0 0 .36cqw #5f4935,inset 0 0 0 .8cqw #f9e7c8,inset 0 0 0 1.16cqw #8e7452,inset 0 0 3.3cqw #5a3b1866,0 .4cqw .45cqw #5534134d}
+.art{display:block;background-image:url(art/satchel.png);background-size:400% 400%;background-position:var(--x) var(--y);background-repeat:no-repeat;filter:drop-shadow(0 .35cqw .24cqw #26100150)}
+.tile .art{position:absolute;inset:6%}
+.celestial{background:radial-gradient(#ffe66b,#96501b);box-shadow:inset 0 0 0 .37cqw #79401b,inset 0 0 0 .83cqw #fff3a3,inset 0 0 0 1.2cqw #8b5517,0 0 2.1cqw #ffbf1f}
+.jade{background:radial-gradient(#92dfc8,#13453e 78%);box-shadow:inset 0 0 0 .37cqw #153c32,inset 0 0 0 .83cqw #95e9b8,inset 0 0 0 1.2cqw #205949,0 0 1.9cqw #53daba}
+.green{background:radial-gradient(#b8d370,#466733 84%);box-shadow:inset 0 0 0 .37cqw #394722,inset 0 0 0 .83cqw #aace75,inset 0 0 0 1.2cqw #4f7131,0 0 1cqw #56853466}
+.celestial:after,.jade:after{content:'✦';position:absolute;top:10%;left:14%;font-size:2.2cqw;color:#fffbd9;text-shadow:8.6cqw 9.2cqw #fff3a6,0 0 6px #ffffa0}
+.item[aria-pressed=true] .tile{outline:.7cqw solid #fff8bc;outline-offset:-.1cqw;box-shadow:inset 0 0 0 .95cqw #d18d29,0 0 0 .78cqw #e5ad46,0 0 2.6cqw #ffb000}
+.qty{position:absolute;bottom:6%;right:8%;font-size:3.35cqw;font-weight:bold;color:#fff9e3;text-shadow:1px 1px 2px #210c00,-1px -1px 2px #210c00,0 0 3px #210c00}
+.empty{opacity:.28;box-shadow:inset 0 0 0 .36cqw #876143,inset 0 0 0 .8cqw #f9e7c8,inset 0 0 0 1.16cqw #8e7452;background:#ad875a60;display:grid;place-items:center;align-self:start}
+.empty svg{width:70%;color:#80562f}
+.detail{position:relative;padding:3.5cqw 3.4cqw 3.8cqw;background:linear-gradient(110deg,#fff8de,#f8ebce 42%,#f0deb8);border:.45cqw solid #9b672b;box-shadow:inset 0 0 0 .5cqw #fffbdf,inset 0 0 0 .83cqw #d1a057,0 -1.7cqw 3cqw #9b5e233a;border-radius:1.1cqw}
+.summary{display:grid;grid-template-columns:16.3cqw 1fr;gap:2cqw;align-items:start;min-height:23cqw}
+h2,p{margin:0}h2{font-size:4.15cqw;line-height:1.08;letter-spacing:-.09cqw}
+#rarity{display:inline-block;text-transform:uppercase;background:#89612a;color:#fff5ca;font-weight:700;letter-spacing:.1cqw;font-size:2.4cqw;border-radius:.8cqw;padding:.6cqw 1.3cqw;margin:1cqw 0}
+#desc,#effect{font-size:3cqw;line-height:1.18}
+#effect{margin:1.5cqw 0 2.5cqw;padding-top:1.4cqw;border-top:1px solid #9f662e60;min-height:5.6cqw}
+#effect:before{content:"◆";color:#96703d;font-size:2.5cqw;margin-right:1cqw}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:2.5cqw}
+.actions button,#launch{height:9cqw;text-transform:uppercase;color:#fff6d1;background:linear-gradient(#9d4e30,#572218);box-shadow:inset 0 0 0 .4cqw #f4c57b,inset 0 0 0 .68cqw #763b20,0 .6cqw .7cqw #4115056e;text-shadow:0 1px 2px #492009}
+.actions #use{background:linear-gradient(#fbd978,#b36615);color:#41250c;text-shadow:0 1px #ffdf8b}
+#use:disabled{opacity:.66}
+@media(max-width:700px){main{width:min(94vw,64dvh)}}
+@media(max-width:365px){#grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:30cqw}.item{font-size:3.35cqw}#desc,#effect{font-size:3.45cqw}}
+@media(max-height:640px) and (orientation:landscape){main{width:min(75vw,440px);margin:35px auto 48px}#grid{height:38cqw}}
+main{width:min(94vw,590px,55dvh);margin:34px auto 45px}
+#grid{height:78cqw;grid-auto-rows:24cqw;mask-image:none;scroll-snap-type:y proximity}
+.item,.empty{scroll-snap-align:start;scroll-margin-top:1.2cqw}
+.tile{flex:none}
+#picture .tile{aspect-ratio:1}
+nav button{min-height:41px}
+.actions button{min-height:43px}
+#desc,#effect{font-size:3.38cqw}
+#effect{margin:1.3cqw 0 2cqw}
+#rarity{font-size:2.58cqw}
+.name{font-size:2.86cqw}
+@media(max-width:700px) and (orientation:portrait){
+ main{width:94vw;max-width:56dvh}
+ nav button{font-size:3.54cqw}
+ #grid{height:80cqw;grid-auto-rows:24.6cqw}
+ #desc,#effect{font-size:max(12px,3.5cqw)}
+ #close{min-height:38px;min-width:38px}
+ .actions button{font-size:3.65cqw}
+ .detail{padding:4cqw 3.4cqw}
+ .name{font-size:2.92cqw}
+}
+@media(max-width:365px){
+ main{width:94vw;max-width:none}
+ #grid{height:67cqw;grid-auto-rows:31.5cqw;scroll-snap-type:none}
+ .name{font-size:3.45cqw}
+ #rarity{font-size:3cqw}
+ nav button{min-height:36px}
+ .actions button{min-height:39px}
+}
+@media(max-height:680px) and (min-width:366px) and (orientation:portrait){
+ #grid{height:53cqw}
+ main{max-width:63dvh}
+}
+@media(max-height:640px) and (orientation:landscape){
+ main{width:min(75vw,440px)}#grid{height:53cqw}
+}
+
+main{margin:30px auto 10px}
+#picture>.art{width:100%;aspect-ratio:1}
+.actions:has(#buy:not([hidden])){grid-template-columns:1fr 1.25fr 1fr;gap:1.4cqw}
+.actions:has(#buy:not([hidden])) button{font-size:3.1cqw;text-transform:none}
+.actions button:disabled{opacity:.63;cursor:default}
+#money{font-size:4.6cqw}
+#desc{min-height:2.38em}
+.item .name{line-height:1.04}
+@media(max-width:365px){.name{font-size:3.3cqw}}
+@media (orientation:landscape) and (max-height:640px){
+ main{width:min(94vw,970px);margin:23px auto 6px}
+ #bag{padding:6px}
+ header{height:44px}
+ .rail{height:21px;top:-6px;left:-13px;right:-13px}
+ .crest{font-size:18px;height:35px;top:-15px;width:200px;left:calc(50% - 100px)}
+ .crest .art{width:28px;height:28px}
+ .knot{width:16px;height:16px;top:-4px}
+ .knot.left{left:calc(50% - 112px)}.knot.right{right:calc(50% - 112px)}
+ .coin{top:17px;left:10px;width:auto}
+ #money{font-size:16px}.coin .art{width:23px;height:23px}
+ .place{font-size:11px;padding:2px 7px;bottom:-2px}
+ #close{width:41px;height:41px;font-size:25px;top:-12px;right:-9px}
+ .paper{display:grid;grid-template-columns:52% 48%;grid-template-rows:54px minmax(125px,calc(100dvh - 151px));padding:0}
+ nav{padding:9px 7px 6px;gap:4px}
+ nav button{height:38px;min-height:35px;font-size:clamp(11px,1.65cqw,15px)}
+ nav .art{width:18px;height:18px}
+ .all{grid-template-columns:6px 6px;gap:2px}.all b{height:6px}
+ #grid{grid-column:1;grid-row:2;height:100%;grid-auto-rows:max-content;padding:6px 9px 12px;gap:10px 7px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .item .name{font-size:clamp(10px,1.52cqw,14px);margin-top:4px}
+ .tile,.empty{aspect-ratio:1}.tile .qty{font-size:13px}
+ .detail{grid-column:2;grid-row:1/3;padding:13px 10px;margin:4px;display:flex;flex-direction:column;overflow:auto}
+ .summary{grid-template-columns:20% 1fr;gap:8px;min-height:0;flex-shrink:0}
+ h2{font-size:clamp(14px,2.3cqw,21px)}
+ #rarity{font-size:10px;margin:5px 0;padding:3px}
+ #desc,#effect{font-size:clamp(12px,1.85cqw,17px)}
+ #effect{margin:8px 0;padding-top:6px;min-height:0;flex-shrink:0}
+ .actions{margin-top:auto;gap:6px}
+ .actions button,.actions:has(#buy:not([hidden])) button{font-size:clamp(11px,1.65cqw,15px);height:41px}
+}
+@media(orientation:landscape) and (max-width:690px){
+ nav .art,.all,.summary #picture{display:none}
+ .summary{grid-template-columns:1fr}
+}
+</style>
+<main>
+<section id="bag" aria-label="Satchel">
+<header><div class="rail"></div><div class="knot left"></div><div class="knot right"></div><div class="crest"><i class="art" style="--x:0%;--y:100%"></i>SATCHEL</div>
+<button id="close" aria-label="Close satchel">×</button><div class="coin"><i class="art" style="--x:66.6667%;--y:100%"></i><span id="money"></span></div>
+<div class="place">Flower-Fruit Mountain　·　Level 1</div></header>
+<div class="paper"><nav aria-label="Category" role="tablist"></nav><div id="grid"></div>
+<div class="detail" aria-live="polite"><div class="summary"><div id="picture"></div><div><h2 id="title"></h2><div id="rarity"></div><p id="desc"></p></div></div>
+<p id="effect"></p><div class="actions"><button id="pin">Pin to HUD</button><button id="buy" hidden>Buy</button><button id="use">Inspect</button></div></div></div></section>
+</main></template>
+<script src="habit-progression-addon.js"></script>
+<script src="lingtai-interlude-spec.js"></script>
+<script src="lingtai.js"></script>
+<script src="app.js"></script></html>

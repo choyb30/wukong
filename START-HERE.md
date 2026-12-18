@@ -1,0 +1,69 @@
+# Wukong 25 · Mount Lingtai Fangcun with habit progression
+
+This optional edition includes Wukong 24’s habit progression.
+
+## How to visit Lingtai
+
+- Use **Game → Start story** or **Continue story**. Finish the forest ambush and choose your Stage 5 blessing. The raft card introduces Mount Lingtai Fangcun. Use **Follow quest** or drag to cross the rope bridge and speak to Subhuti at the cavern.
+- Complete the three-dummy drill, then speak to Subhuti again. Reach his back gate, wait for third watch and knock in the order taught at the falls. Talk to the Senior Disciple. Dodge three pulses at Crescent Moon Shrine or block one with Stone.
+- The farewell card takes you home to Monkey Scout for the original stealth quest. Your Foothills supplies, quest flags and the trail journal remain available on return.
+- For an unsaved visit, open **#lingtai** in a fresh tab on the game URL. This is the Quest 6 replay. **#quests** replays all ten stages and **#stealth** starts at the scout. Storyboard cards only appear in Story. Screenshots are in previews/lingtai.
+- Old saves already in Quests 6–8 without a subzone stay on the original Pine Terrace. Keep your original save backup. Export before changing versions or sites. Never resume a Lingtai checkpoint in an older version that cannot recognise it.
+- This release covers the outside mountain, arch, training terrace, gate and shrine. The interior Spirit Terrace in the concept sheet is a future possibility.
+
+## Existing systems
+
+This update builds on Wukong 23. Open **Today** to see your aura, cultivation title, next breakthrough and banked Qi. Choose **Game → Start story** or **Continue story** to play with scaling on Flower-Fruit Mountain. If Unlimited is enabled, choose **Story · Save progress**.
+
+- **Daily aura** applies to Story fights only. Checking a habit today gives +25% attack, −15% damage taken and faster Stone recovery. A check yesterday alone gives standard stats. Neither day checked gives −10% attack, +30% damage taken and slower Stone recovery, including on a new save.
+- **Cultivation** needs 100 XP and Quest 4 for Handsome Monkey King, then 250 XP and Quest 8 for Taoist Novice. Great Sage requires 500 XP and Level 2. Up to 150 surplus XP appears as banked Qi at a gate. XP, copper and the five existing visual forms keep their old rules.
+- **Equipment** reaches Willow staff and Bronze armour on this mountain. Stronger saved choices remain available after Level 1 under the original rules.
+- **Healing** uses your Satchel stock. Pause a Story battle to use berries, lingzhi, ginseng or Lin’s tonic. They share two uses per encounter, rising to three, four and five at 5, 10 and 15 completed habits. Supplies are spent immediately. Travel use is still available. The defeat screen suggests how to prepare for a retry.
+- **Practice** and the four replay links keep their original balance. Use a Story save to test the new rules. Mobile screenshots are in previews/progression. Test results and verification limits are in test-results.txt.
+
+
+**What we’re developing**  
+Hayden’s mobile habit tracker and 2D Canvas action RPG retells Journey to the West. The current project is to give each biome of Flower-Fruit Mountain its own reasons to explore. Real habits still drive XP, copper and equipment progression. The new optional quests spend and reward supplies without replacing the ten main quests.
+
+This is the complete source built on Wukong 22’s redesigned foothills and Monkey Village. The Southern Foothills quests were recreated using the other conversation’s descriptions, screenshots and original nine-sprite camp sheet. No source archive from that branch was available.
+
+## Play locally
+
+1. Extract the whole ZIP. Keep the art and icons folders beside index.html.
+2. Open a terminal inside Wukong and run `python3 -m http.server 8000 --bind 127.0.0.1`. On Windows you can use `py -m http.server 8000 --bind 127.0.0.1`.
+3. Open http://127.0.0.1:8000/#game and choose **Start story** or **Continue story**. The artwork requires HTTP. Opening the HTML directly can prevent Canvas from reading the sprites.
+4. Near Elder Gibbon, tap **Foothills ›** in the upper left. Choose a task and Wukong walks to its next stop. Tap the action at the bottom right when he arrives. Drag to steer. You can always walk directly to a person or gathering spot. The camp lies south of the opening, where the dirt trail bends left.
+5. If your save is farther up the mountain, open http://127.0.0.1:8000/#quests in a fresh tab to try the opening without overwriting it. Replay uses temporary supplies and no Satchel button. Unlimited practice is still a separate combat mode.
+
+**Keep your save.** Progress lives in the browser, separate from this ZIP. Use the original browser’s Settings to export a backup before switching versions or addresses. Import that backup on the new address if needed. Addresses with different hosts or ports have separate saves. Opening an older version on the same origin can remove new fields on its next save. Keep the backup.
+
+## Three optional quests
+
+| Quest | What to do | First completion |
+|---|---|---|
+| A Cure for the Climb | Learn Lin’s recipe. Gather one jujube berry and one silvergrass, or use ingredients you already own. Brew at the pot across the trail. | 8 copper and a tonic that heals up to 35 HP. You can brew again. |
+| The Red Sash Bandits | Read the board. Follow a torn sash and muddy prints. Challenge the two thieves and return Mei’s pack. | 15 copper and one ginseng root. If defeated, choose the bounty again to retry. |
+| The Cicada’s Secret | Ask Mei about the chest. Visit the cherry tree at dusk, or rest at the chest. Use her riddle to open the seals. | Golden Cicada. Each future jujube patch gives two berries. |
+
+**Camp & gathering** leads to Mei, the cooking pot and the nearest fresh plant of either kind. The first harvest is free at each of three berry bushes and three grass patches. Once picked, a spot needs a later local date and at least one habit checked on that date to renew in Story. Advancing the in-game clock does not regrow them. Mei sells a berry for 4 copper and grass for 3. She pays 2 for either. In story mode, pin or inspect items in the Satchel. Use tonics while travelling and below full health.
+
+Quest steps and supplies survive a story reload. Choose the quest again to resume guidance. The current walking route and an unfinished seal sequence are temporary. Select **Track main story** from the guide while tracking a local task or near a station to switch back. The original Trail Journal still holds the twelve optional discoveries.
+
+## Where to continue
+
+**This build includes** the 22 terrain pass, three new local quests, gathering, trading, cooking, the new Satchel items, creature encounters, the waterfall and playable cave, and the original ten story stages. See previews/foothills23/index.html for the illustrated walkthrough. Test records are in test-results.txt.
+
+**Next for review** is how the opening plays on a real iPhone, including route clarity, inventory controls and reward balance. A proposed next area is Peach Blossom Valley, with orchard defence, village errands and a blossom spirit. These activities and the longer-term plans below need Hayden’s go-ahead.
+
+| Later biome | Ideas only |
+|---|---|
+| Jade River Basin | Fishing, raft exploration and submerged treasure |
+| Bamboo Gorge | Gathering, crafting, bandit camps and hidden caves |
+| Subhuti Pine Terrace | Meditation, master challenges and rare herbs |
+| Northern Ravine | Ancient ruins, survival challenges and elite encounters |
+
+## Resume in another chat
+
+Attach the full archive. The following message can restart work with Claude, Gemini or ChatGPT.
+
+> Continue my Wukong 25 game. Read HANDOFF.md first, especially Hayden’s Owner’s rules, then START-HERE.md, the latest CLAUDE.md entries and GEMINI.md. Use the AGENTS.md map to find relevant functions and keep habit-progression-addon.js loaded before app.js. Keep the existing 2D Canvas game and habit tracker, save v2 in localStorage.wukong1, checkpoint world 4, wukongUnlimited, the Lingtai round trip, the ten story stages, three local quests, original artwork and other regions. Limit changes to Flower-Fruit Mountain unless I ask otherwise. Summarize what is playable and what is proposed, then wait for my next task. Show screenshots before major changes and as you go. Test changes, update the notes and include an updated START-HERE.md with every full source package.
