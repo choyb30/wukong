@@ -398,82 +398,93 @@ This optional edition includes Wukong 24’s habit progression.
 - Run tools/lingtai-test.js with BASE_URL pointing at the served folder and an optional SHOTS directory. It stages a forest victory and exercises live quest actions, both cards, reload at each stage, legacy saves, full return, replay isolation, bridge collision and offline art. No physical-device testing. See test-results.txt for the suite results for this edition.
 
 ## Code map of app.js
-Line numbers as of Wukong 25 · Mount Lingtai Fangcun with habit progression, app.js 7,448 lines.
+Line numbers as of Wukong 25 · Mount Lingtai Fangcun with habit progression, app.js 7,403 lines.
 
 | Lines | System | Key names |
 |---|---|---|
 | 1–53 | Setup and saves | `$`, `SAVE_VERSION`, `freshSave`, `migrate`, `persist` |
-| 54–164 | Habit tracker UI and copper | `key` (date key), `esc`, `rewards`, `score`, `popup`, `draw` (main page), `cleanCount`, `migrateSatchel`, `fullDay`, `fullStreak`, `copperRate`, `toggle`, `checkHabit`, `walletView`, `copperHelp`, `evolution`, `historyView`, `edit`, `prefs` |
-| 165–191 | Settings and backups | `settings`, `backup` (export), `showNotice`, `snoozeBackup`, `restore` (import), `freeMode`, `practiceGift` |
-| 192–273 | Mountain replay and story offers | `mountainReplay`, `startMountainReplay`, `exitMountainReplay`, `storySpeakers`, `storyOffers`, `pendingOffer`, `inReach`, `offerStory`, `deferStory`, `acceptStory`, `drawOffer` |
-| 274–304 | Gifts and practice arena | `gift`, `setGift`, `bossGift`, `pickGift`, `arenaWins`, `setFree`, `resetPractice` |
-| 305–437 | Game entry, router, fights | `adventure`, `refreshStats`, `route` (hash router incl. #falls, #quests, #trails, #stealth), `pauseFight`, `menu`, `startFight`, `stages`, `unlimited`, `makePack` |
-| 438–635 | Enemy shape bodies (fallback) | `enemyRig`, `stride`, `patrol`, `beastBody` and helpers (`shape`, `joint`, `oval`, `cloth`, `metal`, `face`, `leg`, `wing`, `arm`) |
-| 636–962 | Painted enemy rigs and mountain poses | `paintedRigs`, `paintedPlans`, `autoRig`, `rigPose`, `rigMeshes`, `rigClean`, `rigMesh`, `rigBend`, `mountainPose`, `mountainCue`, `paintedBody` |
-| 963–1095 | Roaming and opening patrols | `roamSegments`, `roamPack`, `roamFoes`, `openingPacks`, `patrolOffsets`, `areaPatrol`, `roamTick`, `engageRoam`, `roamDone` |
-| 1096–1146 | Engage, retreat, waves | `engage`, `leash`, `withdraw`, `upgrade`, `waveDone`, `blessings` |
-| 1147–1234 | Story, gear, checkpoints | `books`, `volume`, `quest`, `gear`, `habitsDone`, `equipped`, `equip`, `armory`, `saveQuest`, `storyNote`, `toggleMap`, `grove` |
-| 1235–1352 | Regions, atlas, art loading | `regions`, `props`, `atlas`, `tactics`, `guideLines`, `themes`, `fieldTheme`, `asset`, `places`, `castPortrait`, `guidePoint` |
-| 1353–1444 | NPC talks and side quests | `people` (dialogue trees), `deeds`, `has`, `shrinesLit`, `talk`, `talkPick`, `folkView`, `talkGuide` |
-| 1445–1493 | Atlas drawing | `drawAtlas` |
-| 1494–1588 | Painted textures, biome art, sprites | `props2`, `envArt`, `biomeArt`, `props2Rects`, `tex`, `sprite`, `unitsPerMetre`, `terrain` |
-| 1589–1609 | Map 1 layout constants | `firstMap` |
-| 1610–1869 | Southern Foothills terrain (Wukong 22–23) | `foothills` (`zone`, `slope`, `coverage`, `mask`, `patches`, `meadow`, `paths`, `trails`) |
-| 1870–2142 | Map 1 features (river, village, secrets, sites) | `firstMapFeatures`, `drawAnimalTracks` |
-| 2143–2648 | Ground, trails and banks | `paintGround`, `trailStyle`, `strokePathStyled`, `bankWobble`, `bankPalette`, `resampleRoute`, `paintCarvedBanks`, `ellipseMask`, `paintTrail`, `propSolid`, `solidSize` |
-| 2649–3045 | World build, scenery, collision | `mapBuild`, `noise`, `scatter`, `pathDist`, `nearPath`, `cellAt`, `roadside`, `woodTree`, `crownClear`, `vergeGroup`, `layoutTile`, `tall`, `solids`, `onFord`, `onBridge`, `solid`, `splatTex`, `paintMountainTerraces` |
-| 3046–3355 | Tile renderer | `render` (nested, draws each terrain tile) |
-| 3356–3534 | Trail life (birds, fish, peaches) | `waysideStories`, `planTrailLife`, `trailLifeTick`, `trailBird`, `trailFish`, `trailWings`, `peachLight`, `trailLifeView` |
-| 3535–3751 | Optional trail stops and jade chests | `jadeIds`, `trailStops`, `thirdWatch`, `trailNight`, `trailTick`, `trailPause`, `trailCard`, `trailJournal`, `trailReward`, `trailEncounter`, `trailVisit`, `jadeChest`, `drawTrailStops`, `trailCompass` |
-| 3752–3925 | Map 1 story quests 1–10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `markStory`, `completeStory`, `buildRaftComplete`, `startCrossingAmbush` |
-| 3926–4128 | Quest 4 hall and Jade Lion duel | `hallStops`, `enterHall`, `leaveHall`, `hallGoal`, `hallAction`, `wakeLion`, `settleLion`, `hallWalkable`, `hallWalk`, `confineDuel`, `drawJadeLion`, `hallView`, `gateChoice`, `knockPanel` |
-| 4129–4169 | Quest 9 stealth (sentries, cover) | `sightRange`, `sentry`, `coverAt`, `inSight`, `drawBrush` |
-| 4170–4547 | Mission logic, rescue, raft, objectives | `missionTick`, `rescueChild`, `missionAction`, `nearestLeg`, `trailBearing`, `routePoint`, `childrenView`, `drawRaft`, `objectiveView`, `goal` |
-| 4548–4662 | Exploration and movement | `explore` (movement, Follow quest), `mapLabel` |
-| 4663–4724 | Puzzles | `puzzles`, `puzzleView` |
-| 4725–5079 | Water Curtain Cave, falls and summit lake | `escarpment`, `cliffSolid`, `mountainArt` (falls, `stream`, `cascade`, `splash`, `pool`, `spillBeds`, `lakeFlow`, `spill`, `accents`, `ground`, `animate`) |
-| 5080–5263 | Water, weather, day and night light | `waterLife`, `weather`, `mountainTime`, `skyKeys`, `lightStamp`, `fireLight`, `mountainLight` |
-| 5264–5296 | Props in front or behind, peak overview | `propsView`, `peakTerrain`, `nearPeak`, `togglePeak`, `ridgeView` |
-| 5297–5516 | Overworld drawing | `walkView` |
-| 5517–5773 | Battle and enemy AI | `battlefield`, `attacks`, `nextMove`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `rushTrail`, `warnings`, `breakPlans`, `loreGuide` |
-| 5774–5795 | Fight end | `finish`, `dist`, `moves`, `beasts` |
-| 5796–5878 | 72 transformations | `forms72`, `formLock`, `formBar`, `transform`, `revert`, `animalMove`, `tickForms`, `drawAnimal` |
-| 5879–5903 | Enemy portrait drawing | `foesArt`, `chapters`, `chapter`, `drawFoe` |
-| 5904–5946 | Cloud somersault | `launchCloud`, `cloudPoint`, `tickCloud`, `drawCloud` |
-| 5947–5994 | Abilities and stone form | `arts`, `stoneButton`, `stoneForm`, `drawStone` |
-| 5995–6051 | HUD and skill bar | `requiredStage`, `lockReason`, `skillbar`, `keyButton`, `layoutHUD`, `focusHUD`, `codex`, `protection`, `magicHit`, `cast` |
-| 6052–6236 | Ability effects | `tickArts`, `strokeFX`, `tiger`, `showArts`, `burst`, `deck`, `attackNow` |
-| 6237–6516 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
-| 6517–6635 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
-| 6636–6744 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
-| 6745–6803 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
-| 6804–6892 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
-| 6893–7249 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
-| 7250–7444 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
-| 7445–7448 | Service worker registration |  |
+| 54–170 | Habit tracker UI and copper | habitAdapter, `key` (date key), `esc`, `rewards`, `score`, `popup`, `draw` (main page), `cleanCount`, `migrateSatchel`, `fullDay`, `fullStreak`, `copperRate`, `toggle`, `checkHabit`, `walletView`, `copperHelp`, `evolution`, `historyView`, `edit`, `prefs` |
+| 171–197 | Settings and backups | `settings`, `backup` (export), `showNotice`, `snoozeBackup`, `restore` (import), `freeMode`, `practiceGift` |
+| 198–279 | Mountain replay and story offers | `mountainReplay`, `startMountainReplay`, `exitMountainReplay`, `storySpeakers`, `storyOffers`, `pendingOffer`, `inReach`, `offerStory`, `deferStory`, `acceptStory`, `drawOffer` |
+| 280–310 | Gifts and practice arena | `gift`, `setGift`, `bossGift`, `pickGift`, `arenaWins`, `setFree`, `resetPractice` |
+| 311–443 | Game entry, router, fights | `adventure`, `refreshStats`, `route` (hash router incl. #falls, #quests, #trails, #stealth), `pauseFight`, `menu`, `startFight`, `stages`, `unlimited`, `makePack` |
+| 444–641 | Enemy shape bodies (fallback) | `enemyRig`, `stride`, `patrol`, `beastBody` and helpers (`shape`, `joint`, `oval`, `cloth`, `metal`, `face`, `leg`, `wing`, `arm`) |
+| 642–968 | Painted enemy rigs and mountain poses | `paintedRigs`, `paintedPlans`, `autoRig`, `rigPose`, `rigMeshes`, `rigClean`, `rigMesh`, `rigBend`, `mountainPose`, `mountainCue`, `paintedBody` |
+| 969–1101 | Roaming and opening patrols | `roamSegments`, `roamPack`, `roamFoes`, `openingPacks`, `patrolOffsets`, `areaPatrol`, `roamTick`, `engageRoam`, `roamDone` |
+| 1102–1152 | Engage, retreat, waves | `engage`, `leash`, `withdraw`, `upgrade`, `waveDone`, `blessings` |
+| 1153–1240 | Story, gear, checkpoints | `books`, `volume`, `quest`, `gear`, `habitsDone`, `equipped`, `equip`, `armory`, `saveQuest`, `storyNote`, `toggleMap`, `grove` |
+| 1241–1358 | Regions, atlas, art loading | `regions`, `props`, `atlas`, `tactics`, `guideLines`, `themes`, `fieldTheme`, `asset`, `places`, `castPortrait`, `guidePoint` |
+| 1359–1450 | NPC talks and side quests | `people` (dialogue trees), `deeds`, `has`, `shrinesLit`, `talk`, `talkPick`, `folkView`, `talkGuide` |
+| 1451–1499 | Atlas drawing | `drawAtlas` |
+| 1500–1549 | Painted textures, biome art, sprites | `props2`, `envArt`, `biomeArt`, `props2Rects`, `tex`, `sprite`, `unitsPerMetre`, `terrain` |
+| 1550–1570 | Map 1 layout constants | `firstMap` |
+| 1571–1830 | Southern Foothills terrain (Wukong 22–23) | `foothills` (`zone`, `slope`, `coverage`, `mask`, `patches`, `meadow`, `paths`, `trails`) |
+| 1831–2103 | Map 1 features (river, village, secrets, sites) | `firstMapFeatures`, `drawAnimalTracks` |
+| 2104–2609 | Ground, trails and banks | `paintGround`, `trailStyle`, `strokePathStyled`, `bankWobble`, `bankPalette`, `resampleRoute`, `paintCarvedBanks`, `ellipseMask`, `paintTrail`, `propSolid`, `solidSize` |
+| 2610–3002 | World build, scenery, collision | `mapBuild`, `noise`, `scatter`, `pathDist`, `nearPath`, `cellAt`, `roadside`, `woodTree`, `crownClear`, `vergeGroup`, `layoutTile`, `tall`, `solids`, `onFord`, `onBridge`, `solid`, `splatTex`, `paintMountainTerraces` |
+| 3003–3310 | Tile renderer | `render` (nested, draws each terrain tile) |
+| 3311–3489 | Trail life (birds, fish, peaches) | `waysideStories`, `planTrailLife`, `trailLifeTick`, `trailBird`, `trailFish`, `trailWings`, `peachLight`, `trailLifeView` |
+| 3490–3706 | Optional trail stops and jade chests | `jadeIds`, `trailStops`, `thirdWatch`, `trailNight`, `trailTick`, `trailPause`, `trailCard`, `trailJournal`, `trailReward`, `trailEncounter`, `trailVisit`, `jadeChest`, `drawTrailStops`, `trailCompass` |
+| 3707–3880 | Map 1 story quests 1–10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `markStory`, `completeStory`, `buildRaftComplete`, `startCrossingAmbush` |
+| 3881–4083 | Quest 4 hall and Jade Lion duel | `hallStops`, `enterHall`, `leaveHall`, `hallGoal`, `hallAction`, `wakeLion`, `settleLion`, `hallWalkable`, `hallWalk`, `confineDuel`, `drawJadeLion`, `hallView`, `gateChoice`, `knockPanel` |
+| 4084–4124 | Quest 9 stealth (sentries, cover) | `sightRange`, `sentry`, `coverAt`, `inSight`, `drawBrush` |
+| 4125–4502 | Mission logic, rescue, raft, objectives | `missionTick`, `rescueChild`, `missionAction`, `nearestLeg`, `trailBearing`, `routePoint`, `childrenView`, `drawRaft`, `objectiveView`, `goal` |
+| 4503–4617 | Exploration and movement | `explore` (movement, Follow quest), `mapLabel` |
+| 4618–4679 | Puzzles | `puzzles`, `puzzleView` |
+| 4680–5034 | Water Curtain Cave, falls and summit lake | `escarpment`, `cliffSolid`, `mountainArt` (falls, `stream`, `cascade`, `splash`, `pool`, `spillBeds`, `lakeFlow`, `spill`, `accents`, `ground`, `animate`) |
+| 5035–5218 | Water, weather, day and night light | `waterLife`, `weather`, `mountainTime`, `skyKeys`, `lightStamp`, `fireLight`, `mountainLight` |
+| 5219–5251 | Props in front or behind, peak overview | `propsView`, `peakTerrain`, `nearPeak`, `togglePeak`, `ridgeView` |
+| 5252–5471 | Overworld drawing | `walkView` |
+| 5472–5728 | Battle and enemy AI | `battlefield`, `attacks`, `nextMove`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `rushTrail`, `warnings`, `breakPlans`, `loreGuide` |
+| 5729–5750 | Fight end | `finish`, `dist`, `moves`, `beasts` |
+| 5751–5833 | 72 transformations | `forms72`, `formLock`, `formBar`, `transform`, `revert`, `animalMove`, `tickForms`, `drawAnimal` |
+| 5834–5858 | Enemy portrait drawing | `foesArt`, `chapters`, `chapter`, `drawFoe` |
+| 5859–5901 | Cloud somersault | `launchCloud`, `cloudPoint`, `tickCloud`, `drawCloud` |
+| 5902–5949 | Abilities and stone form | `arts`, `stoneButton`, `stoneForm`, `drawStone` |
+| 5950–6006 | HUD and skill bar | `requiredStage`, `lockReason`, `skillbar`, `keyButton`, `layoutHUD`, `focusHUD`, `codex`, `protection`, `magicHit`, `cast` |
+| 6007–6191 | Ability effects | `tickArts`, `strokeFX`, `tiger`, `showArts`, `burst`, `deck`, `attackNow` |
+| 6192–6471 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
+| 6472–6590 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
+| 6591–6699 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
+| 6700–6758 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
+| 6759–6847 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
+| 6848–7204 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
+| 7205–7399 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
+| 7400–7403 | Service worker registration |  |
 
-**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1023–1051), `gearLimit` (1182), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7419). Run tools/progression-test.js after balance changes.
+**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7374). Run tools/progression-test.js after balance changes.
 
-**Mount Lingtai** uses `lingtai-interlude-spec.js` for the layout and `lingtai.js` for transitions, local navigation, collision, art, cards and the atlas. In app.js see `storySpeaker` (218), `startFight` (377), `waveDone` (1125), `saveQuest` (1199) and `travelHUD` (5486). Run tools/lingtai-test.js.
+**Mount Lingtai** uses `lingtai-interlude-spec.js` for the layout and `lingtai.js` for transitions, local navigation, collision, art, cards and the atlas. In app.js see `storySpeaker` (224), `startFight` (383), `waveDone` (1131), `saveQuest` (1205) and `travelHUD` (5441). Run tools/lingtai-test.js.
 
 Other files: `index.html` (page layout and dialogs), `style.css` (touch layout), `sw.js` (offline cache, bump `VERSION` when art changes), `tools/*-test.js` (one test per feature, such as `camp-test.js`, `foothills-test.js`, `satchel-test.js`, `cave-test.js`), `art/` (images, never read as text), `HANDOFF.md` (owner's rules), `START-HERE.md` (what the current version adds and how to play it).
 
 Common jobs and where to look:
-- Save format change: `migrate`, `SAVE_VERSION` (1–53), then `saveQuest` (1199).
-- Habit rewards or copper: `checkHabit`, `copperRate` (108–151), shop in `satchel` (7250).
-- Southern Foothills quests, camp, trade: `southCamp` (6895), terrain in `foothills` (1612).
-- A map 1 main quest: `mountainStages`, `mission` (3768–3925), then `missionTick`, `missionAction` (4170–4387).
-- Movement or Follow quest: `explore` (4548), route help in `trailBearing`, `routePoint` (4399–4423).
-- Map 1 scenery, trails or collision: `firstMapFeatures` (1870), `paintTrail` (2549), `layoutTile`, `solids` (2880–2978).
-- Waterfall, cave or lake: `mountainArt` (4740).
-- An enemy's look or animation: `paintedPlans`, `paintedRigs` (642–684), fallback `beastBody` (491).
-- Fight balance or enemy attacks: `planAttack`, `landAttack`, `monsterTick` (5549–5626), rewards in `finish` (5774).
-- Talks and side quests: `people`, `talkPick` (1353–1403), story offers (206–273).
-- Hero look or weapons: `heroSprite`, `heldWeapon` (6517–6635).
+- Save format change: `migrate`, `SAVE_VERSION` (1–53), then `saveQuest` (1205).
+- Habit rewards or copper: `checkHabit`, `copperRate` (114–157), shop in `satchel` (7205).
+- Southern Foothills quests, camp, trade: `southCamp` (6850), terrain in `foothills` (1573).
+- A map 1 main quest: `mountainStages`, `mission` (3723–3880), then `missionTick`, `missionAction` (4125–4342).
+- Movement or Follow quest: `explore` (4503), route help in `trailBearing`, `routePoint` (4354–4378).
+- Map 1 scenery, trails or collision: `firstMapFeatures` (1831), `paintTrail` (2510), `layoutTile`, `solids` (2841–2935).
+- Waterfall, cave or lake: `mountainArt` (4695).
+- An enemy's look or animation: `paintedPlans`, `paintedRigs` (648–690), fallback `beastBody` (497).
+- Fight balance or enemy attacks: `planAttack`, `landAttack`, `monsterTick` (5504–5581), rewards in `finish` (5729).
+- Talks and side quests: `people`, `talkPick` (1359–1409), story offers (212–279).
+- Hero look or weapons: `heroSprite`, `heldWeapon` (6472–6590).
+
+
+## Wukong 25 · Habits First and Today
+The standalone adapter mounts on #habits. Keep the daily paid guard and checkHabit as the payout path. Export and import include the adapter records. Test migration, timers, counters and backups with tools/habits-first-test.js.
+The separate Today styling pass changes only style.css, viewport metadata, art/today-bg.png and the service worker cache. The wallpaper is a recreation of the supplied inline reference. Mobile checks use browser emulation. See test-results.txt.
+
+## Wukong the jade update
+Serve Wukong over HTTP and open #game, then start or resume a story. The live HUD is in game-hud.js and style.css. app.js bridges camera size, canvas input and HUD state. Today retains the earlier jade background. Cache v19. Preload art/faces.webp and reject partial or empty cached portraits.
+Tap the quest card to follow when no action prompt is shown. Use the floating prompt to interact and the Foothills link to open the camp guide. Map and Satchel retain their existing availability rules.
+In battle tap a basic slot to select and close in. Tap the corner arrows or hold a slot to swap. Empty slots appear until more skills unlock. Animal forms temporarily replace the four secondary slots. The local preference wukong25_loadout_v1 is separate from wukong1 and is not part of a save export.
+Run tools/hud-test.js and tools/mobile-test.js using BASE_URL for HUD changes. The four PNG previews use an isolated test save with a staged encounter.
 
 
 ## Name and hosting (2026-12-18)
-The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v18). The code map above is current for the frame rate pass.
+The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v20). Wukong 26 (ChatGPT build with the game HUD) shipped with the frame rate pass re-applied; `terrain()` and its prefetch also cover the HUD side wings (`gameHUD.wing`). New builds from ChatGPT must keep `spriteCut`/`cutImage`, the `tall()` memo and `tileCacheSize`.
 
 ## Frame rate pass (2026-12-18)
 Hayden reported low FPS on iPhone. Drawing was about 97% of each frame; game logic about 3%. Visuals, animation, gameplay and saves are unchanged.

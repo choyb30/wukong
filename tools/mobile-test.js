@@ -44,7 +44,7 @@ async function test(engine){
  if(engine===chromium){
   const cdp=await p.context().newCDPSession(p)
   const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
-  const box=await p.locator('canvas').boundingBox(),stone=await p.locator('#stone').boundingBox()
+  const box=await p.locator('canvas').boundingBox(),stone=await p.locator('[data-ability=Stone]').boundingBox()
   const stick={x:box.x+box.width*.28,y:box.y+box.height*.44,id:1}
   const moved={...stick,x:stick.x+45}
   const button={x:stone.x+stone.width/2,y:stone.y+stone.height/2,id:2}

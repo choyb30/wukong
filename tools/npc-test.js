@@ -9,7 +9,7 @@ await p.reload()
 const snap=async n=>{await p.waitForTimeout(300);if(process.env.SNAP)await p.screenshot({path:n+'.png'})}
 await snap('menu')
 await p.getByText('Play Flower-Fruit quests',{exact:true}).tap()
-const tap=async()=>p.locator('#attack').tap()
+const tap=async()=>p.locator('#hud.crossing #attack, #hud:not(.crossing) .basic .use').first().tap()
 const state=async()=>p.evaluate(()=>[run?.wave,run&&mission(run)?.label,$('attack').textContent,$('panel').innerText.slice(0,20)])
 console.log(await state())
 await snap('giver');await tap();await snap('offer')

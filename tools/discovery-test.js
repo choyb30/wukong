@@ -13,7 +13,7 @@ const {chromium,devices}=require('playwright'),assert=require('node:assert/stric
   await p.locator('#mapBtn').tap()
   const pt=await p.evaluate(()=>{
    const b=canvas.getBoundingClientRect()
-   return [b.x+b.width*.5,b.y+b.height*152/canvas.height]
+   return [b.x+b.width*.5,b.y+b.height*76/gameHUD.height]
   })
   await p.touchscreen.tap(...pt)
   await p.getByText('Next ›',{exact:true}).tap()

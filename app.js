@@ -72,8 +72,14 @@ function cultivationView(){
   '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next rank')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
   '<p>'+esc(state.hint)+'</p>'
 }
+let habitStorageProblem=false
+const habitAdapter=WukongHabitsFirstW25.createW25Adapter({
+ getTasks:()=>db.tasks,setTasks:tasks=>db.tasks=tasks,getDay:()=>day,
+ current:()=>day===db.days[key()],check:checkHabit,draw,popup,warn:()=>habitStorageProblem=true
+})
 function draw(){
 day=db.days[key()]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}
+habitAdapter.syncDay()
 persist()
 xp=Object.values(db.days).reduce((s,d)=>s+score(d),db.wins*25)
 stage=levels.filter(x=>x<=xp).length-1
@@ -82,7 +88,7 @@ while(score(db.days[key(start+s)]))s++
 $('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div><small>STAGE 0'+(stage+1)+'　 /　 05</small><h1>'+names[stage]+'</h1><div class=row><b>'+xp+' XP</b><span>'+(next?(next-xp)+' XP to '+names[stage+1]:'Fully evolved')+'</span></div><progress value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><div class=row><button class=gold style="margin:0" onclick="adventure()">⚔　Adventure · Lv '+(db.wins+1)+'</button><button onclick="evolution()">Evolution</button></div></div>'
 $('date').textContent='Today · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
 $('streak').textContent='✦ '+s+' day streak'
-$('habits').innerHTML='<div class=row><h3>Daily habits</h3><b>'+day.done.length+' / '+db.tasks.length+'</b></div>'+db.tasks.map((t,i)=>'<label><input type=checkbox onchange="checkHabit('+i+')" '+(day.done.includes(t)?'checked':'')+'>'+esc(t)+'<span>+10 XP</span></label>').join('')
+habitAdapter.renderInto($('habits'))
 $('health').innerHTML=[0,1].map(i=>'<article><div class=row><h3>'+(i?'Nutrition':'Sleep')+'</h3><button onclick="edit('+i+')">Log '+(i?'nutrition':'sleep')+'</button></div><div class=row><div>'+day.log[i]+' <span>/ '+db.goals[i]+(i?' kcal':' hours')+'</span></div><b>+'+rewards(day)[i+1]+' XP</b></div><progress value="'+day.log[i]+'" max="'+db.goals[i]+'"></progress>'+(i?'<p>Protein '+day.log[2]+'g　 Carbs '+day.log[3]+'g　 Fat '+day.log[4]+'g</p>':'')+'</article>').join('')
 cultivationView()
 refreshStats()
@@ -159,18 +165,18 @@ function historyView(){popup('<h2>Journey history</h2><p>'+db.wins+' victories �
 function edit(mode){
 let prefs=mode===2,ids=prefs?[0,1,2,3,4]:mode?[1,2,3,4]:[0]
 popup('<h2>'+['Sleep','Nutrition','Daily goals'][mode]+'</h2><p>'+(mode?'Enter daily totals. Earn 5 XP per nutrition target within 10%. Goals are editable examples.':'Earn 20 XP for reaching your sleep goal.')+'</p><form>'+ids.map(i=>'<label>'+units[i]+'<input required type=number step=0.1 min="'+(prefs?.1:0)+'" max="'+(i?99999:24)+'" value="'+(prefs?db.goals:day.log)[i]+'"></label>').join('')+(prefs?'<p>One habit per line. Renaming removes today’s checkmark.</p><textarea required>'+esc(db.tasks.join('\n'))+'</textarea>':'')+'<button>Save</button></form>')
-document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');db.tasks=tasks;day.done=day.done.filter(t=>tasks.includes(t))}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
 function settings(){popup('<h2>Settings</h2><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p><button class=gold onclick="edit(2)">Edit habits & goals</button><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><button onclick="backup()">Export progress</button> <button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button><input hidden type=file accept=".json" onchange="restore(this)">')}
-function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
+function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(habitAdapter.attachToBackup(db))],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
 // Reminds players to export progress, since browser storage can be cleared.
 function showNotice(){
  const box=$('notice');if(!box)return
  const days=Object.values(db.days).filter(score).length,now=Date.now()
  const since=db.lastBackup?Math.floor((now-db.lastBackup)/864e5):null
  let html=''
- if(storageProblem)html='<b>Progress is not saving.</b> This browser is refusing to store data. Export a backup now so nothing is lost.'
+ if(storageProblem||habitStorageProblem)html='<b>Progress is not saving.</b> This browser is refusing to store data. Export a backup now so nothing is lost.'
  else if(days>=3&&(since===null||since>=7)&&!(db.backupSnooze>now))html='<b>Back up your progress.</b> '+(since===null?'You have not exported a backup yet.':'Your last backup was '+since+' days ago.')+' Browsers can clear saved data, especially on iPhone.'
  box.hidden=!html
  if(html)box.innerHTML='<p>'+html+'</p><div class=row><button class=gold onclick="backup()">Export backup</button>'+(storageProblem?'':'<button onclick="snoozeBackup()">Later</button>')+'</div>'
@@ -179,7 +185,7 @@ function snoozeBackup(){db.backupSnooze=Date.now()+864e5;persist();showNotice()}
 async function restore(input){try{let x=JSON.parse(await input.files[0].text()),strings=a=>Array.isArray(a)&&a.every(t=>typeof t==='string'),nums=a=>Array.isArray(a)&&a.length===5&&a.every(v=>Number.isFinite(v)&&v>=0)
 if(!strings(x.tasks)||!x.tasks.length||!nums(x.goals)||!Number.isSafeInteger(x.wins)||x.wins<0||!x.days||Array.isArray(x.days)||typeof x.days!=='object'||!Object.entries(x.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&strings(d.done)&&nums(d.log)&&(d.goals===undefined||nums(d.goals))))throw Error()
 if(x.version>SAVE_VERSION)return alert('This backup comes from a newer version of Wukong. Update the app before importing it.')
-if(confirm('Replace current progress with this backup?')){db=migrate(x);run=null;active=false;modal.close();draw()}}catch{alert('Choose a valid Wukong backup.')}finally{input.value=''}}
+if(confirm('Replace current progress with this backup?')){db=migrate(x);habitAdapter.restoreFromBackup(x);delete db.habitsFirst;run=null;active=false;modal.close();draw()}}catch{alert('Choose a valid Wukong backup.')}finally{input.value=''}}
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),panel=$('panel'),keys=new Set()
 canvas.width=800;canvas.height=940;c.scale(2,2)
 let run,active=false,drag,stats,last=0
@@ -254,7 +260,7 @@ function acceptStory(){
  saveQuest(r);startFight()
 }
 function drawOffer(r,q,x,y){
- if(x< -40||x>440||y<70||y>canvas.height/2+42)return
+ if(x< -40||x>440||y<70||y>gameHUD.height+42)return
  c.save()
  if(r.wave===5||r.wave===6){
   const portrait=castPortrait(0,0)
@@ -1409,7 +1415,7 @@ function folkView(m,r,cy){
   // Do not leave a clipped end of a name when the speaker leaves the viewport.
   c.font='bold 11px system-ui'
   const tw=c.measureText(people[o.who].name).width+14
-  if(x<tw/2+3||x>397-tw/2||y<94||y>canvas.height/2-17)continue
+  if(x<tw/2+3||x>397-tw/2||y<94||y>gameHUD.height-17)continue
   const st=people[o.who].start(),ask=st==='ask'||st==='reward'
   c.fillStyle='#00000033';c.beginPath();c.ellipse(x,y,20,7,0,0,7);c.fill()
   c.fillStyle='#16241beb';c.beginPath();c.arc(x,y-26,20,0,7);c.fill()
@@ -1498,7 +1504,7 @@ const props2Rects={"gate": [0, 0, 240, 308], "wall": [242, 0, 257, 253], "cherry
 const texCache={}
 function tex(g,k,scale=.7){
  const img=texArt[k];if(!img.naturalWidth)return null
- const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix([scale,0,0,scale,0,0]));return p
+ const p=g.createPattern(img,'repeat');if(!p)return null;p.setTransform(new DOMMatrix([scale,0,0,scale,0,0]));return p
 }
 // Speed: each sprite is cut once from its large sheet into a small canvas of its own
 // (same pixels, plus a 1px margin), so the dozens of props drawn every frame don't
@@ -1552,10 +1558,10 @@ function cacheTile(m,key,tile){
  m.tiles.set(key,tile)
 }
 function terrain(m,x,y,h){
- const left=Math.round(x),top=Math.round(y)
+ const left=Math.round(x),top=Math.round(y),wing=gameHUD.wing
  let painted=false
  for(let j=Math.floor(top/512);j*512<top+h;j++)
- for(let i=Math.floor(left/512);i*512<left+400;i++){
+ for(let i=Math.floor((left-wing)/512);i*512<left+400+wing;i++){
   const key=i+','+j
   let tile=m.tiles.get(key)
   if(!tile){tile=m.render(i*512,j*512);painted=true}
@@ -1572,7 +1578,7 @@ function terrain(m,x,y,h){
  const cx=left+200+vx*40,cy=top+h/2+vy*40
  let best=null,bestD=Infinity
  for(let j=Math.floor((top-200)/512);j*512<top+h+200;j++)
- for(let i=Math.floor((left-200)/512);i*512<left+600;i++){
+ for(let i=Math.floor((left-wing-200)/512);i*512<left+600+wing;i++){
   if(m.tiles.has(i+','+j))continue
   const d=Math.hypot(i*512+256-cx,j*512+256-cy)
   if(d<bestD){bestD=d;best=[i,j]}
@@ -1580,7 +1586,7 @@ function terrain(m,x,y,h){
  if(!best)return
  const [i,j]=best,key=i+','+j,tile=m.render(i*512,j*512)
  // Keep the tiles on screen newest so the prefetched one is dropped before them.
- m.tiles.delete(key);const shown=[...m.tiles].slice(-6)
+ m.tiles.delete(key);const shown=[...m.tiles].slice(-8)
  cacheTile(m,key,tile)
  for(const [k,t] of shown){m.tiles.delete(k);m.tiles.set(k,t)}
 }
@@ -4058,9 +4064,9 @@ function drawJadeLion(f,r,bow=0){
 }
 function hallView(r){
  const h=r.hall,t=r.fxTime||0,fight=!!r.roam,foe=r.foes[0]
- const viewHeight=Math.min(466,canvas.height/2-50),zoom=viewHeight/512
+ const viewHeight=Math.min(466,gameHUD.height-50),zoom=viewHeight/512
  const cam=Math.min(768-200/zoom,Math.max(200/zoom,384+(r.x-384)*.79))
- c.save();c.fillStyle='#102326';c.fillRect(0,0,400,canvas.height/2)
+ c.save();c.fillStyle='#102326';c.fillRect(0,0,400,gameHUD.height)
  c.translate(200-zoom*cam,44);c.scale(zoom,zoom)
  if(mountainArt.hall.naturalWidth)c.drawImage(mountainArt.hall,0,0,768,512)
  for(const [x,y,rad] of [[116,205,85],[262,68,46],[512,68,46],[384,48,50]]){
@@ -4104,7 +4110,7 @@ function hallView(r){
  const message=h.until>r.time?h.note:fight?(foe?.plan?.label||'Dodge or use Stone. Attack to close in.'):
   has(119)?'Climb the steps and claim your throne.':has(117)?'Find the hearth west of the throne.':'Cross the bridge and inspect the stonework.'
  c.font='bold 12px system-ui';c.textAlign='center'
- const pos=fight?64:Math.min(44+viewHeight+18,canvas.height/2-69)
+ const pos=fight?64:Math.min(44+viewHeight+18,gameHUD.height-69)
  c.fillStyle='#112828ee';c.fillRect(0,pos-15,400,30)
  c.fillStyle='#ffe9b9';c.fillText(message,200,pos+4,377)
  if(drag){circle(drag.a,drag.b,32,'#ffffff55',true);circle(drag.x,drag.y,13,'#ffffff77')}
@@ -4154,7 +4160,7 @@ function drawBrush(r,cy){
  const hidden=coverAt(r)
  for(const p of r.land.route.brush){
   const x=p.x-r.px+200,y=p.y-r.py+cy
-  if(x< -70||x>470||y< -40||y>canvas.height/2+65)continue
+  if(x< -70||x>470||y< -40||y>gameHUD.height+65)continue
   c.save()
   circle(x,y,brushRadius,'#144a3344')
   if(props2.naturalWidth){
@@ -4441,7 +4447,7 @@ function childrenView(r,cy){
 }
 function drawRaft(r,dock,cy,built){
  const x=dock.x-r.px+200,y=dock.y-r.py+cy
- if(x< -90||x>490||y< -70||y>canvas.height/2+70)return
+ if(x< -90||x>490||y< -70||y>gameHUD.height+70)return
  const bob=built?Math.sin(r.time*2.4)*1.8:0
  c.save();c.translate(x,y+bob)
  if(!built){
@@ -4474,7 +4480,7 @@ function objectiveView(r,q,cy){
   for(const item of k.materials){
    if(has(item.id))continue
    const mx=item.x+ox,my=item.y+oy
-   if(mx< -50||mx>450||my<0||my>canvas.height/2+50)continue
+   if(mx< -50||mx>450||my<0||my>gameHUD.height+50)continue
    if(item.kind==='timber'){
     sprite(c,'log',mx,my+10,44)
    }else{
@@ -4490,7 +4496,7 @@ function objectiveView(r,q,cy){
  }
  if(q.type==='escort'&&has(84)&&!has(113)){
   const ax=k.bridgeAmbush.x+ox,ay=k.bridgeAmbush.y+oy
-  if(ax>-80&&ax<480&&ay>-60&&ay<canvas.height/2+60){
+  if(ax>-80&&ax<480&&ay>-60&&ay<gameHUD.height+60){
    for(const dx of [-34,34])drawFoe({x:ax+dx,y:ay-12,region:0,slot:1,hp:1,max:1,heading:dx>0?-1:1,seed:2},{x:200,fxTime:r.fxTime,buff:r.buff})
   }
  }
@@ -4498,7 +4504,7 @@ function objectiveView(r,q,cy){
   for(const d of k.dummies){
    if(r.dummyHits?.includes(d.i))continue
    const dx=d.x+ox,dy=d.y+oy
-   if(dx>-40&&dx<440&&dy>0&&dy<canvas.height/2+40){
+   if(dx>-40&&dx<440&&dy>0&&dy<gameHUD.height+40){
     c.lineWidth=2;circle(dx,dy-18,22+2*Math.sin(r.time*5+d.i),'#9ef6ff',true)
    }
   }
@@ -4506,14 +4512,14 @@ function objectiveView(r,q,cy){
  if(q.type==='stealth'&&has(86)&&!has(88)){
   if(!has(87)){
    const px=k.pebbleSpot.x+ox,py=k.pebbleSpot.y+oy
-   if(px>-40&&px<440&&py>0&&py<canvas.height/2+40){
+   if(px>-40&&px<440&&py>0&&py<gameHUD.height+40){
     sprite(c,'pebble',px,py+6,18)
     if(!(r.sentryDistract>r.time)){c.lineWidth=1.5;circle(px,py,16+2*Math.sin(r.time*5),'#9ef6ff',true)}
    }
   }
   for(let j=0;j<k.guards.length;j++){
    const g=sentry(k,j,r.time,r.sentryDistract||0),gx=g.x+ox,gy=g.y+oy,a=g.facing
-   if(gx< -sightRange||gx>400+sightRange||gy< -sightRange||gy>canvas.height/2+sightRange)continue
+   if(gx< -sightRange||gx>400+sightRange||gy< -sightRange||gy>gameHUD.height+sightRange)continue
    c.beginPath();c.moveTo(gx,gy);c.arc(gx,gy,sightRange,a-sightHalf,a+sightHalf);c.closePath()
    c.fillStyle='#ff8a2955';c.fill();c.strokeStyle='#ffbd58';c.lineWidth=2;c.stroke()
    circle(gx,gy,24,'#b7383266')
@@ -4532,7 +4538,7 @@ function objectiveView(r,q,cy){
   c.save();c.translate(r.companion.x+ox,r.companion.y+oy);c.scale(.65,.65)
   babySprite({...r,x:0,y:0});c.restore()
  }
- if(q.type!=='fight'&&!r.trial&&x>-50&&x<450&&y>0&&y<canvas.height/2+50){
+ if(q.type!=='fight'&&!r.trial&&x>-50&&x<450&&y>0&&y<gameHUD.height+50){
   if(q.type==='stealth'&&!r.collected.includes(86)||q.type==='escort'&&!r.collected.includes(83)){
    c.save();c.translate(x,y);c.scale(.68,.68);babySprite({...r,x:0,y:0});c.restore()
   }
@@ -5279,7 +5285,7 @@ function togglePeak(r){
  deck();paint()
 }
 function ridgeView(r){
- const h=canvas.height/2,f=r.land.wild.falls,s=Math.min(.215,(h-114)/2550)
+ const h=gameHUD.height,f=r.land.wild.falls,s=Math.min(.215,(h-114)/2550)
  c.save()
  c.fillStyle='#132623';c.fillRect(0,0,400,h)
  c.fillStyle='#ffe5a2';c.font='bold 15px system-ui';c.fillText('Water Curtain Cave',14,28)
@@ -5295,7 +5301,7 @@ function ridgeView(r){
  c.restore()
 }
 function walkView(r){
- const m=r.land,n=goal(r),h=canvas.height/2,cy=260,q=mission(r)
+ const m=r.land,n=goal(r),h=gameHUD.height,cy=gameHUD.center(),q=mission(r)
  if(r.subzone){
   lingtai.view(r,q,cy,h)
   return travelHUD(r,m,n,h,cy,q)
@@ -5347,7 +5353,7 @@ function walkView(r){
   for(const p of r.roamers)if(!p.gone)for(const f of p.foes)if(Math.abs(f.x-r.px)<260&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
   c.restore()
  }
- const guide=guidePoint(r)
+ const guide=guidePoint(r);guide.y+=cy-260
  if(!(q?.type==='offer'&&r.wave===5)&&guide.x>-50&&guide.x<450&&guide.y>35&&guide.y<450){
   const face=castPortrait(m.id,0)
   if(face)c.drawImage(face,guide.x-36,guide.y-41+Math.sin(r.time*3)*2,72,72)
@@ -5451,7 +5457,7 @@ function walkView(r){
      c.translate(px,py);c.rotate(r.time*1.4+i)
      c.fillStyle=i%3?'#f8bfd0aa':'#fff2f6bb'
      c.beginPath();c.ellipse(0,0,3.2,1.6,0,0,7);c.fill()
-     c.setTransform(2,0,0,2,0,0)
+     c.setTransform(gameHUD.scale,0,0,gameHUD.scale,gameHUD.wing*gameHUD.scale,0)
     }
     c.restore()
    }
@@ -5485,24 +5491,24 @@ function walkView(r){
 }
 function travelHUD(r,m,n,h,cy,q){
  if(r.subzone&&r.travel.full)return lingtai.atlasView(r,q,h)
- if(r.localGoal)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
+ if(!gameHUD.live&&r.localGoal)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
  else if(q){
   objectiveView(r,q,cy)
-  mapLabel(200,65,q.label)
+  if(!gameHUD.live)mapLabel(200,65,q.label)
  }
  const target=r.localGoal||q?.point||n,dx=target.x-r.px,dy=target.y-r.py,len=Math.hypot(dx,dy)
  if(len>160&&!(q?.type==='rescue'&&len<235&&!r.travel.auto)){
   const a=!r.localGoal&&q?.route?trailBearing(r,q.route):Math.atan2(dy,dx);c.save();c.translate(200+Math.cos(a)*148,cy+Math.sin(a)*148);c.rotate(a)
   c.fillStyle='#ffdb6c';c.strokeStyle='#60360e';c.lineWidth=2;c.beginPath();c.moveTo(13,0);c.lineTo(-9,-10);c.lineTo(-4,0);c.lineTo(-9,10);c.closePath();c.fill();c.stroke();c.restore()
  }
- c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(r.wave+1)+' / 10',234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)
- if(!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
- if(!r.travel.full&&nearPeak(r))mapLabel(51,68,'View peak','#fff3d3')
+ if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(r.wave+1)+' / 10',234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
+ if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
+ if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)
- if(r.zoneUntil>r.time&&!(r.notice>r.time))mapLabel(200,94,r.zoneBanner,'#d6f5ff')
+ if(r.zoneUntil>r.time&&!(r.notice>r.time))mapLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
  if(r.notice>r.time&&!(r.subzone&&r.trial)){
   const byStone=m.wild&&Math.hypot(r.px-m.wild.stone.x,r.py-m.wild.stone.y)<245
-  mapLabel(200,byStone?Math.min(430,h-200):310,r.message)
+  mapLabel(200,gameHUD.live?cy+58:byStone?Math.min(430,h-200):310,r.message)
  }
  if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}
  if(r.travel.full){
@@ -5515,7 +5521,7 @@ function travelHUD(r,m,n,h,cy,q){
  }
 }
 function battlefield(){
- const i=run?.site??0,x=i%2*627,y=Math.floor(i/2)*418,h=canvas.height/2
+ const i=run?.site??0,x=i%2*627,y=Math.floor(i/2)*418,h=gameHUD.height
  if(!valleys.naturalWidth)return
  c.drawImage(valleys,x+2,y+2,623,413,0,0,400,276)
  for(let j=276;j<h;j+=123){
@@ -6016,8 +6022,8 @@ function layoutHUD(){
  hud.classList.toggle('animal',!!run?.animal)
  hud.classList.toggle('crossing',!!run?.travel)
  $('quickPause').hidden=!active
- const height=run?Math.ceil(470+400*(formStage<2?167:117)/Math.max(275,canvas.clientWidth||360)):470
- if(!$('game').hidden&&canvas.height!==2*height){canvas.height=height*2;c.setTransform(2,0,0,2,0,0);paint()}
+ const [width,height,scale]=gameHUD.layout(active,run)
+ if(!$("game").hidden&&(gameHUD.width!==width||gameHUD.height!==height||gameHUD.scale!==scale)){Object.assign(gameHUD,{width,height,scale});canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);c.setTransform(scale,0,0,scale,gameHUD.wing*scale,0);paint()}
 }
 function focusHUD(){
  if(!active)return
@@ -6391,7 +6397,7 @@ function lowerBody(t,w,shift=0,up=0){
  }
 }
 const faces=new Image()
-faces.src='art/faces.webp'
+faces.fetchPriority='high';faces.src='art/faces.webp'
 const portraits=[
  [46,45,441,399,39,6],[544,27,455,427,38,5],
  [1049,29,465,422,34,-4],[17,534,472,442,36,-4],
@@ -6403,13 +6409,14 @@ const portraits=[
 const cleanFaces=[]
 function cleanFace(i){
  if(cleanFaces[i]!==undefined)return cleanFaces[i]
- if(!faces.naturalWidth)return null
+ if(!faces.complete||!faces.naturalWidth)return null
  const [x,y,w,h]=portraits[i],cv=document.createElement('canvas');cv.width=w;cv.height=h
  const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(faces,x,y,w,h,0,0,w,h)
  let img
  try{img=g.getImageData(0,0,w,h)}catch{return cleanFaces[i]=null}
  const d=img.data,depth=new Int16Array(w*h).fill(-1),queue=[]
  for(let k=0;k<w*h;k++)if(d[k*4+3]<40){depth[k]=0;queue.push(k)}
+ if(queue.length===w*h)return null // Never cache an empty decode.
  const dark=k=>{const r=d[k*4],g2=d[k*4+1],b=d[k*4+2];return r<118&&r+g2+b<240}
  for(let q=0;q<queue.length;q++){
   const k=queue[q],px=k%w,py=(k-px)/w,dd=depth[k]
@@ -6762,7 +6769,7 @@ function scenery(){
 }
 courts.onload=()=>paint()
 function paint(){
- let r=run;c.clearRect(0,0,400,canvas.height/2)
+ let r=run;gameHUD.frame(r);c.clearRect(-gameHUD.wing,0,gameHUD.width,gameHUD.height)
  if(r?.vista){ridgeView(r);return}
  if(r?.hall){$('player').style.display='none';hallView(r);return}
  if(r?.travel){$('player').style.display='none';walkView(r);return}
@@ -6770,7 +6777,7 @@ function paint(){
  if(!r){scenery();return}
  r.px=r.x;r.py=r.y
  walkView(r)
- c.save();c.translate(200-r.x,260-r.y)
+ c.save();c.translate(200-r.x,gameHUD.center()-r.y)
  warnings(r)
  for(const f of r.foes)drawFoe(f,r)
  showArts(r)
@@ -6781,13 +6788,13 @@ function paint(){
   const dx=f.x-r.x,dy=f.y-r.y
   if(Math.abs(dx)>185||Math.abs(dy)>185){
    const k=175/Math.max(Math.abs(dx),Math.abs(dy))
-   circle(200+k*dx,260+k*dy,6,'#67212a');circle(200+k*dx,260+k*dy,4,'#ff9174')
+   circle(200+k*dx,gameHUD.center()+k*dy,6,'#67212a');circle(200+k*dx,gameHUD.center()+k*dy,4,'#ff9174')
   }
  }
- c.fillStyle='#0e171e';c.fillRect(0,0,400,44);c.fillStyle='#60e3ad';c.fillRect(14,29,148*r.hp/stats.hp,5)
+ if(!gameHUD.live){ c.fillStyle='#0e171e';c.fillRect(0,0,400,44);c.fillStyle='#60e3ad';c.fillRect(14,29,148*r.hp/stats.hp,5)
  c.fillStyle='#fff1cb';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,14,21);c.fillText('Lv '+(arenaWins()+1)+'    Stage '+r.wave+'/10',180,21)
  for(let j=0;j<10;j++){c.fillStyle=j<r.wave-1||r.travel&&j===r.wave-1?'#60e3ad':j===r.wave-1?'#ffd474':'#465059';c.fillRect(180+j*16,29,13,5)}
- mapLabel(122,64,r.roam?(r.roam.pack.name||'Wandering pack'):r.wave===themes[r.land.id][6]?atlas[r.land.id][3].split('|')[3].replace('*',''):volume()[2+r.wave].split('|')[0])
+ mapLabel(122,64,r.roam?(r.roam.pack.name||'Wandering pack'):r.wave===themes[r.land.id][6]?atlas[r.land.id][3].split('|')[3].replace('*',''):volume()[2+r.wave].split('|')[0])}
  if(r.haste>0||r.animal){c.fillStyle='#112636da';c.fillRect(110,438,180,26);c.fillStyle='#fff3bb';c.fillText(r.animal?forms72[r.animal.i][0]+' · '+Math.ceil(r.animal.left)+'s':'+50% attack speed · '+Math.ceil(r.haste)+'s',130,456)}
  if(r.travel)return
  if(r.haze>0){
@@ -6795,13 +6802,13 @@ function paint(){
   smoke.addColorStop(0,'#61464800');smoke.addColorStop(1,r.land.id===4?'#c98b35cc':'#614280cc')
   c.fillStyle=smoke;c.fillRect(0,80,400,380)
  }
- if(r.drum>0)mapLabel(200,96,'Drum · Enemies move faster')
- if(r.foes?.some(f=>f.phase2))mapLabel(200,96,'Havoc · Phase 2','#ff9f72')
- if(r.hurt>0){c.strokeStyle='#ff5446';c.lineWidth=5;c.strokeRect(2,46,396,422)}
- c.fillStyle='#33190ccc';c.fillRect(289,48,111,25);c.fillStyle='#ffe283';c.fillText('Damage '+(r.damage||0),295,65)
+ if(r.drum>0)mapLabel(200,gameHUD.center()-99,'Drum · Enemies move faster')
+ if(r.foes?.some(f=>f.phase2))mapLabel(200,gameHUD.center()-99,'Havoc · Phase 2','#ff9f72')
+ if(r.hurt>0){c.strokeStyle='#ff5446';c.lineWidth=5;c.strokeRect(2-gameHUD.wing,2,gameHUD.width-4,gameHUD.height-4)}
+ if(!gameHUD.live){ c.fillStyle='#33190ccc';c.fillRect(289,48,111,25);c.fillStyle='#ffe283';c.fillText('Damage '+(r.damage||0),295,65)}
  if(drag){circle(drag.a,drag.b,32,'#ffffff55',true);circle(drag.x,drag.y,13,'#ffffff77')}
 }
-function point(e){let b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*400/b.width,y:(e.clientY-b.top)*canvas.height/2/b.height}}
+function point(e){let b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*gameHUD.width/b.width-gameHUD.wing,y:(e.clientY-b.top)*gameHUD.height/b.height}}
 // Keep Safari's native page gesture outside the arena. Don't capture button touches.
 for(const name of ['touchstart','touchmove']){
  canvas.addEventListener(name,e=>{
@@ -6812,9 +6819,9 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  if(!active||drag||e.button!==0)return
  if(run?.travel&&!run.travel.full&&!run.hall){
-  const p=point(e),q=guidePoint(run)
+  const p=point(e),q=guidePoint(run);p.y-=gameHUD.center()-260
   if(run.subzone&&lingtai.inspect(run,p)){e.preventDefault();return}
-  if(run.vista||(nearPeak(run)&&p.x<100&&p.y>46&&p.y<90)){
+  if(run.vista||(nearPeak(run)&&p.x<100&&Math.abs(p.y-(gameHUD.live?148:68))<22)){
    e.preventDefault();togglePeak(run);return
   }
   const stop=trailNear(run)
@@ -6899,7 +6906,7 @@ const southCamp=(()=>{
  const button=document.createElement('button')
  button.id='foothillGuide';button.textContent='Foothills ›';button.hidden=true
  button.onclick=()=>guide(run)
- $('field').append(button)
+ $('taskCard').append(button)
  function setup(w,n){
   w.localOrigin=n;const spots=w.local={}
   function place(id,dx,dy,name,action,art,size){

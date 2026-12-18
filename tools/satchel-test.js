@@ -11,7 +11,7 @@ async function test(engine){
   p.on('pageerror',e=>errors.push(e.message))
   p.on('dialog',d=>d.accept())
   const tap=s=>p.locator(s).tap()
-  const item=k=>tap('[data-key="'+k+'"]')
+  const item=async k=>{const tile=p.locator('[data-key="'+k+'"]');await tile.scrollIntoViewIfNeeded();if(engine===webkit)await p.waitForTimeout(350);await tile.tap()}
   const close=()=>tap('#satchel #close')
   const totals=()=>p.evaluate(()=>[xp,db.satchel.copper])
   const flag=k=>p.locator('[data-key="'+k+'"]').count()

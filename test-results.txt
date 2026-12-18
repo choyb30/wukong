@@ -1,10 +1,53 @@
-Wukong 25 · Lingtai on Wukong 24
+Wukong the jade update · Playwright verification
 
-Playwright / Chromium on Linux. Tests run with isolated browser storage. No physical phone was tested. The quest suite simulates combat victories. Replay uses automatic controls and Unlimited HP. The Lingtai suite stages the end of the forest fight, then checks the round trip. Its screenshots use staged saves.
+portrait-test
+PASS chromium partial image [ 1536, false, true, 0 ] six portraits [ 103769, 113841, 109004, 123528, 138387, 116514 ]
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS webkit partial image [ 1536, false, true, 0 ] six portraits [ 103769, 113841, 109004, 123528, 138387, 116514 ]
 
-Run from the Wukong directory with Node, Playwright and Chromium. Serve on localhost, set BASE_URL to the server origin without a trailing slash, then run node tools/NAME-test.js. The smoke suite serves its own copy. CHROME optionally points to your Chromium executable.
 
-=== PASS · quest-test.js ===
+hud-test
+PASS DPR, Map and Satchel, unlocked slots, requirements, swapping, basic attack, rotation, reload
+
+
+mobile-test
+chromium 320 568 obscured []
+chromium 375 667 obscured []
+chromium 390 844 obscured []
+chromium 430 932 obscured []
+chromium 390 664 obscured []
+PASS two simultaneous touches, Stone, release, scroll lock
+PASS chromium 156.0.8078.79 touch, checkpoint, metadata, offline reload with Satchel and camp art
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+webkit 320 568 obscured []
+webkit 375 667 obscured []
+webkit 390 844 obscured []
+webkit 430 932 obscured []
+webkit 390 664 obscured []
+PASS webkit 26.5 touch, checkpoint, metadata, offline reload with Satchel and camp art
+
+
+smoke-test
+PASS fresh save is version 2
+PASS old save keeps habits, days, wins, gear and checkpoint
+PASS old day without goals gets goals filled in
+PASS copy of the pre-upgrade save is kept
+PASS backup reminder appears for unbacked progress
+PASS Later hides the reminder
+PASS unreadable save is kept aside
+PASS old backup imports and upgrades
+PASS walking to the first camp starts a fight
+PASS first fight resolves
+PASS checkpoint saved after the fight
+PASS error shows the paused panel
+PASS game keeps running after Resume
+PASS full storage shows a warning without throwing
+PASS loads offline with artwork
+PASS no script errors
+ALL PASSED
+
+
+quest-test
 PASS 10 stages, simulated combat wins, blessing and victory
 PASS stealth with timed movement through brush
 PASS restored Raft materials 1/3
@@ -14,7 +57,8 @@ PASS restored Reach the training yard
 PASS restored Slip past sentry 1/2
 PASS restored Finish the camp fight
 
-=== PASS · replay-test.js ===
+
+replay-test
 {
   log: [
     [ 2630, 3, 'Light Star · 2/3' ],
@@ -58,17 +102,95 @@ PASS restored Finish the camp fight
   activeRun: false
 }
 
-=== PASS · progression-test.js ===
-PASS capped automatic, manual and Satchel gear, stored loadout, ranks and banked Qi
-PASS ten enemy curves, player damage, incoming hit and checkpoint HP round trip
-PASS shared healing allowance, pause/resume, inventory costs and defeat advice
-PASS roaming pack, Rusty, Steady, Level 2, practice challenge and four replay links
-PASS offline cold reload and v15 add-on cache
 
-=== PASS · lingtai-test.js ===
-PASS Story blessing reload, both cards, three quests, stage 9 landing and camp state
-PASS legacy checkpoints without a subzone stay on Map 0
-PASS direct lesson replay, rope bridge, blocking and no writes
-PASS #quests and #stealth skip storyboards without touching saves
-PASS offline startup, Level 1 preview and Lingtai art
+stealth-test
+PASS pebble distraction, five cover patches, both patrols, full restart and reload
+
+
+satchel-test
+chromium 320 568 pin, inspect, close
+chromium 375 667 pin, inspect, close
+chromium 390 844 pin, inspect, close
+chromium 430 932 pin, inspect, close
+chromium 844 390 pin, inspect, close
+PASS chromium daily rewards, rename, streaks, gear, spending, HP, pins, raft, discoveries, replay isolation, v2 migration, backup
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+webkit 320 568 pin, inspect, close
+webkit 375 667 pin, inspect, close
+webkit 390 844 pin, inspect, close
+webkit 430 932 pin, inspect, close
+webkit 844 390 pin, inspect, close
+PASS webkit daily rewards, rename, streaks, gear, spending, HP, pins, raft, discoveries, replay isolation, v2 migration, backup
+
+
+camp-test
+Reached lin
+Reached plant0
+Reached plant1
+Reached pot
+Reached board
+Reached track1
+Reached track2
+Reached den
+Reached den
+Reached mei
+Reached mei
+Reached chest
+Reached plant4
+Reached plant3
+Reached plant2
+Reached plant5
+Reached pot
+Reached lin
+Reached plant0
+PASS camp, six habit-gated patches, retry, saved pack, shop, puzzle, repeat crafting, healing, replay
+
+
+npc-test
+[ 0, 'Talk to Elder Gibbon', 'Talk · Elder Gibbon', '' ]
+0 Drive out the imps Follow quest 
+0 Flower-Fruit Hill · 0/2 Stop walking 
+0 Flower-Fruit Hill · 0/2 Stop walking 
+0 Flower-Fruit Hill · 0/2 Stop walking 
+0 Flower-Fruit Hill · 0/2 Stop walking 
+0 Peach court · 1/2 Follow quest 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Stop walking 
+0 Peach court · 1/2 Lift branch 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Find Old Fisher Stop walking 
+1 Raft materials 0/3 Follow quest 
+1 Raft materials 0/3 Stop walking 
+1 Raft materials 0/3 Stop walking 
+1 Raft materials 0/3 Stop walking 
+1 Raft materials 0/3 Stop walking 
+1 Raft materials 0/3 Stop walking 
+1 Raft materials 0/3 Stop walking 
+1 Raft materials 1/3 Stop walking 
+1 Raft materials 2/3 Gather fallen timber 
+PASS built raft after gathering 3 materials
+PASS replay isolation
+PASS direct replay
+
+
+discovery-test
+PASS replay isolation, chest, map and compass taps
+PASS all 12 stops, retreat, both fights, puzzle, rewards and reload
 

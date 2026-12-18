@@ -1,3 +1,13 @@
+## Wukong the jade update
+Serve Wukong over HTTP and open #game, then start or resume a story. The live HUD is in game-hud.js and style.css. app.js bridges camera size, canvas input and HUD state. Today retains the earlier jade background. Cache v19. Preload art/faces.webp and reject partial or empty cached portraits.
+Tap the quest card to follow when no action prompt is shown. Use the floating prompt to interact and the Foothills link to open the camp guide. Map and Satchel retain their existing availability rules.
+In battle tap a basic slot to select and close in. Tap the corner arrows or hold a slot to swap. Empty slots appear until more skills unlock. Animal forms temporarily replace the four secondary slots. The local preference wukong25_loadout_v1 is separate from wukong1 and is not part of a save export.
+Run tools/hud-test.js and tools/mobile-test.js using BASE_URL for HUD changes. The four PNG previews use an isolated test save with a staged encounter.
+
+## Wukong 25 · Habits First and Today
+The standalone adapter mounts on #habits. Keep the daily paid guard and checkHabit as the payout path. Export and import include the adapter records. Test migration, timers, counters and backups with tools/habits-first-test.js.
+The separate Today styling pass changes only style.css, viewport metadata, art/today-bg.png and the service worker cache. The wallpaper is a recreation of the supplied inline reference. Mobile checks use browser emulation. See test-results.txt.
+
 # Wukong 25 · Mount Lingtai Fangcun with habit progression
 
 This optional edition includes Wukong 24’s habit progression.
