@@ -20,6 +20,16 @@ const AWAKENING_HEIGHT=46         // on-screen height of Awakening's sitting pos
 const AWAKENING_IDLE_FPS=3        // idle breathing / tail sway speed
 const AWAKENING_RUN_SPEED=1       // run-cycle speed (1 = matches walking pace)
 const AWAKENING_VERTICAL=.7       // how steeply he must move (0-1) to use the up/down run frames
+// ===== ATTACK TUNING · young forms (Awakening, Infant): Basic combo + Heavy slam =====
+const BASIC_COMBO_POWER=[1,1.3,1.2,2]      // damage × for combo hits 1-4 (hit 3 hits everyone close, hit 4 knocks back)
+const BASIC_COMBO_DELAY=[.32,.36,.42,.62]  // seconds before the next combo hit
+const COMBO_RESET=1.1             // seconds without a hit before the combo starts again at hit 1
+const HEAVY_POWER=3.2             // Heavy slam damage × (hits everything around you)
+const HEAVY_RADIUS=82             // Heavy slam reach (world units)
+const HEAVY_CHARGE=.3             // seconds crouching to charge
+const HEAVY_HIT_AT=.55            // seconds until the slam lands
+const HEAVY_TIME=.78              // total length of the Heavy move
+const HEAVY_COOLDOWN=2.4          // seconds before Heavy can be used again
 // ===== DODGE TUNING · double-tap the screen in a fight (or press Space) =====
 const DODGE_DISTANCE=110          // how far one roll carries you (world units)
 const DODGE_TIME=.36              // seconds the roll lasts; you can't be hit during it
@@ -5930,7 +5940,9 @@ function finish(win){
  paint();panel.innerHTML='<small>ARENA</small><h2>Defeated · Stage '+cleared+'</h2>'+(advice?'<p id="defeatAdvice">'+esc(advice)+'</p>':'')+'<button class=gold onclick="startFight('+limited+')">Retry</button><button onclick="location.hash=&quot;today&quot;">Back to Today</button>' 
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-const moves=['Jab','Cross','Hook','Uppercut','Flurry'],cost=[0,0,1,3,5],power=[1,1.6,1.3,2.4,1],delay=[.36,.49,.56,.66,.18]
+// Young forms now have two moves: Basic (4-hit combo) and Heavy (charged slam).
+// Hook, Uppercut and Flurry are retired but kept so old saves and loadouts still load.
+const moves=['Basic','Heavy','Hook','Uppercut','Flurry'],cost=[0,0,1,3,5],power=[1,HEAVY_POWER,1.3,2.4,1],retiredMove=k=>k>=2&&k<5,delay=[.36,.49,.56,.66,.18]
 let selected=0
 const beasts=new Image(),demons=new Image()
 beasts.src='art/beasts.webp'
@@ -6391,7 +6403,8 @@ function deck(){
  skillbar()
  if(stats.n<cost[selected])selected=0
  $('moves').style.display=travel||formStage>=2?'none':'flex'
- $('moves').innerHTML=moves.map((name,i)=>'<button class="'+(selected===i?'chosen':'')+'" onclick="selected='+i+';deck()" '+(stats.n<cost[i]?'disabled':'')+'><strong>'+['➜','✦','↷','↑','⚡'][i]+'</strong>'+name+'<br><small>'+(stats.n<cost[i]?cost[i]+' habits':Math.round((run?.combat?.playerAtkMult??1)*stats.atk*power[i]*(stats.n>=3?2:1)*(run?.power||1))+' dmg')+'</small></button>').join('')
+ if(retiredMove(selected))selected=0
+ $('moves').innerHTML=moves.map((name,i)=>'<button class="'+(selected===i?'chosen':'')+'" '+(retiredMove(i)?'style="display:none" ':'')+'onclick="selected='+i+';deck()" '+(stats.n<cost[i]?'disabled':'')+'><strong>'+['➜','✹','↷','↑','⚡'][i]+'</strong>'+name+'<br><small>'+(stats.n<cost[i]?cost[i]+' habits':Math.round((run?.combat?.playerAtkMult??1)*stats.atk*power[i]*(stats.n>=3?2:1)*(run?.power||1))+' dmg')+'</small></button>').join('')
  $('attack').disabled=!active||!!run?.stone
  if(run?.hall&&travel)hallLabel(run)
  if(run?.vista)$('attack').textContent='Return to trail'
@@ -6402,31 +6415,44 @@ function infant(r,dt,move,x){
  r.walk=move?(r.walk||0)+dt*17:0
  if(move&&x&&!r.pending)r.face=Math.sign(x)
  let f=r.foes[0]
- if(!r.punch&&r.cool<=0&&dist(f,r)<=(f.boss?71:61)){
+ if(!r.punch&&r.cool<=0&&dist(f,r)<=(f.boss?71:61)+(selected===1?16:0)){
   let a=Math.atan2(f.y-r.y,f.x-r.x)
   r.face=Math.cos(a)<0?-1:1
   r.hand=-(r.hand||1)
-  r.chase=false;r.punch={a,t:0,id:selected}
-  r.cool=r.fighter?.45:delay[selected]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
+  r.chase=false
+  if(selected===1){
+   r.punch={a,t:0,id:3,heavy:true,mult:HEAVY_POWER}
+   r.cool=HEAVY_COOLDOWN/r.speed/(r.haste>0?1.5:1)
+  }else{
+   const step=r.time-(r.comboAt??-99)<COMBO_RESET?((r.combo??-1)+1)%4:0
+   r.combo=step;r.comboAt=r.time
+   r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step]}
+   r.cool=r.fighter?.45:BASIC_COMBO_DELAY[step]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
+  }
  }
  let p=r.punch
  if(!p)return
  p.t+=dt
- if(p.t>=.08&&!p.hit){
+ if(p.t>=(p.heavy?HEAVY_HIT_AT:.08)&&!p.hit){
   p.hit=true
   let fist={x:r.x+39*Math.cos(p.a),y:r.y+39*Math.sin(p.a)}
   for(let e of r.foes){
-   if(p.id===2?dist(e,r)>65:dist(e,fist)>(e.boss?37:27)&&dist(r,e)>27)continue
-   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*power[p.id]*(stats.n>=3?2:1))
+   if(p.heavy?dist(e,r)>HEAVY_RADIUS:p.id===2?dist(e,r)>65:dist(e,fist)>(e.boss?37:27)&&dist(r,e)>27)continue
+   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*(stats.n>=3?2:1))
  if(r.fighter||r.roam?.pack?.pvCamp)damage=Fighter.hit(r,e,damage,true);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:crit&&damage?damage+'!':damage,life:.48}
    e.flash=.14
-   if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(p.a)*(p.id===3?25:5))
-   if(!Fighter.sturdy(e)&&damage)e.y=clampY(e.y+Math.sin(p.a)*(p.id===3?25:5))
+   const push=p.heavy?30:p.id===3?25:5,pa=p.heavy?Math.atan2(e.y-r.y,e.x-r.x):p.a
+   if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(pa)*push)
+   if(!Fighter.sturdy(e)&&damage)e.y=clampY(e.y+Math.sin(pa)*push)
    if(e.hp<=0&&stats.n>=5)r.hp=Math.min(stats.hp,r.hp+4)
   }
  }
- if(p.t>.21)r.punch=null
+ if(p.t>(p.heavy?HEAVY_TIME:.21)){
+  r.punch=null
+  // Heavy is a one-off: go back to the Basic combo afterwards.
+  if(p.heavy&&selected===1){selected=0;deck()}
+ }
 }
 const lineup=new Image()
 lineup.src='art/lineup.webp'
@@ -6607,7 +6633,7 @@ function portrait(r,tilt){
 function babySprite(r){
  const newborn=formStage===0
  const p=r.punch,t=r.time||0,w=r.walk||0,s=Math.sin(w),dir=r.face||1
- const reach=p?Math.min(1,p.t/.08,(.21-p.t)/.105):0
+ const pt=p?.heavy?Math.max(0,p.t-HEAVY_HIT_AT+.08):p?.t,reach=p?Math.max(0,Math.min(1,pt/.08,(.21-pt)/.105)):0
  const dx=p?Math.cos(p.a)*dir:0,dy=p?Math.sin(p.a):0
  c.save();c.translate(r.x,r.y);c.scale(dir,1);c.lineCap='round'
  function line(x,y,u,v,width,color){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
@@ -6740,14 +6766,14 @@ function knuckles(x,y,angle){
 // Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
 // Until the sheet loads, and in Stone form, the drawn baby is used instead.
 const awakeArt=new Image();awakeArt.src='art/awakening.webp'
-const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 160, 108, 82.8], "dodge1": [653, 288, 118, 122, 57.9], "dodge2": [773, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6], "up0": [693, 421, 138, 148, 77.2], "up1": [833, 421, 140, 148, 67.4], "up2": [0, 581, 144, 148, 72.1], "up3": [146, 581, 140, 148, 68.9], "down0": [288, 581, 111, 148, 49.4], "down1": [401, 581, 181, 148, 102.3], "down2": [584, 581, 117, 148, 64.2], "down3": [703, 581, 132, 148, 69.2]}
+const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 160, 108, 82.8], "dodge1": [653, 288, 118, 122, 57.9], "dodge2": [773, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6], "up0": [693, 421, 138, 148, 77.2], "up1": [833, 421, 140, 148, 67.4], "up2": [0, 581, 144, 148, 72.1], "up3": [146, 581, 140, 148, 68.9], "down0": [288, 581, 111, 148, 49.4], "down1": [401, 581, 181, 148, 102.3], "down2": [584, 581, 117, 148, 64.2], "down3": [703, 581, 132, 148, 69.2], "m0": [0, 731, 172, 142, 86.4], "m1": [174, 731, 181, 151, 83.0], "m2": [357, 731, 194, 174, 92.5], "m3": [553, 731, 184, 168, 92.9], "heavy0": [739, 731, 195, 168, 99.9], "heavy1": [0, 907, 191, 148, 107.9], "heavy2": [193, 907, 299, 208, 144.2]}
 function awakeningSprite(r){
  if(!awakeArt.naturalWidth)return false
  const p=r.punch,t=r.time||0
  let key
  if(r.dodge)key='dodge'+Math.min(2,Math.floor(r.dodge.t/DODGE_TIME*3))
  else if(r.shatter>0)key='stone'+Math.min(2,Math.floor((1-r.shatter/.4)*3))
- else if(p)key='attack'+Math.min(3,Math.max(0,Math.floor(p.t/.21*4)))
+ else if(p)key=p.heavy?'heavy'+(p.t<HEAVY_CHARGE?0:p.t<HEAVY_HIT_AT?1:2):'m'+Math.min(3,Math.max(0,p.id))
  else if(r.walk){
   // Up/down sheet (back and front views) when moving mostly vertically.
   const f=Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4,dy=Math.sin(r.heading??0)
