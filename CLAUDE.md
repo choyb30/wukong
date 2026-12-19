@@ -617,3 +617,9 @@ Hayden's request: revamp Wukong's look form by form, starting with Awakening (0 
 - Dodge: double-tap the field in a fight (or Space). `dodgeNow()` rolls `DODGE_DISTANCE` over `DODGE_TIME` toward `r.lastDir` (last stick direction, not auto-chase) or facing, sets `r.inv` so no damage, cooldown `DODGE_COOLDOWN` (`r.dodgeWait`). Fights only, not travel, Stone, cloud or animal forms. Forms without painted rolls spin their sprite (`r.rolling`, shadow drawn once on the ground). Tuning: DODGE TUNING block.
 - Up/down running: a second sheet adds `up0-3` (back view) and `down0-3` (front view), used when `r.heading` (set in `explore`, `hallWalk` and combat `step`) points more than `AWAKENING_VERTICAL` up or down. Those frames are not mirrored.
 - To re-cut a new sheet (both sheets) use /mnt/project-files/wukong/awakening-preview/cut-frames.py (`main.jpg out.webp updown.jpg`; keeps warm pixels, drops the teal background, grey dust and shadows) and paste its JSON into `awakeFrames`.
+
+## Basic and Heavy attacks (2026-12-19)
+Hayden's request: young forms (Awakening, Infant) have just two attacks, from his Gemini combo sheet. Tuning in the ATTACK TUNING block at the top of app.js.
+- Slot 0 is **Basic**: each tap continues a 4-hit combo (`r.combo`, `r.comboAt`, resets after `COMBO_RESET` s): claw swipe, cross slash, tail whip, leaping pounce (hit 4 knocks back). Power per hit `BASIC_COMBO_POWER`, recovery `BASIC_COMBO_DELAY` (Fighter camps keep 0.45 s).
+- Slot 1 is **Heavy**: charged slam hitting every foe within `HEAVY_RADIUS` at `HEAVY_HIT_AT` s, power `HEAVY_POWER`, cooldown `HEAVY_COOLDOWN`; selection returns to Basic afterwards.
+- Hook, Uppercut and Flurry (indexes 2-4) are retired (`retiredMove`), hidden but kept in the `moves` array so old loadouts and indexes stay valid. Awakening frames `m0-m3` and `heavy0-2` are in art/awakening.webp (cut with /tmp-style cut4.py from the sheet). tools/hud-test.js now taps Heavy instead of Cross.

@@ -53,7 +53,7 @@ const gameHUD=(()=>{
  }catch{}
  const namesForSlots=()=>[...moves,...arts.map(a=>a[1]),...forms72.map(f=>f[0]),'Stone']
  function requirement(k){
-  if(k<5)return formStage>=2&&k?'Early forms only':stats.n<cost[k]?cost[k]+' habits':''
+  if(k<5)return retiredMove(k)?'Retired':formStage>=2&&k?'Early forms only':stats.n<cost[k]?cost[k]+' habits':''
   return k<11?lockReason(k-5):k<14?formLock(k-11):''
  }
  function current(){
@@ -117,7 +117,7 @@ const gameHUD=(()=>{
    const source=basic||empty?el('attack'):sources[k-5]
    const b=slot.firstChild
    const label=empty?(r.fighter?.locked?'Empty':'Equip'):animal&&i?(i===4?'Return':forms72[r.animal.i][3+i][0]):k===14?source.lastChild.textContent:labels[k]
-   const glyph=empty?'+':basic?['⚔','✧','↷','↑','ϟ'][k]:animal?(i===4?'↶':source.lastChild.textContent):source.firstChild.textContent
+   const glyph=empty?'+':basic?['⚔','✹','↷','↑','ϟ'][k]:animal?(i===4?'↶':source.lastChild.textContent):source.firstChild.textContent
    text(b.firstChild,glyph);text(b.children[1],label)
    text(b.lastChild,basic?el('moves').children[k].lastChild.textContent:'')
    slot.classList.toggle('basic',basic)
