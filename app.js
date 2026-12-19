@@ -21,7 +21,7 @@ const AWAKENING_IDLE_FPS=3        // idle breathing / tail sway speed
 const AWAKENING_RUN_SPEED=1       // run-cycle speed (1 = matches walking pace)
 const AWAKENING_VERTICAL=.7       // how steeply he must move (0-1) to use the up/down run frames
 // ===== ATTACK TUNING · young forms (Awakening, Infant): Basic combo + Heavy slam =====
-const BASIC_COMBO_POWER=[1,1.3,1.2,2]      // damage × for combo hits 1-4 (hit 3 hits everyone close, hit 4 knocks back)
+const BASIC_COMBO_POWER=[.85,1,1,1.6]      // damage × for combo hits 1-4 (hit 3 hits everyone close, hit 4 knocks back)
 const BASIC_COMBO_DELAY=[.32,.36,.42,.62]  // seconds before the next combo hit
 const COMBO_RESET=1.1             // seconds without a hit before the combo starts again at hit 1
 const HEAVY_POWER=3.2             // Heavy slam damage × (hits everything around you)
