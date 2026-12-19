@@ -149,6 +149,25 @@ const FortArt=(()=>{
    stake.brokenAt=r.fxTime
   }
  }
+ // A hillside palisade uses thirteen upright slats. Cache the assembled
+ // segment at double density once, retaining its original slope and origin.
+ const stockades=new WeakMap()
+ function stockade(o,cut,atlasCell){
+  let panel=stockades.get(o)
+  if(!panel){
+   const [dx,dy]=o.side,h=o.size,rx=Math.ceil(Math.abs(dx)*.5+11),ry=Math.ceil(Math.abs(dy)*.5+1)
+   panel=document.createElement('canvas')
+   panel.width=4*rx;panel.height=2*(h+2*ry)
+   const g=panel.getContext('2d')
+   g.scale(2,2)
+   for(let i=-6;i<=6;i++){
+    const q=i/13
+    g.drawImage(cut,24-atlasCell.x,89-atlasCell.y,44,215,rx+q*dx-10,ry+q*dy,20,h)
+   }
+   stockades.set(o,panel)
+  }
+  c.drawImage(panel,-panel.width/4,-panel.height/4-o.size/2,panel.width/2,panel.height/2)
+ }
  function draw(o,x,y,r){
   if(o.brokenAt!=null){
    const t=Math.min(1,(r.fxTime-o.brokenAt)/.42)
@@ -163,22 +182,16 @@ const FortArt=(()=>{
   const a=atlas[o.key]
   if(!a?.img.naturalWidth)return
   const h=o.size,w=o.width,t=r.fxTime||0
+  const cut=MountainRender.cutout(a.img,o.key,a.x,a.y,a.w,a.h)
   c.save();c.translate(x,y)
-  if(o.side){
-   // Draw upright timbers along the rake of the hillside. Never flatten
-   // the whole stockade to the horizontal width of a single stake.
-   const [dx,dy]=o.side
-   for(let i=-6;i<=6;i++){
-    const q=i/13
-    c.drawImage(a.img,24,89,44,215,q*dx-10,q*dy-h,20,h)
-   }
-   c.restore();return
-  }
+  if(o.side){stockade(o,cut,a);c.restore();return}
   if(o.angle)c.rotate(o.angle)
   if(o.flip)c.scale(-1,1)
   if(o.y>r.py+8&&o.y-r.py<h+30&&Math.abs(o.x-r.px)<w*.47+14)c.globalAlpha=.35
   if(o.key==='banner')c.transform(1,0,.038*Math.sin(t*2+x*.001),1,0,0)
-  c.drawImage(a.img,a.x,a.y,a.w,a.h,-w/2,-h,w,h)
+  // Footprints are already rendered into the underlying terrain tile.
+  if(o.key==='spikes')MountainRender.shadow(c,0,0,w,h)
+  c.drawImage(cut,-w/2,-h,w,h)
   if(['fire','brazier','pot','forge'].includes(o.key)){
    const hot=o.key==='forge'?.3:o.key==='pot'?.19:.64,origin=-h*hot
    const rad=h*(o.key==='forge'?.32:.93)*(1+.036*Math.sin(t*9))
@@ -305,9 +318,13 @@ const FortArt=(()=>{
     g.save();g.translate(x,y);g.rotate(p.angle)
     if(p.side)g.rotate(Math.atan2(p.side[1],p.side[0]))
     const plant=p.key==='bamboo'||p.key==='sentry'
+    if(p.key==='gate'){
+     for(const sign of [-1,1])MountainRender.shadow(g,sign*p.width*.38,0,p.width*.32,p.size)
+    }else if(p.key!=='spikes'){
+     const base=p.side?Math.hypot(...p.side):p.width
+     MountainRender.shadow(g,0,0,base,p.size)
+    }
     g.globalAlpha=plant?.28:.33
-    if(p.key!=='gate')wash(0,-p.size*.06,rx,p.size*.135,'#482917')
-    else for(const sign of [-1,1])wash(sign*p.width*.38,-5,p.width*.18,11,'#482917')
     if(plant)wash(0,-11,rx,35,'#637029')
     g.globalAlpha=1
     g.restore()
@@ -315,5 +332,5 @@ const FortArt=(()=>{
    g.restore()
   }
  }
- return {place,blocks,draw,body,sizes,ground,images,impact}
+ return {place,blocks,draw,body,cutout:unit=>atlas[unit],sizes,ground,images,impact}
 })()

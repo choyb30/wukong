@@ -1507,8 +1507,8 @@ function tex(g,k,scale=.7){
  const p=g.createPattern(img,'repeat');if(!p)return null;p.setTransform(new DOMMatrix([scale,0,0,scale,0,0]));return p
 }
 // Speed: each sprite is cut once from its large sheet into a small canvas of its own
-// (same pixels, plus a 1px margin), so the dozens of props drawn every frame don't
-// make the browser resample the whole sheet each time. Output is unchanged.
+// (same pixels, plus a 1px margin), so props outside the first map don't make the
+// browser resample the whole sheet each time. The first map uses MountainRender.prop.
 const spriteCuts=new Map()
 function spriteCut(img,sx,sy,sw,sh){
  const key=img.src+'|'+sx+','+sy+','+sw+','+sh
@@ -1527,11 +1527,13 @@ function cutImage(g,img,sx,sy,sw,sh,x,y,w,h){
  g.drawImage(k.cv,k.dx,k.dy,sw,sh,x,y,w,h)
 }
 function sprite(g,i,x,y,size,flip){
+ const mountain=run?.land?.wild&&!run.subzone
  if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
  if(typeof i==='string'){
   const r=props2Rects[i]||biomeRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:envArt
   if(!r||!img.naturalWidth)return
   const w=size*r[2]/r[3]
+  if(mountain&&!MountainRender.wildlife.has(i))return MountainRender.prop(g,img,i,r[0],r[1],r[2],r[3],x,y,w,size,flip)
   if(flip){g.save();g.translate(x,0);g.scale(-1,1);cutImage(g,img,r[0],r[1],r[2],r[3],-w/2,y-size,w,size);g.restore()}
   else cutImage(g,img,r[0],r[1],r[2],r[3],x-w/2,y-size,w,size)
   return
@@ -1539,40 +1541,47 @@ function sprite(g,i,x,y,size,flip){
  if(i>=9){
   if(places.naturalWidth){
    const k=i-9,y0=[0,312,613,909,1244],j=Math.floor(k/4)
+   if(mountain)return MountainRender.prop(g,places,i,k%4*313.5+3,y0[j]+2,307,y0[j+1]-y0[j]-4,x,y,size,size,false)
    cutImage(g,places,k%4*313.5+3,y0[j]+2,307,y0[j+1]-y0[j]-4,x-size/2,y-size,size,size)
   }
   return
  }
  if(!grove.naturalWidth)return
  const rect=props[i],w=size*rect[2]/rect[3]
+ if(mountain&&i!==8)return MountainRender.prop(g,grove,i,rect[0],rect[1],rect[2],rect[3],x,y,w,size,false)
  cutImage(g,grove,...rect,x-w/2,y-size,w,size)
 }
 const unitsPerMetre=12,edge=Math.sqrt(5000000)*unitsPerMetre
-// Ground tiles are painted once and kept in a small cache (oldest dropped first).
-const tileCacheSize=20
-function cacheTile(m,key,tile){
- if(m.tiles.size>=tileCacheSize){
-  const first=m.tiles.keys().next().value
-  m.tiles.get(first).width=0;m.tiles.delete(first)
- }
- m.tiles.set(key,tile)
-}
 function terrain(m,x,y,h){
- const left=Math.round(x),top=Math.round(y),wing=gameHUD.wing
+ // Snap to backing pixels, including camera shake. Share a single pixel
+ // at each boundary. Keep at least one viewport of 512-unit tiles resident.
+ const left=Math.floor(x),top=Math.floor(y),pad=m.wild?6:0
+ const matrix=c.getTransform(),s=matrix.a
  let painted=false
- for(let j=Math.floor(top/512);j*512<top+h;j++)
- for(let i=Math.floor((left-wing)/512);i*512<left+400+wing;i++){
+ const shown=[]
+ const cacheLimit=8+Math.max(12,(1+Math.ceil((gameHUD.width+pad*2)/512))*(1+Math.ceil((h+pad*2)/512)))
+ c.save();c.resetTransform()
+ for(let j=Math.floor((top-pad)/512);j*512<top+h+pad;j++)
+ for(let i=Math.floor((left-gameHUD.wing-pad)/512);i*512<left+400+gameHUD.wing+pad;i++){
   const key=i+','+j
   let tile=m.tiles.get(key)
-  if(!tile){tile=m.render(i*512,j*512);painted=true}
-  else m.tiles.delete(key)
-  cacheTile(m,key,tile)
-  c.drawImage(tile,i*512-left,j*512-top)
+  if(!tile){
+   tile=m.render(i*512,j*512);painted=true
+   if(m.tiles.size>=cacheLimit){
+    const first=m.tiles.keys().next().value
+    m.tiles.get(first).width=0;m.tiles.delete(first)
+   }
+  }else m.tiles.delete(key)
+  m.tiles.set(key,tile);shown.push(key)
+  const tx=matrix.e+(i*512-left)*s,ty=matrix.f+(j*512-top)*s
+  const X=Math.floor(tx),Y=Math.floor(ty)
+  c.drawImage(tile,X,Y,Math.floor(tx+512*s)-X+1,Math.floor(ty+512*s)-Y+1)
  }
+ c.restore()
  // Speed: on frames that painted no new ground, paint at most one tile just outside
  // the view, ahead of the direction of travel, so walking into a new area doesn't
- // have to paint two or three tiles in the same frame.
- const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y
+ // have to paint two or three tiles in the same frame. Up to 8 extra tiles are kept.
+ const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y,wing=gameHUD.wing
  m.tileLook={x:left,y:top}
  if(painted||run?.subzone||Math.abs(vx)>200||Math.abs(vy)>200)return
  const cx=left+200+vx*40,cy=top+h/2+vy*40
@@ -1584,11 +1593,11 @@ function terrain(m,x,y,h){
   if(d<bestD){bestD=d;best=[i,j]}
  }
  if(!best)return
- const [i,j]=best,key=i+','+j,tile=m.render(i*512,j*512)
+ const [i,j]=best,key=i+','+j
+ if(m.tiles.size>=cacheLimit){const first=m.tiles.keys().next().value;m.tiles.get(first).width=0;m.tiles.delete(first)}
+ m.tiles.set(key,m.render(i*512,j*512))
  // Keep the tiles on screen newest so the prefetched one is dropped before them.
- m.tiles.delete(key);const shown=[...m.tiles].slice(-8)
- cacheTile(m,key,tile)
- for(const [k,t] of shown){m.tiles.delete(k);m.tiles.set(k,t)}
+ for(const k of shown){const t=m.tiles.get(k);m.tiles.delete(k);m.tiles.set(k,t)}
 }
 // First map exploration (phase 8). Only Flower-Fruit Mountain uses these.
 // Positions are percentages of the region's width, like the atlas routes.
@@ -4658,10 +4667,18 @@ function explore(r,dt,x,y){
  const label=southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':'Follow quest')
  if($('attack').textContent!==label)$('attack').textContent=label
 }
+// World signs are collected during painting and composited above the weather.
+let signCount=0,collectSigns=false
+const worldSigns=[]
 function mapLabel(x,y,text,color='#ffe69d'){
+ if(collectSigns){
+  const sign=worldSigns[signCount++]??={}
+  sign.x=x;sign.y=y;sign.text=text;sign.color=color
+  return
+ }
  c.save();c.font='bold 12px system-ui';c.textAlign='center'
  const w=c.measureText(text).width+20
- x=Math.min(395-w/2,Math.max(5+w/2,x))
+ x=Math.min(395+gameHUD.wing-w/2,Math.max(5-gameHUD.wing+w/2,x))
  c.fillStyle='#16241beb';c.beginPath();c.roundRect(x-w/2,y-14,w,23,9);c.fill()
  c.fillStyle=color;c.fillText(text,x,y+2);c.restore()
 }
@@ -5105,50 +5122,6 @@ function waterLife(w,r,cy,h){
  mountainArt.animate(c,r,fx,fy,h)
  c.restore()
 }
-function weather(w,r,cy,h,biome){
- // Elevation-driven mountain weather: warm rain showers in the lowlands, cool mist in Bamboo Gorge,
- // and steady drifting snowfall intensifying into alpine flurries on Pine Terrace and Northern Ravine.
- const t=r.time%95,front=t<70?0:Math.min(1,(t-70)/4,(95-t)/4)
- const snow=biome?.snow||0
- if(snow>=.35){
-  const strength=Math.min(1,snow*.82+front*.38)
-  const count=Math.round(55+snow*95+front*55)
-  c.save()
-  c.fillStyle='rgba(218,234,248,'+(snow*.12+front*.10)+')';c.fillRect(0,46,400,h)
-  for(let i=0;i<count;i++){
-   const layer=i%3
-   const spd=(layer===0?28:layer===1?52:82)+front*32
-   const sway=Math.sin(r.time*(1.1+layer*.45)+i*1.9)*(10+layer*8)
-   const wind=(16+layer*12+front*26)*r.time
-   const x=((i*61.7-wind+sway-r.px*(.16+layer*.08))%450+450)%450-25
-   const y=((i*83.3+r.time*spd-r.py*(.12+layer*.05))%(h+40)+h+40)%(h+40)+25
-   const rad=layer===0?1.1:layer===1?1.9:2.8
-   c.fillStyle='rgba(248,252,255,'+(strength*(layer===0?.45:layer===1?.72:.88))+')'
-   c.beginPath();c.arc(x,y,rad,0,7);c.fill()
-  }
-  c.restore()
-  return
- }
- if(front<=0)return
- c.save()
- c.fillStyle='rgba(40,60,85,'+(.22*front)+')';c.fillRect(0,46,400,h)
- c.strokeStyle='rgba(210,230,255,'+(.45*front)+')';c.lineWidth=1.2
- c.beginPath()
- for(let i=0;i<90;i++){
-  const x=(i*53.7+r.time*60-r.px*.2)%440-20,y=(i*97.3+r.time*620)%(h+40)+20
-  c.moveTo(x,y);c.lineTo(x-5,y+16)
- }
- c.stroke()
- if(snow>0){
-  for(let i=0;i<24;i++){
-   const x=((i*79.1-r.time*26-r.px*.2)%440+440)%440-20
-   const y=((i*91.7+r.time*110)%(h+30)+h+30)%(h+30)+30
-   c.fillStyle='rgba(235,246,255,'+(.4*front)+')'
-   c.beginPath();c.arc(x,y,1.4,0,7);c.fill()
-  }
- }
- c.restore()
-}
 // Flower-Fruit Mountain only. The clock is session state, independent of habit dates.
 const mountainTime=(()=>{
  const watches={day:12,dusk:18,night:0,'third watch':0,dawn:6}
@@ -5185,17 +5158,11 @@ function mountainLight(m,r,cy,h){
  const a=skyKeys[i-1],b=skyKeys[i],u=(hour-a[0])/(b[0]-a[0]),t=u*u*(3-2*u)
  const mix=k=>a[k]+(b[k]-a[k])*t,strength=mix(5)
  c.save()
- // Let the original character colours show through a softly feathered pool.
- const tint=c.createRadialGradient(200,cy-29,14,200,cy-29,126)
- const rgb=[1,2,3].map(k=>Math.round(mix(k))).join(',')
- tint.addColorStop(0,'rgba('+rgb+','+mix(4)*.24+')')
- tint.addColorStop(1,'rgba('+rgb+','+mix(4)+')')
- c.fillStyle=tint
- c.fillRect(0,0,400,h)
+ MountainRender.sky(c,r,cy,mix)
  c.globalCompositeOperation='screen'
  function glow(o,dy,radius,stamp,intensity){
   const x=o.x-r.px+200,y=o.y-r.py+cy-dy
-  if(x<-radius||x>400+radius||y<-radius||y>h+radius)return
+  if(x< -gameHUD.wing-radius||x>400+gameHUD.wing+radius||y<-radius||y>h+radius)return
   c.globalAlpha=intensity*strength
   c.drawImage(stamp,x-radius,y-radius,2*radius,2*radius)
  }
@@ -5263,14 +5230,22 @@ function mountainLight(m,r,cy,h){
  }
  glow({x:r.px,y:r.py},26,126,goldLight,.24)
  c.restore()
+ collectSigns=false
+ for(let i=0;i<signCount;i++){
+  const sign=worldSigns[i]
+  mapLabel(sign.x,sign.y,sign.text,sign.color)
+ }
+ signCount=0
 }
 // Standing props on the first map, drawn per frame and split at Wukong's feet: those
 // whose foot is above his are drawn before him, the rest after, so he walks behind
 // canopies and roofs and in front of their bases.
 function propsView(m,r,cy,h,front){
- const reach=r.fighter?gameHUD.width/2+155:330;for(const o of m.tall(r.px-reach,r.py-cy-40,r.px+reach,r.py-cy+h+300)){
+ const reach=gameHUD.width/2+180;for(const o of m.tall(r.px-reach,r.py-cy-40,r.px+reach,r.py-cy+h+300)){
   if(front!==undefined&&(o.y>r.py)!==front)continue
-  if(o.fort)FortArt.draw(o,o.x-r.px+200,o.y-r.py+cy,r);else sprite(c,o.kind,o.x-r.px+200,o.y-r.py+cy,o.size,o.flip)
+  const x=o.x-r.px+200,y=o.y-r.py+cy,extent=o.size*1.25+16
+  if(x< -gameHUD.wing-extent||x>400+gameHUD.wing+extent||y< -extent||y>h+2*extent)continue
+  if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.kind,x,y,o.size,o.flip)
  }
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -5302,6 +5277,7 @@ function ridgeView(r){
 }
 function walkView(r){
  const m=r.land,n=goal(r),h=gameHUD.height,cy=gameHUD.center(),q=mission(r)
+ signCount=0;collectSigns=!!m.wild&&!r.subzone
  if(r.subzone){
   lingtai.view(r,q,cy,h)
   return travelHUD(r,m,n,h,cy,q)
@@ -5313,14 +5289,17 @@ function walkView(r){
  }
  for(const t of m.shrines){
   const x=t.x-r.px+200,y=t.y-r.py+cy,lit=r.collected.includes(t.id)
-  if(x<-60||x>460||y<0||y>h+118)continue
+  if(x< -gameHUD.wing-70||x>470+gameHUD.wing||y< -60||y>h+210)continue
+  if(m.wild)MountainRender.shrine(c,x,y,lit)
+  else{
   const glow=c.createLinearGradient(x,y-180,x,y)
   glow.addColorStop(0,'#ffffff00');glow.addColorStop(1,lit?'#52ffe599':'#ffdd7099')
   c.fillStyle=glow;c.fillRect(x-14,y-180,28,180)
+  }
   for(let j=0;j<14;j++)circle(x+Math.sin(j*5+r.time)*34,y-(j*9+r.time*30)%122,1.6,lit?'#acfff5':'#fff8ad')
   if(!r.trial)mapLabel(x,y+22,(lit?'✦ ':'◇ ')+t.title,lit?'#70ffdc':'#ffe39d')
  }
- for(let i=0;i<25;i++){
+ if(!m.wild)for(let i=0;i<25;i++){
   const x=(i*129+r.time*13+Math.sin(i+r.time)*9-r.px*.35+12000)%430
   const y=(i*95+r.time*19-r.py*.4+12000)%(h+30)
   c.save();c.translate(x,y);c.rotate(i+r.time);c.fillStyle=fieldTheme(m.id,r.px,r.py)[3]+'cc';c.beginPath();c.ellipse(0,0,2.8,m.id===1?2.8:1.2,0,0,7);c.fill();c.restore()
@@ -5331,7 +5310,6 @@ function walkView(r){
  if(!r.travel){
   if(m.wild){
    propsView(m,r,cy,h)
-   mountainLight(m,r,cy,h)
   }
   return
  }
@@ -5449,43 +5427,8 @@ function walkView(r){
    const b=m.biomeOf(r.px,r.py)
    if(r.zoneName&&r.zoneName!==b.name){r.zoneBanner=b.name+' · '+b.elev+' m';r.zoneUntil=r.time+2.8}
    r.zoneName=b.name
-   if(b.detail==='blossom'||b.detail==='petals'){
-    c.save()
-    for(let i=0;i<14;i++){
-     const px=((i*97+r.time*(14+i%5)-r.px*.28)%440+440)%440-20
-     const py=((i*67+r.time*(18+i%7)-r.py*.22)%(h+30)+h+30)%(h+30)
-     c.translate(px,py);c.rotate(r.time*1.4+i)
-     c.fillStyle=i%3?'#f8bfd0aa':'#fff2f6bb'
-     c.beginPath();c.ellipse(0,0,3.2,1.6,0,0,7);c.fill()
-     c.setTransform(gameHUD.scale,0,0,gameHUD.scale,gameHUD.wing*gameHUD.scale,0)
-    }
-    c.restore()
-   }
-   // Slow-drifting daytime cloud shadows gliding across the mountainside for 3D depth.
-   if(!trailNight()){
-    c.save()
-    for(let i=0;i<3;i++){
-     const cx=((i*211+r.time*(7+i*1.8)-r.px*.24)%680+680)%680-140
-     const cy=((i*163+r.time*(3+i*.8)-r.py*.20)%(h+220)+h+220)%(h+220)-60
-     const rx=120+i*34,ry=58+i*16
-     const cg=c.createRadialGradient(cx,cy,rx*.15,cx,cy,rx)
-     cg.addColorStop(0,'rgba(24,38,44,0.11)');cg.addColorStop(1,'rgba(24,38,44,0)')
-     c.fillStyle=cg;c.beginPath();c.ellipse(cx,cy,rx,ry,-.22,0,7);c.fill()
-    }
-    c.restore()
-   }
-   if(b.mist>0){
-    c.save()
-    for(let i=0;i<8;i++){
-     const mx=((i*157+r.time*(11+i*2)-r.px*.2)%580+580)%580-90
-     const my=64+((i*79-r.py*.14)%Math.max(210,h-110)+Math.max(210,h-110))%Math.max(210,h-110)
-     c.fillStyle='rgba(238,247,252,'+(b.mist*.22)+')'
-     c.beginPath();c.ellipse(mx,my,96+i*14,22+i*3.5,0,0,7);c.fill()
-    }
-    c.restore()
-   }
   }
-  weather(m.wild,r,cy,h,m.biomeOf?.(r.px,r.py));mountainLight(m,r,cy,h)
+  mountainLight(m,r,cy,h)
  }
  travelHUD(r,m,n,h,cy,q)
 }
@@ -5890,22 +5833,26 @@ function chapter(){const [title,num,boss]=volume()
   return [title,boss,'Ch. '+num+' · '+mountainStages[Math.min(i,9)][1]]
  }
  return [title,boss,'Ch. '+num+' · '+(arenaWins()>=10?'Epilogue trials':volume()[3+(freeMode?0:Math.min(9,Math.max(0,db.checkpoint?.wave|0)))].split('|')[0])]}
-function drawFoe(f,r){
- const size=FortArt.sizes[f.unit]||(f.boss?88:58),wind=!!f.plan
- c.save();c.translate(f.x,f.y);if(f.unit)Fighter.cue(f)
+function drawFoe(f,r,deferInfo=false){
+ const size=FortArt.sizes[f.unit]||(f.boss?88:58)
+ c.save();c.translate(f.x,f.y);if(!f.unit||!r.mobFX||r.roam||!MobAnimator.body(c,f,size)){if(f.unit)Fighter.cue(f)
  c.fillStyle='#21112855';c.beginPath();c.ellipse(0,size*.4,size*.36,6,0,0,7);c.fill()
  c.save()
  if(f.flash>0){c.globalAlpha=.8;c.shadowColor='#ffffbb';c.shadowBlur=3}
  if(!paintedBody(f,r,size))beastBody(f,r,size)
- c.restore()
+ c.restore()}
  if(!r.travel&&r.foes&&protection(f)<1){circle(0,0,size*.54,'#ffda7244');circle(0,0,size*.54,'#ffe194',true)}
  if(f.trap>0||f.venom){c.lineWidth=2;circle(0,0,size*.55,f.trap>0?'#91ffc2':'#c0ff46',true)}
+ if(!deferInfo)foeInfo(f,size)
+ c.restore()
+}
+function foeInfo(f,size){
+ const wind=!!f.plan
  const top=-size*.61-6-(f.dash?.type==="leap"?size*.55*Math.sin(f.dash.t/.32*Math.PI):0)
  c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
  c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)
  if(f.returning){c.fillStyle='#b7ffe2';c.font='bold 14px system-ui';c.fillText('↩',-6,top-3)}
  if(wind){c.fillStyle='#ffe28e';c.scale(1,1);c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#4c1414';c.fillRect(-28,top-15,56,15);c.fillStyle='#ffe998';c.fillText(f.plan.label.toUpperCase(),0,top-3)}
- c.restore()
 }
 function launchCloud(r){
  const first=r.foes.reduce((a,b)=>dist(a,r)<dist(b,r)?a:b)
@@ -6022,15 +5969,31 @@ function layoutHUD(){
  hud.classList.toggle('animal',!!run?.animal)
  hud.classList.toggle('crossing',!!run?.travel)
  $('quickPause').hidden=!active
- const [width,height,scale]=gameHUD.layout(active,run)
- if(!$("game").hidden&&(gameHUD.width!==width||gameHUD.height!==height||gameHUD.scale!==scale)){Object.assign(gameHUD,{width,height,scale});canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);c.setTransform(scale,0,0,scale,gameHUD.wing*scale,0);paint()}
+ syncViewport(gameHUD.layout(active,run))
+}
+function syncViewport([width,height,scale]){
+ if($('game').hidden)return
+ if(gameHUD.width===width&&gameHUD.height===height&&gameHUD.scale===scale)return
+ Object.assign(gameHUD,{width,height,scale})
+ canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale)
+ c.setTransform(scale,0,0,scale,gameHUD.wing*scale,0)
+ paint()
 }
 function focusHUD(){
  if(!active)return
  const box=$('field').getBoundingClientRect()
  if(box.bottom>innerHeight-6||box.top<0)$('field').scrollIntoView({block:'center',behavior:'instant'})
 }
-window.addEventListener('resize',()=>{if(run&&!$('game').hidden){layoutHUD();focusHUD()}})
+function resizeViewport(){
+ if(active&&run&&!$('game').hidden)syncViewport(gameHUD.measure(run))
+}
+new ResizeObserver(resizeViewport).observe($('field'))
+window.addEventListener('resize',resizeViewport)
+function watchResolution(){
+ const query=matchMedia('(resolution: '+window.devicePixelRatio+'dppx)')
+ query.addEventListener('change',()=>{resizeViewport();watchResolution()},{once:true})
+}
+watchResolution()
 function codex(){
  if(active)pauseFight()
  const guide='<h2>72 Transformations</h2><p>Each new form lasts 10 seconds. The three forms share an 18-second cooldown in normal play. Tap Return to change back.</p>'+forms72.map(([name,stage,n,color,...moves])=>'<article><b>'+name+' · '+names[stage]+' · '+n+' habits</b>'+moves.map(([label,text])=>'<p><strong>'+label+'</strong> — '+text+'</p>').join('')+'</article>').join('')
@@ -6204,7 +6167,7 @@ function showArts(r){
  if(r.stone)drawStone(r)
  else if(b[4]>0){tiger(r,t);burst(r.x,r.y,(8-b[4])*2,gold);burst(r.x,r.y,1-b[4]*3,gold)}
  else if(r.animal)drawAnimal(r,t)
- else if(!r.cloudTarget)heroSprite(r)
+ else if(!r.cloudTarget)heroSprite(MobAnimator.hero(r))
  if(r.stone)burst(r.x,r.y,(3-r.stone)*2.7,'#afbdc8')
  if(r.shatter>0)burst(r.x,r.y,1-r.shatter/.4,'#e3e4d7')
  if(b[5]>0){
@@ -6644,7 +6607,7 @@ function spareImpSeed(foes){
  return [12,10,8,6,4,2].find(seed=>!foes.some(f=>f.seed===seed))
 }
 function step(dt){
- let r=run,n=stats.n;if(r.fighter){if(r.hp<=0)return Fighter.reset(r);Fighter.clock(r,dt)}
+ let r=run,n=stats.n;if(r.fighter){if(r.hp<=0)return Fighter.reset(r);Fighter.clock(r,dt);MobAnimator.tick(r,dt)}
  if((r.land?.wild||r.subzone)&&!r.travel?.full)mountainTime.advance(dt)
  let x=drag?drag.x-drag.a:+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=drag?drag.y-drag.b:+keys.has('ArrowDown')-keys.has('ArrowUp'),m=Math.hypot(x,y)
  if(r.vista){r.time+=dt;return}
@@ -6776,14 +6739,25 @@ function paint(){
  $('player').style.display='none'
  if(!r){scenery();return}
  r.px=r.x;r.py=r.y
- walkView(r)
+ c.save();MobAnimator.camera(c,r);walkView(r)
  c.save();c.translate(200-r.x,gameHUD.center()-r.y)
- warnings(r)
- for(const f of r.foes)drawFoe(f,r)
+ if(r.mobFX&&!r.roam)MobAnimator.effects(c,r,false);else warnings(r)
+ for(const f of r.foes)drawFoe(f,r,!!r.land.wild)
  showArts(r)
+ if(r.land.wild){
+  c.restore()
+  mountainLight(r.land,r,gameHUD.center(),gameHUD.height)
+  c.save();c.translate(200-r.x,gameHUD.center()-r.y)
+ }
+ MobAnimator.effects(c,r,true)
+ if(r.land.wild)for(const f of r.foes){
+  c.save();c.translate(f.x,f.y)
+  foeInfo(f,FortArt.sizes[f.unit]||(f.boss?88:58))
+  c.restore()
+ }
  if(r.bound>0){c.font='bold 12px system-ui';c.fillStyle='#ffdf8c';c.fillText('SLOW',r.x-18,r.y-50)}
  if(r.pop?.life>0){c.font='bold 25px system-ui';c.strokeStyle='#46220b';c.lineWidth=4;c.fillStyle='#ffdc5d';let a=[r.pop.value,r.pop.x-12,r.pop.y-58+r.pop.life*55];c.strokeText(...a);c.fillText(...a)}
- c.restore()
+ c.restore();c.restore()
  for(const f of r.foes){
   const dx=f.x-r.x,dy=f.y-r.y
   if(r.fighter&&Math.abs(dx)<gameHUD.width/2-12&&Math.abs(dy)<gameHUD.height/2-115)continue;if(Math.abs(dx)>185||Math.abs(dy)>185){
@@ -6906,7 +6880,7 @@ const southCamp=(()=>{
  const button=document.createElement('button')
  button.id='foothillGuide';button.textContent='Foothills ›';button.hidden=true
  button.onclick=()=>guide(run)
- $('taskCard').append(button)
+ $('taskActions').append(button)
  function setup(w,n){
   w.localOrigin=n;const spots=w.local={}
   function place(id,dx,dy,name,action,art,size){
@@ -6939,6 +6913,8 @@ const southCamp=(()=>{
   if(!sheet.naturalWidth)return
   // The recovered sheet has uneven gutters around the central row.
   const row=Math.floor(i/3),top=[0,171,350][row],height=[169,174,190][row]
+  if(i!==0&&i!==4)return MountainRender.prop(g,sheet,'camp'+i,(i%3)*180,top,180,height,x,y,h,h*height/180,false)
+  if(i===0)MountainRender.shadow(g,x,y,h,h)
   g.drawImage(sheet,(i%3)*180,top,180,height,x-h/2,y-h*height/180,h,h*height/180)
  }
  function ground(g,m,X,Y){
@@ -6979,7 +6955,7 @@ const southCamp=(()=>{
   const loc=r.land.wild.local
   for(const o of Object.values(loc)){
    const x=o.x-r.px+200,y=o.y-r.py+cy
-   if(x< -45||x>445||y<20||y>h+108||!visible(r,o))continue
+   if(x< -45-gameHUD.wing||x>445+gameHUD.wing||y<20||y>h+108||!visible(r,o))continue
    c.save();c.translate(x,y)
    if(o.patch!=null||o.id==='chest'){
     c.drawImage(goldLight,-54,-75,108,96)

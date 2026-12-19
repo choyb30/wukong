@@ -1,0 +1,195 @@
+// Level 1 presentation. All distances here are visual only.
+const MountainRender=(()=>{
+ const cache=new WeakMap()
+ const wildlife=new Set(['pheasant','hare','heron','duck','kingfisher','rivercrab','civet','deer','owl'])
+ function surface(w,h){
+  const s=document.createElement('canvas')
+  s.width=w;s.height=h
+  return s
+ }
+ // Cut out only the requested static cell. Never read a character sheet or
+ // run a colour key on the composed game. Snow, fire and blossom highlights
+ // keep their opaque whites. The fence sheet has ivory paper between slats.
+ function cutout(img,id,x,y,w,h){
+  let cells=cache.get(img)
+  if(!cells){cells=new Map();cache.set(img,cells)}
+  if(cells.has(id))return cells.get(id)
+  const tile=surface(w,h),g=tile.getContext('2d')
+  g.drawImage(img,x,y,w,h,0,0,w,h)
+  const pixels=g.getImageData(0,0,w,h),p=pixels.data
+  const ivory=/fence|barricade|spikes|^pal$|^cage$|^rope$|^rack$/.test(id)
+  const plant=/^(env_)?(cherry|redpine|dwarfpine|peach|pine|juniper|cypress|willow|bamboogrove|bamboo|jujube|wisteriarock|mossboulder|cliffedge|graniterock|terracewall)$/.test(id)
+  const preserve=/^snow_|fire$|^pot$|^brazier$|^forge$|^lantern$|^camp3$|^lichen$|^env_petals$/.test(id)||id===5
+  for(let j=0;j<p.length;j+=4){
+   const a=p[j+3]
+   if(!a)continue
+   const r=p[j],b=p[j+2],lo=Math.min(r,p[j+1],b),spread=Math.max(r,p[j+1],b)-lo
+   const gap=lo>238&&spread<17||ivory&&lo>212&&spread<33&&r>232||plant&&lo>217&&spread<30&&r>=236&&p[j+1]>=230
+   if(!preserve&&gap){
+    p[j+3]=0
+   }else if((plant||ivory)&&!preserve&&j>w*h*3.22&&lo>123&&spread<62&&p[j+1]>155){
+    // Let the ground show through the pale painted skirt at the roots.
+    const fade=Math.min(1,(j/(w*h*4)-.805)*9)*Math.min(1,(lo-123)/49)
+    p[j+3]=a*(1-.92*fade)
+   }else if(a<252&&lo>175&&spread<38){
+    // Partially transparent pixels can still carry a white matte.
+    const matte=(255-a)*.8
+    for(let k=j;k<j+3;k++)p[k]=(p[k]-matte)*255/(255-matte)
+    p[j+3]=a*(.45+.55*a/255)
+   }
+  }
+  if(!preserve){
+   const row=w*4
+   for(let i=1;i<h-1;i++)for(let j=i*row+4;j<(i+1)*row-4;j+=4){
+    if(!p[j+3]||p[j]<176||p[j+1]<171||p[j+2]<155)continue
+    if(p[j-1]&&p[j+7]&&p[j-row+3]&&p[j+row+3])continue
+    if(Math.abs(p[j]-p[j+2])>45)continue
+    p[j+3]*=.58
+    p[j]*=.8;p[j+1]*=.8;p[j+2]*=.8
+   }
+  }
+  g.putImageData(pixels,0,0);cells.set(id,tile)
+  return tile
+ }
+ function stamp(center,mid){
+  const s=surface(128,128),g=s.getContext('2d'),v=g.createRadialGradient(64,64,0,64,64,64)
+  v.addColorStop(0,center);v.addColorStop(.53,mid);v.addColorStop(1,'rgba(38,34,22,0)')
+  g.fillStyle=v;g.fillRect(0,0,128,128)
+  return s
+ }
+ const footprint=stamp('rgba(38,34,22,.32)','rgba(38,34,22,.15)')
+ const fog=stamp('#eef7fc66','#eef7fc33'),cloud=stamp('#18262c22','#18262c11')
+ function shadow(g,x,y,w,h){
+  const rx=w*.51,ry=Math.max(2,Math.min(h*.16,w*.155))
+  g.drawImage(footprint,x-rx,y-ry*1.24,rx*2,ry*2)
+ }
+ function prop(g,img,id,sx,sy,sw,sh,x,y,w,h,flip){
+  const tile=cutout(img,id,sx,sy,sw,sh)
+  if(id!=='env_petals')shadow(g,x,y,w,h)
+  if(flip){g.save();g.translate(x,0);g.scale(-1,1);x=0}
+  g.drawImage(tile,x-w/2,y-h,w,h)
+  if(flip)g.restore()
+ }
+ function beamStamp(on){
+  const s=surface(140,210),g=s.getContext('2d')
+  // Feather the sides independently at every height. Both ends fade to zero.
+  for(let j=0;j<210;j++){
+   const t=j/210,r=16+53*(1-t),a=Math.sin(Math.PI*t)**.74*(.18+.35*t)
+   const v=g.createLinearGradient(70-r,0,70+r,0)
+   v.addColorStop(0,'transparent');v.addColorStop(.5,on?'#84ffe4':'#ffde85');v.addColorStop(1,'transparent')
+   g.globalAlpha=a;g.fillStyle=v;g.fillRect(0,j,140,1)
+  }
+  return s
+ }
+ const beams=[beamStamp(false),beamStamp(true)]
+ function shrine(g,x,y,on){
+  g.save();g.globalCompositeOperation='screen'
+  g.drawImage(beams[+on],x-70,y-203)
+  g.globalAlpha=on?.6:.38
+  g.drawImage(on?spiritLight:goldLight,x-60,y-63,120,120)
+  g.restore()
+ }
+ // Stable, independent start phases avoid diagonal rows when the screen widens.
+ const phaseX=new Float32Array(1024),phaseY=new Float32Array(1024)
+ let seed=9731
+ for(let i=0;i<phaseX.length;i++){
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;phaseX[i]=seed/4294967296
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;phaseY[i]=seed/4294967296
+ }
+ const wrap=(x,n)=>x-n*Math.floor(x/n)
+ function weather(g,r,b,W,H){
+  const t=r.time,period=t%95,front=Math.max(0,Math.min(1,(period-70)/4,(95-period)/4))
+  const snow=b?.snow||0,density=Math.min(4,Math.max(1,W*H/360000))
+  const x0=r.px,y0=r.py
+  if(!trailNight()){
+   g.globalAlpha=.83
+   for(let i=0;i<3*density;i++){
+    const rx=120+i%3*34,ry=58+i%3*16
+    const x=wrap(i*211+t*(7+i%3*1.8)-x0*.24,W+2*rx)-rx
+    const y=wrap(i*163+t*(3+i%3*.8)-y0*.2,H+2*ry)-ry
+    g.drawImage(cloud,x-rx,y-ry,2*rx,2*ry)
+   }
+  }
+  if(b?.mist>0){
+   g.globalAlpha=Math.min(1,b.mist*.58)
+   for(let i=0;i<8*density;i++){
+    const rx=96+i%8*14,ry=22+i%8*3.5
+    const x=wrap(i*157+t*(11+i%8*2)-x0*.2,W+2*rx)-rx
+    const y=wrap(i*79-y0*.14,H+2*ry)-ry
+    g.drawImage(fog,x-rx,y-ry,rx*2,ry*2)
+   }
+  }
+  g.globalAlpha=1
+  const blossom=b?.detail==='blossom'||b?.detail==='petals'
+  const dust=fieldTheme(r.land.id,x0,y0)[3]+'cc'
+  for(let i=0;i<(blossom?39:25)*density;i++){
+   const petal=blossom&&i%3===0
+   const x=wrap(phaseX[i+300]*(W+12)+t*(13+i%5)+Math.sin(i+t)*9-x0*.35,W+12)-6
+   const y=wrap(phaseY[i+300]*(H+12)+t*(18+i%7)-y0*.4,H+12)-6
+   g.beginPath();g.ellipse(x,y,petal?3.2:2.8,petal?1.6:1.2,i+t,0,7)
+   g.fillStyle=petal?(i%2?'#f8bfd0aa':'#fff2f6bb'):dust;g.fill()
+  }
+  if(!front&&snow<.35)return
+  const flurry=snow>=.35
+  g.fillStyle=flurry?'#daeaf8':'#283c55'
+  g.globalAlpha=flurry?snow*.12+front*.10:.22*front;g.fillRect(0,0,W,H)
+  if(!flurry){
+   g.strokeStyle='#d2e6ff';g.globalAlpha=.45*front;g.lineWidth=1.2;g.beginPath()
+   for(let i=0;i<90*density;i++){
+    const x=wrap(phaseX[i]*(W+20)+t*60-x0*.2,W+20)-10,y=wrap(phaseY[i]*(H+40)+t*620,H+40)-20
+    g.moveTo(x,y);g.lineTo(x-5,y+16)
+   }
+   g.stroke()
+  }
+  if(!snow)return
+  const count=(flurry?55+snow*95+front*55:24)*density
+  g.fillStyle='#f8fcff'
+  for(let z=0;z<3;z++){
+   const speed=(z===0?28:z===1?52:82)+front*32,rad=1.1+z*.82
+   g.globalAlpha=flurry?Math.min(1,snow*.82+front*.38)*(.45+z*.21):.4*front
+   g.beginPath()
+   for(let i=z;i<count;i+=3){
+    const sway=Math.sin(t*(1.1+z*.45)+i*1.9)*(10+z*8)
+    const x=wrap(phaseX[i]*(W+12)-(16+z*12+front*26)*t+sway-x0*(.16+z*.08),W+12)-6
+    const y=wrap(phaseY[i]*(H+12)+t*speed-y0*(.12+z*.05),H+12)-6
+    g.moveTo(x+rad,y);g.arc(x,y,rad,0,Math.PI*2)
+   }
+   g.fill()
+  }
+ }
+ // Screen-space passes are independent of arena shake, the legacy 400-unit
+ // camera origin and any world translation. One radial wash includes vignette.
+ const wash=surface(1,1),shade=wash.getContext('2d')
+ let prevColor,prevAlpha,prevY,prevScale,prevW,prevH,prevTravel
+ function sky(g,r,cy,mix){
+  const W=g.canvas.width,H=g.canvas.height,s=gameHUD.scale
+  g.save();g.resetTransform()
+  if(!r.subzone){
+   g.save();g.scale(s,s)
+   weather(g,r,r.land.biomeOf?.(r.px,r.py),W/s,H/s)
+   g.restore()
+  }
+  // Cache the tint at native resolution on phones. Cap the scratch
+  // buffer on larger screens, with a one-texel gutter for interpolation.
+  const d=Math.max(1,Math.sqrt(W*H/2100000))
+  const alpha=Math.round(mix(4)*1000)/1000,rgb=alpha?[1,2,3].map(k=>Math.round(mix(k))).join(','):'23,28,50'
+  if(prevTravel!==!!r.travel||prevColor!==rgb||prevAlpha!==alpha||prevY!==cy||prevW!==W||prevH!==H||prevScale!==s){
+   prevTravel=!!r.travel;prevColor=rgb;prevAlpha=alpha;prevY=cy;prevW=W;prevH=H;prevScale=s
+   const w=Math.ceil(W/d)+2,h=Math.ceil(H/d)+2
+   if(wash.width!==w||wash.height!==h){wash.width=w;wash.height=h}
+   const x=W*.5/d+1,y=(cy-29)*s/d+1,outer=Math.hypot(x,Math.max(y,h-y))
+   const tint=shade.createRadialGradient(x,y,0,x,y,outer)
+   tint.addColorStop(0,'rgba('+rgb+','+alpha*.24+')')
+   tint.addColorStop(Math.min(.68,(r.travel?126:166)*s/d/outer),'rgba('+rgb+','+alpha+')')
+   tint.addColorStop(.74,'rgba('+rgb+','+alpha+')')
+   const edge=alpha+.13*(1-alpha)
+   const color=[1,2,3].map(k=>Math.round((mix(k)*alpha*.87+[0,23,28,50][k]*.13)/edge)).join(',')
+   tint.addColorStop(1,'rgba('+color+','+edge+')')
+   shade.clearRect(0,0,w,h);shade.fillStyle=tint;shade.fillRect(0,0,w,h)
+  }
+  if(d===1)g.drawImage(wash,-1,-1)
+  else g.drawImage(wash,-d,-d,wash.width*d,wash.height*d)
+  g.restore()
+ }
+ return {cutout,prop,shadow,shrine,sky,wildlife}
+})()

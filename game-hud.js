@@ -3,10 +3,48 @@ const gameHUD=(()=>{
  const el=id=>document.getElementById(id)
  const field=el('field'), hud=el('hud')
  field.insertAdjacentHTML('beforeend',`<div id="crown"><div id="staff"><i></i><b></b></div>
- <div id="place"><strong></strong><span></span></div><small id="damage"></small></div>`)
- hud.insertAdjacentHTML('beforeend',`<div id="taskCard"><strong></strong><span></span></div><div id="jadeRow"></div><div id="choices" hidden></div>`)
- const row=el('jadeRow'),picker=el('choices'),staff=el('staff'),place=el('place'),task=el('taskCard')
+ <div id="place"><div id="location"><strong></strong><span></span></div></div><small id="damage"></small></div>`)
+ hud.insertAdjacentHTML('beforeend',`<div id="taskCard">
+  <button id="taskToggle" type="button" aria-controls="taskDetail" aria-expanded="false"><span><strong></strong><span></span></span><i aria-hidden="true">▾</i></button>
+  <div id="taskDetail" hidden><strong></strong><div id="taskBody"></div><div id="raftList" hidden><b>Raft Materials</b></div><small id="kitHint"></small><div id="taskActions"></div></div>
+ </div><div id="jadeRow"></div><div id="choices" hidden></div>`)
+ const row=el('jadeRow'),picker=el('choices'),staff=el('staff'),place=el('location'),task=el('taskToggle')
  const text=(node,s)=>{if(node.textContent!==s)node.textContent=s}
+ el('place').append(el('quickPause'))
+ const details=el('taskDetail'),action=el('attack')
+ function expand(open){
+  if(open===!details.hidden)return
+  details.hidden=!open
+  task.setAttribute('aria-expanded',String(open))
+  task.lastChild.textContent=open?'▴':'▾'
+  // Keep the one original action button and all of its touch/disabled logic.
+  if(open)el('taskActions').prepend(action)
+  else hud.insertBefore(action,el('taskCard'))
+ }
+ task.onclick=()=>{
+  expand(details.hidden)
+  if(!details.hidden)refreshDetails()
+ }
+ const raft=el('raftList')
+ const checks=Array.from({length:4},()=>raft.appendChild(document.createElement('span')))
+ let detailTitle='',detailBody='',kit='',materials=null
+ function refreshDetails(){
+  text(details.firstChild,detailTitle)
+  text(el('taskBody'),detailBody)
+  if(raft.hidden!==!materials)raft.hidden=!materials
+  if(materials)Fighter.camps.forEach((camp,i)=>{
+   text(checks[i],(materials.includes(camp.item)?'[✓] ':'[ ] ')+camp.short)
+  })
+  text(el('kitHint'),kit)
+ }
+ field.addEventListener('pointerdown',e=>{
+  if(!el('taskCard').contains(e.target))expand(false)
+ },true)
+ el('taskActions').addEventListener('click',()=>expand(false))
+ el('taskCard').addEventListener('keydown',e=>{
+  if(e.key==='Enter')e.stopPropagation()
+  if(e.key==='Escape'){expand(false);task.focus({preventScroll:true})}
+ })
  const storage='wukong25_loadout_v1'
  let slots=[],stamp='',lastAnimal,hold
  try{
@@ -102,17 +140,25 @@ const gameHUD=(()=>{
   center(){return this.live?Math.round(this.height/2)+(run.travel?0:24):260},
   layout(on,r){
    document.body.classList.toggle('playing',!!on)
-   close();stamp=''
+   expand(false);close();stamp=''
    this.live=!!on;this.wing=0
    if(!on)return [400,r?600:470,2]
-   const ratio=field.clientWidth/Math.max(1,field.clientHeight)
+   return this.measure(r)
+  },
+  measure(r){
+   const dpr=window.devicePixelRatio||1
+   const box=field.getBoundingClientRect()
+   const px=Math.max(1,Math.round(box.width*dpr)),py=Math.max(1,Math.round(box.height*dpr))
+   const ratio=px/py
    const fort=!!(r?.fighter&&!r.travel&&!r.roam),height=fort?Math.max(945,Math.round(560/ratio)):Math.max(540,Math.round(400/ratio))
-   this.wing=Math.max(0,Math.round((height*ratio-400)/2))
-   return [400+2*this.wing,height,Math.min(3,devicePixelRatio||1)*field.clientHeight/height]
+   const width=height*ratio
+   this.wing=(width-400)/2
+   return [width,height,py/height]
   },
   frame(r){
    if(!active||!r)return
    const special=!!(r.travel?.full||r.hall||r.vista)
+   if(special||!r.travel)expand(false)
    this.live=!special
    if(field.classList.contains('special')!==special)field.classList.toggle('special',special)
    const editor=!!(r.fighter&&r.travel?.full&&!r.fighter.locked)
@@ -126,9 +172,12 @@ const gameHUD=(()=>{
    text(staff.lastChild,r.hp+' / '+stats.hp)
    const pct=Math.min(100,Math.max(0,100*r.hp/stats.hp))+'%'
    if(staff.firstChild.style.width!==pct)staff.firstChild.style.width=pct
-   text(place.firstChild,r.subzone?locationName():atlas[r.land.id][0])
+   const location=r.subzone?locationName():atlas[r.land.id][0]
+   text(place.firstChild,location.replace('Flower-Fruit Mountain','Flower-Fruit Mtn'))
    if(!r.travel){
-    text(place.lastChild,'Lv '+(arenaWins()+1)+' · Stage '+stage+'/10 · '+(r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'))
+    const area=r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'
+    text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+stage+'/10 · '+area)
+    if(place.title!==area)place.title=area
     const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=45?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(45-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
     text(el('damage'),timer+'Damage  '+(r.damage||0))
     combat(r)
@@ -136,11 +185,27 @@ const gameHUD=(()=>{
   },
   note(r,q,len){
    const [title,body]=r.localGoal?[r.localGoal.name,southCamp.detail(r,r.localGoal)]:q?[q.title,q.detail]:quest(r)
-   text(place.lastChild,'Lv '+(arenaWins()+1)+ (r.fighter?(r.fighter.locked?' · Loadout locked': ' · Map to equip'):' · Quest '+(r.wave+1)+'/10')+' · '+Math.round(len/unitsPerMetre)+' m')
-   const follow=el('attack').textContent==='Follow quest'
+   if(place.title)place.removeAttribute('title')
+   text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+Math.round(len/unitsPerMetre)+' m')
+   const follow=action.textContent==='Follow quest'
    if(hud.classList.contains('follow')!==follow)hud.classList.toggle('follow',follow)
-   text(task.firstChild,'◆ '+title)
-   text(task.children[1],body)
+   const f=r.fighter
+   let label=title,suffix=''
+   if(f&&!r.localGoal){
+    const heals=2-f.drinks
+    if(q?.type==='fight')label=q.label.replace(/^The /,'')+' '+(r.wave+1)+'/10'
+    suffix=' · '+heals+' heal'+(heals===1?'':'s')+' · Raft '+f.materials.length+'/4'
+   }else if(!r.localGoal) suffix=' · '+(r.wave+1)+'/10'
+   text(task.firstChild.firstChild,'◆ '+label)
+   text(task.firstChild.lastChild,suffix)
+   detailTitle=title;detailBody=body||''
+   materials=f&&!r.localGoal?f.materials:null
+   if(materials){
+    // Heals and raft progress already have live fields in the disclosure.
+    detailBody=q?.type==='fight'?body.split(' · ')[0]:body.split('Raft Materials:')[0]
+   }
+   kit=f?(f.locked?'Loadout locked':'Map to equip'):''
+   if(!details.hidden)refreshDetails()
   }
  }
 })()

@@ -1,3 +1,21 @@
+## Wukong 25 · Compact game HUD
+
+Serve this folder over HTTP and open `#game`. Tap the single-line objective for details, Follow quest or Foothills. Tap the objective again or touch the terrain to close it. Turn the phone sideways to move the controls into the corners. The iPhone layouts are in [portrait](previews/compact/Portrait.png) and [landscape](previews/compact/Landscape.png). [Open the checklist](previews/compact/Landscape-details.png) or [read the checks](compact-hud-results.txt).
+
+## Wukong 25 · Mountain lighting
+
+[Compare five scenes](previews/lighting/compare.html) or read the [test results and file list](test-results.txt). Serve this Wukong folder over HTTP and open `#game`. The update is active in the main game. To inspect the lighting while on Flower-Fruit Mountain, run `mountainTime.pause()` and then `mountainTime.set('night')` in the browser console. Other presets include dawn, day and dusk. Run `mountainTime.resume()` to restart the clock.
+
+## Wukong 25 · Foothills combat animation
+
+[Watch the animation reel](previews/animation/foothills.mp4) or open a combat screenshot from [Smoldering Foothill](previews/animation/play-1.png), [Hollow Grove](previews/animation/play-2.png), [Timber Quarry](previews/animation/play-3.png), [Red Ridge](previews/animation/play-4.png) or [Stage 10](previews/animation/play-5.png).
+
+For a quick preview, open the game menu and run `debugTestMobAnim('Brute')` in the browser console. Use **Esc**, **×** or `debugTestMobAnim('stop')` to close it. The viewer has its own timeline. Open it outside a fight because it leaves the live game running.
+
+- Choose Scout, Raider, Slinger, Brute, Vanguard, Shaman, Chieftain or Havoc.
+- The second argument accepts IDLE, WINDUP, STRIKE, RECOVER, HIT, BLOCKED, ENRAGE, SUMMON or CYCLE. Try `debugTestMobAnim('Vanguard','BLOCKED')` or `debugTestMobAnim('Havoc','ENRAGE')`.
+- For frame inspection, run `const demo = debugTestMobAnim('Slinger','WINDUP')`, then `demo.seek(.67)`, `demo.play()` or `demo.close()`. Seek uses seconds on the preview timeline. Isolated WINDUP stretches anticipation to 0.95 s for inspection. Use CYCLE for normal timing.
+
 ## Wukong 25 · Main story camps and bird’s-eye map
 
 The Fighter route has four distinct outposts, eight enemy designs and a unique Quest icon for each raft material. Follow the quest card southwest toward the bamboo and signal fires. At Red Ridge, watch the red sweep indicator inside the ring. Low bamboo spikes splinter when a hit lands nearby. The stone and timber walls stay in place.

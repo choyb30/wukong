@@ -79,6 +79,7 @@ async function test(engine){
   }
   return true
  }))
+ assert.equal(await p.evaluate(()=>typeof window.debugTestMobAnim),"function")
  assert.deepEqual(errors,[])
  console.log('PASS',engine.name(),b.version(),'touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views')
  }finally{server.close();await b.close()}

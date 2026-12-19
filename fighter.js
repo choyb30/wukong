@@ -173,7 +173,7 @@ const Fighter=(()=>{
  function cleared(r){
   const o=target(r),f=r.fighter
   o.pack=[]
-  Object.assign(r,{travel:{},px:r.x,py:r.y,combat:null,foes:[],stone:0,animal:null,cloudTarget:null,haste:0,punch:null,pending:false,hazards:[],swing:0,action:'',pop:null})
+  Object.assign(r,{travel:{},px:r.x,py:r.y,combat:null,mobFX:null,foes:[],stone:0,animal:null,cloudTarget:null,haste:0,punch:null,pending:false,hazards:[],swing:0,action:'',pop:null})
   r.buff.fill(0);drag=null;keys.clear()
   if(r.wave===o.last){
    f.cleared[o.id]=true;f.materials.push(o.item)
@@ -197,6 +197,7 @@ const Fighter=(()=>{
   const f=r.fighter
   Object.assign(r.combat,rank())
   r.healsUsed=f.drinks;r.battleTime=0
+  MobAnimator.begin(r)
   if(!r.roam){
    f.locked??=gameHUD.loadout()
    if(!f.locked.includes(selected))selected=f.locked.find(k=>k!==null&&k<5)??0
@@ -212,7 +213,11 @@ const Fighter=(()=>{
   if(!r.roam)FortArt.impact(r,f,basic?65:92)
   const critical=r.buff[3]>0
   const shield=f.unit==='Vanguard'&&!(f.broken>0)
-  if(shield&&basic&&Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-f.faceAngle)>.15)return 0
+  if(shield&&basic&&Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-f.faceAngle)>.15){
+   MobAnimator.hit(r,f,true,true)
+   return 0
+  }
+  MobAnimator.hit(r,f,basic,!!sturdy(f))
   if(shield&&!basic)f.broken=3
   const armor=r.combat.king?0:r.wave>=8?12:r.wave>=6?8:0
   const chip=armor&&basic&&raw<=11&&!stats.n&&!equipped(0)[2]
@@ -231,7 +236,7 @@ const Fighter=(()=>{
   const king=r.foes.find(e=>e.unit==='Havoc')
   if(!king||king.hp<=0)return
   if(!king.called&&king.hp<=king.max*.8){
-   king.called=true
+   king.called=true;MobAnimator.summon(r,king)
    for(const j of [1,2])r.foes.push(scaleFoe(r,enemy('Scout',target(r),j)))
   }
   if(king.hp<king.max*.5)king.phase2=true
@@ -245,7 +250,7 @@ const Fighter=(()=>{
   if(f.dash){
    const p=f.dash,q=Math.min(1,(p.t+=dt)/.24)
    f.x=p.ox+(p.x-p.ox)*q;f.y=p.oy+(p.y-p.oy)*q
-   if(!p.hit&&dist(f,r)<p.width){hurt(p.power);p.hit=true}
+   if(!p.hit&&dist(f,r)<p.width){const hp=r.hp;hurt(p.power);if(r.hp<hp)MobAnimator.contact(r,f);p.hit=true}
    if(q===1){f.dash=null;f.release=.26}
    return
   }
@@ -254,12 +259,15 @@ const Fighter=(()=>{
    if((p.left-=dt)>0)return
    f.plan=null;f.release=.26;f.lastMove=p.type
    f.t=f.combo?.12:king?1.1:kind==='Raider'?.91:1.32
+   MobAnimator.strike(r,f,p)
    if(p.lane){f.dash={...p,t:0};return}
    if(kind==='Brute'||kind==='Chieftain'||king)FortArt.impact(r,f,p.radius)
-   r.bursts.push({...p,t:.32})
+   if(!r.mobFX)r.bursts.push({...p,t:.32})
    if(kind==='Shaman'||king)r.hazards.push({x:p.x,y:p.y,radius:king?26:49,life:king?2.2:3.5,effect:'ember'})
    if((p.ground?dist(r,p):dist(r,f))<=p.radius&&(p.ground||Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-p.a)>=Math.cos(p.arc))){
+    const hp=r.hp
     hurt(p.power*(king&&r.battleTime>=45?2.5:1),king&&f.phase2,king&&r.battleTime>=45)
+    if(r.hp<hp)MobAnimator.contact(r,f)
    }
    return
   }
@@ -279,7 +287,7 @@ const Fighter=(()=>{
   const lane=kind==='Scout',duration=lane?.6:follow?.38:king?.94:kind==='Brute'?1.1:kind==='Raider'?.39:.72
   const radius=ranged?(kind==='Shaman'?53:32):lane?180:reach+14
   const power={Havoc:1.4,Brute:1.55,Chieftain:1.2,Scout:.84,Raider:.65,Shaman:.51}[kind]||.78
-  f.plan={a,duration,left:duration,lane,ground:ranged,radius,width:26,power,arc:king?1.98:kind==='Brute'?1.4:.94,
+  f.plan={a,duration,left:duration,follow:!!follow,lane,ground:ranged,radius,width:26,power,arc:king?1.98:kind==='Brute'?1.4:.94,
    ox:f.x,oy:f.y,x:lane?f.x+180*Math.cos(a):r.x,y:lane?f.y+180*Math.sin(a):r.y,
    type:lane?'charge':ranged?'pit':king?'chop':'punch',
    label:({Scout:'Lunge',Raider:follow?'Slice II':'Slice I',Shaman:'Ash',Slinger:'Rock',Brute:'Crush',Vanguard:'Bash',Chieftain:'Cleave',Havoc:'Havoc'})[kind]}
@@ -290,5 +298,5 @@ const Fighter=(()=>{
    c.strokeStyle='#ffdc88';c.lineWidth=4;c.beginPath();c.arc(0,0,34,f.faceAngle-1.39,f.faceAngle+1.39);c.stroke()
   }
  }
- return {camps,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,install,prepare,target,objective,launch,checkpoint,reset,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
+ return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,install,prepare,target,objective,launch,checkpoint,reset,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
 })()

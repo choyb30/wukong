@@ -10,7 +10,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.goto((process.env.BASE_URL||'http://localhost:8000')+'/#game',{timeout:60000})
  await p.getByText('Start story',{exact:true}).tap()
  await snap('Explore')
- assert.equal(await p.locator('#mapBtn').evaluate(b=>b.offsetWidth===document.getElementById('packField').offsetWidth),true)
+ for(const id of ['mapBtn','packField']){
+  const button=await p.locator('#'+id).boundingBox()
+  assert(button.height===32&&button.width>=82&&button.width<160)
+ }
  assert(await p.evaluate(()=>canvas.width===780&&canvas.height===1688))
  await p.locator('#mapBtn').tap()
  await p.waitForSelector('#hud.editKit')

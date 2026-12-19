@@ -138,8 +138,8 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.goto(base+'#today')
   await p.reload()
   assert(await p.evaluate(()=>!!window.WukongHabitProgression&&!!$('cultivation').textContent))
-  assert(await p.evaluate(async()=>!!await (await caches.open((await caches.keys()).find(k=>k.endsWith('-v22')))).match('./habit-progression-addon.js')))
-  console.log('PASS offline cold reload and v22 add-on cache')
+  assert(await p.evaluate(async()=>!!await (await caches.open((await caches.keys()).find(k=>k.endsWith('-v25')))).match('./habit-progression-addon.js')))
+  console.log('PASS offline cold reload and v25 add-on cache')
  }
  assert.deepEqual(errors,[])
  }finally{await browser.close()}

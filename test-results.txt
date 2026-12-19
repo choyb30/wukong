@@ -1,37 +1,74 @@
-Wukong 25 · Main story camps and bird’s-eye map
+Wukong 25 · Mountain lighting and prop grounding
 
-11 Playwright suites passed in isolated browser storage during this update. Mobile coverage used Chromium and WebKit emulation. No physical iPhone was used.
-The Fighter suite includes a combat playthrough with equipped attacks. The quest and story-map suites simulate victories to isolate progression. The raid test starts at Old Fisher’s landing with reeds and timber collected.
-The discovery test initially kept using a discarded run after a camp defeat. It now verifies the reset before resuming and still checks all twelve discoveries, retreat, fights, rewards and reload.
-All pre-existing art files match the previous camp package byte for byte.
+Eight Playwright suites passed. The renderer and mobile suites ran in both Chromium and WebKit. Source art, Fighter logic and the combat animator are byte-identical to Wukong-25-Foothills-Animation.zip.
 
-Changed files compared with the previous Fighter camps build
-AGENTS.md
-CLAUDE.md
-START-HERE.md
-app.js
-fighter.js
-index.html
-previews/fighter/Map.png
-style.css
-sw.js
-test-results.txt
-tools/discovery-test.js
-tools/mobile-test.js
-tools/progression-test.js
-tools/quest-test.js
+Stage 10 benchmark
+Headless Linux, two CPU cores, Playwright mobile emulation at 390 × 844 and DPR 2. The original mob-frame-check.js advances the same phase-two fight with two Scouts over 60 callbacks following 20 warm-up frames. p50/p95 measure JS update and canvas submission. FPS includes the renderer and scheduling. Host variance is substantial. This check cannot certify a physical iPhone frame rate or rule out individual frame drops.
 
-Added files
-art/foothills-map.jpg
-art/mountain-map.jpg
-bird-map.js
-previews/fighter/Map-landscape.png
-previews/fighter/Map-wide.png
-previews/fighter/Mountain.png
-previews/fighter/Quest-map.png
-tools/story-map-test.js
+Previous release
+chromium  3 run(s)  median 46.1 FPS  median update/submit 18.6 ms  median of p95 times 21.7 ms
+webkit  1 run(s)  median 9.4 FPS  median update/submit 3 ms  median of p95 times 5 ms
+chromium {"viewport":[780,1688],"frames":60,"fps":45.9,"p50ms":18.6,"p95ms":22.6,"maxActive":29}
+chromium {"viewport":[780,1688],"frames":60,"fps":46.1,"p50ms":18.7,"p95ms":21.7,"maxActive":29}
+chromium {"viewport":[780,1688],"frames":60,"fps":50,"p50ms":16.9,"p95ms":21.1,"maxActive":29}
+webkit {"viewport":[780,1688],"frames":60,"fps":9.4,"p50ms":3,"p95ms":5,"maxActive":29}
 
-Playwright checks
+Updated release
+chromium  3 run(s)  median 51.8 FPS  median update/submit 14.6 ms  median of p95 times 17.1 ms
+webkit  1 run(s)  median 10 FPS  median update/submit 3 ms  median of p95 times 5 ms
+chromium {"viewport":[780,1688],"frames":60,"fps":50,"p50ms":15.5,"p95ms":17.1,"maxActive":29}
+chromium {"viewport":[780,1688],"frames":60,"fps":51.8,"p50ms":14.6,"p95ms":17.4,"maxActive":29}
+chromium {"viewport":[780,1688],"frames":60,"fps":54.7,"p50ms":13.2,"p95ms":16.9,"maxActive":29}
+webkit {"viewport":[780,1688],"frames":60,"fps":10,"p50ms":3,"p95ms":5,"maxActive":29}
+
+Wide storm diagnostic · Chromium
+The same Stage 10 fixture at 1170 × 660, DPR 1, with r.time set to 82, one step(.01667) to initialize the summoned Scouts, then mountainTime.set(18.65) before warm-up. Each run includes motion, rain and an advancing evening tint.
+Previous release · 59.6 FPS median
+enraged')
+    at Object.effects (http://127.0.0.1:3000/mob-animator.js:398:10)
+    at paint (http://127.0.0.1:3000/app.js:6730:34)
+    at Object.set (http://127.0.0.1:3000/app.js:5109:22)
+    at eval (eval at evaluate (:311:30), <anonymous>:11:28)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+chromium {"viewport":[1171,660],"frames":60,"fps":58.9,"p50ms":9.6,"p95ms":12,"maxActive":29}
+chromium {"viewport":[1171,660],"frames":60,"fps":60.3,"p50ms":9.5,"p95ms":13.4,"maxActive":29}
+Updated release · 59.0 FPS median
+chromium {"viewport":[1170,660],"frames":60,"fps":60,"p50ms":11.7,"p95ms":15.4,"maxActive":29}
+chromium {"viewport":[1170,660],"frames":60,"fps":58.1,"p50ms":11.8,"p95ms":15.3,"maxActive":29}
+
+File changes
+Edited  AGENTS.md
+Edited  CLAUDE.md
+Edited  START-HERE.md
+Edited  app.js
+Edited  fort-art.js
+Edited  game-hud.js
+Edited  index.html
+New     mountain-render.js
+New     previews/lighting/after/battle.jpg
+New     previews/lighting/after/day.jpg
+New     previews/lighting/after/fight.jpg
+New     previews/lighting/after/phone.jpg
+New     previews/lighting/after/wide.jpg
+New     previews/lighting/before/battle.jpg
+New     previews/lighting/before/day.jpg
+New     previews/lighting/before/fight.jpg
+New     previews/lighting/before/phone.jpg
+New     previews/lighting/before/wide.jpg
+New     previews/lighting/compare.html
+Edited  sw.js
+Edited  test-results.txt
+New     tools/mountain-render-test.js
+Edited  tools/progression-test.js
+
+PASS  tools/mountain-render-test.js
+PASS chromium 390 844 opaque terrain, day/night across all four edges
+PASS chromium 367 719 opaque terrain, day/night across all four edges
+PASS chromium 1024 576 opaque terrain, day/night across all four edges
+PASS chromium 1024 576 opaque terrain, day/night across all four edges
+PASS chromium 390 844 opaque terrain, day/night across all four edges
+PASS rain, shrine, contact shadow, slat cleanup, cache reuse, camera shake, zero console or page errors
 
 PASS  tools/hud-test.js
 PASS DPR, Map and Satchel, unlocked slots, requirements, swapping, basic attack, rotation, reload
@@ -45,6 +82,29 @@ PASS reload, walk to landing, each missing material rejected, raft and level exi
 PASS original quest checkpoint round trip through the Fighter menu
 PASS habit-only 100 XP threshold and all 10 battles with equipped attacks and skills, no forced kills
 PASS Demon King defeat restarts Stage 8 with three materials and earlier clears intact
+
+PASS  tools/mountain-render-test.js WEBKIT=1
+PASS webkit 390 844 opaque terrain, day/night across all four edges
+PASS webkit 367 719 opaque terrain, day/night across all four edges
+PASS webkit 1024 576 opaque terrain, day/night across all four edges
+PASS webkit 1024 576 opaque terrain, day/night across all four edges
+PASS webkit 390 844 opaque terrain, day/night across all four edges
+PASS rain, shrine, contact shadow, slat cleanup, cache reuse, camera shake, zero console or page errors
+
+PASS  tools/mobile-test.js
+PASS two simultaneous touches, Stone, release, scroll lock
+PASS chromium 156.0.8078.79 touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views
+PASS webkit 26.5 touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views
+
+PASS  tools/progression-test.js
+PASS capped automatic, manual and Satchel gear, stored loadout, ranks and banked Qi
+PASS ten enemy curves, player damage, incoming hit and checkpoint HP round trip
+PASS shared healing allowance, pause/resume, inventory costs and defeat advice
+PASS roaming pack, Rusty, Steady, Level 2, practice challenge and four replay links
+PASS offline cold reload and v24 add-on cache
+
+PASS  tools/mob-animation-test.js
+PASS chromium 48 poses, preview isolation, story activation, strips, flash, hit-stop, shield, poise, enrage, shake, summon, 40-slot reuse and expiry
 
 PASS  tools/smoke-test.js
 PASS fresh save is version 2
@@ -65,43 +125,6 @@ PASS loads offline with artwork
 PASS no script errors
 ALL PASSED
 
-PASS  tools/mobile-test.js
-PASS two simultaneous touches, Stone, release, scroll lock
-PASS chromium 156.0.8078.79 touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views
-PASS webkit 26.5 touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views
-
-PASS  tools/quest-test.js
-PASS 10 stages, simulated combat wins, blessing and victory
-PASS stealth with timed movement through brush
-PASS restored Raft materials 1/3
-PASS restored Cross the bridge together
-PASS restored Light Moon · 1/3
-PASS restored Reach the training yard
-PASS restored Slip past sentry 1/2
-PASS restored Finish the camp fight
-
-PASS  tools/replay-test.js
-
-PASS  tools/stealth-test.js
-PASS pebble distraction, five cover patches, both patrols, full restart and reload
-
-PASS  tools/progression-test.js
-PASS capped automatic, manual and Satchel gear, stored loadout, ranks and banked Qi
-PASS ten enemy curves, player damage, incoming hit and checkpoint HP round trip
-PASS shared healing allowance, pause/resume, inventory costs and defeat advice
-PASS roaming pack, Rusty, Steady, Level 2, practice challenge and four replay links
-PASS offline cold reload and v22 add-on cache
-
-PASS  tools/discovery-test.js
-PASS replay isolation, chest, map and compass taps
-PASS all 12 stops, retreat, both fights, puzzle, rewards and reload
-
 PASS  tools/fort-art-test.js
 PASS nine clear approaches, four camp layouts, eight separate animated meshes and breakable spikes
 PASS four different raft icons in the Quest tab after reload
-
-PASS  tools/story-map-test.js
-PASS full mountain shrine travel on the actual touch target
-PASS old save, map switching, shared HP, inventory, quest IDs and raft gate
-PASS Old Fisher to all ten camp stages, mid-route reload, landing and The crossing
-PASS walking into the first fort directly from the original quest

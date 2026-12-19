@@ -12,7 +12,7 @@ const {chromium,webkit,devices}=require('playwright'),assert=require('node:asser
  const shot=async n=>{if(process.env.SHOTS)await p.locator(n==='bag'?'#satchel':'#field').screenshot({path:process.env.SHOTS+'/'+n+'.jpg',quality:95})}
  const tap=s=>p.locator(s).tap()
  const choose=t=>p.locator('.campCard button').filter({hasText:t}).tap()
- const guide=()=>tap('#foothillGuide')
+ const guide=async()=>{await tap('#taskToggle');await tap('#foothillGuide')}
  const follow=async t=>{
   await choose(t)
   const pos=await p.evaluate(()=>{

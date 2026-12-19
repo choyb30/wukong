@@ -1,0 +1,57 @@
+Wukong 25 · Compact game HUD
+
+The measurements use the collapsed exploration HUD in an isolated Stage 4 run at DPR 2. The test measures the continuous full-width interval from the lowest top control to the highest bottom control and samples canvas hit targets throughout the central 70%. Hardware cutouts, iOS browser chrome and physical touch comfort require a real device. Expanded cards, temporary prompts and menus intentionally take more space.
+
+Files changed relative to Wukong-25-Mountain-Lighting.zip
+Edit  AGENTS.md
+Edit  CLAUDE.md
+Edit  START-HERE.md
+Edit  app.js
+Add   compact-hud-results.txt
+Edit  game-hud.js
+Add   previews/compact/Combat.png
+Add   previews/compact/Landscape-details.png
+Add   previews/compact/Landscape.png
+Add   previews/compact/Portrait-details.png
+Add   previews/compact/Portrait.png
+Add   previews/compact/Wide.png
+Edit  style.css
+Edit  sw.js
+Edit  tools/camp-test.js
+Add   tools/compact-hud-test.js
+Edit  tools/hud-test.js
+Edit  tools/npc-test.js
+Edit  tools/progression-test.js
+
+PASS  tools/camp-test.js
+PASS camp, six habit-gated patches, retry, saved pack, shop, puzzle, repeat crafting, healing, replay
+
+PASS  tools/compact-hud-test.js
+PASS chromium 390 844 79.6% uninterrupted height 94 766 px, size, docking, checklist and canvas input
+PASS chromium 844 390 75.1% uninterrupted height 55 348 px, size, docking, checklist and canvas input
+PASS updated heals, Follow quest, Pause, no page or console errors
+
+PASS  tools/compact-hud-test.js WEBKIT=1
+PASS webkit 390 844 79.6% uninterrupted height 94 765.984375 px, size, docking, checklist and canvas input
+PASS webkit 844 390 75.1% uninterrupted height 55 348 px, size, docking, checklist and canvas input
+PASS updated heals, Follow quest, Pause, no page or console errors
+
+PASS  tools/mobile-test.js
+PASS two simultaneous touches, Stone, release, scroll lock
+PASS chromium 156.0.8078.79 touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views
+PASS webkit 26.5 touch, checkpoint, metadata, offline reload with Satchel and all three Fighter sheets and both map views
+
+PASS  tools/npc-test.js
+PASS built raft after gathering 3 materials
+PASS replay isolation
+PASS direct replay
+
+PASS  tools/hud-test.js
+PASS DPR, Map and Satchel, unlocked slots, requirements, swapping, basic attack, rotation, reload
+
+PASS  tools/progression-test.js
+PASS capped automatic, manual and Satchel gear, stored loadout, ranks and banked Qi
+PASS ten enemy curves, player damage, incoming hit and checkpoint HP round trip
+PASS shared healing allowance, pause/resume, inventory costs and defeat advice
+PASS roaming pack, Rusty, Steady, Level 2, practice challenge and four replay links
+PASS offline cold reload and v25 add-on cache
