@@ -15,6 +15,10 @@ const SPIRIT_LEVELS_PER_BREW=3    // Spirit: +1 brew charge every 3 levels
 const SPIRIT_MAX_EXTRA_BREWS=2    // Spirit: at most +2 brew charges
 const GRACE_EVERY_DAYS=7          // earn 1 Grace Scroll for every 7 streak days
 const GRACE_MAX=3                 // most Grace Scrolls you can hold
+// ===== LOOK TUNING · Awakening (0 XP) painted frames =====
+const AWAKENING_HEIGHT=46         // on-screen height of Awakening's sitting pose (old drawn baby was about 44)
+const AWAKENING_IDLE_FPS=3        // idle breathing / tail sway speed
+const AWAKENING_RUN_SPEED=1       // run-cycle speed (1 = matches walking pace)
 function freshSave(){return {version:SAVE_VERSION,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]}}}
 function migrate(x){
  const base=freshSave()
@@ -6724,7 +6728,29 @@ function knuckles(x,y,angle){
  for(const k of [-2.2,0,2.2]){const s=c.createRadialGradient(1,k-.3,.1,1.2,k,1);s.addColorStop(0,'#f1eee4');s.addColorStop(1,'#8d8a80');c.fillStyle=s;c.beginPath();c.arc(1.2,k,.95,0,7);c.fill()}
  c.restore()
 }
+// Awakening uses Hayden's painted frames (art/awakening.webp, cut from his
+// Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
+// Until the sheet loads, and in Stone form, the drawn baby is used instead.
+// Dodge frames are in the sheet for later; the game has no dodge move yet.
+const awakeArt=new Image();awakeArt.src='art/awakening.webp'
+const awakeFrames={"idle0": [0, 0, 157, 154, 90.5], "idle1": [159, 0, 162, 158, 94.0], "idle2": [323, 0, 161, 154, 94.0], "run0": [486, 0, 258, 132, 145.5], "run1": [746, 0, 276, 126, 169.5], "run2": [0, 160, 294, 126, 159.5], "run3": [296, 160, 254, 131, 158.5], "attack0": [552, 160, 221, 151, 125.5], "attack1": [775, 160, 234, 146, 111.0], "attack2": [0, 313, 286, 131, 92.0], "attack3": [288, 313, 222, 146, 142.5], "dodge0": [512, 313, 185, 129, 110.5], "dodge1": [699, 313, 137, 138, 73.5], "dodge2": [0, 461, 254, 131, 170.0], "stone0": [256, 461, 183, 140, 119.5], "stone1": [441, 461, 228, 140, 112.5], "stone2": [671, 461, 310, 151, 154.5]}
+function awakeningSprite(r){
+ if(!awakeArt.naturalWidth)return false
+ const p=r.punch,t=r.time||0
+ let key
+ if(r.shatter>0)key='stone'+Math.min(2,Math.floor((1-r.shatter/.4)*3))
+ else if(p)key='attack'+Math.min(3,Math.max(0,Math.floor(p.t/.21*4)))
+ else if(r.walk)key='run'+(Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4)
+ else key='idle'+[0,1,2,1][Math.floor(t*AWAKENING_IDLE_FPS)%4]
+ const [x,y,w,h,fx]=awakeFrames[key],k=AWAKENING_HEIGHT/158
+ c.save();c.translate(r.x,r.y);c.scale(r.face||1,1)
+ c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()
+ c.drawImage(awakeArt,x,y,w,h,-fx*k,25-h*k,w*k,h*k)
+ c.restore()
+ return true
+}
 function heroSprite(r){
+ if(formStage===0&&!r.carved&&awakeningSprite(r))return
  if(formStage<2)return babySprite(r)
  const king=formStage===4,disc=formStage===2,t=r.time||0,w=r.walk||0,
  stride=Math.sin(w),turn=r.face||1,breath=Math.sin(t*3.6),
