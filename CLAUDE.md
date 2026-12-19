@@ -457,6 +457,7 @@ Line numbers as of Wukong 25 · Mountain lighting, app.js 7,383 lines.
 | 6976–7334 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
 | 7335–7529 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
 | 7530–7533 | Service worker registration |  |
+| loading-screen.js | Area loading screens, ground pre-paint | `LoadingScreen.show`, `area`, `wanted`, `check`; wraps `walkView`, `step`, `paint`. See app.js `terrain` (`m.tileBonus`, `m.cacheLimit`). |
 
 **Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7354). Run tools/progression-test.js after balance changes.
 
@@ -583,3 +584,13 @@ Hayden's request: a + New Vow slide-up sheet, pillar-tagged vows, flexible sched
 - Grace Scrolls: `db.grace={scrolls,earned:[dates]}` (filled by `migrate`, also in `freshSave`; save stays version 2, additive). One scroll per `GRACE_EVERY_DAYS` streak days (`earnGrace`, once per date, max `GRACE_MAX`). Using one sets `day.grace=true` on today or a missed yesterday; `activeStreak`, `fullStreak`, the 30-day scroll (休 stamp) and `getDailyAura` (no Rusty) treat it as excused. Undo today's rest refunds the scroll if nothing is checked.
 - Pillars: lifetime checks of tagged vows, level every `PILLAR_STEP`. Body adds max HP in `refreshStats` and cuts damage in `hurt`. Mind adds damage and crits via `mindStrike` in `magicHit` and the basic strike (crit hits show "!"). Spirit raises camp heals through `brewLimit()`, read by fighter.js, game-hud.js and the Satchel. `pillarBonus` is cached and reset in `refreshStats`.
 - Tests: tools/habits-first-test.js updated for the sheet (taps `.vowSeal`). Passing in Chromium: smoke, habits-first, satchel, fighter. progression-test fails at the same step before and after this change (pre-existing). WebKit isn't installed in the cloud box. sw cache v32.
+
+
+## Area loading screens (2026-12-19)
+Hayden's request: use his 5 painted loading screens (Gemini) and pre-paint the ground behind them, so walking stutters less. Code in `loading-screen.js` (loaded right after app.js); tuning numbers at its top.
+- Art: `art/loading/<area>.webp` (painting with an empty bar) and `<area>-bar.webp` (bar fill strip on top, ornament cut-out below). Areas: foothills, peach, bamboo (also Jade River Basin), frost (Subhuti Pine Terrace and Northern Ravine), lingtai. Made from Hayden's 1512×2688 paintings; bar positions are in `BAR`. A new painting needs its bar measured and the same two files.
+- When it shows: game opens (new tile cache), first visit to each area, entering or leaving Lingtai, or a jump over 1500 units, and only if at least 3 tiles near Wukong are missing. While it shows, `step` and `paint` are skipped (game paused) and touches are blocked.
+- What it paints: the tiles around the view plus a 512 ring, and tiles along the main trail and spurs within `AHEAD` units, nearest first, at most `MAX_TILES`. `terrain()` keeps `m.tileBonus` extra tiles (and stores its limit in `m.cacheLimit`) so they aren't thrown away.
+- Measured in headless Chromium at iPhone size, 2× CPU slowdown, walking the trail for 12 s: frames over 50 ms fell from about 28 to about 14; 95th percentile frame from about 94 ms to about 45 ms. Average fps about the same. Load time about 1.5 s on a desktop, about 8 s at 4× slowdown.
+- Tried and dropped: painting a tile in 4 or 16 pieces. Each piece still costs most of a whole tile (splats, trail and layout work don't shrink with the clip), so the worst frame barely drops. In a tile, `splatTex` is about 31% of the time, `paintTrail` 21%, `layoutTile` via `scatter` 20%.
+- Turn off with `?noloading`. It is also off in automated tests (`navigator.webdriver`) unless the address has `?loading`, because those tests drive `step` directly. Preview with `LoadingScreen.show('peach')` in the console. Test: tools/loading-screen-test.js.
