@@ -6973,6 +6973,8 @@ for(const name of ['touchstart','touchmove']){
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
+ // A stick left over from a lost touch must not block new taps.
+ if(drag&&!canvas.hasPointerCapture?.(drag.id))drag=null
  if(!active||drag||e.button!==0)return
  if(run?.travel&&!run.travel.full&&!run.hall){
   const p=point(e),q=guidePoint(run);p.y-=gameHUD.center()-260
@@ -7019,6 +7021,30 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
  if(drag?.id===e.pointerId)drag=null
 }
+// Rotating the phone. iOS can drop the finger-up for a touch that was on the
+// screen during the turn, leaving the movement stick "held" so taps are ignored.
+// It can also leave the page scrolled, which shifts where taps land. Reset both,
+// then re-measure once Safari has settled on the new size.
+const rotationFix=(()=>{
+ let size=innerWidth>innerHeight,timers=[]
+ function reset(){
+  if(drag&&!canvas.hasPointerCapture?.(drag.id))drag=null
+  if(!document.body.classList.contains('playing'))return
+  if(scrollX||scrollY)scrollTo(0,0)
+  resizeViewport()
+ }
+ function turned(){
+  drag=null;keys.clear()
+  timers.forEach(clearTimeout)
+  timers=[0,120,350,700].map(ms=>setTimeout(reset,ms))
+ }
+ function check(){const now=innerWidth>innerHeight;if(now!==size){size=now;turned()}}
+ addEventListener('orientationchange',turned)
+ screen.orientation?.addEventListener?.('change',turned)
+ addEventListener('resize',check)
+ visualViewport?.addEventListener('resize',check)
+ return {turned}
+})()
 // A second finger can use an ability without releasing the movement stick.
 $('hud').addEventListener('pointerdown',e=>{
  const button=e.target.closest('button')

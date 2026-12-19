@@ -168,6 +168,7 @@ body #today #wallet{background:linear-gradient(110deg,#91633438,#281d1480),rgba(
 
 /* Live game overlay. Menus and Today retain their original layout. */
 #crown,#taskCard,#jadeRow{display:none}
+html:has(body.playing){overflow:hidden;height:100%}
 body.playing{overflow:hidden;overscroll-behavior:none;--safe:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--top:max(env(safe-area-inset-top),10px);--bottom:max(env(safe-area-inset-bottom),10px);--span:min(530px,100% - 2 * var(--safe))}
 .playing>header,.playing #game>:not(#field){display:none}
 .playing #game #field{position:fixed;inset:0;max-width:none;width:100dvw;height:100dvh;border:0;border-radius:0;z-index:2;isolation:isolate}
