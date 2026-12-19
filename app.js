@@ -6609,7 +6609,7 @@ function babySprite(r){
  c.save();c.translate(r.x,r.y);c.scale(dir,1);c.lineCap='round'
  function line(x,y,u,v,width,color){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
  function limb(x,y,u,v,size,color){line(x,y,u,v,size+2,(r.carved?'#292c35':'#361709'));line(x,y,u,v,size,color)}
- c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()
+ if(!r.rolling){c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()}
  if(newborn){
  c.translate(0,4-6*Math.abs(s)+1.3*Math.sin(t*4))
  c.scale(.89,.89)
@@ -6737,7 +6737,7 @@ function knuckles(x,y,angle){
 // Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
 // Until the sheet loads, and in Stone form, the drawn baby is used instead.
 const awakeArt=new Image();awakeArt.src='art/awakening.webp'
-const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 171, 108, 84.3], "dodge1": [664, 288, 137, 122, 76.0], "dodge2": [803, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6]}
+const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 160, 108, 82.8], "dodge1": [653, 288, 118, 122, 57.9], "dodge2": [773, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6]}
 function awakeningSprite(r){
  if(!awakeArt.naturalWidth)return false
  const p=r.punch,t=r.time||0
@@ -6759,6 +6759,7 @@ function heroSprite(r){
  // Other forms have no painted roll yet: spin the normal sprite.
  if(r.dodge&&!r.rolling){
   const k=Math.min(1,r.dodge.t/DODGE_TIME),cy=r.y+4
+  c.fillStyle='#0005';c.beginPath();c.ellipse(r.x,r.y+23,17,4,0,0,7);c.fill()
   c.save();c.translate(r.x,cy);c.rotate((r.face||1)*k*Math.PI*2);c.scale(1,1-.25*Math.sin(k*Math.PI));c.translate(-r.x,-cy)
   heroSprite({...r,rolling:true,walk:0,punch:null,swing:0});c.restore();return
  }
@@ -6775,7 +6776,7 @@ function heroSprite(r){
  c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
  function joint(x,y,u,v,width,color){rod(x,y,u,v,width+2,ink);rod(x,y,u,v,width,color)}
  c.save();c.translate(r.x,r.y);c.scale(turn,1);c.lineCap='round';c.lineJoin='round'
- c.fillStyle='#44221f55';c.beginPath();c.ellipse(0,27,19,4,0,0,7);c.fill()
+ if(!r.rolling){c.fillStyle='#44221f55';c.beginPath();c.ellipse(0,27,19,4,0,0,7);c.fill()}
  if(king){
  let glow=c.createRadialGradient(0,0,7,0,0,42)
  glow.addColorStop(0,'#fff77499');glow.addColorStop(1,'#ffac1500');circle(0,0,42,glow)
