@@ -192,7 +192,7 @@ const gameHUD=(()=>{
    const f=r.fighter
    let label=title,suffix=''
    if(f&&!r.localGoal){
-    const heals=2-f.drinks
+    const heals=Math.max(0,(typeof brewLimit==='function'?brewLimit():2)-f.drinks)
     if(q?.type==='fight')label=q.label.replace(/^The /,'')+' '+(r.wave+1)+'/10'
     suffix=' · '+heals+' heal'+(heals===1?'':'s')+' · Raft '+f.materials.length+'/4'
    }else if(!r.localGoal) suffix=' · '+(r.wave+1)+'/10'

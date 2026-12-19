@@ -124,8 +124,11 @@ const WukongHabitProgression = (() => {
     if (typeof dateKeyFn !== 'function') return AURAS.neutral;
     const todayCount = daysMap[dateKeyFn(0)]?.done?.length || 0;
     if (todayCount > 0) return AURAS.cultivated;
+    // Grace Scroll or scheduled rest days never turn the aura Rusty.
+    const excused = k => !!daysMap[k]?.grace || (typeof vowExcused === 'function' && (() => { try { return vowExcused(k); } catch { return false; } })());
+    if (excused(dateKeyFn(0))) return AURAS.neutral;
     const yesterdayCount = daysMap[dateKeyFn(1)]?.done?.length || 0;
-    if (yesterdayCount > 0) return AURAS.neutral;
+    if (yesterdayCount > 0 || excused(dateKeyFn(1))) return AURAS.neutral;
     return AURAS.rusty;
   }
 

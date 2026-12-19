@@ -477,6 +477,7 @@
   }
 
   function getActiveStreak(save) {
+    if (typeof activeStreak === 'function') { try { return activeStreak(); } catch {} }
     const days = save.days || {};
     let s = 0;
     const start = dayScore(days[dateKey(0)]) ? 0 : 1;
@@ -501,7 +502,8 @@
     const pStreak = getPerfectStreak(save);
     const days = save.days || {};
     const todayRec = days[dateKey(0)] || { done: [], copper: 0 };
-    const totalTasks = (save.tasks || []).length || 5;
+    let totalTasks = (save.tasks || []).length || 5;
+    if (typeof dueVows === 'function') { try { totalTasks = dueVows().length; } catch {} }
     const doneToday = todayRec.done?.length || 0;
 
     let aura = { id: 'neutral', label: 'Steady' };
@@ -663,7 +665,7 @@
     lastFxAt = now;
     const save = readSave();
     const todayRec = save.days?.[dateKey(0)] || { done: [] };
-    const isFull = isPerfect(todayRec) && todayRec.done.length >= (save.tasks?.length || 1);
+    const isFull = isPerfect(todayRec);
 
     // Brushstroke animation on the row
     if (rowEl) {
@@ -812,7 +814,9 @@
       const rot = ((i * 7) % 7) - 3; // subtle organic hand-stamped angle (-3deg..+3deg)
 
       let inner = `<span class="vsNum">${i + 1}</span>`;
-      if (completed) {
+      if (!completed && rec?.grace) {
+        inner += `<span class="vsStamp vsRest" style="--rot:${rot}deg" title="${iso} · Grace Scroll rest">休</span>`;
+      } else if (completed) {
         inner += `<span class="vsStamp" style="--rot:${rot}deg" title="${iso}${perfect ? ' · Perfect Day' : ''}">${SEALS[i]}</span>`;
       } else if (milestone && isFuture) {
         inner += `<div class="vsMile"><b>${milestone.icon}</b>${milestone.label}</div>`;

@@ -368,3 +368,66 @@ body.playing{overflow:hidden;overscroll-behavior:none;--safe:max(10px,env(safe-a
 /* Keep the app name on one line on narrow phones */
 header strong{white-space:nowrap}
 @media(max-width:360px){header strong{letter-spacing:.03em}nav button{padding:6px 4px}}
+
+/* ===== Custom vows sheet, pillar tags and Grace Scrolls (2026-12-19) ===== */
+#vowSheet{position:fixed;inset:0;z-index:2000;background:rgba(4,14,11,0);display:flex;align-items:flex-end;justify-content:center;transition:background .25s}
+#vowSheet.open{background:rgba(4,14,11,.6)}
+#vowSheet .vowPanel{width:min(520px,100%);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:linear-gradient(#183a35,#0f2723);border:1.5px solid #c9a24a;border-bottom:0;border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.5);color:#e8e2cc;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+#vowSheet.open .vowPanel{transform:none}
+#vowSheet .vowGrab{width:44px;height:5px;border-radius:3px;background:#5f7d72;margin:0 auto 8px}
+#vowSheet h3{font-family:Georgia,'Times New Roman',serif;text-align:center;color:#f0d68a;font-size:25px;letter-spacing:.08em;margin:2px 0}
+#vowSheet .vsOrn{text-align:center;color:#8f7a3e;font-size:12px;margin-bottom:4px}
+#vowSheet .vowLbl{display:block;padding:0;border:0;font-size:11px;letter-spacing:.14em;color:#c9b273;font-weight:700;margin:14px 0 6px;cursor:default}
+#vowSheet .vowInput{box-sizing:border-box;width:100%;border:1px solid #8f7a3e;border-radius:12px;padding:12px 14px;font-size:17px;background:#163430;color:#f4efe0;font-family:inherit}
+#vowSheet .vowInput::placeholder{color:#7f978c}
+#vowSheet form button,#vowSheet button{width:auto;margin:0;font-weight:600;font-family:inherit;color:#d8e0d2;background:#173733;border:1px solid #3e5e56;border-radius:10px;cursor:pointer}
+#vowSheet .vowPillars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#vowSheet .vowPillars button{padding:10px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px}
+#vowSheet .vowPillars i{font-style:normal;font-size:22px}
+#vowSheet .vowPillars b{font-family:Georgia,serif;font-size:16px;color:#f0d68a}
+#vowSheet .vowPillars small{font-size:11px;color:#bcc9bd;font-weight:500}
+#vowSheet .vowPillars button.on{border:1.5px solid #f0c75e;background:#3d3a1f;box-shadow:0 0 12px rgba(240,199,94,.35)}
+#vowSheet .vowSeg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #3e5e56;border-radius:12px;padding:3px;background:#143029;gap:2px}
+#vowSheet .vowSeg button{border:0;background:none;padding:9px 0;border-radius:9px;font-size:14px}
+#vowSheet .vowSeg button.on{background:linear-gradient(#f6d77e,#d9a83f);color:#3b2a08}
+#vowSheet .vowDays{display:flex;justify-content:space-between;margin-top:10px}
+#vowSheet .vowDays[hidden],#vowSheet .vowTimes[hidden]{display:none}
+#vowSheet .vowDays button{width:38px;height:38px;border-radius:50%;padding:0;font-weight:700;font-size:14px;color:#8ba497}
+#vowSheet .vowDays button.on{background:radial-gradient(#f8de8f,#d9a83f);color:#3b2a08;border-color:#f0c75e}
+#vowSheet .vowTimes{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:#cfd8c9}
+#vowSheet .vowTimes span{flex:1}
+#vowSheet .vowTimes button{width:38px;height:34px;font-size:18px}
+#vowSheet .vowTimes b{min-width:28px;text-align:center;color:#f0d68a}
+#vowSheet .vowMore{margin-top:12px;font-size:13px;color:#a9bdb1}
+#vowSheet .vowMore summary{cursor:pointer;padding:4px 0}
+#vowSheet .vowMore .vowSeg{margin-top:8px}
+#vowSheet .vowTarget{display:flex;align-items:center;gap:10px;padding:8px 0 0;border:0;font-size:14px}
+#vowSheet .vowTarget input{width:110px;padding:8px 10px;font-size:16px}
+#vowSheet .vowGain{margin-top:12px;font-size:12.5px;line-height:1.45;color:#cfe0d3;background:#13302b;border:1px dashed #4d6e64;border-radius:10px;padding:8px 10px}
+#vowSheet .vowGain b{color:#f0d68a}
+#vowSheet .vowErr{color:#ff9d84;font-size:13px;margin:6px 0 0;min-height:0}
+#vowSheet .vowErr:empty{display:none}
+#vowSheet button.gold{display:block;width:100%;margin-top:14px;padding:13px;border-radius:14px;background:linear-gradient(#f6d77e,#d9a83f);color:#3b2a08;font-weight:800;font-size:18px;border:1.5px solid #fff0b8}
+#vowSheet button.gold:disabled{opacity:.45;cursor:default}
+#vowSheet button:not(.gold):disabled{opacity:.45}
+#vowSheet .vowNote{text-align:center;font-size:12px;color:#93a99d;margin:8px 0 0}
+#vowSheet .vowLink{display:block;width:100%;background:none;border:0;color:#a9bdb1;font-size:14px;padding:10px 0 2px;text-decoration:underline;text-underline-offset:3px}
+#vowSheet .graceArt{text-align:center;font-size:52px;margin:4px 0}
+#vowSheet .graceText{text-align:center;font-size:15.5px;line-height:1.45;margin:0 4px}
+#vowSheet .graceText b{color:#f0d68a}
+#vowSheet button[data-g=yesterday]{display:block;width:100%;margin-top:10px;padding:11px;border-radius:12px;font-size:15px}
+#habits .vowHead{display:inline-flex;align-items:center;gap:10px}
+#habits .graceChip{margin:0;padding:3px 10px;border-radius:999px;border:1px solid #c9a24a;background:#2a2412;color:#f3d27a;font-weight:700;font-size:13px;width:auto}
+#habits .graceChip.rested{background:#3d3a1f}
+#habits label{flex-wrap:wrap}
+#habits .vowMeta{flex-basis:100%;display:flex;align-items:center;gap:6px;margin:3px 0 0 32px;text-decoration:none}
+#habits label .vowMeta{margin-left:32px}
+#habits div>.vowMeta{margin-left:0}
+#habits .vowMeta small{font-size:12px;color:#a9c3b5;letter-spacing:0;text-transform:none;margin:0}
+#habits .vowTag{font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:1px 7px;border-radius:999px;margin:0}
+#habits .vowTag.body{background:#5a4a1e;color:#f3d27a;border:1px solid #c9a24a}
+#habits .vowTag.mind{background:#1f3e4a;color:#9fd6e8;border:1px solid #5fa6bd}
+#habits .vowTag.spirit{background:#3c2a45;color:#e2b8f0;border:1px solid #a77bbf}
+#habits .vowOff{opacity:.55}
+#vowScrollSheet .vsStamp.vsRest{filter:hue-rotate(150deg) saturate(.5);opacity:.75}
+#vowSheet .vowPillars small,#habits .vowMeta small{letter-spacing:0!important;text-transform:none!important}
