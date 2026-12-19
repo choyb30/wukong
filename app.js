@@ -480,13 +480,29 @@ function route(){
  if(location.hash==='#world')location.hash='game'
  const falls=location.hash==='#falls',trails=location.hash==='#trails'
  const lessons=location.hash==='#lingtai'
- const sneak=location.hash==='#stealth',launch=lessons||falls||trails||sneak||location.hash==='#quests'
+ const valleyMatch=location.hash.match(/^#valley(?:-(fight-)?([LC][1-5]))?$/i),valley=!!valleyMatch
+ const sneak=location.hash==='#stealth',launch=lessons||falls||trails||sneak||valley||location.hash==='#quests'
  if(launch)history.replaceState(null,'','#game')
  let play=location.hash==='#game'
  $('today').hidden=play;$('game').hidden=!play
  document.querySelectorAll('.tabs a').forEach((a,i)=>a.classList.toggle('active',!!i===play))
- pauseFight();window.scrollTo(0,0)
+ if(!valley)pauseFight();window.scrollTo(0,0)
  if(!play)cultivationView()
+ if(valley){
+  const sp=document.getElementById('wukongSplash');if(sp)sp.remove()
+  if(!run)startMountainReplay()
+  if(run&&window.PeachValley){
+   active=true;panel.innerHTML='';run.pvPreview=true
+   const targetId=(valleyMatch[2]||'L4').toUpperCase()
+   if(valleyMatch[1]&&run.land.wild.peachValley.byId[targetId]?.kind==='camp'){
+    PeachValley.warp(targetId)
+    PeachValley.startCampBattle(run,run.land.wild.peachValley.byId[targetId])
+   }else{
+    PeachValley.warp(targetId)
+   }
+  }
+  return
+ }
  if(launch&&!run){
   startMountainReplay()
   if(lessons){
@@ -1215,7 +1231,7 @@ function engageRoam(r,p){
  beginCombat(r);deck()
 }
 function roamDone(r,won){
- if(r.fighter&&!won)return Fighter.reset(r); r.combat=null
+ if(r.fighter&&!won&&!r.roam?.pack?.pvCamp)return Fighter.reset(r); r.combat=null
  if(r.hall)return settleLion(r,won)
  const p=r.roam.pack
  r.wave--;r.roam=null
@@ -1225,7 +1241,9 @@ function roamDone(r,won){
   p.gone=true;p.back=r.time+150
   r.px=r.x;r.py=r.y
   r.hp=Math.min(stats.hp,r.hp+35)
-  if(p.bridgeAmbush){
+  if(p.pvCamp&&window.PeachValley){
+   PeachValley.afterFight(r,true,p.pvCamp)
+  }else if(p.bridgeAmbush){
    markStory(r,113)
    r.message='North bank cleared · Lead the young monkey to camp three'
   }else if(p.redSash)southCamp.afterFight(r,true)
@@ -1244,7 +1262,8 @@ function roamDone(r,won){
   if(r.hp<=0){r.hp=Math.ceil(stats.hp*.3);r.message='The pack drove you off · Rest and try again'}
   else r.message='You slipped away from the pack'
   p.gone=true;p.back=r.time+8
-  if(p.redSash)southCamp.afterFight(r,false)
+  if(p.pvCamp&&window.PeachValley)PeachValley.afterFight(r,false,p.pvCamp)
+  else if(p.redSash)southCamp.afterFight(r,false)
  }
  r.notice=r.time+3
  saveQuest(r);deck()
@@ -1761,7 +1780,7 @@ const firstMap={
  shrines:[[30,77,0],[44,55,4],[36,13,7]],
  biomes:[
   {name:'Southern Foothills',elev:220,u:38,v:84,rx:30,ry:15,tex:'grass',path:'dirt',tint:'#c8b86a3a',ground:'#b6be78',trees:['env_peach','env_cherry'],flora:['env_jujube','env_silvergrass','env_petals','persimmon'],fauna:['pheasant','hare','heron'],detail:'petals',mist:0,snow:0},
-  {name:'Peach Blossom Valley',elev:450,u:74,v:70,rx:28,ry:16,tex:'grass',path:'blossom',tint:'#e6a87c42',ground:'#c8b282',trees:['env_peach','env_cherry'],flora:['env_petals','peony','wisteria','env_jujube'],fauna:['duck'],detail:'blossom',mist:0,snow:0},
+  {name:'Peach Blossom Valley',elev:450,u:76,v:76,rx:28,ry:22,tex:'grass',path:'blossom',tint:'#e6a87c42',ground:'#c8b282',trees:['env_peach','env_cherry'],flora:['env_petals','peony','wisteria','env_jujube'],fauna:['duck'],detail:'blossom',mist:0,snow:0},
   {name:'Jade River Basin',elev:680,u:54,v:56,rx:38,ry:11,tex:'grass',path:'pebble',tint:'#4ca37e3c',ground:'#8cb482',trees:['env_willow','env_bamboogrove'],flora:['env_reeds','env_waterfern','env_mossboulder'],fauna:['kingfisher','rivercrab'],detail:'pebbles',mist:0,snow:0},
   {name:'Bamboo Gorge',elev:950,u:22,v:50,rx:22,ry:14,tex:'bamboo',path:'moss',tint:'#2c6b4648',ground:'#6f9464',trees:['env_bamboogrove','env_redpine'],flora:['env_shoots','env_fungus','env_ginseng'],fauna:['civet'],detail:'moss',mist:.22,snow:.12},
   {name:'Subhuti Pine Terrace',elev:1200,u:24,v:30,rx:22,ry:13,tex:'pine',path:'stone',tint:'#b8d4e63a',ground:'#9cb2b8',trees:['snow_redpine','snow_cypress'],flora:['env_lingzhi','env_rhododendron','snow_cypress'],fauna:['deer','owl'],detail:'needles',mist:.45,snow:.52},
@@ -1931,15 +1950,23 @@ function slope(g,X,Y,w,a){
  }
 }
 // An irregular transition south of the river, softened for 540 world units.
-// The small mask shares sample coordinates at each tile edge.
+// Covers Southern Foothills AND Peach Blossom Valley (south of the Jade River)
+// so dirt roads and meadow edges stay painterly and consistent across both biomes.
 function weight(x,y){
- const north=18850+305*Math.sin(x/1070)+195*Math.sin(x/427)
- const east=13250+315*Math.cos(y/974)
- return Math.max(0,Math.min(1,(y-north)/540,(east-x)/540))
+ const valleyEast=x>13100
+ const north=valleyEast
+  ?14900+260*Math.sin(x/1120)+140*Math.sin(x/460)
+  :18850+305*Math.sin(x/1070)+195*Math.sin(x/427)
+ return Math.max(0,Math.min(1,(y-north)/540))
 }
 function coverage(X,Y){
- if(Y+512<18350||X>13565)return 0
- if(Y>=19890&&X+512<=12395)return 1
+ if(Y+512<14400)return 0
+ if(X+512<=13100){
+  if(Y+512<18350)return 0
+  if(Y>=19890)return 1
+  return .5
+ }
+ if(X>=13640&&Y>=15900)return 1
  return .5
 }
 let mixTile,paintTile
@@ -2021,7 +2048,7 @@ function trails(g,X,Y,w,path){
    }
    const h=dir*(5+R()*9)
    if(R()<.48)grass(g,u+dx*h,v+dy*h,R)
-   if(R()<.058)sprite(g,R()<.7?'pebble':'yellowflowers',u+dx*h,v+dy*h+4,5+R()*8)
+   if(R()<.058)sprite(g,R()<.7?'pebble':x>13300?'pinkflowers':'yellowflowers',u+dx*h,v+dy*h+4,5+R()*8)
   }
   for(let k=0;k<4;k++){
    let j=(R()-.5)*r*1.86
@@ -2129,8 +2156,7 @@ function firstMapFeatures(nodes,path,shrines){
  spurs.push({to:'bambooBridge',pts:curve(nodes[5],{x:wbC.x+140,y:nodes[5].y+260},{x:wbC.x,y:wbC.y+160})})
  // Map-matched Landmarks: towns, pavilions, temples & cliffside shrines placed logically across Flower-Fruit Mountain.
  const mapSites=[
-  // 1. Southern Coast Blossom Pavilion (south of Monkey Village)
-  {id:'southPavilion',pos:P([73,79]),from:V,hall:142,trees:['env_peach','env_cherry'],snow:false,label:'Blossom Pavilion'},
+  // (L4 Blossom Pavilion & Pond is now hand-crafted by PeachValley at 0.73, 0.80)
   // 2. Riverside Stone-Step Hamlet (west of the main Stone Arch Bridge)
   {id:'riverHamlet',pos:P([35,61]),from:nodes[2],hall:148,trees:['env_willow','env_peach'],snow:false,label:'Riverside Hamlet'},
   // 3. Eastern Cliffside Temple (high blossoms & cliffs east of Camp 4)
@@ -2853,7 +2879,7 @@ function mapBuild(level,forts=false){
  pen.lineWidth=125
  for(const n of nodes)peaches.push({x:n.x-187,y:n.y+103})
  const wild=id===0&&level===0?firstMapFeatures(nodes,path,shrines):null
- if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0])};if(wild&&forts)Fighter.install(wild,nodes)
+ if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0]);if(window.PeachValley)PeachValley.setup(wild,nodes)};if(wild&&forts)Fighter.install(wild,nodes)
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
   let v=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(level+1,83492791)^Math.imul(k,2654435761)
@@ -3097,6 +3123,7 @@ function mapBuild(level,forts=false){
   const X=i*512,Y=j*512,list=[]
   for(const o of wild?layoutTile(i,j):scatter(X,Y)){
    if(o.x<X||o.x>=X+512||o.y<Y||o.y>=Y+512)continue
+   if(o.pv&&window.PeachValley){PeachValley.blocks(o,list);continue}
    if(o.fort){FortArt.blocks(o,list);continue}if(o.walkable)continue
    const k=typeof o.kind==='string'?propSolid[o.kind]:o.kind>=9&&o.kind!==24?.28:solidSize[o.kind]
    if(o.kind==='wall'||o.kind==='wallshort'){
@@ -3463,11 +3490,11 @@ function mapBuild(level,forts=false){
   g.fillStyle='#efc178';for(const y of [-41,41])g.fillRect(0,y,len,3)
   g.restore()
  }
- if(wild){foothills.slope(g,X,Y,wild,shrines);southCamp.ground(g,wild,X,Y)}
+ if(wild){foothills.slope(g,X,Y,wild,shrines);southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y)}
  if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y)
  trees.sort((a,b)=>a.y-b.y)
  for(const o of trees){
-  if(o.fort)continue;if(wild&&o.kind!==5&&o.kind!==7){
+  if(o.fort||o.pv)continue;if(wild&&o.kind!==5&&o.kind!==7){
    const ob=biomeOf(o.x,o.y),sn=ob.snow>=.5
    // Single soft, feathered dappled canopy shadow (no harsh double-oval sticker rings).
    const sx=o.x+o.size*.18,sy=o.y+o.size*.03,rx=o.size*.58,ry=o.size*.22
@@ -4482,7 +4509,7 @@ function rescueChild(r){
  return true
 }
 function missionAction(r){
- if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(southCamp.action(r))return true
+ if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(window.PeachValley&&PeachValley.action(r))return true; if(southCamp.action(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
  if(r.action==='Guide closer'&&mission(r)?.type==='rescue'){
@@ -4712,12 +4739,14 @@ function objectiveView(r,q,cy){
 function goal(r){return r.fighter?Fighter.target(r):r.land.nodes[r.wave]}
 
 function explore(r,dt,x,y){
- if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r)
+ if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley)PeachValley.sync(r)
  const n=goal(r),a=r.travel
  r.time+=dt;r.fxTime+=dt
- if(drag||keys.size){a.auto=false;a.path=null}
+ if(drag||keys.size){a.auto=false;a.path=null;r.pvAuto=false}
  if(r.localGoal&&!southCamp.available(r))southCamp.stop(r)
- if(r.localGoal&&a.auto)[x,y]=southCamp.steer(r)
+ const pvStep=window.PeachValley?PeachValley.steer(r):null
+ if(pvStep){[x,y]=pvStep}
+ else if(r.localGoal&&a.auto)[x,y]=southCamp.steer(r)
  else if(a.auto){
   let u=n.x,v=n.y
   const w=r.land.wild,b=w?.bridge
@@ -4815,7 +4844,7 @@ function explore(r,dt,x,y){
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
  if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r)}
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action||(task?.type==='stealth'&&has(86)&&!has(88)?(coverAt(r)?'Hidden · wait or move':'Sneak · drag to move'):'')
- const label=southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':'Follow quest')
+ const label=(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':'Follow quest')
  if($('attack').textContent!==label)$('attack').textContent=label
 }
 // World signs are collected during painting and composited above the weather.
@@ -5396,7 +5425,7 @@ function propsView(m,r,cy,h,front){
   if(front!==undefined&&(o.y>r.py)!==front)continue
   const x=o.x-r.px+200,y=o.y-r.py+cy,extent=o.size*1.25+16
   if(x< -gameHUD.wing-extent||x>400+gameHUD.wing+extent||y< -extent||y>h+2*extent)continue
-  if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.kind,x,y,o.size,o.flip)
+  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.kind,x,y,o.size,o.flip)
  }
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -5489,6 +5518,7 @@ function walkView(r){
   mapLabel(guide.x,guide.y+47,'Talk · '+atlas[m.id][3].split('|')[0],'#92ffdc')
  }
  if(m.tall)propsView(m,r,cy,h,false)
+ if(m.wild&&window.PeachValley)PeachValley.drawWorld(r,cy,h)
  if(r.stops){drawTrailStops(r,cy,h);southCamp.draw(r,cy,h)}
  if(q?.type==='rescue')childrenView(r,cy)
  if(q?.type==='stealth'&&has(86)&&!has(88))drawBrush(r,cy)
@@ -5986,7 +6016,7 @@ function chapter(){const [title,num,boss]=volume()
  return [title,boss,'Ch. '+num+' · '+(arenaWins()>=10?'Epilogue trials':volume()[3+(freeMode?0:Math.min(9,Math.max(0,db.checkpoint?.wave|0)))].split('|')[0])]}
 function drawFoe(f,r,deferInfo=false){
  const size=FortArt.sizes[f.unit]||(f.boss?88:58)
- c.save();c.translate(f.x,f.y);if(!f.unit||!r.mobFX||r.roam||!MobAnimator.body(c,f,size)){if(f.unit)Fighter.cue(f)
+ c.save();c.translate(f.x,f.y);if(!f.unit||!r.mobFX||(r.roam&&!r.roam.pack?.pvCamp)||!MobAnimator.body(c,f,size)){if(f.unit)Fighter.cue(f)
  c.fillStyle='#21112855';c.beginPath();c.ellipse(0,size*.4,size*.36,6,0,0,7);c.fill()
  c.save()
  if(f.flash>0){c.globalAlpha=.8;c.shadowColor='#ffffbb';c.shadowBlur=3}
@@ -6157,7 +6187,7 @@ function protection(f){
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
  let [hit,crit]=mindStrike(amount*(run.combat?.playerAtkMult??1)*protection(f)*(run.buff[3]>0?2:1))
- if(run.fighter)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
+ if(run.fighter||run.roam?.pack?.pvCamp)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
 }
@@ -6334,6 +6364,7 @@ function showArts(r){
 }
 function deck(){
  southCamp.sync(run)
+ if(window.PeachValley)PeachValley.sync(run)
  $('sandbox').querySelector('small').textContent=run?.challenge?'CHALLENGE · LIMITED HP · NO XP':'∞ UNLIMITED · NO XP'
  const travel=!!run?.travel
  satchel.sync()
@@ -6343,7 +6374,7 @@ function deck(){
  $('hud').classList.toggle('young',formStage<2&&!travel)
  layoutHUD()
  const giver=travel&&pendingOffer(run)&&inReach(run,run.land.route.offers[run.wave])
- $('attack').innerHTML=travel?southCamp.prompt(run)||(giver?'Talk · '+storySpeaker(run)[0]:trailNear(run)?.action||'Follow quest'):'<b>⚔</b>Attack'
+ $('attack').innerHTML=travel?(window.PeachValley&&PeachValley.prompt(run))||southCamp.prompt(run)||(giver?'Talk · '+storySpeaker(run)[0]:trailNear(run)?.action||'Follow quest'):'<b>⚔</b>Attack'
  $('skills').style.display=travel?'none':'grid';$('stone').style.display=travel?'none':''
  skillbar()
  if(stats.n<cost[selected])selected=0
@@ -6375,7 +6406,7 @@ function infant(r,dt,move,x){
   for(let e of r.foes){
    if(p.id===2?dist(e,r)>65:dist(e,fist)>(e.boss?37:27)&&dist(r,e)>27)continue
    let [damage,crit]=mindStrike((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*power[p.id]*(stats.n>=3?2:1))
- if(r.fighter)damage=Fighter.hit(r,e,damage,true);   e.hp-=damage;r.damage=(r.damage||0)+damage
+ if(r.fighter||r.roam?.pack?.pvCamp)damage=Fighter.hit(r,e,damage,true);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:crit&&damage?damage+'!':damage,life:.48}
    e.flash=.14
    if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(p.a)*(p.id===3?25:5))
@@ -6758,7 +6789,7 @@ function spareImpSeed(foes){
  return [12,10,8,6,4,2].find(seed=>!foes.some(f=>f.seed===seed))
 }
 function step(dt){
- let r=run,n=stats.n;if(r.fighter){if(r.hp<=0)return Fighter.reset(r);Fighter.clock(r,dt);MobAnimator.tick(r,dt)}
+ let r=run,n=stats.n;if(r.fighter&&!r.roam?.pack?.pvCamp){if(r.hp<=0)return Fighter.reset(r);Fighter.clock(r,dt);MobAnimator.tick(r,dt)}else if(r.roam?.pack?.pvCamp){Fighter.clock(r,dt);MobAnimator.tick(r,dt)}
  if((r.land?.wild||r.subzone)&&!r.travel?.full)mountainTime.advance(dt)
  let x=drag?drag.x-drag.a:+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=drag?drag.y-drag.b:+keys.has('ArrowDown')-keys.has('ArrowUp'),m=Math.hypot(x,y)
  if(r.vista){r.time+=dt;return}
@@ -6892,7 +6923,7 @@ function paint(){
  r.px=r.x;r.py=r.y
  c.save();MobAnimator.camera(c,r);walkView(r)
  c.save();c.translate(200-r.x,gameHUD.center()-r.y)
- if(r.mobFX&&!r.roam)MobAnimator.effects(c,r,false);else warnings(r)
+ if(r.mobFX&&(!r.roam||r.roam.pack?.pvCamp))MobAnimator.effects(c,r,false);else warnings(r)
  for(const f of r.foes)drawFoe(f,r,!!r.land.wild)
  showArts(r)
  if(r.land.wild){

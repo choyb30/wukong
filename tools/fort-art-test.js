@@ -45,7 +45,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    if(before!=null||spike.brokenAt==null)throw Error('spike impact')
    return [checked,new Set(sprites.map(u=>u.tile)).size]
   })
-  assert.deepEqual(result,[9,8])
+  assert.deepEqual(result,[9,13]) // 8 foothill units + 5 Peach Valley units
   console.log('PASS nine clear approaches, four camp layouts, eight separate animated meshes and breakable spikes')
   await p.evaluate(()=>{
    const s=freshSave()
