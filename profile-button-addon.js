@@ -1,0 +1,185 @@
+// Wukong's Vow — Top-Left Profile Button & Modal (Standalone Zero-Conflict Add-on)
+// Replaces the top-left "☼ WUKONG'S VOW" header text with a live Profile button showing
+// the user's current Wukong form avatar, display name, and live cultivation rank / XP.
+// Leaves app.js, style.css, and localStorage.wukong1 v2 completely untouched.
+const WukongProfile = (() => {
+ if (typeof draw !== 'function' || typeof popup !== 'function') return {}
+
+ const STORE_KEY = 'wukong_profile_v1'
+
+ const style = document.createElement('style')
+ style.textContent = `
+#profileBtn{
+ display:inline-flex;align-items:center;gap:9px;
+ padding:5px 12px 5px 5px;margin:0;
+ border-radius:999px;
+ background:rgba(16,35,28,.82);
+ border:1px solid rgba(236,194,96,.42);
+ color:#fff3d0;
+ box-shadow:0 2px 10px rgba(0,0,0,.32);
+ cursor:pointer;text-align:left;min-width:0;max-width:62vw;
+ transition:border-color .18s ease,background .18s ease,transform .12s ease;
+}
+#profileBtn:hover{border-color:#ffd778;background:rgba(22,48,38,.92);color:#fff8e3}
+#profileBtn:active{transform:translateY(1px)}
+#profileBtn .pfAv{
+ width:32px;height:32px;border-radius:50%;flex:none;overflow:hidden;
+ background:radial-gradient(circle at 50% 40%,#2a4b39,#0f2018);
+ border:1.5px solid #e6b85c;
+ display:grid;place-items:center;
+}
+#profileBtn .pfAv img{
+ width:100%;height:100%;height:32px!important;object-fit:cover;display:block;filter:none;
+}
+#profileBtn .pfMeta{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+#profileBtn .pfName{
+ font:700 13.5px/1.15 system-ui,-apple-system,sans-serif;
+ color:#ffdf94;letter-spacing:.02em;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#profileBtn .pfSub{
+ font:500 11px/1.2 system-ui,-apple-system,sans-serif;
+ color:#b8d7c7;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pfHero{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.pfHero .pfBigAv{
+ width:68px;height:68px;border-radius:50%;flex:none;overflow:hidden;
+ border:2px solid #e6b85c;background:radial-gradient(circle,#2c503d,#0f2018);
+ box-shadow:0 6px 18px rgba(0,0,0,.45);
+}
+.pfHero .pfBigAv img{width:100%;height:68px!important;object-fit:cover;display:block;filter:none}
+.pfHero h2{margin:0 0 3px;font-size:21px;color:#ffe198}
+.pfHero small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8fd9b5}
+.pfStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 14px}
+.pfStat{
+ padding:10px 12px;border-radius:12px;
+ background:rgba(12,26,20,.65);border:1px solid rgba(230,184,92,.22);
+}
+.pfStat small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#9fc4b2}
+.pfStat b{display:block;margin-top:4px;font-size:16px;color:#fff2cc}
+.pfForm{display:flex;gap:8px;margin:10px 0 14px}
+.pfForm input{flex:1;width:auto;min-width:0;padding:8px 10px;border-radius:10px}
+.pfForm button{width:auto;margin:0;padding:8px 14px;white-space:nowrap}
+.pfActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.pfActions button{width:100%;margin:0}
+`
+ document.head.append(style)
+
+ function loadProfile() {
+  try {
+   const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}')
+   return { name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 24) : 'Profile' }
+  } catch {
+   return { name: 'Profile' }
+  }
+ }
+ function saveProfile(p) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(p)) } catch {}
+ }
+
+ function getSummary() {
+  const totalHabits = typeof habitsDone === 'function' ? habitsDone() : Object.values(db?.days || {}).reduce((s, d) => s + (d.done?.length || 0), 0)
+  const rankName = (() => {
+   try {
+    const level = db?.wins || 0
+    const cleared = db?.checkpoint?.level === level ? db.checkpoint.wave : 0
+    const fighting = !db?.checkpoint || db.checkpoint.fighter
+    const curXp = fighting && typeof Fighter?.habitXP === 'function' ? Fighter.habitXP() : (typeof xp === 'number' ? xp : 0)
+    const st = WukongHabitProgression?.getCultivationState?.(curXp, level, fighting ? Math.max(4, cleared) : cleared)
+    return st?.activeForm?.name || names?.[stage] || 'Stone Monkey'
+   } catch {
+    return (typeof names !== 'undefined' && typeof stage === 'number' && names[stage]) || 'Stone Monkey'
+   }
+  })()
+  const avatarSrc = (typeof art !== 'undefined' && typeof stage === 'number' && art[stage]) || 'icons/icon-192.png'
+  const formName = (typeof names !== 'undefined' && typeof stage === 'number' && names[stage]) || 'Awakening'
+  const streakText = ($('streak')?.textContent || '').replace(/^✦\s*/, '') || '0 day streak'
+  return {
+   totalHabits,
+   rankName,
+   avatarSrc,
+   formName,
+   streakText,
+   xpVal: typeof xp === 'number' ? xp : 0,
+   copper: db?.satchel?.copper || 0,
+   wins: db?.wins || 0
+  }
+ }
+
+ function openProfile() {
+  const p = loadProfile()
+  const s = getSummary()
+  const hasHealth = typeof WukongAppleHealth?.openSetupModal === 'function'
+  popup(`
+   <div class="pfHero">
+    <div class="pfBigAv"><img src="${s.avatarSrc}" alt="${esc(s.formName)}"></div>
+    <div>
+     <small>${esc(s.rankName)} · ${esc(s.formName)}</small>
+     <h2>${esc(p.name === 'Profile' ? 'Sun Wukong' : p.name)}</h2>
+     <span>${esc(s.streakText)}</span>
+    </div>
+   </div>
+   <div class="pfStats">
+    <div class="pfStat"><small>Total XP</small><b>${s.xpVal.toLocaleString('en-US')} XP</b></div>
+    <div class="pfStat"><small>Copper</small><b>${s.copper.toLocaleString('en-US')}</b></div>
+    <div class="pfStat"><small>Habits Logged</small><b>${s.totalHabits.toLocaleString('en-US')}</b></div>
+    <div class="pfStat"><small>Stages Cleared</small><b>Lv ${s.wins + 1}</b></div>
+   </div>
+   <form class="pfForm" id="pfNameForm">
+    <input type="text" maxlength="24" name="name" placeholder="Display name (e.g. Hayden)" value="${esc(p.name === 'Profile' ? '' : p.name)}">
+    <button type="submit" class="gold">Save name</button>
+   </form>
+   <div class="pfActions">
+    <button type="button" id="pfEvo">Evolution</button>
+    <button type="button" id="pfGear">Equipment</button>
+    <button type="button" id="pfHist">History</button>
+    <button type="button" id="pfSet">Settings</button>
+    ${hasHealth ? '<button type="button" id="pfHealth" style="grid-column:1/-1">♥ Apple Health Setup</button>' : ''}
+   </div>
+  `)
+  const form = document.getElementById('pfNameForm')
+  if (form) form.onsubmit = e => {
+   e.preventDefault()
+   const val = form.elements.name.value.trim()
+   saveProfile({ name: val || 'Profile' })
+   renderHeaderButton()
+   openProfile()
+  }
+  const wire = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = () => { modal.close(); fn() } }
+  wire('pfEvo', () => evolution())
+  wire('pfGear', () => armory())
+  wire('pfHist', () => historyView())
+  wire('pfSet', () => settings())
+  if (hasHealth) wire('pfHealth', () => WukongAppleHealth.openSetupModal())
+ }
+
+ function renderHeaderButton() {
+  const header = document.querySelector('body > header')
+  if (!header) return
+  const p = loadProfile()
+  const s = getSummary()
+  let btn = document.getElementById('profileBtn')
+  if (!btn) {
+   btn = document.createElement('button')
+   btn.type = 'button'
+   btn.id = 'profileBtn'
+   btn.setAttribute('aria-label', 'Open profile')
+   btn.onclick = openProfile
+   const brand = header.querySelector('strong')
+   if (brand) brand.replaceWith(btn)
+   else header.prepend(btn)
+  }
+  btn.innerHTML = `<span class="pfAv"><img src="${s.avatarSrc}" alt=""></span><span class="pfMeta"><span class="pfName">${esc(p.name)}</span><span class="pfSub">${esc(s.rankName)} · ${s.xpVal} XP</span></span>`
+ }
+
+ const _draw = draw
+ draw = function () {
+  _draw()
+  renderHeaderButton()
+ }
+
+ renderHeaderButton()
+
+ return { openProfile, renderHeaderButton }
+})()
