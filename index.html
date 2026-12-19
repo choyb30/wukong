@@ -1,7 +1,9 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wukong&#39;s Vow</title>
+<link rel="preload" href="icons/crown-mark.png" as="image" fetchpriority="high">
 <link rel="preload" href="art/faces.webp" as="image" fetchpriority="high">
 <link rel=stylesheet href="style.css">
-<link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="icons/icon-180.png"><link rel=icon href="icons/icon-192.png"><meta name=theme-color content="#13100d"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black><meta name=apple-mobile-web-app-title content="Wukong's Vow">
+<script src="splash-screen.js"></script>
+<link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="icons/icon-180.png"><link rel=icon href="icons/icon-192.png"><meta name=theme-color content="#0b1611"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black><meta name=apple-mobile-web-app-title content="Wukong's Vow">
 <header><strong>☼　WUKONG'S VOW</strong><nav><button onclick="historyView()">History</button><button onclick="settings()">Settings</button></nav></header>
 <main><div class=tabs><a href="#today">Today</a><a href="#game">⚔ Game</a></div><div id=today><aside id=notice hidden></aside><section id=hero></section><div class=row><h2 id=date></h2><span id=streak></span></div><div id=wallet><button onclick="copperHelp()" aria-label="Copper balance and habit rewards"><i class=coin21></i><span><b><span id=balance>0</span> copper</b> <small>ⓘ</small><span id=walletText></span></span></button><button id=packToday onclick="satchel.open()"><i class=pack21></i>Satchel</button></div><div id=payout role=status hidden></div><article id=cultivation hidden></article><article class=row id=gearSummary></article><div id=grid><article id=habits></article><aside id=health></aside></div>
 </div>
