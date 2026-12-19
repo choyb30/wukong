@@ -9,6 +9,7 @@ const WukongProfile = (() => {
 
  const style = document.createElement('style')
  style.textContent = `
+#habits [data-record] button[data-hf="edit"]{flex-shrink:0;white-space:nowrap}
 #profileBtn{
  display:inline-flex;align-items:center;gap:9px;
  padding:5px 12px 5px 5px;margin:0;
@@ -110,7 +111,6 @@ const WukongProfile = (() => {
  function openProfile() {
   const p = loadProfile()
   const s = getSummary()
-  const hasHealth = typeof WukongAppleHealth?.openSetupModal === 'function'
   popup(`
    <div class="pfHero">
     <div class="pfBigAv"><img src="${s.avatarSrc}" alt="${esc(s.formName)}"></div>
@@ -135,7 +135,6 @@ const WukongProfile = (() => {
     <button type="button" id="pfGear">Equipment</button>
     <button type="button" id="pfHist">History</button>
     <button type="button" id="pfSet">Settings</button>
-    ${hasHealth ? '<button type="button" id="pfHealth" style="grid-column:1/-1">♥ Apple Health Setup</button>' : ''}
    </div>
   `)
   const form = document.getElementById('pfNameForm')
@@ -151,7 +150,6 @@ const WukongProfile = (() => {
   wire('pfGear', () => armory())
   wire('pfHist', () => historyView())
   wire('pfSet', () => settings())
-  if (hasHealth) wire('pfHealth', () => WukongAppleHealth.openSetupModal())
  }
 
  function renderHeaderButton() {
