@@ -6737,7 +6737,7 @@ function knuckles(x,y,angle){
 // Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
 // Until the sheet loads, and in Stone form, the drawn baby is used instead.
 const awakeArt=new Image();awakeArt.src='art/awakening.webp'
-const awakeFrames={"idle0": [0, 0, 157, 154, 90.5], "idle1": [159, 0, 162, 158, 94.0], "idle2": [323, 0, 161, 154, 94.0], "run0": [486, 0, 258, 132, 145.5], "run1": [746, 0, 276, 126, 169.5], "run2": [0, 160, 294, 126, 159.5], "run3": [296, 160, 254, 131, 158.5], "attack0": [552, 160, 221, 151, 125.5], "attack1": [775, 160, 234, 146, 111.0], "attack2": [0, 313, 286, 131, 92.0], "attack3": [288, 313, 222, 146, 142.5], "dodge0": [512, 313, 185, 129, 110.5], "dodge1": [699, 313, 137, 138, 73.5], "dodge2": [0, 461, 254, 131, 170.0], "stone0": [256, 461, 183, 140, 119.5], "stone1": [441, 461, 228, 140, 112.5], "stone2": [671, 461, 310, 151, 154.5]}
+const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 171, 108, 84.3], "dodge1": [664, 288, 137, 122, 76.0], "dodge2": [803, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6]}
 function awakeningSprite(r){
  if(!awakeArt.naturalWidth)return false
  const p=r.punch,t=r.time||0
@@ -6747,7 +6747,7 @@ function awakeningSprite(r){
  else if(p)key='attack'+Math.min(3,Math.max(0,Math.floor(p.t/.21*4)))
  else if(r.walk)key='run'+(Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4)
  else key='idle'+[0,1,2,1][Math.floor(t*AWAKENING_IDLE_FPS)%4]
- const [x,y,w,h,fx]=awakeFrames[key],k=AWAKENING_HEIGHT/158
+ const [x,y,w,h,fx]=awakeFrames[key],k=AWAKENING_HEIGHT/awakeFrames.idle1[3]
  c.save();c.translate(r.x,r.y);c.scale(r.face||1,1)
  c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()
  c.drawImage(awakeArt,x,y,w,h,-fx*k,25-h*k,w*k,h*k)
