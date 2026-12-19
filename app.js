@@ -19,6 +19,7 @@ const GRACE_MAX=3                 // most Grace Scrolls you can hold
 const AWAKENING_HEIGHT=46         // on-screen height of Awakening's sitting pose (old drawn baby was about 44)
 const AWAKENING_IDLE_FPS=3        // idle breathing / tail sway speed
 const AWAKENING_RUN_SPEED=1       // run-cycle speed (1 = matches walking pace)
+const AWAKENING_VERTICAL=.7       // how steeply he must move (0-1) to use the up/down run frames
 // ===== DODGE TUNING · double-tap the screen in a fight (or press Space) =====
 const DODGE_DISTANCE=110          // how far one roll carries you (world units)
 const DODGE_TIME=.36              // seconds the roll lasts; you can't be hit during it
@@ -4232,6 +4233,7 @@ function hallWalk(r,dt,x,y){
   if(hallWalkable(nx,r.y))r.x=nx
   if(hallWalkable(r.x,ny))r.y=ny
   if(Math.abs(x)>.05)r.face=Math.sign(x)
+  r.heading=Math.atan2(y,x)
   r.walk+=dt*13
  }else r.walk=0
  if(dist(r,goal)<37)h.auto=false
@@ -4808,6 +4810,7 @@ function explore(r,dt,x,y){
    break
   }
   if(Math.abs(x)>.1)r.face=Math.sign(x)
+  r.heading=base
   r.walk+=dt*13
  }else r.walk=0
  for(const t of r.land.shrines){
@@ -6737,7 +6740,7 @@ function knuckles(x,y,angle){
 // Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
 // Until the sheet loads, and in Stone form, the drawn baby is used instead.
 const awakeArt=new Image();awakeArt.src='art/awakening.webp'
-const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 160, 108, 82.8], "dodge1": [653, 288, 118, 122, 57.9], "dodge2": [773, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6]}
+const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 160, 108, 82.8], "dodge1": [653, 288, 118, 122, 57.9], "dodge2": [773, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6], "up0": [693, 421, 138, 148, 77.2], "up1": [833, 421, 140, 148, 67.4], "up2": [0, 581, 144, 148, 72.1], "up3": [146, 581, 140, 148, 68.9], "down0": [288, 581, 111, 148, 49.4], "down1": [401, 581, 181, 148, 102.3], "down2": [584, 581, 117, 148, 64.2], "down3": [703, 581, 132, 148, 69.2]}
 function awakeningSprite(r){
  if(!awakeArt.naturalWidth)return false
  const p=r.punch,t=r.time||0
@@ -6745,10 +6748,14 @@ function awakeningSprite(r){
  if(r.dodge)key='dodge'+Math.min(2,Math.floor(r.dodge.t/DODGE_TIME*3))
  else if(r.shatter>0)key='stone'+Math.min(2,Math.floor((1-r.shatter/.4)*3))
  else if(p)key='attack'+Math.min(3,Math.max(0,Math.floor(p.t/.21*4)))
- else if(r.walk)key='run'+(Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4)
+ else if(r.walk){
+  // Up/down sheet (back and front views) when moving mostly vertically.
+  const f=Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4,dy=Math.sin(r.heading??0)
+  key=(dy<-AWAKENING_VERTICAL?'up':dy>AWAKENING_VERTICAL?'down':'run')+f
+ }
  else key='idle'+[0,1,2,1][Math.floor(t*AWAKENING_IDLE_FPS)%4]
  const [x,y,w,h,fx]=awakeFrames[key],k=AWAKENING_HEIGHT/awakeFrames.idle1[3]
- c.save();c.translate(r.x,r.y);c.scale(r.face||1,1)
+ c.save();c.translate(r.x,r.y);if(!/^(up|down)/.test(key))c.scale(r.face||1,1)
  c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()
  c.drawImage(awakeArt,x,y,w,h,-fx*k,25-h*k,w*k,h*k)
  c.restore()
@@ -6847,6 +6854,7 @@ function step(dt){
  if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&dist(r,z)<z.radius))speed*=.9
  if(r.bound)speed*=.32
  if(move&&!r.chase)r.lastDir={x:x/m,y:y/m}
+ if(move)r.heading=Math.atan2(y,x)
  r.dodgeWait=Math.max(0,(r.dodgeWait||0)-dt)
  if(r.dodge){
   const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
