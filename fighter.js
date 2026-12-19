@@ -17,7 +17,7 @@ const Fighter=(()=>{
   let cleared=0
   while(cleared<4&&f.cleared?.[cleared]===true&&f.materials?.includes(camps[cleared].item))cleared++
   return {cleared:camps.map(o=>o.id<cleared),materials:camps.slice(0,cleared).map(o=>o.item),
-   drinks:Math.min(2,Math.max(0,Math.floor(+f.drinks||0))),wait:Math.min(8,Math.max(0,+f.wait||0)),
+   drinks:Math.min((typeof brewLimit==='function'?brewLimit():2),Math.max(0,Math.floor(+f.drinks||0))),wait:Math.min(8,Math.max(0,+f.wait||0)),
    fighting:!!f.fighting,built:cleared===4&&!!f.built,
    locked:Array.isArray(f.locked)&&f.locked.length===5&&f.locked.some(k=>Number.isInteger(k)&&k>=0&&k<5)&&
     f.locked.every(k=>k===null||(Number.isInteger(k)&&k>=0&&k<15))?f.locked:null}
@@ -85,7 +85,7 @@ const Fighter=(()=>{
   const o=target(r),f=r.fighter,done=ready(f)
   return {type:done?'launch':'fight',point:done?r.land.route.raftLanding:o,via:[],route:r.fortPath,
    title:done?(resumeAtBank()?'Resume mountain quests':'Build the raft'):o.name+' · '+(r.wave+1)+'/10',label:done?'South bank landing':o.name,
-   detail:(done?'Follow the trail to the south bank. ':[...new Set(waves[r.wave])].map(k=>titles[k]).join(' + ')+' · '+(2-f.drinks)+' heals left. ')+checklist(f)}
+   detail:(done?'Follow the trail to the south bank. ':[...new Set(waves[r.wave])].map(k=>titles[k]).join(' + ')+' · '+Math.max(0,(typeof brewLimit==='function'?brewLimit():2)-f.drinks)+' heals left. ')+checklist(f)}
  }
  // Both objective lists run in the same story world. A checkpoint keeps
  // the other list's wave and surviving foes while position and inventory travel.
@@ -204,7 +204,7 @@ const Fighter=(()=>{
   }
   checkpoint(r)
  }
- const blocked=r=>!!r.fighter&&(r.fighter.drinks>=2||r.fighter.wait>0)
+ const blocked=r=>!!r.fighter&&(r.fighter.drinks>=(typeof brewLimit==='function'?brewLimit():2)||r.fighter.wait>0)
  function drink(r){
   r.healsUsed=++r.fighter.drinks;r.fighter.wait=8
  }

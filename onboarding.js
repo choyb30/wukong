@@ -668,7 +668,7 @@
         </div>
         <p class="wgKicker">Daily Habits</p>
         <h2>Check-Offs, Counters &amp; Timers</h2>
-        <p class="wgLead">Tap <strong>+ Add habit</strong> or <strong>Edit</strong> to customize your routine with checkboxes, daily counters, or live timers.</p>
+        <p class="wgLead">Tap <strong>+ New Vow</strong> or <strong>Edit</strong> to customize your routine with checkboxes, daily counters, or live timers.</p>
         <div class="wgList">
           <div class="wgRow">
             <div class="wgBadge" aria-hidden="true">10</div>

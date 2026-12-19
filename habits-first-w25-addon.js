@@ -160,53 +160,108 @@ const WukongHabitsFirstW25 = (() => {
     }
     const clock = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
     const elapsed = p => p.value+(running(p)?Math.max(0,Math.floor((Date.now()-p.started)/1000)):0);
+    // + New Vow / Edit vow slide-up sheet (2026-12-19). Keeps check, counter and timer
+    // tracking, and adds a stat pillar and a schedule. Uses vowSheet() and PILLARS from app.js.
     function editor(r) {
       const current = r || {title:'',type:'check',target:1};
-      ctx.popup('<h2>'+(r?'Edit habit':'New habit')+'</h2><form id="hfEditor"><label>Name <input style="width:65%" name="title" required value="'+safe(current.title)+'"></label><label>Tracking <select name="type"><option value="check">Check off</option><option value="counter">Counter</option><option value="timer">Timer</option></select></label><label><span></span><input type="number" min="1" step="1" name="target" value="'+current.target+'"></label><p>Earn 10 XP on completion. Changing the goal resets today’s progress.</p><button>Save habit</button></form><button id="hfCancel">Cancel</button> '+(r?'<button id="hfArchive" '+(active(records).length===1?'disabled':'')+'>Archive</button>':''));
-      const f=document.getElementById('hfEditor'), {type,target}=f.elements;
-      const close=()=>f.closest('dialog').close();
-      type.value=current.type;
-      function fields(){
-        target.disabled=type.value==='check';
-        target.parentElement.style.display=target.disabled?'none':'flex';
-        target.previousElementSibling.textContent=type.value==='timer'?'Duration in seconds':'Daily target';
-      }
-      fields();
-      type.onchange=()=>{target.value=type.value==='timer'?300:1;fields()};
-      document.getElementById('hfCancel').onclick=close;
-      if(r)document.getElementById('hfArchive').onclick=()=>{
-        if(!ctx.current()){close();ctx.draw();return}
-        const p=progress(r);
-        day().habitProgress[r.id]={value:Math.min(r.target,elapsed(p)),started:0};
-        close();setRecords(records.map(o=>o===r?{...o,archived:true}:o));ctx.draw();
-      };
-      f.onsubmit=e=>{
-        e.preventDefault();
-        if(!ctx.current()){close();ctx.draw();return}
-        const title=f.elements.namedItem('title').value.trim(),goal=target.disabled?1:Number(target.value);
-        if(!title||records.some(o=>o!==r&&o.title===title)||!Number.isSafeInteger(goal))return alert('Use a unique name and a whole-number goal.');
-        const next={...current,title,type:type.value,target:goal};
-        if(r){
-          const changed=r.type!==next.type||r.target!==goal;
-          if(changed)delete day().habitProgress[r.id];
-          day().done=day().done.flatMap(t=>t!==r.title?[t]:changed?[]:[title]);
+      const DAYS=['S','M','T','W','T','F','S'],ORDER=[1,2,3,4,5,6,0];
+      let pillar=current.pillar||'', sc=current.sched||{type:'daily'};
+      let days=sc.type==='days'&&Array.isArray(sc.days)?sc.days.slice():[0,1,2,3,4,5,6];
+      let mode=sc.type==='week'?'week':days.length===7?'daily':String(days)==='1,2,3,4,5'?'weekdays':'custom';
+      let times=sc.type==='week'?Math.min(6,Math.max(1,sc.times||3)):3, type=current.type;
+      const P=(typeof PILLARS!=='undefined'?PILLARS:{});
+      const html='<h3>'+(r?'EDIT VOW':'NEW VOW')+'</h3><div class=vsOrn>— ◈ —</div><form id="hfEditor">'+
+        '<label class=vowLbl for=vowName>VOW NAME</label><input id=vowName class=vowInput name="title" required maxlength="60" placeholder="e.g. 30m Strength Training" value="'+safe(current.title)+'">'+
+        '<div class=vowLbl>STAT PILLAR</div><div class=vowPillars>'+Object.keys(P).map(k=>'<button type=button data-p="'+k+'"><i>'+P[k].icon+'</i><b>'+P[k].name+'</b><small>'+P[k].gain+'</small></button>').join('')+'</div>'+
+        '<div class=vowLbl>SCHEDULE</div><div class=vowSeg data-seg=sched><button type=button data-s=daily>Daily</button><button type=button data-s=weekdays>Weekdays</button><button type=button data-s=week>3× / week</button></div>'+
+        '<div class=vowDays>'+ORDER.map(i=>'<button type=button data-d="'+i+'" aria-label="'+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]+'">'+DAYS[i]+'</button>').join('')+'</div>'+
+        '<div class=vowTimes><span>Times per week</span><button type=button data-t=-1>−</button><b></b><button type=button data-t=1>+</button></div>'+
+        '<details class=vowMore'+(type!=='check'?' open':'')+'><summary>Tracking · check off, counter or timer</summary><div class=vowSeg data-seg=type><button type=button data-k=check>Check off</button><button type=button data-k=counter>Counter</button><button type=button data-k=timer>Timer</button></div>'+
+        '<label class=vowTarget><span></span><input class=vowInput type="number" min="1" step="1" name="target" value="'+current.target+'"></label></details>'+
+        '<div class=vowGain></div><p class=vowErr role=alert></p>'+
+        '<button class="gold vowSeal">印 '+(r?'Save This Vow':'Seal This Vow')+'</button>'+
+        '<p class=vowNote>'+(r?'Changing tracking or the goal resets today’s progress.':'Vow will be added to your Today list')+'</p>'+
+        (r?'<button type=button id="hfArchive" class=vowLink '+(active(records).length===1?'disabled':'')+'>Archive this vow</button>':'')+
+        '<button type=button id="hfCancel" class=vowLink>Cancel</button></form>';
+      const open=globalThis.vowSheet||((h,w)=>{ctx.popup(h);w(document.getElementById('body'))});
+      const shut=()=>globalThis.closeVowSheet?closeVowSheet():document.querySelector('dialog')?.close();
+      open(html,box=>{
+        const f=box.querySelector('#hfEditor'), {target}=f.elements, err=box.querySelector('.vowErr');
+        function paint(){
+          box.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===pillar));
+          box.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===mode));
+          box.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===type));
+          box.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',days.includes(+b.dataset.d)));
+          box.querySelector('.vowDays').hidden=mode==='week';
+          box.querySelector('.vowTimes').hidden=mode!=='week';
+          box.querySelector('.vowTimes b').textContent=times+'×';
+          box.querySelector('[data-s=week]').textContent=(mode==='week'?times:3)+'× / week';
+          target.disabled=type==='check';
+          target.parentElement.style.display=target.disabled?'none':'flex';
+          target.previousElementSibling.textContent=type==='timer'?'Duration in seconds':'Daily target';
+          const p=P[pillar];
+          box.querySelector('.vowGain').innerHTML='Each check: <b>+10 XP</b>'+(p?' and <b>+1 '+p.name+'</b>. Every '+(typeof PILLAR_STEP!=='undefined'?PILLAR_STEP:10)+' '+p.name+' checks = <b>'+p.name+' level up</b> ('+p.gain+').':'. Pick a pillar to grow Wukong’s build.');
         }
-        close();setRecords(r?records.map(o=>o===r?next:o):records.concat(next));ctx.draw();
-      };
+        box.onclick=e=>{
+          const b=e.target.closest('button');if(!b)return;
+          if(b.dataset.p)pillar=pillar===b.dataset.p?'':b.dataset.p;
+          else if(b.dataset.s){mode=b.dataset.s;if(mode==='daily')days=[0,1,2,3,4,5,6];if(mode==='weekdays')days=[1,2,3,4,5]}
+          else if(b.dataset.d){const d=+b.dataset.d;days=days.includes(d)?days.filter(x=>x!==d):days.concat(d).sort();if(!days.length)days=[d];mode=days.length===7?'daily':String(days)==='1,2,3,4,5'?'weekdays':'custom'}
+          else if(b.dataset.t)times=Math.min(6,Math.max(1,times+(+b.dataset.t)));
+          else if(b.dataset.k){type=b.dataset.k;target.value=type==='timer'?300:type==='counter'?Math.max(1,+target.value||1):1}
+          else return;
+          paint();
+        };
+        paint();
+        box.querySelector('#hfCancel').onclick=shut;
+        if(r)box.querySelector('#hfArchive').onclick=()=>{
+          if(!ctx.current()){shut();ctx.draw();return}
+          const p=progress(r);
+          day().habitProgress[r.id]={value:Math.min(r.target,elapsed(p)),started:0};
+          shut();setRecords(records.map(o=>o===r?{...o,archived:true}:o));ctx.draw();
+        };
+        f.onsubmit=e=>{
+          e.preventDefault();
+          if(!ctx.current()){shut();ctx.draw();return}
+          const title=f.elements.namedItem('title').value.trim(),goal=target.disabled?1:Number(target.value);
+          if(!title||records.some(o=>o!==r&&o.title===title)){err.textContent='Use a name that isn’t already on your list.';return}
+          if(!Number.isSafeInteger(goal)||goal<1){err.textContent='Use a whole-number goal of 1 or more.';return}
+          const sched=mode==='week'?{type:'week',times}:days.length===7?{type:'daily'}:{type:'days',days:days.slice()};
+          const next={...current,title,type,target:goal,pillar:pillar||undefined,sched};
+          if(!next.pillar)delete next.pillar;
+          if(r){
+            const changed=r.type!==next.type||r.target!==goal;
+            if(changed)delete day().habitProgress[r.id];
+            day().done=day().done.flatMap(t=>t!==r.title?[t]:changed?[]:[title]);
+          }
+          shut();setRecords(r?records.map(o=>o===r?next:o):records.concat(next));ctx.draw();
+        };
+        if(!r)setTimeout(()=>{try{f.elements.namedItem('title').focus({preventScroll:true})}catch{}},280);
+      });
     }
     function renderInto(box) {
       clearInterval(timer);
       const d=day(), live=active(records), archived=records.filter(r=>r.archived);
       const btn=(action,label)=>'<button type="button" data-hf="'+action+'">'+label+'</button>';
-      box.innerHTML='<div class=row><h3>Daily habits</h3><b>'+d.done.length+' / '+live.length+'</b></div>'+
+      // Schedules and pillars (app.js). Fall back to plain daily habits if missing.
+      const due=r=>typeof vowDue==='function'?vowDue(r):true;
+      const P=(typeof PILLARS!=='undefined'?PILLARS:{}), DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const schedText=r=>{const sc=r.sched;if(!sc||sc.type==='daily')return 'Daily';
+        if(sc.type==='week'){const left=typeof weekLeft==='function'?weekLeft(r):0;return sc.times+'× / week · '+(left?left+' left this week':'week done ✓')}
+        const ds=(sc.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));return String(ds)==='1,2,3,4,5'?'Weekdays':ds.map(i=>DN[i]).join(' ')};
+      const meta=r=>{const p=P[r.pillar],on=due(r)||r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0;
+        return '<div class=vowMeta>'+(p?'<span class="vowTag '+r.pillar+'">'+p.name.toUpperCase()+'</span>':'')+'<small>'+schedText(r)+(on||d.done.includes(r.title)?'':' · rest day')+'</small></div>'};
+      const counted=live.filter(r=>due(r)||d.done.includes(r.title)||(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0));
+      const G=typeof db!=='undefined'?db.grace:null, scrolls=G?.scrolls??0, rested=!!d.grace;
+      box.innerHTML='<div class=row><h3>Daily vows</h3><span class=vowHead>'+(G?'<button type="button" data-hf="grace" class="graceChip'+(rested?' rested':'')+'" aria-label="Grace Scrolls: '+scrolls+'">📜 '+(rested?'Rested':scrolls)+'</button>':'')+'<b>'+counted.filter(r=>d.done.includes(r.title)).length+' / '+counted.length+'</b></span></div>'+
         live.map(r=>{
           const p=progress(r),done=d.done.includes(r.title);
-          const name=safe(r.title);
-          const control=r.type==='check'?'<label><input type="checkbox" '+(done?'checked':'')+'>'+name+'<span>+10 XP</span></label>':
+          const name=safe(r.title), off=!due(r)&&!done&&!(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0);
+          const control=r.type==='check'?'<label><input type="checkbox" '+(done?'checked':'')+'>'+name+'<span>+10 XP</span>'+meta(r)+'</label>':
             '<div style="flex:1;min-width:0"><b>'+name+'</b><p style="margin:5px 0" data-time>'+ (r.type==='timer'?clock(p.value)+' / '+clock(r.target):p.value+' / '+r.target)+' · +10 XP</p>'+
-            (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+'</div>';
-          return '<div class=row data-record="'+safe(r.id)+'" style="border-top:var(--line);padding:6px 0;overflow-wrap:anywhere">'+control+btn('edit','Edit')+'</div>';
-        }).join('')+'<div class=row style="margin-top:12px">'+btn('new','+ Add habit')+(archived.length?btn('list','Archived · '+archived.length):'')+'</div>'+
+            (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+meta(r)+'</div>';
+          return '<div class="row'+(off?' vowOff':'')+'" data-record="'+safe(r.id)+'" style="border-top:var(--line);padding:6px 0;overflow-wrap:anywhere">'+control+btn('edit','Edit')+'</div>';
+        }).join('')+'<div class=row style="margin-top:12px">'+btn('new','+ New Vow')+(typeof pillarHelp==='function'?btn('pillars','Pillars'):'')+(archived.length?btn('list','Archived · '+archived.length):'')+'</div>'+
         (expanded?archived.map(r=>'<div class=track data-record="'+safe(r.id)+'">'+safe(r.title)+btn('restore','Restore')+'</div>').join(''):'');
       const record=el=>records.find(r=>r.id===el.closest('[data-record]')?.dataset.record);
       box.onchange=e=>{const r=record(e.target);if(r)change(r,e.target.checked?1:0)};
@@ -216,6 +271,8 @@ const WukongHabitsFirstW25 = (() => {
         if(!ctx.current())return ctx.draw();
         const r=record(e.target);
         if(action==='new'||action==='edit')return editor(r);
+        if(action==='grace')return graceSheet();
+        if(action==='pillars')return pillarHelp();
         if(action==='list'){expanded=!expanded;return renderInto(box)}
         const p=progress(r);
         if(action==='restore'){

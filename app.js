@@ -2,7 +2,20 @@ const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),n
 // Save format. Version 2 adds a version number and backup reminder fields.
 // Older saves (no version) load unchanged apart from filling in missing fields.
 const SAVE_VERSION=2
-function freshSave(){return {version:SAVE_VERSION,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]}}}
+// ===== VOW TUNING · custom vows, stat pillars and Grace Scrolls (tweak freely) =====
+const PILLAR_STEP=10              // checks of a pillar's vows needed for each pillar level
+const PILLAR_MAX_LEVEL=10         // highest level each pillar can reach
+const BODY_HP_PER_LEVEL=5         // Body: +Max HP per level
+const BODY_ARMOR_PER_LEVEL=.02    // Body: −2% damage taken per level (Armour)
+const MIND_CRIT_PER_LEVEL=.03     // Mind: +3% critical hit chance per level
+const MIND_CRIT_MULT=1.5          // Mind: a critical hit deals ×1.5 damage
+const MIND_DMG_PER_LEVEL=.02      // Mind: +2% staff and strike damage per level
+const BASE_BREWS=2                // camp heals (brews) per fight before Spirit
+const SPIRIT_LEVELS_PER_BREW=3    // Spirit: +1 brew charge every 3 levels
+const SPIRIT_MAX_EXTRA_BREWS=2    // Spirit: at most +2 brew charges
+const GRACE_EVERY_DAYS=7          // earn 1 Grace Scroll for every 7 streak days
+const GRACE_MAX=3                 // most Grace Scrolls you can hold
+function freshSave(){return {version:SAVE_VERSION,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]}}}
 function migrate(x){
  const base=freshSave()
  if(!x||typeof x!=='object'||Array.isArray(x))return base
@@ -17,6 +30,11 @@ function migrate(x){
   d.done=words(d.done);d.log=five(d.log,[0,0,0,0,0]);d.goals=five(d.goals,x.goals)
  }
  x.wins=Number.isSafeInteger(x.wins)&&x.wins>=0?x.wins:0
+ // Grace Scrolls (added 2026-12-19). Optional fields; older saves start with none.
+ const g=x.grace&&typeof x.grace==='object'?x.grace:{}
+ x.grace={scrolls:Math.min(GRACE_MAX,Number.isSafeInteger(g.scrolls)&&g.scrolls>0?g.scrolls:0),
+  earned:words(g.earned).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).slice(-40)}
+ for(const d of Object.values(x.days))if(d.grace!==true)delete d.grace
  // First-map offers reuse the collected ID array in version 2.
  const cp=x.checkpoint
  if(cp?.level===0&&x.wins===0&&Number.isInteger(cp.wave)&&cp.wave>=0&&cp.wave<10){
@@ -83,8 +101,8 @@ habitAdapter.syncDay()
 persist()
 xp=Object.values(db.days).reduce((s,d)=>s+score(d),db.wins*25)
 stage=levels.filter(x=>x<=xp).length-1
-let next=levels[stage+1],s=0,start=score(day)?0:1
-while(score(db.days[key(start+s)]))s++
+let next=levels[stage+1],s=activeStreak()
+earnGrace(s)
 $('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div><small>STAGE 0'+(stage+1)+'　 /　 05</small><h1>'+names[stage]+'</h1><div class=row><b>'+xp+' XP</b><span>'+(next?(next-xp)+' XP to '+names[stage+1]:'Fully evolved')+'</span></div><progress value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><div class=row><button class=gold style="margin:0" onclick="adventure()">⚔　Adventure · Lv '+(db.wins+1)+'</button><button onclick="evolution()">Evolution</button></div></div>'
 $('date').textContent='Today · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
 $('streak').textContent='✦ '+s+' day streak'
@@ -114,8 +132,138 @@ function migrateSatchel(x){
 function fullDay(d){return !!d?.full&&d.done.length>=d.full}
 function fullStreak(offset=0){
  let s=0
- while(fullDay(db.days[key(offset+s)]))s++
+ for(let i=offset;i<offset+400;i++){
+  if(fullDay(db.days[key(i)]))s++
+  else if(!vowExcused(key(i)))break
+ }
  return s
+}
+// ===== Custom vows: schedules, pillars and Grace Scrolls =====
+// A vow record (habits-first-w25-addon.js) may carry pillar:'body'|'mind'|'spirit'
+// and sched:{type:'days',days:[0-6]} or {type:'week',times:3}. Missing = daily, no pillar.
+const PILLARS={body:{name:'Body',icon:'🛡️',gain:'+HP & Armour'},mind:{name:'Mind',icon:'🪄',gain:'+Crit & Staff DMG'},spirit:{name:'Spirit',icon:'🍶',gain:'+Brew charge'}}
+function vowRecords(){try{return habitAdapter.getRecords()}catch{return []}}
+function dateOf(k){return new Date(k+'T12:00:00')}
+function keyOf(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function weekDone(r,k){
+ // Checks of this vow from Monday of k's week up to (not including) k.
+ const d=dateOf(k),back=(d.getDay()+6)%7
+ let n=0
+ for(let i=1;i<=back;i++){const x=new Date(d);x.setDate(d.getDate()-i);if(db.days[keyOf(x)]?.done?.includes(r.title))n++}
+ return n
+}
+// 'due' = must be done that day for a perfect day and to keep the streak.
+function vowDue(r,k=key()){
+ const sc=r.sched
+ if(!sc||sc.type==='daily')return true
+ if(sc.type==='days')return Array.isArray(sc.days)&&sc.days.includes(dateOf(k).getDay())
+ if(sc.type==='week'){
+  const need=(sc.times||3)-weekDone(r,k),left=7-(dateOf(k).getDay()+6)%7
+  return need>0&&need>=left
+ }
+ return true
+}
+function weekLeft(r,k=key()){return Math.max(0,(r.sched?.times||3)-weekDone(r,k)-(db.days[k]?.done?.includes(r.title)?1:0))}
+// Today's list follows db.tasks; a task without a vow record counts as a plain daily habit.
+function liveVows(){const recs=vowRecords();return db.tasks.map(t=>recs.find(r=>r.title===t&&!r.archived)||{title:t})}
+function dueVows(k=key()){return liveVows().filter(r=>vowDue(r,k))}
+// A day is excused (does not break streaks) when a Grace Scroll was used or no vow was due.
+function vowExcused(k){
+ if(db.days[k]?.grace)return true
+ if(k>=key())return false
+ const live=liveVows()
+ return live.length>0&&!live.some(r=>vowDue(r,k))
+}
+function activeStreak(){
+ let s=0
+ for(let i=score(db.days[key()])?0:1;i<400;i++){
+  if(score(db.days[key(i)]))s++
+  else if(!vowExcused(key(i)))break
+ }
+ return s
+}
+function earnGrace(s){
+ const k=key()
+ db.grace??={scrolls:0,earned:[]}
+ if(!s||s%GRACE_EVERY_DAYS||!score(day)||db.grace.earned.includes(k))return
+ db.grace.earned=db.grace.earned.concat(k).slice(-40)
+ if(db.grace.scrolls<GRACE_MAX){db.grace.scrolls++;setTimeout(()=>graceToast('📜 Grace Scroll earned · '+s+'-day streak'),400)}
+ persist()
+}
+function graceToast(text){const note=$('payout');note.textContent=text;note.hidden=false;clearTimeout(checkHabit.timer);checkHabit.timer=setTimeout(()=>note.hidden=true,3600)}
+function daysToGrace(){return GRACE_EVERY_DAYS-activeStreak()%GRACE_EVERY_DAYS}
+function graceSheet(){
+ const today=db.days[key()],y=key(1),yd=db.days[y],g=db.grace??={scrolls:0,earned:[]}
+ const restedToday=!!today?.grace,canToday=!restedToday&&!today?.done?.length
+ const canYesterday=!yd?.grace&&!score(yd)&&!vowExcused(y)
+ const btn=(id,label,on,gold)=>'<button type=button data-g="'+id+'" class="'+(gold?'gold':'')+'" '+(on?'':'disabled')+'>'+label+'</button>'
+ vowSheet('<h3>GRACE SCROLL</h3><div class=vsOrn>— ◈ —</div><div class=graceArt>📜</div>'+
+  '<p class=graceText>Sick or travelling? Use a scroll and the day is <b>rested, not missed</b>. Your streak is frozen, not broken, and you get no Rusty aura.</p>'+
+  '<div class=vowGain>You have <b>'+g.scrolls+' scroll'+(g.scrolls===1?'':'s')+'</b> (max '+GRACE_MAX+') · Earn 1 for every '+GRACE_EVERY_DAYS+' days of streak · Next in <b>'+daysToGrace()+' day'+(daysToGrace()===1?'':'s')+'</b></div>'+
+  (restedToday?btn('undo','Undo today’s rest (refund scroll)',true):btn('today','📜 Rest Today',g.scrolls>0&&canToday,true))+
+  (canYesterday?btn('yesterday','📜 Rest Yesterday (missed it)',g.scrolls>0):'')+
+  (!restedToday&&today?.done?.length?'<p class=vowNote>You already checked a vow today, so today counts.</p>':'')+
+  '<button type=button data-g="close" class=vowLink>Not now</button>',box=>{
+  box.onclick=e=>{
+   const a=e.target.dataset?.g;if(!a)return
+   if(a==='close')return closeVowSheet()
+   if(a==='undo'){if(db.days[key()]?.grace&&!db.days[key()].done.length){delete db.days[key()].grace;g.scrolls=Math.min(GRACE_MAX,g.scrolls+1)}}
+   else{
+    if(g.scrolls<1)return
+    const k=a==='today'?key():y
+    const d=db.days[k]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}
+    if(d.grace||d.done.length)return
+    d.grace=true;g.scrolls--
+   }
+   persist();closeVowSheet();draw();graceToast(a==='undo'?'Rest undone · scroll returned':'📜 Rested · streak frozen')
+  }
+ })
+}
+// Stat pillars: lifetime checks of vows tagged to each pillar.
+function pillarLevels(){
+ const tag={},pts={body:0,mind:0,spirit:0}
+ for(const r of vowRecords())if(PILLARS[r.pillar])tag[r.title]=r.pillar
+ for(const d of Object.values(db.days))for(const t of d.done)if(tag[t])pts[tag[t]]++
+ const lv=p=>Math.min(PILLAR_MAX_LEVEL,Math.floor(pts[p]/PILLAR_STEP))
+ return {pts,body:lv('body'),mind:lv('mind'),spirit:lv('spirit')}
+}
+function pillarBonus(){
+ if(pillarBonus.c)return pillarBonus.c
+ let L={body:0,mind:0,spirit:0,pts:{body:0,mind:0,spirit:0}}
+ try{L=pillarLevels()}catch{return {hp:0,armor:0,crit:0,dmg:1,brews:0,L}}
+ return pillarBonus.c={hp:L.body*BODY_HP_PER_LEVEL,armor:Math.min(.6,L.body*BODY_ARMOR_PER_LEVEL),crit:Math.min(.75,L.mind*MIND_CRIT_PER_LEVEL),
+  dmg:1+L.mind*MIND_DMG_PER_LEVEL,brews:Math.min(SPIRIT_MAX_EXTRA_BREWS,Math.floor(L.spirit/SPIRIT_LEVELS_PER_BREW)),L}
+}
+// Total camp heals per fight. fighter.js and the HUD read this.
+function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE_BREWS}}
+// Mind: bonus damage and critical hits. Returns the hit and whether it was critical.
+function mindStrike(hit){
+ const b=pillarBonus()
+ hit=Math.round(hit*b.dmg)
+ if(b.crit>0&&Math.random()<b.crit)return [Math.round(hit*MIND_CRIT_MULT),true]
+ return [hit,false]
+}
+function pillarHelp(){
+ const b=pillarBonus(),L=b.L
+ popup('<h2>Stat pillars</h2><p>Tag a vow to a pillar when you make or edit it. Every '+PILLAR_STEP+' checks of that pillar’s vows add a level (max '+PILLAR_MAX_LEVEL+').</p>'+
+  ['body','mind','spirit'].map(p=>'<div class=track>'+PILLARS[p].icon+' '+PILLARS[p].name+' · Lv '+L[p]+'<span>'+L.pts[p]+' checks</span><b>'+
+  (p==='body'?'+'+b.hp+' HP · −'+Math.round(b.armor*100)+'% damage':p==='mind'?Math.round(b.crit*100)+'% crit · +'+Math.round((b.dmg-1)*100)+'% damage':'+'+b.brews+' brew charge'+(b.brews===1?'':'s'))+'</b></div>').join('')+
+  '<p>Body: +'+BODY_HP_PER_LEVEL+' max HP and −'+Math.round(BODY_ARMOR_PER_LEVEL*100)+'% damage taken per level. Mind: +'+Math.round(MIND_CRIT_PER_LEVEL*100)+'% crit chance and +'+Math.round(MIND_DMG_PER_LEVEL*100)+'% staff damage per level. Spirit: +1 camp brew (heal) every '+SPIRIT_LEVELS_PER_BREW+' levels, up to +'+SPIRIT_MAX_EXTRA_BREWS+'.</p>')
+}
+// Shared slide-up sheet for New Vow and Grace Scroll.
+function vowSheet(html,wire){
+ closeVowSheet(true)
+ const o=document.createElement('div');o.id='vowSheet';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true')
+ o.innerHTML='<div class=vowPanel><div class=vowGrab></div>'+html+'</div>'
+ o.addEventListener('click',e=>{if(e.target===o)closeVowSheet()})
+ document.body.appendChild(o);wire(o.querySelector('.vowPanel'))
+ requestAnimationFrame(()=>o.classList.add('open'))
+ vowSheet.esc=e=>{if(e.key==='Escape')closeVowSheet()};addEventListener('keydown',vowSheet.esc)
+}
+function closeVowSheet(now){
+ const o=$('vowSheet');if(!o)return
+ removeEventListener('keydown',vowSheet.esc);o.id='';o.classList.remove('open')
+ if(now)o.remove();else setTimeout(()=>o.remove(),260)
 }
 function copperRate(n){return n<=5?5:2}
 function toggle(i){checkHabit(i)}
@@ -127,7 +275,8 @@ function checkHabit(i){
  let coins=0,title='Habit complete'
  if(adding&&n>day.paid){
   day.paid=n;coins=copperRate(n)
-  if(n===db.tasks.length&&!day.full){
+  const due=dueVows()
+  if(due.length&&n>=due.length&&due.every(r=>day.done.includes(r.title))&&!day.full){
    day.full=n
    const streak=fullStreak()
    const [xpBonus,coinBonus]=({3:[30,30],7:[75,75],14:[150,150],30:[300,300]})[streak]||[0,0]
@@ -315,10 +464,11 @@ function refreshStats(inBag=false){
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
  const old=stats
  $('gearSummary').innerHTML='<div><small>'+n+' HABITS · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
- stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2],atk:12+n+formStage*2+equipped(0)[2]}
+ pillarBonus.c=null;const pb=pillarBonus()
+ stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+pb.hp,atk:12+n+formStage*2+equipped(0)[2]}
  if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1);if(run?.fighter&&run.combat)Object.assign(run.combat,Fighter.rank())
  if(run&&old)run.hp=Math.max(1,run.hp+stats.hp-old.hp)
- $('stats').innerHTML='<small>HABIT POWER · '+n+' COMPLETED</small><div class=row><b>♥ '+stats.hp+' HP</b><b>✦ '+stats.atk+' attack</b></div><p>Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+[ 'Swift hands · faster attacks','Heavy blows · double damage','Jade heart · heal on kills','Wind step · faster movement','Sun shield · halve damage'].map((t,i)=>'<div class=row>'+t+'<b>'+(stats.n>=[1,3,5,8,12][i]?'Active':[1,3,5,8,12][i]+' habits')+'</b></div>').join('')
+ $('stats').innerHTML='<small>HABIT POWER · '+n+' COMPLETED</small><div class=row><b>♥ '+stats.hp+' HP</b><b>✦ '+stats.atk+' attack</b></div><p>Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+(pb.L.body+pb.L.mind+pb.L.spirit?'<div class=row>Pillars · Body '+pb.L.body+' · Mind '+pb.L.mind+' · Spirit '+pb.L.spirit+'<b>+'+pb.hp+' HP · '+Math.round(pb.crit*100)+'% crit · +'+pb.brews+' brew</b></div>':'')+[ 'Swift hands · faster attacks','Heavy blows · double damage','Jade heart · heal on kills','Wind step · faster movement','Sun shield · halve damage'].map((t,i)=>'<div class=row>'+t+'<b>'+(stats.n>=[1,3,5,8,12][i]?'Active':[1,3,5,8,12][i]+' habits')+'</b></div>').join('')
  if(run?.animal&&formLock(run.animal.i))run.animal=null
  if(run)for(let i=0;i<arts.length;i++)if(lockReason(i))run.buff[i]=0
  deck();$('player').src=art[formStage]
@@ -6005,9 +6155,9 @@ function protection(f){
 }
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
- let hit=Math.round(amount*(run.combat?.playerAtkMult??1)*protection(f)*(run.buff[3]>0?2:1))
+ let [hit,crit]=mindStrike(amount*(run.combat?.playerAtkMult??1)*protection(f)*(run.buff[3]>0?2:1))
  if(run.fighter)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
- run.pop={x:f.x,y:f.y,value:hit,life:.5}
+ run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
 }
 function cast(i){
@@ -6223,9 +6373,9 @@ function infant(r,dt,move,x){
   let fist={x:r.x+39*Math.cos(p.a),y:r.y+39*Math.sin(p.a)}
   for(let e of r.foes){
    if(p.id===2?dist(e,r)>65:dist(e,fist)>(e.boss?37:27)&&dist(r,e)>27)continue
-   let damage=Math.round((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*power[p.id]*(stats.n>=3?2:1))
+   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*power[p.id]*(stats.n>=3?2:1))
  if(r.fighter)damage=Fighter.hit(r,e,damage,true);   e.hp-=damage;r.damage=(r.damage||0)+damage
-   r.pop={x:e.x,y:e.y,value:damage,life:.48}
+   r.pop={x:e.x,y:e.y,value:crit&&damage?damage+'!':damage,life:.48}
    e.flash=.14
    if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(p.a)*(p.id===3?25:5))
    if(!Fighter.sturdy(e)&&damage)e.y=clampY(e.y+Math.sin(p.a)*(p.id===3?25:5))
@@ -6645,7 +6795,7 @@ function step(dt){
  }
  function hurt(scale,unblockable=false,lethal=false){
  if(unlimited()||(!unblockable&&(r.stone||r.inv>0)))return
- const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??1))
+ const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??1)*(1-pillarBonus().armor))
  r.hp=Math.max(0,r.hp-damage);r.inv=.55;r.hurt=.24
  }
  r.drum=Math.max(0,r.drum-dt);r.haze=Math.max(0,r.haze-dt)
@@ -7311,7 +7461,7 @@ const satchel=(()=>{
    effect='Heals '+o.heal+' HP · '+o.count+' in bag'+(field?' · '+run.hp+' / '+stats.hp+' HP':' · Use while exploring')
    use.textContent=!o.count?'Empty':field&&run.hp>=stats.hp?'Full HP':'Use one'
    use.disabled=!field||run.hp>=stats.hp||!o.count
-   buy.textContent=o.price?'Buy · '+o.price+' copper':'Brew at camp';if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=2?'Camp limit':Math.ceil(run.fighter.wait)+'s'}
+   buy.textContent=o.price?'Buy · '+o.price+' copper':'Brew at camp';if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=brewLimit()?'Camp limit':Math.ceil(run.fighter.wait)+'s'}
    buy.disabled=!o.price||wallet().copper<o.price
   }else if(o?.category==='Gear'){
    const wearing=equipped(o.slot,true)===gear[o.slot][o.index]
