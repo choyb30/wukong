@@ -10,8 +10,16 @@ const MobAnimator=(()=>{
   Vanguard: {wind:.72,tilt:-8,  snap:12, recover:.32},
   Shaman:   {wind:.72,tilt:-8,  snap:12, recover:.35},
   Chieftain:{wind:.72,tilt:-13, snap:17, recover:.38,heavy:true},
-  Havoc:    {wind:.94,tilt:-12, snap:16, recover:.4, heavy:true}
+  Havoc:    {wind:.94,tilt:-12, snap:16, recover:.4, heavy:true},
+  PV_Raider:   {wind:.42,tilt:-10, snap:14, recover:.26},
+  PV_Slinger:  {wind:.72,tilt:-15, snap:14, recover:.36},
+  PV_Smuggler: {wind:.64,tilt:-11, snap:15, recover:.30},
+  PV_Brute:    {wind:1.05,tilt:-9, snap:13, recover:.40,heavy:true},
+  PV_Commander:{wind:.90,tilt:-13, snap:17, recover:.38,heavy:true}
  }
+ // Peach Valley camps (roam with pvCamp) get the same effects as story camps; other roaming fights stay plain.
+ const noFX=r=>!!(r&&r.roam&&!r.roam.pack?.pvCamp)
+ const allowFX=r=>!!(r&&((r.fighter&&!r.roam)||r.roam?.pack?.pvCamp))
  const states=['IDLE','WINDUP','STRIKE','RECOVER','HIT','BLOCKED']
  const sprites=new Map(),sheets=new Map()
  function surface(w,h){
@@ -60,7 +68,7 @@ const MobAnimator=(()=>{
    pool:Array.from({length:40},()=>({life:0,x:0,y:0,vx:0,vy:0,duration:0,size:0,type:'',color:ink}))}
  }
  function begin(r){
-  if(r.roam||!r.fighter)return
+  if(!allowFX(r))return
   r.mobFX=scene()
   for(const f of r.foes){actor(f);sprite(f)}
  }
@@ -85,22 +93,22 @@ const MobAnimator=(()=>{
   s.strength=Math.max(force,s.shake>0?s.strength:0);s.shake=.12
  }
  function freeze(r,f,heavy){
-  const s=r.mobFX,a=actor(f),delay=heavy?(f.unit==='Brute'?.09:f.unit==='Havoc'?.085:.075):.045
+  const s=r.mobFX,a=actor(f),delay=heavy?(f.unit==='Brute'||f.unit==='PV_Brute'?.09:f.unit==='Havoc'||f.unit==='PV_Commander'?.085:.075):.045
   a.hold=Math.max(a.hold,delay);s.stop=Math.max(s.stop,delay)
   const hero=s.hero
   hero.time=r.time;hero.walk=r.walk;hero.swing=r.swing;hero.face=r.face;hero.aim=r.aim
   hero.hand=r.hand;hero.carved=r.carved
   hero.punch=r.punch?Object.assign(s.punch,r.punch):null
-  if(heavy)shake(s,f.unit==='Havoc'&&f.phase2?4:2.8)
+  if(heavy)shake(s,(f.unit==='Havoc'||f.unit==='PV_Commander')&&f.phase2?4:2.8)
  }
  function hero(r){
   const s=r.mobFX
-  if(!s?.stop||r.travel||r.roam)return r
+  if(!s?.stop||r.travel||noFX(r))return r
   s.hero.x=r.x;s.hero.y=r.y
   return s.hero
  }
  function hit(r,f,basic,braced){
-  if(!r.mobFX||!f.unit||r.roam||r.travel)return
+  if(!r.mobFX||!f.unit||noFX(r)||r.travel)return
   const a=actor(f)
   a.face=r.x>=f.x?1:-1
   state(a,braced?'BLOCKED':'HIT');a.flash=!braced
@@ -109,7 +117,7 @@ const MobAnimator=(()=>{
   else emit(r.mobFX,'spark',f.x+10*a.face,f.y-6,4,paper)
  }
  function contact(r,f){
-  if(!r.mobFX||r.roam)return
+  if(!r.mobFX||noFX(r))return
   if(f.anim?.state==='STRIKE')f.anim.age=.039
   freeze(r,f,profiles[f.unit].heavy)
   emit(r.mobFX,'spark',r.x,r.y-6,5,bronze)
@@ -119,21 +127,21 @@ const MobAnimator=(()=>{
   const a=actor(f),s=r.mobFX,k=f.unit
   state(a,'STRIKE');a.age=.012;a.plan=p;a.ang=p.a;a.face=Math.cos(p.a)>=0?1:-1;a.follow=!!p.follow
   a.flash=false
-  if(k==='Scout')emit(s,'dust',f.x,f.y+20,5,dust)
-  if(k==='Brute'){
+  if(k==='Scout'||k==='PV_Smuggler')emit(s,'dust',f.x,f.y+20,5,dust)
+  if(k==='Brute'||k==='PV_Brute'){
    emit(s,'dust',f.x+65*Math.cos(p.a),f.y+65*Math.sin(p.a),9,dust)
    emit(s,'pebble',f.x+65*Math.cos(p.a),f.y+65*Math.sin(p.a),7,ink)
   }
-  if(k==='Havoc'||k==='Shaman'){
-   emit(s,'scorch',p.x,p.y,k==='Havoc'?3:1,ink)
+  if(k==='Havoc'||k==='Shaman'||k==='PV_Commander'){
+   emit(s,'scorch',p.x,p.y,k==='Havoc'||k==='PV_Commander'?3:1,ink)
    emit(s,'smoke',p.x,p.y,5,ink)
   }
-  if(k==='Havoc')shake(s,f.phase2?4:2.5)
+  if(k==='Havoc'||k==='PV_Commander')shake(s,f.phase2?4:2.5)
  }
  function summon(r,f){if(r.mobFX)emit(r.mobFX,'smoke',f.x,f.y,8,ink)}
  function animate(s,f,r,dt){
   const a=actor(f),k=f.unit,p=f.plan
-  const rage=k==='Chieftain'&&(r.battleTime>=25||f.hp<f.max*.5)||k==='Havoc'&&(f.phase2||r.battleTime>=45)
+  const rage=k==='Chieftain'&&(r.battleTime>=25||f.hp<f.max*.5)||(k==='Havoc'||k==='PV_Commander')&&(f.phase2||r.battleTime>=45)
   if(rage&&!a.enraged){a.enraged=true;a.roar=.3}
   if(a.enraged&&(a.nextEmber-=dt)<=0){
    a.nextEmber=.098;emit(s,'ember',f.x,f.y+20,1,s.next%3?red:ember)
@@ -159,7 +167,7 @@ const MobAnimator=(()=>{
  }
  function tick(r,dt){
   const s=r.mobFX
-  if(!s||r.travel||r.roam)return
+  if(!s||r.travel||noFX(r))return
   s.time+=dt;s.shake=Math.max(0,s.shake-dt);s.stop=Math.max(0,s.stop-dt)
   for(let j=0;j<s.pool.length;j++)if(s.pool[j].life>0)s.pool[j].life-=dt
   for(let j=0;j<r.foes.length;j++)animate(s,r.foes[j],r,dt)
@@ -167,18 +175,18 @@ const MobAnimator=(()=>{
  function pose(f){
   const a=actor(f),k=f.unit,pr=profiles[k],st=a.state
   const breath=.5-.5*Math.cos(a.clock*tau/(a.enraged?.85:1.4))
-  const left=a.follow&&k==='Raider'
+  const left=a.follow&&(k==='Raider'||k==='PV_Raider')
   let pull=0,push=0,hop=0
   if(st==='WINDUP')pull=a.wind*a.wind*(3-2*a.wind)
   if(st==='STRIKE'){pull=(1-sat(a.age/.04))**3;push=1-pull}
   if(st==='RECOVER'){
    const t=sat(a.age/pr.recover)
    push=1-t*t*(3-2*t)
-   if(k==='Slinger')hop=Math.sin(Math.PI*t)
+   if(k==='Slinger'||k==='PV_Slinger')hop=Math.sin(Math.PI*t)
   }
   const rest=1-pull-push
-  a.sx=1-.03*breath*rest+(k==='Brute'?.14:.08)*pull+.15*push
-  a.sy=1+.04*breath*rest-(k==='Brute'?.16:.10)*pull-.12*push
+  a.sx=1-.03*breath*rest+(k==='Brute'||k==='PV_Brute'?.14:.08)*pull+.15*push
+  a.sy=1+.04*breath*rest-(k==='Brute'||k==='PV_Brute'?.16:.10)*pull-.12*push
   a.tilt=(left?14:pr.tilt)*pull+(left?-12:pr.snap)*push
   const along=18*push-6*pull
   a.dx=along*Math.abs(Math.cos(a.ang))-14*hop
@@ -239,7 +247,7 @@ const MobAnimator=(()=>{
  function warning(g,f,s){
   const p=f.plan,k=f.unit
   if(!p)return
-  const q=sat(1-p.left/p.duration),A=p.arc,R=p.radius,king=k==='Havoc',brute=k==='Brute'
+  const q=sat(1-p.left/p.duration),A=p.arc,R=p.radius,king=k==='Havoc'||k==='PV_Commander',brute=k==='Brute'||k==='PV_Brute'
   const danger=king?red:k==='Shaman'?ember:bronze
   g.save();g.translate(p.ground?p.x:f.x,p.ground?p.y:f.y)
   if(p.lane){
@@ -297,16 +305,16 @@ const MobAnimator=(()=>{
   const q=sat(t/.31)
   if(q>=1)return
   g.save();g.globalAlpha=1-q*q;g.translate(f.x,f.y);g.rotate(p.a)
-  if(k==='Scout'||k==='Vanguard'){
-   const end=k==='Scout'?107:93
-   streak(g,k==='Scout'?-80:9,end,0,7,ink)
+  if(k==='Scout'||k==='Vanguard'||k==='PV_Smuggler'){
+   const end=k==='Scout'||k==='PV_Smuggler'?107:93
+   streak(g,k==='Scout'||k==='PV_Smuggler'?-80:9,end,0,7,ink)
    streak(g,-20,end+6,-2,4,paper);streak(g,12,end-14,6,2,dust)
-  }else if(k==='Brute'){
+  }else if(k==='Brute'||k==='PV_Brute'){
    const rad=p.radius*(.3+.7*Math.sqrt(q))
    brush(g,rad,-p.arc,p.arc,11,dust);brush(g,rad-6,-p.arc,p.arc,3,paper)
    for(let j=0;j<7;j++){g.save();g.rotate((j-3)*.32);streak(g,34,rad+8,0,2,ink);g.restore()}
   }else if(!p.ground){
-   const big=k==='Havoc'||k==='Chieftain',swing=p.arc
+   const big=k==='Havoc'||k==='Chieftain'||k==='PV_Commander',swing=p.arc
    const tip=-swing+swing*2*sat(.38+t*5.6)
    if(a.follow)g.scale(1,-1)
    const r=p.radius*.91
@@ -332,7 +340,7 @@ const MobAnimator=(()=>{
    const f=r.foes[j],a=actor(f)
    if(a.enraged){
     g.save();g.translate(f.x,f.y+FortArt.sizes[f.unit]*.4);g.scale(1,.42)
-    const d=f.unit==='Havoc'?58:39
+    const d=f.unit==='Havoc'||f.unit==='PV_Commander'?58:39
     oval(g,0,0,d,d,'#B829253c')
     for(let i=0;i<3;i++){
      const t=(s.time*1.5+i/3)%1
@@ -381,7 +389,7 @@ const MobAnimator=(()=>{
  }
  function effects(g,r,front){
   const s=r.mobFX
-  if(!s||r.travel||r.roam)return
+  if(!s||r.travel||noFX(r))return
   // Limit clear and composite bandwidth to the region actually carrying ink.
   x0=y0=Infinity;x1=y1=-Infinity
   if(!front)for(let i=0;i<r.hazards.length;i++){
@@ -402,7 +410,7 @@ const MobAnimator=(()=>{
       include(f.x,f.y,36);include(p.x,p.y,36)
      }else if(p.ground){
       include(p.x,p.y,p.radius+10)
-      if(f.unit==='Slinger')include(f.x,f.y-42,62)
+      if(f.unit==='Slinger'||f.unit==='PV_Slinger')include(f.x,f.y-42,62)
      }else include(f.x,f.y,p.radius+14)
     }
    }
@@ -417,7 +425,7 @@ const MobAnimator=(()=>{
   if(!layer){layer=surface(1,1);ctx=layer.getContext('2d')}
   const d=Math.min(gameHUD.scale,1.5)
   const w=Math.min(gameHUD.width+14,900),h=Math.min(gameHUD.height+14,900)
-  const o=w===900||h===900?Fighter.target(r):null
+  const o=w===900||h===900?(r.roam?.pack?.pvCamp?r.roam.pack.pvCamp:Fighter.target(r)):null
   const left=w===900?o.x-450:r.x-w/2,top=h===900?o.y-450:r.y-gameHUD.center()-7
   const x=Math.max(Math.floor(x0),left),y=Math.max(Math.floor(y0),top)
   const W=Math.ceil((Math.min(x1,left+w)-x)*d),H=Math.ceil((Math.min(y1,top+h)-y)*d)
@@ -436,7 +444,7 @@ const MobAnimator=(()=>{
  }
  function camera(g,r){
   const s=r.mobFX
-  if(!s?.shake||r.travel||r.roam)return
+  if(!s?.shake||r.travel||noFX(r))return
   const d=s.strength*(s.shake/.12)
   g.translate(d*Math.cos(s.shake*180),d*.74*Math.sin(s.shake*146))
  }

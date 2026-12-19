@@ -1,6 +1,6 @@
 // World-space art for the four Fighter outposts. All sprite origins are at the feet.
 const FortArt=(()=>{
- const images=['forts','fort-details','foes-foothills'].map(name=>{
+ const images=['forts','fort-details','foes-foothills','peach-valley-foes'].map(name=>{
   const img=new Image()
   img.src='art/'+name+'.png'
   return img
@@ -27,6 +27,9 @@ const FortArt=(()=>{
   Scout:[23,90,448,424],Raider:[463,90,853,423],Slinger:[946,16,1291,428],Brute:[1366,0,1734,429],
   Vanguard:[8,489,433,868],Chieftain:[440,444,891,870],Shaman:[922,429,1291,872],Havoc:[1343,433,1774,887]
  })
+ sheet(3,{
+  PV_Raider:[0,0,300,300],PV_Slinger:[300,0,600,300],PV_Smuggler:[600,0,900,300],PV_Brute:[900,0,1200,300],PV_Commander:[1200,0,1500,300]
+ })
  function body(unit){
   if(bodies.has(unit))return bodies.get(unit)
   const a=atlas[unit]
@@ -42,7 +45,8 @@ const FortArt=(()=>{
   rig.height=.89/(mesh.box.y1-mesh.box.y0)
   // The raised weapon sits above the head in these silhouettes.
   const head=rig.bones.find(b=>b.n==='head')
-  const pos={Scout:[.58,.22],Raider:[.58,.19],Slinger:[.5,.32],Brute:[.55,.37],Vanguard:[.53,.2],Chieftain:[.44,.2],Shaman:[.5,.29],Havoc:[.36,.27]}[unit]
+  const pos={Scout:[.58,.22],Raider:[.58,.19],Slinger:[.5,.32],Brute:[.55,.37],Vanguard:[.53,.2],Chieftain:[.44,.2],Shaman:[.5,.29],Havoc:[.36,.27],
+   PV_Raider:[.52,.22],PV_Slinger:[.46,.28],PV_Smuggler:[.48,.24],PV_Brute:[.52,.26],PV_Commander:[.48,.24]}[unit]
   head.cx=head.px=mesh.box.x0+(mesh.box.x1-mesh.box.x0)*pos[0]
   head.cy=mesh.box.y0+(mesh.box.y1-mesh.box.y0)*pos[1]
   head.py=head.cy+.12
@@ -50,7 +54,8 @@ const FortArt=(()=>{
   bodies.set(unit,entry)
   return entry
  }
- const sizes={Scout:57,Raider:61,Slinger:60,Brute:79,Vanguard:67,Chieftain:83,Shaman:74,Havoc:101}
+ const sizes={Scout:57,Raider:61,Slinger:60,Brute:79,Vanguard:67,Chieftain:83,Shaman:74,Havoc:101,
+  PV_Slinger:56,PV_Raider:63,PV_Smuggler:70,PV_Brute:86,PV_Commander:96}
  // Each perimeter has openings where its actual spurs cross the clearing.
  function place(w,o){
   const pieces=[]

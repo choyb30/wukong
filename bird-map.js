@@ -159,6 +159,7 @@ const BirdMap=(()=>{
    c.fillStyle=next?ink:color;c.fillText(String(o.id+1),x,y+.5)
    if(!whole&&side>=550)label(x+91,y,o.name,12)
   }
+  if(whole&&window.PeachValley)PeachValley.drawBirdMap(c,r,project,inside,scope,label,circle)
   if(onMap){
    const [x,fy]=project(goal)
    const y=fy+(!whole&&w.forts.includes(goal)?offset(goal):0)
