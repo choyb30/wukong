@@ -1709,7 +1709,8 @@ function terrain(m,x,y,h){
  const matrix=c.getTransform(),s=matrix.a
  let painted=false
  const shown=[]
- const cacheLimit=8+Math.max(12,(1+Math.ceil((gameHUD.width+pad*2)/512))*(1+Math.ceil((h+pad*2)/512)))
+ // tileBonus: extra tiles kept for the area loading screens (loading-screen.js).
+ const cacheLimit=m.cacheLimit=8+Math.max(12,(1+Math.ceil((gameHUD.width+pad*2)/512))*(1+Math.ceil((h+pad*2)/512)))+(m.tileBonus||0)
  c.save();c.resetTransform()
  for(let j=Math.floor((top-pad)/512);j*512<top+h+pad;j++)
  for(let i=Math.floor((left-gameHUD.wing-pad)/512);i*512<left+400+gameHUD.wing+pad;i++){
