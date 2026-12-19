@@ -15,6 +15,15 @@ const SPIRIT_LEVELS_PER_BREW=3    // Spirit: +1 brew charge every 3 levels
 const SPIRIT_MAX_EXTRA_BREWS=2    // Spirit: at most +2 brew charges
 const GRACE_EVERY_DAYS=7          // earn 1 Grace Scroll for every 7 streak days
 const GRACE_MAX=3                 // most Grace Scrolls you can hold
+// ===== LOOK TUNING · Awakening (0 XP) painted frames =====
+const AWAKENING_HEIGHT=46         // on-screen height of Awakening's sitting pose (old drawn baby was about 44)
+const AWAKENING_IDLE_FPS=3        // idle breathing / tail sway speed
+const AWAKENING_RUN_SPEED=1       // run-cycle speed (1 = matches walking pace)
+// ===== DODGE TUNING · double-tap the screen in a fight (or press Space) =====
+const DODGE_DISTANCE=110          // how far one roll carries you (world units)
+const DODGE_TIME=.36              // seconds the roll lasts; you can't be hit during it
+const DODGE_COOLDOWN=1.1          // seconds before you can roll again
+const DODGE_DOUBLE_TAP_MS=300     // max gap between the two taps
 function freshSave(){return {version:SAVE_VERSION,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]}}}
 function migrate(x){
  const base=freshSave()
@@ -6600,7 +6609,7 @@ function babySprite(r){
  c.save();c.translate(r.x,r.y);c.scale(dir,1);c.lineCap='round'
  function line(x,y,u,v,width,color){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
  function limb(x,y,u,v,size,color){line(x,y,u,v,size+2,(r.carved?'#292c35':'#361709'));line(x,y,u,v,size,color)}
- c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()
+ if(!r.rolling){c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()}
  if(newborn){
  c.translate(0,4-6*Math.abs(s)+1.3*Math.sin(t*4))
  c.scale(.89,.89)
@@ -6724,7 +6733,36 @@ function knuckles(x,y,angle){
  for(const k of [-2.2,0,2.2]){const s=c.createRadialGradient(1,k-.3,.1,1.2,k,1);s.addColorStop(0,'#f1eee4');s.addColorStop(1,'#8d8a80');c.fillStyle=s;c.beginPath();c.arc(1.2,k,.95,0,7);c.fill()}
  c.restore()
 }
+// Awakening uses Hayden's painted frames (art/awakening.webp, cut from his
+// Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
+// Until the sheet loads, and in Stone form, the drawn baby is used instead.
+const awakeArt=new Image();awakeArt.src='art/awakening.webp'
+const awakeFrames={"idle0": [0, 0, 138, 138, 76.3], "idle1": [140, 0, 145, 141, 84.1], "idle2": [287, 0, 149, 138, 88.0], "run0": [438, 0, 231, 117, 139.8], "run1": [671, 0, 232, 116, 138.3], "run2": [0, 143, 244, 111, 151.4], "run3": [246, 143, 232, 130, 140.9], "attack0": [480, 143, 179, 143, 102.1], "attack1": [661, 143, 247, 139, 136.2], "attack2": [0, 288, 277, 131, 150.4], "attack3": [279, 288, 210, 118, 117.2], "dodge0": [491, 288, 160, 108, 82.8], "dodge1": [653, 288, 118, 122, 57.9], "dodge2": [773, 288, 220, 107, 135.5], "stone0": [0, 421, 167, 144, 78.7], "stone1": [169, 421, 314, 156, 152.4], "stone2": [485, 421, 206, 158, 106.6]}
+function awakeningSprite(r){
+ if(!awakeArt.naturalWidth)return false
+ const p=r.punch,t=r.time||0
+ let key
+ if(r.dodge)key='dodge'+Math.min(2,Math.floor(r.dodge.t/DODGE_TIME*3))
+ else if(r.shatter>0)key='stone'+Math.min(2,Math.floor((1-r.shatter/.4)*3))
+ else if(p)key='attack'+Math.min(3,Math.max(0,Math.floor(p.t/.21*4)))
+ else if(r.walk)key='run'+(Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4)
+ else key='idle'+[0,1,2,1][Math.floor(t*AWAKENING_IDLE_FPS)%4]
+ const [x,y,w,h,fx]=awakeFrames[key],k=AWAKENING_HEIGHT/awakeFrames.idle1[3]
+ c.save();c.translate(r.x,r.y);c.scale(r.face||1,1)
+ c.fillStyle='#0005';c.beginPath();c.ellipse(0,23,17,4,0,0,7);c.fill()
+ c.drawImage(awakeArt,x,y,w,h,-fx*k,25-h*k,w*k,h*k)
+ c.restore()
+ return true
+}
 function heroSprite(r){
+ if(formStage===0&&!r.carved&&awakeningSprite(r))return
+ // Other forms have no painted roll yet: spin the normal sprite.
+ if(r.dodge&&!r.rolling){
+  const k=Math.min(1,r.dodge.t/DODGE_TIME),cy=r.y+4
+  c.fillStyle='#0005';c.beginPath();c.ellipse(r.x,r.y+23,17,4,0,0,7);c.fill()
+  c.save();c.translate(r.x,cy);c.rotate((r.face||1)*k*Math.PI*2);c.scale(1,1-.25*Math.sin(k*Math.PI));c.translate(-r.x,-cy)
+  heroSprite({...r,rolling:true,walk:0,punch:null,swing:0});c.restore();return
+ }
  if(formStage<2)return babySprite(r)
  const king=formStage===4,disc=formStage===2,t=r.time||0,w=r.walk||0,
  stride=Math.sin(w),turn=r.face||1,breath=Math.sin(t*3.6),
@@ -6738,7 +6776,7 @@ function heroSprite(r){
  c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
  function joint(x,y,u,v,width,color){rod(x,y,u,v,width+2,ink);rod(x,y,u,v,width,color)}
  c.save();c.translate(r.x,r.y);c.scale(turn,1);c.lineCap='round';c.lineJoin='round'
- c.fillStyle='#44221f55';c.beginPath();c.ellipse(0,27,19,4,0,0,7);c.fill()
+ if(!r.rolling){c.fillStyle='#44221f55';c.beginPath();c.ellipse(0,27,19,4,0,0,7);c.fill()}
  if(king){
  let glow=c.createRadialGradient(0,0,7,0,0,42)
  glow.addColorStop(0,'#fff77499');glow.addColorStop(1,'#ffac1500');circle(0,0,42,glow)
@@ -6808,6 +6846,14 @@ function step(dt){
  r.bound=Math.max(0,r.bound-dt)
  if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&dist(r,z)<z.radius))speed*=.9
  if(r.bound)speed*=.32
+ if(move&&!r.chase)r.lastDir={x:x/m,y:y/m}
+ r.dodgeWait=Math.max(0,(r.dodgeWait||0)-dt)
+ if(r.dodge){
+  const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
+  r.x=clampX(r.x+r.dodge.dx*v);r.y=clampY(r.y+r.dodge.dy*v)
+  r.dodge.t+=dt;if(r.dodge.t>=DODGE_TIME)r.dodge=null
+  move=false
+ }
  if(move&&!r.stone){r.x=clampX(r.x+x/m*dt*speed);r.y=clampY(r.y+y/m*dt*speed)}
  const camp=r.roam||(r.fighter?goal(r):r.land.nodes[r.wave-1])
  if(r.hall)confineDuel(r)
@@ -7008,7 +7054,23 @@ canvas.onpointerdown=e=>{
  e.preventDefault()
  canvas.setPointerCapture(e.pointerId)
  const p=point(e)
+ if(!run?.travel){
+  const now=performance.now()
+  if(lastTap&&now-lastTap.t<DODGE_DOUBLE_TAP_MS&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<45){lastTap=null;dodgeNow()}
+  else lastTap={t:now,x:p.x,y:p.y}
+ }
  drag={...p,a:p.x,b:p.y,id:e.pointerId}
+}
+// Dodge: a quick roll in the direction you last moved (or are facing),
+// with no damage taken while rolling. Fights only.
+let lastTap=null
+function dodgeNow(){
+ const r=run
+ if(!active||!r||r.travel||r.stone||r.dodge||r.dodgeWait>0||r.cloudTarget||r.animal||r.hp<=0)return false
+ const d=r.lastDir||{x:r.face||1,y:0}
+ r.dodge={t:0,dx:d.x,dy:d.y};r.inv=Math.max(r.inv||0,DODGE_TIME+.05);r.dodgeWait=DODGE_COOLDOWN
+ r.punch=null;r.chase=false;if(d.x)r.face=Math.sign(d.x)
+ return true
 }
 canvas.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return
@@ -7057,7 +7119,7 @@ $('hud').addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(b&&e.isTrusted&&e.detail&&performance.now()-Number(b.dataset.fired)<500)e.stopImmediatePropagation()
 },true)
-onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
+onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&!run.travel&&e.key===' '&&!e.repeat){e.preventDefault();dodgeNow();return}if(active&&e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
 onkeyup=e=>keys.delete(e.key)
 onblur=()=>{if(active)pauseFight()}
 onhashchange=route
