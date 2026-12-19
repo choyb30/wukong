@@ -19,6 +19,11 @@ const GRACE_MAX=3                 // most Grace Scrolls you can hold
 const AWAKENING_HEIGHT=46         // on-screen height of Awakening's sitting pose (old drawn baby was about 44)
 const AWAKENING_IDLE_FPS=3        // idle breathing / tail sway speed
 const AWAKENING_RUN_SPEED=1       // run-cycle speed (1 = matches walking pace)
+// ===== DODGE TUNING · double-tap the screen in a fight (or press Space) =====
+const DODGE_DISTANCE=110          // how far one roll carries you (world units)
+const DODGE_TIME=.36              // seconds the roll lasts; you can't be hit during it
+const DODGE_COOLDOWN=1.1          // seconds before you can roll again
+const DODGE_DOUBLE_TAP_MS=300     // max gap between the two taps
 function freshSave(){return {version:SAVE_VERSION,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]}}}
 function migrate(x){
  const base=freshSave()
@@ -6731,14 +6736,14 @@ function knuckles(x,y,angle){
 // Awakening uses Hayden's painted frames (art/awakening.webp, cut from his
 // Gemini concept sheet). Each frame: [x, y, width, height, feet x] in the sheet.
 // Until the sheet loads, and in Stone form, the drawn baby is used instead.
-// Dodge frames are in the sheet for later; the game has no dodge move yet.
 const awakeArt=new Image();awakeArt.src='art/awakening.webp'
 const awakeFrames={"idle0": [0, 0, 157, 154, 90.5], "idle1": [159, 0, 162, 158, 94.0], "idle2": [323, 0, 161, 154, 94.0], "run0": [486, 0, 258, 132, 145.5], "run1": [746, 0, 276, 126, 169.5], "run2": [0, 160, 294, 126, 159.5], "run3": [296, 160, 254, 131, 158.5], "attack0": [552, 160, 221, 151, 125.5], "attack1": [775, 160, 234, 146, 111.0], "attack2": [0, 313, 286, 131, 92.0], "attack3": [288, 313, 222, 146, 142.5], "dodge0": [512, 313, 185, 129, 110.5], "dodge1": [699, 313, 137, 138, 73.5], "dodge2": [0, 461, 254, 131, 170.0], "stone0": [256, 461, 183, 140, 119.5], "stone1": [441, 461, 228, 140, 112.5], "stone2": [671, 461, 310, 151, 154.5]}
 function awakeningSprite(r){
  if(!awakeArt.naturalWidth)return false
  const p=r.punch,t=r.time||0
  let key
- if(r.shatter>0)key='stone'+Math.min(2,Math.floor((1-r.shatter/.4)*3))
+ if(r.dodge)key='dodge'+Math.min(2,Math.floor(r.dodge.t/DODGE_TIME*3))
+ else if(r.shatter>0)key='stone'+Math.min(2,Math.floor((1-r.shatter/.4)*3))
  else if(p)key='attack'+Math.min(3,Math.max(0,Math.floor(p.t/.21*4)))
  else if(r.walk)key='run'+(Math.floor(r.walk*AWAKENING_RUN_SPEED/(Math.PI/2))%4)
  else key='idle'+[0,1,2,1][Math.floor(t*AWAKENING_IDLE_FPS)%4]
@@ -6751,6 +6756,12 @@ function awakeningSprite(r){
 }
 function heroSprite(r){
  if(formStage===0&&!r.carved&&awakeningSprite(r))return
+ // Other forms have no painted roll yet: spin the normal sprite.
+ if(r.dodge&&!r.rolling){
+  const k=Math.min(1,r.dodge.t/DODGE_TIME),cy=r.y+4
+  c.save();c.translate(r.x,cy);c.rotate((r.face||1)*k*Math.PI*2);c.scale(1,1-.25*Math.sin(k*Math.PI));c.translate(-r.x,-cy)
+  heroSprite({...r,rolling:true,walk:0,punch:null,swing:0});c.restore();return
+ }
  if(formStage<2)return babySprite(r)
  const king=formStage===4,disc=formStage===2,t=r.time||0,w=r.walk||0,
  stride=Math.sin(w),turn=r.face||1,breath=Math.sin(t*3.6),
@@ -6834,6 +6845,14 @@ function step(dt){
  r.bound=Math.max(0,r.bound-dt)
  if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&dist(r,z)<z.radius))speed*=.9
  if(r.bound)speed*=.32
+ if(move&&!r.chase)r.lastDir={x:x/m,y:y/m}
+ r.dodgeWait=Math.max(0,(r.dodgeWait||0)-dt)
+ if(r.dodge){
+  const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
+  r.x=clampX(r.x+r.dodge.dx*v);r.y=clampY(r.y+r.dodge.dy*v)
+  r.dodge.t+=dt;if(r.dodge.t>=DODGE_TIME)r.dodge=null
+  move=false
+ }
  if(move&&!r.stone){r.x=clampX(r.x+x/m*dt*speed);r.y=clampY(r.y+y/m*dt*speed)}
  const camp=r.roam||(r.fighter?goal(r):r.land.nodes[r.wave-1])
  if(r.hall)confineDuel(r)
@@ -7034,7 +7053,23 @@ canvas.onpointerdown=e=>{
  e.preventDefault()
  canvas.setPointerCapture(e.pointerId)
  const p=point(e)
+ if(!run?.travel){
+  const now=performance.now()
+  if(lastTap&&now-lastTap.t<DODGE_DOUBLE_TAP_MS&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<45){lastTap=null;dodgeNow()}
+  else lastTap={t:now,x:p.x,y:p.y}
+ }
  drag={...p,a:p.x,b:p.y,id:e.pointerId}
+}
+// Dodge: a quick roll in the direction you last moved (or are facing),
+// with no damage taken while rolling. Fights only.
+let lastTap=null
+function dodgeNow(){
+ const r=run
+ if(!active||!r||r.travel||r.stone||r.dodge||r.dodgeWait>0||r.cloudTarget||r.animal||r.hp<=0)return false
+ const d=r.lastDir||{x:r.face||1,y:0}
+ r.dodge={t:0,dx:d.x,dy:d.y};r.inv=Math.max(r.inv||0,DODGE_TIME+.05);r.dodgeWait=DODGE_COOLDOWN
+ r.punch=null;r.chase=false;if(d.x)r.face=Math.sign(d.x)
+ return true
 }
 canvas.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return
@@ -7083,7 +7118,7 @@ $('hud').addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(b&&e.isTrusted&&e.detail&&performance.now()-Number(b.dataset.fired)<500)e.stopImmediatePropagation()
 },true)
-onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
+onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&!run.travel&&e.key===' '&&!e.repeat){e.preventDefault();dodgeNow();return}if(active&&e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
 onkeyup=e=>keys.delete(e.key)
 onblur=()=>{if(active)pauseFight()}
 onhashchange=route
