@@ -432,3 +432,273 @@ header strong{white-space:nowrap}
 #habits .vowOff{opacity:.55}
 #vowScrollSheet .vsStamp.vsRest{filter:hue-rotate(150deg) saturate(.5);opacity:.75}
 #vowSheet .vowPillars small,#habits .vowMeta small{letter-spacing:0!important;text-transform:none!important}
+
+
+/* ===== Gesture Combat HUD · Top Focus Pips, Camp Banner & 4-Diamond Cross Cluster ===== */
+#staffRow{display:flex;align-items:center;justify-content:center;gap:10px;max-width:348px;margin:0 auto;pointer-events:none}
+#staffRow #staff{flex:1;margin:0;width:auto}
+#staffRow #quickPause{pointer-events:auto;flex:none;width:28px;height:28px;min-height:28px;font-size:11px;border:1.5px solid #e2be70;background:linear-gradient(#26332d,#151f1c);color:#ffe7a6;border-radius:8px;box-shadow:0 2px 6px #0007}
+#focusPips{display:flex;justify-content:center;align-items:center;gap:9px;margin:6px auto 3px;height:12px;pointer-events:none}
+#focusPips i{display:block;width:9px;height:9px;transform:rotate(45deg);border:1.5px solid #d9b15e;background:#2b2217cc;box-shadow:0 1px 3px #0008;transition:background .15s,box-shadow .15s,transform .15s}
+#focusPips i.lit{background:radial-gradient(circle at 35% 35%,#fff7c2,#f2b83e 68%,#b87414);border-color:#fff0a8;box-shadow:0 0 8px #ffd75ee6,0 1px 3px #0008;transform:rotate(45deg) scale(1.12)}
+#field:has(.crossing) #focusPips,.special #focusPips{display:none}
+.playing #place{justify-content:center;margin-top:2px}
+.playing #field.special #staffRow{justify-content:flex-end;max-width:none}
+.playing #field.special #staffRow #staff{display:none}
+#campBanner{position:absolute;left:50%;top:calc(100% + 34px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 18px;border-radius:14px;border:1.5px solid #e7c272;background:linear-gradient(180deg,#183530eb,#0d201ff2);box-shadow:0 6px 20px #0009,inset 0 0 0 1px #ffffff18;pointer-events:none;white-space:nowrap;transition:opacity .35s ease,transform .35s ease;z-index:3}
+#campBanner strong{font:800 13.5px/1.2 system-ui;color:#ffe69e;letter-spacing:.02em;text-shadow:0 1px 3px #000}
+#campBanner span{font:600 11px/1.2 system-ui;color:#cfe7dc;letter-spacing:.03em}
+#campBanner.fade{opacity:0;transform:translate(-50%,-8px)}
+#diamondHud{display:none}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit){pointer-events:none;display:flex;justify-content:center;align-items:flex-end;bottom:max(14px,env(safe-area-inset-bottom))}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #jadeRow{display:none!important}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{display:block;position:relative;width:168px;height:168px;margin:0 auto;pointer-events:none}
+#diamondHud .d-btn{position:absolute;width:62px;height:62px;padding:0;margin:0;min-height:0;border-radius:10px;border:1.5px solid #e2bc6b;background:radial-gradient(ellipse at 30% 25%,#254d47,#142e2d 62%,#0c1d1e);box-shadow:0 4px 12px #0000009c,inset 0 0 0 2.5px #102524,inset 0 0 0 3.6px #d6b1628c;transform:rotate(45deg);pointer-events:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s ease,filter .15s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#diamondHud .d-btn:active:not(:disabled){transform:rotate(45deg) scale(.93);filter:brightness(1.16)}
+#diamondHud .d-btn:disabled{opacity:1;filter:saturate(.68) brightness(.86);cursor:default}
+#diamondHud .d-btn.active{border-color:#fff2a6;box-shadow:0 0 14px #ffd868b8,inset 0 0 0 2px #264d42,inset 0 0 0 3.5px #ffe38e}
+#diamondHud .d-btn.spent{opacity:.62;filter:saturate(.35) brightness(.72)}
+#diamondHud .d-top{top:6px;left:53px}
+#diamondHud .d-left{top:53px;left:6px}
+#diamondHud .d-right{top:53px;right:6px}
+#diamondHud .d-bottom{bottom:6px;left:53px}
+#diamondHud .d-in{transform:rotate(-45deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:58px;pointer-events:none;color:#fff6dc;text-shadow:0 1px 3px #091514}
+#diamondHud .d-ico{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 2px #0008)}
+#diamondHud .d-glyph{font:800 22px/1 system-ui;color:#ffe69e;text-shadow:0 1px 3px #0009}
+#diamondHud .d-lbl{font:700 10px/1.05 system-ui;color:#fffae6;letter-spacing:-.01em;white-space:nowrap;max-width:56px;overflow:hidden;text-overflow:ellipsis}
+#diamondHud .d-bottom .d-lbl{font-size:9.5px;color:#ffe7a8}
+#hud.editKit #jadeRow{grid-template-columns:repeat(2,minmax(0,1fr));max-width:240px;margin:0 auto}
+@media(max-height:600px){
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{width:142px;height:142px}
+ #diamondHud .d-btn{width:52px;height:52px;border-radius:8px}
+ #diamondHud .d-top{top:5px;left:45px}
+ #diamondHud .d-left{top:45px;left:5px}
+ #diamondHud .d-right{top:45px;right:5px}
+ #diamondHud .d-bottom{bottom:5px;left:45px}
+ #diamondHud .d-in{width:48px;height:48px}
+ #diamondHud .d-ico{width:22px;height:22px}
+ #diamondHud .d-glyph{font-size:18px}
+ #diamondHud .d-lbl{font-size:9px}
+}
+@media (orientation: landscape) and (max-height: 500px){
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit){left:auto;right:var(--safe);transform:none;width:auto}
+ #focusPips{margin:2px auto 1px}
+}
+
+/* ===== v46: Ornate DEFEATED Screen Card, Satchel Fix, Unified Jade-Gold Theme & QoL ===== */
+
+/* 1. Remove stray browser focus/border blue bars on Satchel & standard dialogs */
+#satchel,#satchel:focus,#satchel:focus-visible{outline:none!important;border:0!important;box-shadow:none!important}
+dialog:focus{outline:none}
+dialog>button[aria-label="Close"]{width:34px;height:34px;padding:0;border-radius:10px;display:grid;place-items:center;background:rgba(15,36,31,.88);border:1px solid rgba(230,184,92,.48);color:#ffe49e;line-height:1;transition:border-color .15s,background .15s}
+dialog>button[aria-label="Close"]:hover{background:rgba(24,56,48,.96);border-color:#ffd778;color:#fff7dc}
+dialog>button[aria-label="Close"]:focus{outline:none}
+dialog>button[aria-label="Close"]:focus-visible{outline:2px solid rgba(240,199,94,.78);outline-offset:2px}
+
+/* 2. Match Home Screen jade-emerald & brushed-gold theme across Game tab & all modals */
+body:not(.playing){
+ min-height:100dvh;isolation:isolate;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ background-color:#142f30
+}
+body:not(.playing)::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(180deg,#051c208a,#0a212456 26%,#081e2078 65%,#051e2270),url("art/today-bg.png") center/cover no-repeat;
+ background-attachment:fixed
+}
+@supports (-webkit-touch-callout:none){
+ body:not(.playing)::before{background-attachment:scroll}
+}
+body:not(.playing)>header{text-shadow:0 1px 3px #091f20,0 0 7px #091f20}
+.tabs{background:rgba(14,34,30,.86);border:1px solid rgba(214,164,64,.42);box-shadow:inset 0 1px #fff2bc18,0 4px 14px rgba(4,14,13,.34);backdrop-filter:blur(8px)}
+.tabs a{color:#cfe3d7}
+.tabs .active{background:linear-gradient(180deg,#ffe085,#e2ae48);color:#261807;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#game .row h2{color:#ffe49e;text-shadow:0 1px 4px rgba(5,16,14,.75)}
+#game button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){background:linear-gradient(180deg,rgba(24,54,48,.92),rgba(13,31,29,.94));border:1px solid rgba(214,164,64,.46);color:#f6e8c3;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+#game button:not(.gold):not(#stone):not(#attack):not(.defeatBtn):hover{border-color:#ffd778;color:#fff6dc}
+#game #field{border:1.5px solid rgba(214,164,64,.55);box-shadow:0 10px 28px rgba(4,14,13,.46)}
+#game #hint{color:#c5dbd0}
+
+/* 3. Top-right History & Settings as matching jade-gold buttons */
+body>header nav{gap:7px}
+body>header nav button{
+ display:inline-flex;align-items:center;justify-content:center;
+ padding:7px 13px;border-radius:999px;
+ background:rgba(16,35,28,.84);
+ border:1px solid rgba(236,194,96,.44);
+ color:#ffefc8;font:600 13px/1.15 system-ui,-apple-system,sans-serif;
+ letter-spacing:.02em;
+ box-shadow:0 2px 10px rgba(0,0,0,.3);
+ transition:border-color .16s ease,background .16s ease,transform .12s ease
+}
+body>header nav button:hover{border-color:#ffd778;background:rgba(24,54,44,.94);color:#fff9e6}
+body>header nav button:active{transform:translateY(1px)}
+@media(max-width:360px){body>header nav button{padding:6px 9px;font-size:12px}}
+
+/* 4. Unified Jade-Gold Dialog Styling (Evolution, Profile, Settings, History, Codex) */
+dialog:not(#satchel){
+ background:linear-gradient(155deg,#183a34,#0e2421 72%,#0b1c1a);
+ border:1.5px solid rgba(218,172,76,.62);
+ border-radius:22px;
+ box-shadow:inset 0 1px 0 rgba(255,244,196,.22),0 18px 46px rgba(2,10,9,.72);
+ color:#f4ebd4;
+ max-height:88dvh;
+ overscroll-behavior:contain
+}
+dialog:not(#satchel)::backdrop{background:rgba(4,14,12,.72);backdrop-filter:blur(4px)}
+dialog:not(#satchel) h2{font-family:Georgia,'Times New Roman',serif;color:#ffe299;margin:2px 0 10px;letter-spacing:.02em}
+dialog:not(#satchel) h3{font-family:Georgia,'Times New Roman',serif;color:#f7d887;margin:10px 0 6px}
+dialog:not(#satchel) p{color:#d3e2da;line-height:1.5}
+dialog:not(#satchel) button:not(.gold):not([aria-label="Close"]):not(.evoCard){
+ background:rgba(16,39,34,.9);border:1px solid rgba(214,164,64,.42);color:#f3e5c0
+}
+dialog:not(#satchel) button:not(.gold):not([aria-label="Close"]):not(.evoCard):hover{border-color:#ffd778;color:#fff7df;background:rgba(24,56,48,.95)}
+dialog:not(#satchel) input:not([type=checkbox]),dialog:not(#satchel) textarea{background:rgba(11,28,25,.88);border:1px solid rgba(214,164,64,.38);color:#f8f1dc}
+dialog:not(#satchel) .track{border-top:1px solid rgba(214,164,64,.22)}
+dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4ec}
+.dlgKicker{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#8fd9b5;font-weight:700;margin-bottom:2px}
+
+/* 5. Evolution Modal (Home-Screen colors + live animated models) */
+.evoStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 10px}
+.evoCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 3px 8px;border-radius:13px;background:rgba(10,26,23,.76);border:1px solid rgba(214,164,64,.26);color:#d7e5dc;cursor:pointer;transition:transform .12s,border-color .16s}
+.evoCard.on{border-color:rgba(214,164,64,.48);background:rgba(18,45,39,.82)}
+.evoCard.cur{border-color:#ffd978;background:radial-gradient(circle at 50% 35%,rgba(255,210,96,.22),rgba(17,44,38,.92));box-shadow:0 0 14px rgba(255,204,84,.28)}
+.evoCard .evoOrb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#295042,#0d201c);border:1.5px solid rgba(232,188,94,.42)}
+.evoCard.cur .evoOrb{border-color:#ffe28a;box-shadow:0 0 10px rgba(255,212,102,.4)}
+.evoCard .evoOrb img{width:46px;height:46px!important;object-fit:contain;filter:none}
+.evoCard .evoOrb img.third{object-fit:cover;transform:scale(1.68)}
+.evoCard b{font-size:10.5px;line-height:1.1;color:#ffe6a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.evoCard small{font-size:9px;letter-spacing:.02em;color:#9fc4b2;font-weight:600}
+.evoProg{padding:10px 12px;border-radius:12px;background:rgba(10,25,22,.68);border:1px solid rgba(214,164,64,.24);margin-bottom:10px}
+.evoProg .row{margin:0 0 6px}
+.evoProg progress{margin:0;height:6px;border-radius:6px}
+.evoProg progress::-webkit-progress-bar{background:rgba(255,255,255,.1);border-radius:6px}
+.evoProg progress::-webkit-progress-value{background:linear-gradient(90deg,#52b89a,#f5cf74);border-radius:6px}
+.evoRow{gap:11px;padding:10px 6px!important;cursor:default}
+.evoRow.cur{background:rgba(255,212,102,.08);border-radius:12px;padding:10px!important}
+.evoRow img{width:54px!important;height:54px!important;flex:none;border-radius:12px;background:rgba(12,29,25,.8);border:1px solid rgba(214,164,64,.32);padding:3px;filter:none}
+.evoRow div{flex:1;min-width:0;text-align:left}
+.evoRow div b{display:block;font-size:15px;color:#fff2cc}
+.evoRow div small{display:block;font-size:11.5px;letter-spacing:.02em;color:#a5c7b7;font-weight:500;margin-top:2px}
+.evoBadge{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(12,30,26,.85);border:1px solid rgba(214,164,64,.32);color:#d7e5dc}
+.evoBadge.cur{background:linear-gradient(180deg,#ffe085,#dea73f);color:#261807;border-color:#fff0b4}
+.formStagePreview{display:grid;place-items:center;margin:14px 0 8px}
+.formGlowRing{width:176px;height:176px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(255,208,96,.24),rgba(13,34,30,.85) 68%);border:1.5px solid rgba(235,192,98,.52);box-shadow:0 0 28px rgba(255,204,90,.22)}
+.formGlowRing img{width:144px!important;height:144px!important;object-fit:contain}
+.forms{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.forms button{padding:7px 10px;border-radius:999px;font-size:12.5px}
+.forms .chosen{background:linear-gradient(180deg,#ffe085,#dea73f)!important;color:#261807!important;border-color:#fff0b8!important;font-weight:700}
+
+/* 6. Habit Power Card inside Settings Modal */
+.hpCard{padding:13px 14px;border-radius:15px;background:rgba(10,26,23,.78);border:1px solid rgba(214,164,64,.42);margin:10px 0 14px;text-align:left}
+.hpHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.hpPills{display:flex;gap:6px}
+.hpPills span{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(24,58,49,.86);border:1px solid rgba(232,188,92,.44);color:#ffe296}
+.hpSub{font-size:12.5px!important;color:#b8d1c5!important;margin:4px 0 10px;line-height:1.45}
+.hpRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(214,164,64,.18);font-size:13px;color:#d6e4dc}
+.hpRow b{font-size:12.5px;color:#c9b480;white-space:nowrap}
+.hpRow.on b{color:#7ff0bc}
+.hpRow.hpPillar b{color:#ffe08c;font-size:11.5px}
+.setGroup{padding:10px 12px;border-radius:14px;background:rgba(11,27,24,.64);border:1px solid rgba(214,164,64,.22);margin:10px 0}
+.setGuideBtn{width:100%;margin:0 0 10px;padding:11px 14px;border-radius:12px;font-weight:700;letter-spacing:.02em;color:#ffe49c!important}
+.setGroup label{border-top:0;padding:4px 0}
+.setBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.setBtns button{width:100%;margin:0}
+
+/* 7. Refined Road to the Boss / Ability Guide (Codex) */
+.codexModal{display:grid;gap:12px}
+.codexCard{display:block!important;text-align:left!important;padding:14px 15px!important;border-radius:16px!important;background:rgba(11,28,25,.82)!important;border:1px solid rgba(214,164,64,.36)!important;box-shadow:inset 0 1px rgba(255,244,196,.1)}
+.codexCard h3{margin:2px 0 6px;font-size:17px;color:#ffe296}
+.codexCard p{margin:4px 0 0;font-size:13px;color:#d3e2da;line-height:1.5}
+.codexTag{display:inline-block;font-size:9.5px;letter-spacing:.15em;color:#8fd9b5;margin-bottom:3px}
+.codexChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.codexChips span{padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgba(21,51,44,.9);border:1px solid rgba(214,164,64,.38);color:#ffebb5}
+.codexMeta{margin-top:10px;padding:10px 11px;border-radius:12px;background:rgba(18,43,38,.74);border:1px solid rgba(214,164,64,.25)}
+.codexMeta b{display:block;font-size:13px;color:#ffe296;margin-bottom:4px}
+.codexMeta small{display:block;margin-top:6px;font-size:10.5px;color:#9cc2b2}
+.codexTip{margin-top:9px!important;font-size:12px!important;color:#a9ccbc!important}
+.codexGrid{display:grid;gap:8px;margin-top:10px}
+.codexTile{padding:10px 12px!important;border-radius:12px!important;background:rgba(16,38,34,.84)!important;border:1px solid rgba(214,164,64,.24)!important}
+.codexTileHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.codexTileHead b{font-size:13.5px;color:#ffe49b}
+.codexTileHead span{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(10,25,22,.85);border:1px solid rgba(214,164,64,.28);color:#9fdcc0}
+.codexTile p{font-size:12.5px;margin:3px 0 0;color:#d6e4dc}
+.codexTile strong{letter-spacing:0;color:#fff2cc}
+
+/* 8. Ornate DEFEATED Death Screen Card (matches mockup over live arena) */
+#field:has(.defeatOverlay) #panel{
+ background:radial-gradient(circle at 50% 50%,rgba(6,18,17,.08) 18%,rgba(6,18,17,.58) 68%,rgba(4,12,12,.84) 100%)!important;
+ padding:max(66px,calc(var(--top,10px) + 54px)) 18px max(26px,calc(var(--bottom,10px) + 18px))!important;
+ justify-content:space-between!important;align-items:center!important;
+ animation:defeatFadeIn .45s ease-out both
+}
+#field:has(.defeatOverlay) #diamondHud,
+#field:has(.defeatOverlay) #focusPips,
+#field:has(.defeatOverlay) #staffRow,
+#field:has(.defeatOverlay) #location,
+#field:has(.defeatOverlay) #damage,
+#field:has(.defeatOverlay) #campBanner{display:none!important}
+@keyframes defeatFadeIn{from{opacity:0}to{opacity:1}}
+.defeatOverlay{width:100%;max-width:360px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none}
+.defeatPlaque{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;pointer-events:auto;animation:defeatDrop .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes defeatDrop{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
+.defeatCrest{width:186px;height:28px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.65))}
+.defeatCrest.top{margin-bottom:-6px;z-index:2}
+.defeatCrest.bot{margin-top:-6px;z-index:2}
+.defeatBox{
+ position:relative;width:100%;padding:18px 20px 16px;
+ background:linear-gradient(180deg,rgba(24,52,58,.94),rgba(13,31,37,.96) 55%,rgba(10,24,29,.97));
+ border:2px solid #d9b057;border-radius:10px;
+ box-shadow:0 12px 32px rgba(0,0,0,.68),inset 0 0 0 3px rgba(14,33,38,.92),inset 0 0 0 4.5px rgba(217,176,87,.58);
+ text-align:center
+}
+.defeatBox::before,.defeatBox::after{
+ content:"";position:absolute;top:50%;width:16px;height:16px;
+ background:linear-gradient(135deg,#1d4248,#0d2228);
+ border:2px solid #e3ba60;transform:translateY(-50%) rotate(45deg);
+ box-shadow:0 0 0 2px #10252a
+}
+.defeatBox::before{left:-10px}
+.defeatBox::after{right:-10px}
+.defeatCorner{position:absolute;width:20px;height:20px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='none' stroke='%23edc575' stroke-width='2' d='M2 28V8h13V2H8v13H2V8h6V2h20'/%3E%3C/svg%3E") center/contain no-repeat}
+.defeatCorner.tl{top:6px;left:6px}
+.defeatCorner.tr{top:6px;right:6px;transform:scaleX(-1)}
+.defeatCorner.bl{bottom:6px;left:6px;transform:scaleY(-1)}
+.defeatCorner.br{bottom:6px;right:6px;transform:scale(-1)}
+.defeatBox h2{
+ margin:0;font:800 clamp(30px,8.5vw,38px)/1.05 Georgia,'Times New Roman',serif!important;
+ letter-spacing:.08em;text-shadow:none!important;
+ background:linear-gradient(180deg,#fff6cc 0%,#f5cb68 48%,#c48b2e 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 4px rgba(0,0,0,.82))
+}
+.defeatBox p{margin:7px 0 0;font:500 13.5px/1.35 system-ui,-apple-system,sans-serif;color:#eef3ea!important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.defeatSpacer{flex:1;min-height:140px}
+.defeatActions{width:min(270px,86%);display:flex;flex-direction:column;gap:12px;pointer-events:auto;animation:defeatRise .55s .1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes defeatRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.defeatBtn{
+ position:relative;width:100%!important;max-width:none!important;margin:0!important;
+ display:flex;align-items:center;justify-content:center;gap:10px;
+ padding:13px 18px!important;border-radius:10px;cursor:pointer;
+ font:600 17px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.02em;
+ color:#f7eccd!important;text-shadow:0 1px 3px rgba(0,0,0,.85);
+ transition:transform .12s ease,filter .15s ease
+}
+.defeatBtn:active{transform:scale(.97);filter:brightness(1.1)}
+.defeatBtn.primary{
+ background:linear-gradient(180deg,#234b52,#133037 58%,#0e242a)!important;
+ border:2px solid #e3bc63!important;
+ box-shadow:0 8px 20px rgba(0,0,0,.62),inset 0 0 0 2.5px #10272d,inset 0 0 0 3.5px rgba(227,188,99,.52)
+}
+.defeatBtn.primary::before,.defeatBtn.primary::after{
+ content:"";position:absolute;top:50%;width:12px;height:12px;
+ background:#17373e;border:2px solid #e3bc63;transform:translateY(-50%) rotate(45deg)
+}
+.defeatBtn.primary::before{left:-7px}
+.defeatBtn.primary::after{right:-7px}
+.defeatBtn.secondary{
+ background:linear-gradient(180deg,#1c3c44,#10262d)!important;
+ border:1.5px solid #c9a14e!important;
+ box-shadow:0 6px 16px rgba(0,0,0,.52),inset 0 0 0 2px #0f2228,inset 0 0 0 3px rgba(201,161,78,.36)
+}
+.defeatLantern{width:22px;height:26px;flex:none;filter:drop-shadow(0 0 6px rgba(255,214,96,.72))}

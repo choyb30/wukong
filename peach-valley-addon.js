@@ -4,9 +4,10 @@
 // Landmarks L1-L5, Escalating Enemy Camps C1-C4, 3 Friendly NPCs & 5 Unique Valley Enemies.
 // Save IDs 150-157 only (disjoint from 0-148). Compatible with localStorage.wukong1 v2.
 const PeachValley = (() => {
- const imgLM   = new Image(); imgLM.src   = 'art/peach-valley-landmarks.png'
- const imgCamp = new Image(); imgCamp.src = 'art/peach-valley-camps.png'
- const imgCast = new Image(); imgCast.src = 'art/peach-valley-cast.png'
+ const imgLM   = new Image(); imgLM.src   = 'art/peach-valley-landmarks.png?v=43'
+ const imgCamp = new Image(); imgCamp.src = 'art/peach-valley-camps.png?v=43'
+ const imgCast = new Image(); imgCast.src = 'art/peach-valley-cast.png?v=43'
+ const imgArch = new Image(); imgArch.src = 'art/peach-valley-stronghold.png?v=43'
 
  const SITES = [
   { id:'L1', kind:'landmark', name:'Monkey Village Hub',       u:0.74, v:0.68, note:'Twin emerald halls, stone well, tea tables & Blossom Tea Stall.' },
@@ -41,42 +42,30 @@ const PeachValley = (() => {
   g.restore()
  }
 
- // Cached Peach-Valley-native palisade wall stamps sliced from our own Stockade Gate wing in peach-valley-camps.png
- // (Zero Foothills fort-details.png reuse — exact matching wood grain, iron bands, and mossy stones!)
- let palHorizontal = null, palFlankCache = new Map()
- function getPalisadeHorizontal() {
-  if (palHorizontal) return palHorizontal
-  if (!imgCamp.naturalWidth) return null
-  // Stockade Gate lives in col 2, row 2 (x: 600..900, y: 600..900).
-  // Its left palisade wing (clean upright pointed stakes + stone base) sits at sx: 618..690, sy: 682..862.
-  const cv = document.createElement('canvas')
-  cv.width = 144; cv.height = 180
-  const g = cv.getContext('2d')
-  // Tile two wings side-by-side seamlessly (second mirrored slightly for organic hand-painted variation)
-  g.drawImage(imgCamp, 616, 682, 74, 180, 0, 0, 76, 180)
-  g.save(); g.translate(144, 0); g.scale(-1, 1)
-  g.drawImage(imgCamp, 616, 682, 74, 180, 0, 0, 76, 180)
-  g.restore()
-  return palHorizontal = cv
- }
-
+ // Bespoke Peach-Valley Stronghold Architecture (art/peach-valley-stronghold.png, 1200x400:
+ // col 0 = dead-level straight palisade wall [12,168,376,224],
+ // col 1 = dead-level straight open stockade gate [412,124,376,268],
+ // col 2 = hand-painted octagonal carved stone command dais [812,111,376,281]).
+ let palFlankCache = new Map()
  function getPalisadeFlank(dx, dy, h) {
   const key = dx + ',' + dy + ',' + h
   if (palFlankCache.has(key)) return palFlankCache.get(key)
-  if (!imgCamp.naturalWidth) return null
-  // Slice a single crisp pointed post + stone foot from our own Valley gate (sx: 626..654, sy: 690..856)
-  const rx = Math.ceil(Math.abs(dx) * 0.5 + 18)
-  const ry = Math.ceil(Math.abs(dy) * 0.5 + 8)
+  if (!imgArch.naturalWidth) return null
+  // Slice crisp upright pointed timber logs from our native stronghold palisade wall (col 0)
+  // and step 13 tightly overlapped posts smoothly along the angled isometric flank (matches FortArt.stockade!)
+  const rx = Math.ceil(Math.abs(dx) * 0.5 + 16)
+  const ry = Math.ceil(Math.abs(dy) * 0.5 + 4)
   const cv = document.createElement('canvas')
   cv.width = rx * 4; cv.height = (h + ry * 2) * 2
   const g = cv.getContext('2d')
   g.scale(2, 2)
-  const count = 9
+  const count = 13
   for (let i = 0; i < count; i++) {
    const q = i / (count - 1) - 0.5
    const px = rx + q * dx - 11
    const py = ry + q * dy
-   g.drawImage(imgCamp, 624 + (i % 2) * 14, 688, 28, 168, px, py, 22, h)
+   const srcX = 36 + (i % 4) * 32
+   g.drawImage(imgArch, srcX, 168, 34, 224, px, py, 22, h)
   }
   palFlankCache.set(key, cv)
   return cv
@@ -153,7 +142,7 @@ const PeachValley = (() => {
   const addPalWall = (x, y, size, flip = false, angle = 0) => {
    w.features.push({
     pv: true, palWall: true, kind: 'pv-pal-h',
-    x: Math.round(x), y: Math.round(y), size, width: Math.round(size * 1.15),
+    x: Math.round(x), y: Math.round(y), size, width: Math.round(size * 1.68),
     flip, angle, solidR: 16
    })
   }
@@ -229,17 +218,17 @@ const PeachValley = (() => {
   w.features.push({ kind: 'env_waterfern',    x: L5.x - 134, y: L5.y + 68, size: 42 })
   w.features.push({ kind: 'env_reeds',        x: L5.x - 24,  y: L5.y + 52, size: 42 })
 
-  // ---- C1 · PETAL-GATE ROADBLOCK (0.58, 0.81) ----
-  addProp('camp', 0, 0, C1.x - 134, C1.y + 38, 118, { solidR: 26, site: 'C1' })
+  // ---- C1 · PETAL-GATE ROADBLOCK (0.58, 0.81) — Pilot In-Game Grounded Section ----
+  addProp('camp', 0, 0, C1.x - 134, C1.y + 38, 122, { solidR: 26, site: 'C1' })
   addProp('camp', 1, 0, C1.x - 112, C1.y - 56, 88,  { solidR: 22, site: 'C1' })
   addProp('camp', 1, 0, C1.x - 24,  C1.y - 98, 86,  { solidR: 22, flip: true, site: 'C1' })
   addProp('camp', 1, 0, C1.x + 18,  C1.y + 104, 88, { solidR: 22, site: 'C1' })
-  addProp('camp', 2, 0, C1.x + 88,  C1.y - 96, 126, { solidR: 8, sway: true, site: 'C1' })
-  addProp('camp', 2, 0, C1.x + 158, C1.y - 46, 114, { solidR: 8, flip: true, sway: true, site: 'C1' })
-  addProp('camp', 1, 1, C1.x + 56,  C1.y + 18, 96,  { solidR: 18, site: 'C1', glow: 'fire' })
-  w.features.push({ kind: 'env_cherry', x: C1.x - 188, y: C1.y - 36, size: 142 })
-  w.features.push({ kind: 'env_peach',  x: C1.x + 188, y: C1.y - 68, size: 136 })
-  w.features.push({ kind: 'env_cherry', x: C1.x + 178, y: C1.y + 66, size: 126 })
+  addProp('camp', 2, 0, C1.x + 88,  C1.y - 96, 128, { solidR: 8, sway: true, site: 'C1' })
+  addProp('camp', 2, 0, C1.x + 158, C1.y - 46, 116, { solidR: 8, flip: true, sway: true, site: 'C1' })
+  addProp('camp', 1, 1, C1.x + 56,  C1.y + 18, 98,  { solidR: 18, site: 'C1', glow: 'fire' })
+  addProp('lm',   0, 1, C1.x - 188, C1.y - 36, 146, { solidR: 22, flip: true, site: 'C1' })
+  addProp('lm',   0, 1, C1.x + 188, C1.y - 68, 152, { solidR: 22, site: 'C1' })
+  addProp('lm',   0, 1, C1.x + 178, C1.y + 66, 132, { solidR: 20, flip: true, site: 'C1' })
 
   // ---- C2 · THE WITHERED GROVE (0.89, 0.62) ----
   addProp('camp', 0, 1, C2.x - 134, C2.y - 26, 98,  { solidR: 20, site: 'C2' })
@@ -267,21 +256,25 @@ const PeachValley = (() => {
   w.features.push({ kind: 'env_cherry', x: C3.x - 196, y: C3.y - 12, size: 128 })
 
   // ---- C4 · CRIMSON ARBOR STRONGHOLD (0.91, 0.88) ----
-  // 100% Peach Blossom Valley art! Connected perimeter palisade built from our own Valley Stockade Gate timber posts
-  for (let j = 0; j < 7; j++) addPalWall(C4.x - 246 + j * 82, C4.y - 184, 84, !!(j % 2), 0)
-  for (let i = 0; i < 4; i++) addPalFlank(C4.x - 274, C4.y - 124 + i * 86, 0, 86, 82)
-  for (let i = 0; i < 4; i++) addPalFlank(C4.x + 274, C4.y - 124 + i * 86, 0, 86, 82)
-  // South palisade walls tightly joining corner posts straight into the Fortified Stockade Gate!
-  addPalWall(C4.x - 224, C4.y + 184, 84, false, 0.03)
-  addPalWall(C4.x - 134, C4.y + 190, 84, true,  0.02)
-  addPalWall(C4.x + 134, C4.y + 190, 84, false, -0.02)
-  addPalWall(C4.x + 224, C4.y + 184, 84, true,  -0.03)
-  // Fortified Stockade Palisade Gate + Brazier (walkable center doorway)
-  addProp('camp', 2, 2, C4.x, C4.y + 198, 172, { walkable: true, solidR: 0, site: 'C4', glow: 'brazier' })
-  w.features.push({ pv: true, blockerOnly: true, kind: 'pv-gate-l', x: C4.x - 68, y: C4.y + 186, size: 28, solidR: 22 })
-  w.features.push({ pv: true, blockerOnly: true, kind: 'pv-gate-r', x: C4.x + 68, y: C4.y + 186, size: 28, solidR: 22 })
-  // Colossal Crimson-Sash Blossoming Tree crowning the Stone Command Dais
-  addProp('cast', 3, 0, C4.x, C4.y - 118, 224, { solidR: 32, site: 'C4' })
+  // 100% bespoke Peach Blossom Valley Stronghold architecture (zero pasted paper halos, straight front-facing gate!)
+  // North palisade (5 seamlessly overlapping segments spanning -264..+264)
+  for (let j = 0; j < 5; j++) addPalWall(C4.x - 220 + j * 110, C4.y - 184, 72, !!(j % 2), 0)
+  // Angled isometric west & east side palisades (natural compound taper matching FortArt Red Ridge!)
+  for (let i = 0; i < 4; i++) addPalFlank(C4.x - 266 - i * 5, C4.y - 134 + i * 92, -5, 94, 72)
+  for (let i = 0; i < 4; i++) addPalFlank(C4.x + 266 + i * 5, C4.y - 134 + i * 92, 5, 94, 72)
+  // South palisade walls joining flush at dead-level baseline into BOTH wings of the straight Open Stockade Gate!
+  addPalWall(C4.x - 226, C4.y + 188, 72, false, 0)
+  addPalWall(C4.x - 124, C4.y + 188, 72, true,  0)
+  addPalWall(C4.x + 124, C4.y + 188, 72, false, 0)
+  addPalWall(C4.x + 226, C4.y + 188, 72, true,  0)
+  // Dead-straight front-facing Fortified Stockade Gate (matches wall log height & iron straps 1:1!)
+  w.features.push({ pv: true, palGate: true, kind: 'pv-gate', x: C4.x, y: C4.y + 190, size: 102, width: 144, walkable: true, solidR: 0, site: 'C4' })
+  w.features.push({ pv: true, blockerOnly: true, kind: 'pv-gate-l', x: C4.x - 62, y: C4.y + 186, size: 28, solidR: 20 })
+  w.features.push({ pv: true, blockerOnly: true, kind: 'pv-gate-r', x: C4.x + 62, y: C4.y + 186, size: 28, solidR: 20 })
+  // Hand-painted Octagonal Carved Stone Command Dais (sorts cleanly underneath Colossal Tree roots & characters!)
+  w.features.push({ pv: true, palDais: true, kind: 'pv-dais', x: C4.x, y: C4.y - 132, size: 174, width: 232, drawOffY: 96, walkable: true, solidR: 0, site: 'C4' })
+  // Colossal Crimson-Sash Blossoming Tree crowning the Carved Stone Command Dais
+  addProp('cast', 3, 0, C4.x, C4.y - 104, 218, { solidR: 32, site: 'C4' })
   // Twin Watch-Lanterns, Campfire Braziers, Crimson Banners, Lean-To Tent & Spikes (100% Valley sheet!)
   addProp('camp', 1, 1, C4.x - 104, C4.y - 78, 76,  { solidR: 16, site: 'C4', glow: 'fire' })
   addProp('camp', 1, 1, C4.x + 104, C4.y - 78, 76,  { solidR: 16, flip: true, site: 'C4', glow: 'fire' })
@@ -490,13 +483,30 @@ const PeachValley = (() => {
   const C1 = pv.byId.C1
   if (near(C1, 310)) {
    dirtClearing(C1.x, C1.y, 265, 195, 'rgba(168,150,86,0.66)', 'rgba(216,182,126,0.82)', 601, true)
+   // Organic in-ground earth contact washes & campfire scorch so every C1 structure sits planted into the soil!
+   wash(C1.x + 56,  C1.y + 12, 46, 26, 'rgba(78,52,32,0.44)')   // campfire scorch/ash bed
+   wash(C1.x - 134, C1.y + 32, 64, 30, 'rgba(104,74,42,0.34)')  // spilled cart wheel ruts & shadow
+   wash(C1.x - 112, C1.y - 60, 44, 18, 'rgba(98,70,40,0.28)')   // west spike barricade base
+   wash(C1.x - 24,  C1.y - 102,44, 18, 'rgba(98,70,40,0.28)')   // north spike barricade base
+   wash(C1.x + 18,  C1.y + 100,44, 18, 'rgba(98,70,40,0.28)')   // south spike barricade base
+   wash(C1.x + 88,  C1.y - 100,26, 13, 'rgba(92,66,38,0.34)')   // banner cairn 1 base
+   wash(C1.x + 158, C1.y - 50, 24, 12, 'rgba(92,66,38,0.34)')   // banner cairn 2 base
+   wash(C1.x - 188, C1.y - 40, 56, 22, 'rgba(72,62,36,0.34)')   // west peach tree root shade
+   wash(C1.x + 188, C1.y - 72, 58, 23, 'rgba(72,62,36,0.34)')   // northeast peach tree root shade
+   wash(C1.x + 178, C1.y + 62, 48, 20, 'rgba(72,62,36,0.30)')   // southeast cherry tree root shade
   }
 
   // ---- C2 · THE WITHERED GROVE ----
   const C2 = pv.byId.C2
   if (near(C2, 320)) {
    dirtClearing(C2.x, C2.y, 285, 210, 'rgba(128,112,78,0.72)', 'rgba(176,144,98,0.84)', 602, true)
-   wash(C2.x - 4, C2.y + 8, 78, 52, 'rgba(72,58,46,0.42)')
+   wash(C2.x - 4,   C2.y + 4,   54, 30, 'rgba(64,46,32,0.46)')   // campfire scorch bed
+   wash(C2.x + 126, C2.y - 58,  66, 32, 'rgba(84,62,40,0.34)')   // lean-to tent base
+   wash(C2.x - 134, C2.y - 30,  46, 22, 'rgba(72,54,36,0.36)')   // charred stump 1
+   wash(C2.x - 86,  C2.y + 68,  38, 18, 'rgba(72,54,36,0.34)')   // charred stump 2
+   wash(C2.x + 124, C2.y + 74,  38, 18, 'rgba(72,54,36,0.34)')   // charred stump 3
+   wash(C2.x - 166, C2.y - 86,  24, 12, 'rgba(80,58,38,0.32)')   // banner base
+   wash(C2.x - 14,  C2.y + 110, 42, 18, 'rgba(86,62,38,0.28)')   // south spikes base
   }
 
   // ---- C3 · JADE-BANK SMUGGLER'S LANDING ----
@@ -504,6 +514,12 @@ const PeachValley = (() => {
   if (near(C3, 300)) {
    organicPond(C3.x - 118, C3.y - 98, 124, 68, 603)
    dirtClearing(C3.x + 12, C3.y + 20, 238, 165, 'rgba(156,144,94,0.66)', 'rgba(214,184,132,0.82)', 604, true)
+   wash(C3.x + 12,  C3.y + 10,  46, 24, 'rgba(76,50,30,0.44)')   // campfire scorch
+   wash(C3.x + 132, C3.y - 58,  64, 30, 'rgba(92,66,40,0.34)')   // lean-to tent base
+   wash(C3.x - 18,  C3.y - 92,  24, 12, 'rgba(84,62,38,0.32)')   // watch-lantern base
+   wash(C3.x - 122, C3.y + 74,  42, 18, 'rgba(94,68,40,0.28)')   // west spikes
+   wash(C3.x + 114, C3.y + 72,  42, 18, 'rgba(94,68,40,0.28)')   // east spikes
+   wash(C3.x + 180, C3.y + 14,  24, 12, 'rgba(88,64,38,0.32)')   // banner base
   }
 
   // ---- C4 · CRIMSON ARBOR STRONGHOLD (Painterly Foothills-consistent boss ring + weathered masonry dais!) ----
@@ -525,22 +541,20 @@ const PeachValley = (() => {
     g.beginPath(); g.ellipse(C4.x, C4.y + 32, 130, 88, 0, t, t + 0.128)
     g.lineWidth = 2; g.strokeStyle = '#ffebc0'; g.stroke()
    }
-   // Subtle inner weathered flagstones inside boss circle
+   // Subtle inner weathered flagstones & warm soil grain over the boss circle (grounded into earth like Red Ridge!)
    for (let j = 0; j < 18; j++) {
     const a = j * Math.PI / 9
     g.beginPath(); g.ellipse(C4.x, C4.y + 34, 62, 42, 0, a, a + 0.28)
-    g.lineWidth = 3.5; g.strokeStyle = 'rgba(136,104,70,0.42)'; g.stroke()
+    g.lineWidth = 3.5; g.strokeStyle = 'rgba(136,104,70,0.34)'; g.stroke()
    }
-   // Weathered carved stone Command Dais terrace beneath the Colossal Crimson-Sash Tree (zero flat vector box!)
-   wash(C4.x, C4.y - 96, 118, 44, 'rgba(72,56,42,0.48)')
-   for (let row = 0; row < 3; row++) {
-    for (let col = -3; col <= 3; col++) {
-     stoneStep(C4.x + col * 26, C4.y - 118 + row * 15, 25, 13, (row + col) & 1, R)
-    }
+   for (let j = 0; j < 260; j++) {
+    const a = R() * 6.28, d = Math.sqrt(R()), s = R()
+    dot(C4.x + Math.cos(a) * d * 124, C4.y + 34 + Math.sin(a) * d * 82, 1 + s * 6, 0.5 + s * 1.8, j % 3 ? 'rgba(122,78,42,0.12)' : 'rgba(255,244,200,0.20)', (R() - 0.5) * 0.6)
    }
-   // Two front weathered dais steps leading down to the fighting ring
-   stoneStep(C4.x, C4.y - 72, 86, 10, 0, R)
-   stoneStep(C4.x, C4.y - 61, 94, 10, 1, R)
+   // Soft contact shadow wash beneath the hand-painted Carved Stone Command Dais (zero flat code rectangles!)
+   wash(C4.x, C4.y - 84, 132, 62, 'rgba(68,50,34,0.44)')
+   // Soft ground contact washes under palisade perimeter & doorway approach
+   wash(C4.x, C4.y + 190, 68, 28, 'rgba(148,118,78,0.42)')
    // Crimson fallen blossom petals drifting across the boss arena
    for (let i = 0; i < 110; i++) {
     const a = R() * 6.28, d = 0.2 + R() * 0.85
@@ -556,7 +570,7 @@ const PeachValley = (() => {
    return
   }
   if (o.palWall) {
-   for (const dx of [-o.width * 0.34, 0, o.width * 0.34]) list.push({ x: o.x + dx, y: o.y - 8, r: 12 })
+   for (const dx of [-o.width * 0.36, 0, o.width * 0.36]) list.push({ x: o.x + dx, y: o.y - 8, r: 12 })
    return
   }
   list.push({ x: o.x, y: o.y - Math.max(4, o.solidR * 0.45), r: o.solidR })
@@ -565,18 +579,39 @@ const PeachValley = (() => {
  function drawProp(o, x, y, r) {
   if (o.blockerOnly) return
   const t = r.fxTime || r.time || 0
-  const fade = o.y > r.py + 8 && o.y - r.py < o.size + 26 && Math.abs(o.x - r.px) < (o.width || o.size) * 0.44 ? 0.38 : 1
+  const fade = (!o.palDais && o.y > r.py + 8 && o.y - r.py < o.size + 26 && Math.abs(o.x - r.px) < (o.width || o.size) * 0.44) ? 0.38 : 1
+
+  if (o.palDais) {
+   if (!imgArch.naturalWidth) return
+   c.save()
+   const dy = y + (o.drawOffY || 0)
+   drawShadow(c, x, dy - 6, o.width * 0.96, o.size * 0.55)
+   c.translate(x, dy)
+   c.drawImage(imgArch, 812, 111, 376, 281, -o.width * 0.5, -o.size, o.width, o.size)
+   c.restore()
+   return
+  }
+
+  if (o.palGate) {
+   if (!imgArch.naturalWidth) return
+   c.save()
+   for (const s of [-1, 1]) drawShadow(c, x + s * o.width * 0.36, y, o.width * 0.36, o.size * 0.6)
+   c.translate(x, y)
+   if (fade < 1) c.globalAlpha = fade
+   c.drawImage(imgArch, 412, 124, 376, 268, -o.width * 0.5, -o.size, o.width, o.size)
+   c.restore()
+   return
+  }
 
   if (o.palWall) {
-   const stamp = getPalisadeHorizontal()
-   if (!stamp) return
+   if (!imgArch.naturalWidth) return
    c.save()
-   drawShadow(c, x, y, o.width * 0.98, o.size * 0.55)
+   drawShadow(c, x, y, o.width * 0.98, o.size * 0.65)
    c.translate(x, y)
    if (o.angle) c.rotate(o.angle)
    if (o.flip) c.scale(-1, 1)
    if (fade < 1) c.globalAlpha = fade
-   c.drawImage(stamp, -o.width * 0.5, -o.size, o.width, o.size)
+   c.drawImage(imgArch, 12, 168, 376, 224, -o.width * 0.5, -o.size, o.width, o.size)
    c.restore()
    return
   }
@@ -758,6 +793,29 @@ const PeachValley = (() => {
   return pv.npcs.find(n => Math.hypot(r.px - n.x, r.py - n.y) < 86) || null
  }
 
+ // Exact dirt clearing centers & dodge-friendly arena radii aligned to ground() dirtClearing() calls
+ const ARENA_SPECS = {
+  C1: { dx: 0,  dy: 0,  r: 278, wide: false },
+  C2: { dx: 0,  dy: 0,  r: 298, wide: false },
+  C3: { dx: 12, dy: 20, r: 268, wide: false },
+  C4: { dx: 0,  dy: 6,  r: 356, wide: true  }
+ }
+
+ // Auto-Trigger on Camp Entry (no manual "Start Raid" button!):
+ // Walking into an uncleared Valley camp clearing automatically wakes enemies, slides in the combat HUD, and flashes a non-blocking banner.
+ function checkEntry(r) {
+  if (!r?.travel || r.travel.full || !r.land?.wild?.peachValley || r.subzone || r.trial || r.hall || r.vista) return false
+  if ((r.time || 0) < (r.pvGraceUntil || 0)) return false
+  const camp = r.land.wild.peachValley.camps.find(c => {
+   if (has(c.flag)) return false
+   const sp = ARENA_SPECS[c.id] || { dx: 0, dy: 0, r: 278 }
+   return Math.hypot(r.px - (c.x + sp.dx), r.py - (c.y + sp.dy)) < Math.min(182, sp.r * 0.62)
+  })
+  if (!camp) return false
+  startCampBattle(r, camp)
+  return true
+ }
+
  function nearCamp(r) {
   const pv = r?.land?.wild?.peachValley
   if (!pv || !r.travel) return null
@@ -768,23 +826,23 @@ const PeachValley = (() => {
   if (!r?.travel || !r.land?.wild?.peachValley || r.subzone || r.trial) return ''
   const npc = nearNpc(r)
   if (npc) return npc.action
-  const camp = nearCamp(r)
-  if (camp) return 'Raid · ' + camp.id
   if (r.pvGoal) {
    const d = Math.hypot(r.pvGoal.x - r.px, r.pvGoal.y - r.py)
-   if (d < 92) return r.pvGoal.kind === 'camp' && !has(r.pvGoal.flag) ? 'Raid · ' + r.pvGoal.id : 'Arrived · ' + r.pvGoal.id
+   if (d < 92) return 'Arrived · ' + r.pvGoal.id
    return r.pvAuto ? 'Stop walking' : 'Walk to ' + r.pvGoal.id
   }
   return ''
  }
 
  function startCampBattle(r, camp) {
+  const spec = ARENA_SPECS[camp.id] || { dx: 0, dy: 0, r: 278, wide: false }
+  const arenaX = camp.x + spec.dx, arenaY = camp.y + spec.dy, arenaR = spec.r
   const hpTable = { PV_Raider: 58, PV_Slinger: 40, PV_Smuggler: 78, PV_Brute: 112, PV_Commander: 320 }
   const armorTable = { C1: 0, C2: 2, C3: 6, C4: 9 }
   const foes = camp.roster.map((unit, idx) => {
    const hp = hpTable[unit] || 60
-   const ox = camp.x + [0, -76, 76][idx]
-   const oy = camp.y + [0, -44, -48][idx]
+   const ox = arenaX + [34, -78, 82][idx]
+   const oy = arenaY + [-14, -52, -46][idx]
    const boss = unit === 'PV_Commander'
    return {
     x: ox, y: oy, homeX: ox, homeY: oy, region: 0,
@@ -794,14 +852,15 @@ const PeachValley = (() => {
     pvArmor: armorTable[camp.id] || 0
    }
   })
-  const pack = { pvCamp: camp, cx: camp.x, cy: camp.y, foes }
+  const pack = { pvCamp: camp, name: camp.name, cx: arenaX, cy: arenaY, arenaX, arenaY, arenaR, wide: spec.wide, foes }
   r.pvGoal = null; r.pvAuto = false
   engageRoam(r, pack)
   if (r.combat && typeof Fighter !== 'undefined') Object.assign(r.combat, Fighter.rank())
   r.battleTime = 0
   if (typeof MobAnimator !== 'undefined') MobAnimator.begin(r)
-  r.message = camp.id + ' · ' + camp.name
-  r.notice = r.time + 2.6
+  if (typeof gameHUD !== 'undefined' && gameHUD.banner) {
+   gameHUD.banner(camp.name, camp.id + ' · Peach Blossom Valley')
+  }
  }
 
  function afterFight(r, won, camp) {
@@ -812,7 +871,7 @@ const PeachValley = (() => {
    r.hp = Math.min(stats.hp, r.hp + 25)
    r.message = '✓ ' + camp.name + ' cleared · Recovered ' + camp.reward + ' (' + clearedCount() + '/4)'
   } else {
-   r.message = 'Driven back from ' + camp.name + ' · Regroup at the Village or Pavilion'
+   r.message = 'Retreated from ' + camp.name + ' · Regroup'
   }
   r.notice = r.time + 3.6
   if (!r.pvPreview && !freeMode) saveQuest(r)
@@ -1025,7 +1084,7 @@ const PeachValley = (() => {
 
  return {
   setup, ground, blocks, drawProp, drawWorld,
-  sync, prompt, action, steer, afterFight,
+  sync, checkEntry, prompt, action, steer, afterFight,
   openGuide, walkTo, warp, startCampBattle, drawBirdMap,
   clearedCount
  }

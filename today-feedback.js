@@ -724,7 +724,9 @@
     const save = readSave();
     const st = getLiveStatus(save);
     const hour = new Date().getHours();
-    const evening = hour >= 18 || hour < 5;
+    // Always greet as "Morning Vow" when starting a fresh day (0 habits logged yet) or before 6 PM;
+    // switch to "Evening Recap" at/after 6 PM once habits have been logged.
+    const evening = (hour >= 18 || hour < 5) && st.doneToday > 0;
 
     let banner = document.getElementById('vowBanner');
     if (!banner) {
@@ -865,7 +867,7 @@
           <div class="vsGrid">${build30DayCells(save)}</div>
           <div class="vsFooter">
             <div class="vsMilePill">✦ Next Milestone: ${nextMile.full}</div>
-            <p class="vsHint">Tap outside to return to Today</p>
+            <p class="vsHint">Swipe down or tap outside to return to Today</p>
           </div>
         </div>
       </div>
@@ -884,6 +886,9 @@
     window.addEventListener('keydown', onEsc);
 
     document.body.appendChild(overlay);
+    if (typeof window.attachSwipeDown === 'function') {
+      window.attachSwipeDown(overlay.querySelector('#vowScrollSheet'), close);
+    }
     requestAnimationFrame(() => overlay.classList.add('open'));
   }
 
@@ -937,13 +942,25 @@
       }
     }
 
-    // Re-sync banner if user switches back to #today
-    window.addEventListener('hashchange', () => {
+    // Re-sync Morning Vow banner on tab switch, iOS PWA resume, focus, and calendar day rollover
+    let lastDaySeen = dateKey(0);
+    const syncDailyBanner = () => {
+      const todayNow = dateKey(0);
+      if (todayNow !== lastDaySeen) lastDaySeen = todayNow;
       if ((location.hash || '#today') === '#today') {
         injectScrollTrigger();
         refreshBanner();
       }
+    };
+    window.addEventListener('hashchange', syncDailyBanner);
+    window.addEventListener('focus', syncDailyBanner);
+    window.addEventListener('pageshow', syncDailyBanner);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncDailyBanner();
     });
+    setInterval(() => {
+      if (dateKey(0) !== lastDaySeen) syncDailyBanner();
+    }, 60000);
   }
 
   window.WukongTodayFeedback = {

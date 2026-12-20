@@ -24,14 +24,16 @@ const MountainRender=(()=>{
    const a=p[j+3]
    if(!a)continue
    const r=p[j],b=p[j+2],lo=Math.min(r,p[j+1],b),spread=Math.max(r,p[j+1],b)-lo
-   const gap=lo>238&&spread<17||ivory&&lo>212&&spread<33&&r>232||plant&&lo>217&&spread<30&&r>=236&&p[j+1]>=230
+   const pinkBlossom=(r-p[j+1]>8||r-b>12)&&r>180
+   const gap=!pinkBlossom&&(lo>236&&spread<16||ivory&&lo>204&&spread<34&&r>220)
+   const yFrac=j/(w*h*4)
    if(!preserve&&gap){
     p[j+3]=0
-   }else if((plant||ivory)&&!preserve&&j>w*h*3.22&&lo>123&&spread<62&&p[j+1]>155){
-    // Let the ground show through the pale painted skirt at the roots.
-    const fade=Math.min(1,(j/(w*h*4)-.805)*9)*Math.min(1,(lo-123)/49)
-    p[j+3]=a*(1-.92*fade)
-   }else if(a<252&&lo>175&&spread<38){
+   }else if((plant||ivory)&&!preserve&&!pinkBlossom&&yFrac>.76&&lo>138&&spread<52&&(p[j+1]>145||(r>152&&b>148))){
+    // Dissolve pale painted ground skirts at tree roots & fence bases without touching pink blossoms.
+    const fade=Math.min(1,(yFrac-.76)*8.5)*Math.min(1,(lo-138)/42)
+    p[j+3]=Math.round(a*(1-fade))
+   }else if(a<252&&lo>178&&spread<36&&!pinkBlossom){
     // Partially transparent pixels can still carry a white matte.
     const matte=(255-a)*.8
     for(let k=j;k<j+3;k++)p[k]=(p[k]-matte)*255/(255-matte)

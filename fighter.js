@@ -164,7 +164,8 @@ const Fighter=(()=>{
   const f=r.fighter,w=r.land.wild,p=r.travel?{x:r.px,y:r.py}:r
   const village=w.village,fire=w.safeFire,home=dist(p,fire)<=dist(p,village)?fire:{x:village.x-160,y:village.y+58}
   Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
-  Object.assign(r,{wave:target(r).first-1,hp:stats.hp,travel:{},px:home.x,py:home.y})
+  Object.assign(r,{wave:target(r).first-1,hp:stats.hp,travel:{},px:home.x,py:home.y,arenaFX:null,cam:null})
+  if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
   checkpoint(r)
   active=false;drag=null;keys.clear();run=null;deck();paint()
   panel.innerHTML='<small>DEFEAT</small><h2>Fallen in the Foothills.</h2><p>Retreating to '+(home===fire?'Campfire':'Village')+'.</p><button class="gold" onclick="startFight()">Continue</button>'
@@ -179,6 +180,7 @@ const Fighter=(()=>{
   if(r.wave===o.last){
    f.cleared[o.id]=true;f.materials.push(o.item)
    f.drinks=0;f.locked=null
+   if(typeof ArenaMist!=='undefined')ArenaMist.leave(r)
    r.message='Recovered · '+o.item;r.notice=r.time+4
   }else{
    r.regroup=2

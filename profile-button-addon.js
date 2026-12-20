@@ -62,8 +62,23 @@ const WukongProfile = (() => {
 .pfForm{display:flex;gap:8px;margin:10px 0 14px}
 .pfForm input{flex:1;width:auto;min-width:0;padding:8px 10px;border-radius:10px}
 .pfForm button{width:auto;margin:0;padding:8px 14px;white-space:nowrap}
-.pfActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.pfActions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px}
 .pfActions button{width:100%;margin:0}
+.pfLoreWrap{margin-top:14px;border-top:1px solid rgba(230,184,92,.26);padding-top:12px}
+.pfLoreWrap summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-radius:12px;background:rgba(14,34,29,.82);border:1px solid rgba(230,184,92,.36);color:#ffe29a;font-weight:700;font-size:14px;letter-spacing:.03em}
+.pfLoreWrap summary::-webkit-details-marker{display:none}
+.pfLoreWrap summary::after{content:'▾';font-size:13px;color:#e6b85c;transition:transform .2s ease}
+.pfLoreWrap[open] summary::after{transform:rotate(180deg)}
+.pfLoreBody{margin-top:10px;max-height:38dvh;overflow-y:auto;padding-right:2px}
+.loreScroll{display:grid;gap:10px}
+.loreIntro,.loreItem{padding:11px 12px;border-radius:12px;background:rgba(10,25,22,.72);border:1px solid rgba(214,164,64,.24);text-align:left}
+.loreIntro b,.loreItemHead b{color:#ffe29a;font-size:14px}
+.loreIntro p,.loreItem p{margin:5px 0 0;font-size:12.5px;line-height:1.45;color:#d6e4dc}
+.loreItemHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.loreItemHead small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8fd9b5}
+.loreFoes{margin-top:6px;font-size:11.5px;font-weight:700;color:#f3cf7b}
+.loreNote{color:#b7cfc2!important}
+.loreMore{display:block;text-align:center;font-size:11px;color:#93b6a6;padding:4px 0}
 `
  document.head.append(style)
 
@@ -131,11 +146,12 @@ const WukongProfile = (() => {
     <button type="submit" class="gold">Save name</button>
    </form>
    <div class="pfActions">
-    <button type="button" id="pfEvo">Evolution</button>
-    <button type="button" id="pfGear">Equipment</button>
-    <button type="button" id="pfHist">History</button>
-    <button type="button" id="pfSet">Settings</button>
+    <button type="button" id="pfHist">Journey History</button>
    </div>
+   <details class="pfLoreWrap" id="pfLore">
+    <summary>📜 Mountain Lore &amp; Codex</summary>
+    <div class="pfLoreBody">${typeof window.buildLoreArchiveHTML === 'function' ? window.buildLoreArchiveHTML() : ''}</div>
+   </details>
   `)
   const form = document.getElementById('pfNameForm')
   if (form) form.onsubmit = e => {
@@ -146,10 +162,7 @@ const WukongProfile = (() => {
    openProfile()
   }
   const wire = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = () => { modal.close(); fn() } }
-  wire('pfEvo', () => evolution())
-  wire('pfGear', () => armory())
   wire('pfHist', () => historyView())
-  wire('pfSet', () => settings())
  }
 
  function renderHeaderButton() {
