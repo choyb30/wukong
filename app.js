@@ -6605,7 +6605,8 @@ function showArts(r){
  c.restore()}
  if(!r.stone){c.save();c.translate(r.x,r.y-20);c.scale(r.face||1,1);c.shadowBlur=12;c.shadowColor='orange'
  for(let i of [2,11]){strokeFX('M'+i+' 0 q-8 -2 -14 '+(-4+Math.sin(t*16)*3),'#ff8e1499',4);circle(i,0,2.3,'#fff695')}c.restore()}}
- if(r.stone)drawStone(r)
+ if(r.dying)heroSprite(r)
+ else if(r.stone)drawStone(r)
  else if(b[4]>0){tiger(r,t);burst(r.x,r.y,(8-b[4])*2,gold);burst(r.x,r.y,1-b[4]*3,gold)}
  else if(r.animal)drawAnimal(r,t)
  else if(!r.cloudTarget)heroSprite(MobAnimator.hero(r))
@@ -7325,7 +7326,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
   Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
   Object.assign(r,{wave:o.first-1,hp:stats.hp,travel:{},px:o.x,py:o.y+68,x:o.x,y:o.y+68,foes:[],combat:null,hazards:[],bursts:[],brewWait:0,focus:0,charging:0,hitAnim:null})
   r.buff.fill(0)
-  Fighter.prepare(r);Fighter.begin(r)
+  Fighter.prepare(r)
   engage(r,o,false);active=true;deck();paint();return
  }
  if(roamPack){
@@ -7341,6 +7342,7 @@ function step(dt){
  let r=run,n=stats.n
  if(r.dying){
   r.time=(r.time||0)+dt;r.fxTime=(r.fxTime||0)+dt
+  if(r.mobFX){r.mobFX.stop=0;MobAnimator.tick(r,dt)}
   ArenaMist.tick(r,dt)
   if(!r.dying.cardShown){
    r.dying.t+=dt
@@ -7432,6 +7434,8 @@ function step(dt){
  if(src)r.face=src.x>=r.x?1:-1
  if(r.hp<=0){
   combatTouch=null;drag=null;r.punch=null;r.dodge=null;r.chase=false;r.hitAnim=null
+  r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0
+  if(r.mobFX)r.mobFX.stop=0
   r.dying={t:0,dur:formStage===0?2.15:.9,dx,dy,cardShown:false}
  }else if(formStage===0){
   r.hitAnim={t:0,dur:.44,dx,dy}
@@ -7501,7 +7505,7 @@ function step(dt){
    r.message='Demon King of Havoc · Phase 2!';r.notice=r.time+2.8
   }
  }
- if(r.hp<=0&&!r.dying){r.dying={t:0,dur:formStage===0?2.15:.9,dx:-(r.face||1),dy:0,cardShown:false};return}
+ if(r.hp<=0&&!r.dying){r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:formStage===0?2.15:.9,dx:-(r.face||1),dy:0,cardShown:false};return}
  if(!r.foes.length&&!r.buff[0]&&!r.buff[5]&&!r.dying)r.roam?roamDone(r,true):waveDone(r)
 }
 function circle(x,y,r,color,outline=false){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=c.strokeStyle=color;outline?c.stroke():c.fill()}
@@ -7741,19 +7745,23 @@ const ArenaMist=(()=>{
   if(!arena){
    return {x:r.px,y:r.py,zoom:1,cy:baseCy,active:false}
   }
-  // Safe vertical framing between top HUD (#crown) and bottom 4-diamond HUD (#diamondHud)
-  const topSafe=gameHUD.live?138:52
-  const botSafe=Math.max(topSafe+220,h-(gameHUD.live?186:70))
+  const landscape=innerWidth>innerHeight
+  // Safe vertical framing: in landscape the 4-diamond HUD sits bottom-right so vertical space is wide open
+  const topSafe=gameHUD.live?(landscape?58:132):(landscape?28:52)
+  const botSafe=landscape
+   ?Math.max(topSafe+130,h-(gameHUD.live?14:10))
+   :Math.max(topSafe+220,h-(gameHUD.live?182:70))
   const availH=botSafe-topSafe
   const safeCy=(topSafe+botSafe)*.5
-  const zW=(w*.90)/(2*arena.r)
-  const zH=(availH*.90)/(2*arena.r)
-  const minZ=arena.wide?.58:.54
-  const zoom=clamp(Math.min(zW,zH),minZ,.94)
-  // Soft-follow panning toward Wukong (more active on wide boss clearings while keeping mist wall visible)
-  const follow=arena.wide?.36:.10
-  const maxPanX=arena.wide?Math.max(46,arena.r-(w*.43)/zoom):Math.max(0,(w*.04)/zoom)
-  const maxPanY=arena.wide?Math.max(36,arena.r-(availH*.43)/zoom):Math.max(0,(availH*.05)/zoom)
+  const zW=(w*(landscape?.86:.90))/(2*arena.r)
+  const zH=(availH*(landscape?.96:.90))/(2*arena.r)
+  const minZ=landscape?(arena.wide?.82:.80):(arena.wide?.64:.62)
+  const maxZ=landscape?.98:.94
+  const zoom=clamp(Math.min(zW,zH),minZ,maxZ)
+  // Soft-follow panning toward Wukong (stronger in landscape or wide boss clearings so player stays crisp & centered)
+  const follow=landscape?.52:(arena.wide?.36:.14)
+  const maxPanX=Math.max(landscape?90:(arena.wide?46:12),arena.r-(w*.36)/zoom)
+  const maxPanY=Math.max(landscape?110:(arena.wide?36:12),arena.r-(availH*.36)/zoom)
   const ox=clamp((r.x-arena.x)*follow,-maxPanX,maxPanX)
   const oy=clamp((r.y-arena.y)*follow,-maxPanY,maxPanY)
   return {x:arena.x+ox,y:arena.y+oy,zoom,cy:safeCy,active:true}
@@ -8259,12 +8267,21 @@ canvas.onpointermove=e=>{
   const p=point(e)
   combatTouch.x=p.x;combatTouch.y=p.y
   const dx=p.x-combatTouch.sx,dy=p.y-combatTouch.sy,d=Math.hypot(dx,dy)
-  if(d>=GESTURE_DODGE_DIST&&combatTouch.mode!=='dodged'){
+  // Dragging out of Heavy Charge immediately dodge-cancels!
+  if(combatTouch.mode==='charge'&&d>=GESTURE_DODGE_DIST){
    combatTouch.mode='dodged'
    if(run)run.charging=0
    dodgeNow(dx/d,dy/d)
+   drag={x:p.x,y:p.y,a:p.x,b:p.y,id:e.pointerId}
+   return
   }
-  return
+  // Dragging >= 14px immediately activates smooth thumbstick walking!
+  // Releasing quickly (quick swipe/flick <= 0.30s & >= 24px) triggers Directional Dodge on pointerup.
+  if(combatTouch.mode==='pending'&&d>=14){
+   combatTouch.mode='walk'
+   if(run)run.charging=0
+   drag={x:p.x,y:p.y,a:combatTouch.sx,b:combatTouch.sy,id:e.pointerId}
+  }
  }
  if(travelTouch?.id===e.pointerId){
   const p=point(e)
@@ -8291,9 +8308,13 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
  if(combatTouch?.id===e.pointerId){
   const ct=combatTouch;combatTouch=null
+  if(drag?.id===e.pointerId)drag=null
   if(run&&!run.travel&&!run.dying){
+   const elapsed=(performance.now()-ct.t)/1000
+   const dx=ct.x-ct.sx,dy=ct.y-ct.sy,d=Math.hypot(dx,dy)
    if(ct.mode==='charge')triggerHeavyRelease(run,run.charging||0)
    else if(ct.mode==='pending')triggerBasicTap(run)
+   else if(ct.mode==='walk'&&elapsed<=.30&&d>=GESTURE_DODGE_DIST)dodgeNow(dx/d,dy/d)
    run.charging=0
   }
   return
