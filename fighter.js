@@ -198,7 +198,7 @@ const Fighter=(()=>{
  }
  function begin(r){
   const f=r.fighter
-  Object.assign(r.combat,rank())
+  r.combat=Object.assign(r.combat||{},rank())
   r.healsUsed=f.drinks;r.battleTime=0
   MobAnimator.begin(r)
   if(!r.roam){

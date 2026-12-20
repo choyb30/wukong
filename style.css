@@ -482,6 +482,7 @@ header strong{white-space:nowrap}
 }
 @media (orientation: landscape) and (max-height: 500px){
  .playing #field:not(.special) #hud:not(.crossing):not(.editKit){left:auto;right:var(--safe);transform:none;width:auto}
+ .playing #location{max-width:calc(50vw - 92px)}
  #focusPips{margin:2px auto 1px}
 }
 
@@ -702,3 +703,14 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
  box-shadow:0 6px 16px rgba(0,0,0,.52),inset 0 0 0 2px #0f2228,inset 0 0 0 3px rgba(201,161,78,.36)
 }
 .defeatLantern{width:22px;height:26px;flex:none;filter:drop-shadow(0 0 6px rgba(255,214,96,.72))}
+@media (orientation: landscape) and (max-height: 500px){
+ #field:has(.defeatOverlay) #panel{padding:max(42px,calc(var(--top,8px) + 32px)) 16px max(12px,calc(var(--bottom,8px) + 6px))!important}
+ .defeatOverlay{max-width:460px}
+ .defeatCrest{width:140px;height:20px}
+ .defeatBox{padding:10px 18px 9px}
+ .defeatBox h2{font-size:28px!important}
+ .defeatBox p{margin-top:3px;font-size:12.5px}
+ .defeatSpacer{min-height:28px}
+ .defeatActions{width:min(420px,92%);flex-direction:row;gap:12px}
+ .defeatBtn{padding:10px 14px!important;font-size:15px}
+}

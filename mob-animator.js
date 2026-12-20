@@ -97,13 +97,13 @@ const MobAnimator=(()=>{
   a.hold=Math.max(a.hold,delay);s.stop=Math.max(s.stop,delay)
   const hero=s.hero
   hero.time=r.time;hero.walk=r.walk;hero.swing=r.swing;hero.face=r.face;hero.aim=r.aim
-  hero.hand=r.hand;hero.carved=r.carved
+  hero.hand=r.hand;hero.carved=r.carved;hero.hitAnim=r.hitAnim;hero.dying=r.dying
   hero.punch=r.punch?Object.assign(s.punch,r.punch):null
   if(heavy)shake(s,(f.unit==='Havoc'||f.unit==='PV_Commander')&&f.phase2?4:2.8)
  }
  function hero(r){
   const s=r.mobFX
-  if(!s?.stop||r.travel||noFX(r))return r
+  if(!s?.stop||r.travel||r.dying||noFX(r))return r
   s.hero.x=r.x;s.hero.y=r.y
   return s.hero
  }
@@ -119,7 +119,7 @@ const MobAnimator=(()=>{
  function contact(r,f){
   if(!r.mobFX||noFX(r))return
   if(f.anim?.state==='STRIKE')f.anim.age=.039
-  freeze(r,f,profiles[f.unit].heavy)
+  if(r.dying){r.mobFX.stop=0;shake(r.mobFX,3.2)}else freeze(r,f,profiles[f.unit].heavy)
   emit(r.mobFX,'spark',r.x,r.y-6,5,bronze)
  }
  function strike(r,f,p){
