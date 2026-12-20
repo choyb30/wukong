@@ -60,7 +60,7 @@ function oldSave(){
  for(let i=0;i<60&&!engaged;i++){await p.waitForTimeout(400);engaged=await p.evaluate(()=>!run.travel)}
  check('walking to the first camp starts a fight',engaged)
  let cleared=false
- for(let i=0;i<80&&!cleared;i++){await p.waitForTimeout(400);cleared=await p.evaluate(()=>!run||!!run.travel)}
+ for(let i=0;i<80&&!cleared;i++){await p.waitForTimeout(400);cleared=await p.evaluate(()=>{if(run&&!run.travel&&typeof triggerBasicTap==="function")triggerBasicTap(run);return !run||!!run.travel})}
  check('first fight resolves',cleared)
  check('checkpoint saved after the fight',await p.evaluate(()=>JSON.parse(localStorage.wukong1).checkpoint?.wave===1&&run.fighter.locked.length===5))
  // 6. A game error pauses instead of freezing
