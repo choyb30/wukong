@@ -14,7 +14,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   await p.waitForSelector('#birdAtlas:visible')
   assert.equal(await p.locator('.surveyList>div').count(),4)
   await tap('#birdMountain')
-  await p.waitForFunction(()=>!!performance.getEntriesByType('resource').find(e=>e.name.endsWith('mountain-map.jpg')))
+  await p.waitForFunction(()=>!!performance.getEntriesByType('resource').find(e=>e.name.includes('foothills-map.jpg')))
   await p.evaluate(()=>{const t=run.land.shrines[2];run.collected.push(t.id)})
   await p.waitForFunction(()=>{
    const b=$('birdView').getBoundingClientRect(),s=Math.min(b.width,b.height),t=run.land.shrines[2]

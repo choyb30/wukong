@@ -41,7 +41,7 @@ function oldSave(){
  await p.evaluate(v=>{localStorage.clear();localStorage.wukong1=JSON.stringify(v)},legacy);await p.reload();await p.waitForTimeout(1000)
  s=await p.evaluate(()=>JSON.parse(localStorage.wukong1))
  const kept=await p.evaluate(()=>localStorage.wukong1_before_v2)
- check('old save keeps habits, days, wins, gear and checkpoint',s.version===2&&JSON.stringify(s.tasks)===JSON.stringify(legacy.tasks)&&Object.keys(legacy.days).every(k=>s.days[k]&&s.days[k].done.length===legacy.days[k].done.length)&&s.wins===1&&s.loadout[0]===1&&s.checkpoint.wave===2)
+ check('old save keeps habits, days, wins, gear and checkpoint',s.version===2&&JSON.stringify(s.tasks)===JSON.stringify(legacy.tasks)&&Object.keys(legacy.days).every(k=>s.days[k]&&s.days[k].done.length===legacy.days[k].done.length)&&s.wins===1&&s.loadout.weapon===1&&s.loadout.chest===2&&s.checkpoint.wave===2)
  check('old day without goals gets goals filled in',Array.isArray(s.days[dayKey(9)].goals))
  check('copy of the pre-upgrade save is kept',kept===JSON.stringify(legacy))
  check('backup reminder appears for unbacked progress',await p.isVisible('#notice'))

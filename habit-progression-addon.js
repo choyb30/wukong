@@ -105,6 +105,53 @@ const WukongHabitProgression = (() => {
     2: 4  // Level 3+: unlocks Ruyi Jingu Bang & Golden chain mail
   };
 
+  // 5. Character Loadout (loadout-sheet.js). Eight slots, five tiers each (T1-T5).
+  // LOADOUT TUNING · each tier is [name, habit checks needed, attack, defence].
+  // Every point of defence adds 1 max HP. T1 is always owned.
+  const LOADOUT = {
+    head:      [['Weathered circlet',0,0,0],   ['Thunder-line circlet',6,0,3], ['Cloud-scroll circlet',14,0,7], ['Jade dragon circlet',28,0,12],   ['Phoenix flame crown',55,0,18]],
+    chest:     [['Plain cloth',0,0,0],    ['Mountain vest',5,0,15],   ['Bronze armour',12,0,30],      ['Cloud mail',25,0,55],        ['Golden chain mail',50,0,90]],
+    belt:      [['Rope belt',0,0,0],      ['Hunter’s belt',4,0,2], ['Talisman sash',11,0,5],       ['Jade braid',24,0,9],  ['Lion-guard belt',46,0,14]],
+    weapon:    [['Bare fists',0,0,0],     ['Stone knuckles',3,3,0],   ['Willow staff',10,7,0],        ['Iron staff',20,12,0],        ['Ruyi Jingu Bang',40,20,0]],
+    shoulders: [['Hemp mantle',0,0,0],    ['Hide pauldrons',7,0,4],   ['Bronze pauldrons',15,0,8],    ['Jade pauldrons',30,0,13],   ['Golden pauldrons',60,0,20]],
+    gloves:    [['Linen wraps',0,0,0],    ['Beaded hide gloves',4,1,1],       ['Bronze gauntlets',9,2,2],       ['Jade-scale gauntlets',22,3,4],      ['Dragon-claw gauntlets',42,5,6]],
+    pants:     [['Hemp trousers',0,0,0],  ['Russet trousers',3,0,2],  ['Bronze-hip trousers',10,0,5], ['Tide-blue trousers',21,0,9], ['Night-silk trousers',44,0,14]],
+    shoes:     [['Straw sandals',0,0,0],    ['Iron-toe boots',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade-wing boots',18,0,8],  ['Golden cloud boots',38,0,12]]
+  };
+  const LOADOUT_SLOTS = Object.keys(LOADOUT);
+  // The weapon and chest rows double as app.js's `gear` table: [name, habits, power].
+  const gearRows = slot => LOADOUT[slot].map(([name, need, atk, def]) => [name, need, atk + def]);
+
+  // Highest tier (0-4) this habit total has earned, inside the story's biome cap.
+  // Reads the lifetime total, so habits done before the sheet existed count too.
+  function loadoutCap(slot, totalHabitsDone = 0, level = 0, story = true) {
+    const cap = story && level === 0 ? getMaxGearIndex(level) : 4;
+    let top = 0;
+    LOADOUT[slot].forEach((tier, i) => { if (i <= cap && tier[1] <= totalHabitsDone) top = i; });
+    return top;
+  }
+  // Older saves stored [weapon, armour], where empty meant "wear the strongest".
+  // Turn that into what the player was actually wearing. New slots start at T1.
+  function normalizeLoadout(old, totalHabitsDone = 0, level = 0) {
+    const legacy = Array.isArray(old) ? { weapon: old[0], chest: old[1] } : old || {};
+    const out = {};
+    for (const slot of LOADOUT_SLOTS) {
+      const v = legacy[slot];
+      const strongest = (slot === 'weapon' || slot === 'chest') ? loadoutCap(slot, totalHabitsDone, level) : 0;
+      out[slot] = Number.isInteger(v) && v >= 0 && v <= 4 ? v : strongest;
+    }
+    return out;
+  }
+  // Attack and defence of a set of worn tiers. Lost habits lower the tier in use.
+  function loadoutStats(worn, totalHabitsDone = 0, level = 0, story = true, slots = LOADOUT_SLOTS) {
+    let atk = 0, def = 0;
+    for (const slot of slots) {
+      const t = LOADOUT[slot][Math.min(worn?.[slot] ?? 0, loadoutCap(slot, totalHabitsDone, level, story))];
+      atk += t[2]; def += t[3];
+    }
+    return { atk, def };
+  }
+
   /**
    * Detects automated/preview replay modes where difficulty must stay at 1.0x baseline.
    */
@@ -283,6 +330,12 @@ const WukongHabitProgression = (() => {
     AURAS,
     STAGE_SCALING,
     LEVEL_MAX_GEAR_INDEX,
+    LOADOUT,
+    LOADOUT_SLOTS,
+    gearRows,
+    loadoutCap,
+    normalizeLoadout,
+    loadoutStats,
     isReplayMode,
     getDailyAura,
     getCultivationState,

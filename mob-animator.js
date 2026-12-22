@@ -23,7 +23,7 @@ const MobAnimator=(()=>{
  const states=['IDLE','WINDUP','STRIKE','RECOVER','HIT','BLOCKED']
  const sprites=new Map(),sheets=new Map()
  function surface(w,h){
-  const img=document.createElement('canvas')
+  const img=SeaMemory.canvas()
   img.width=w;img.height=h
   return img
  }
@@ -35,7 +35,7 @@ const MobAnimator=(()=>{
    img=strip.image
    if(!img&&strip.src){
     img=sheets.get(strip.src)
-    if(!img){img=new Image();img.src=strip.src;sheets.set(strip.src,img)}
+    if(!img){img=SeaMemory.image();img.src=strip.src;sheets.set(strip.src,img)}
    }
    if(img&&(img.naturalWidth||img.getContext)&&img.width>=4&&img.height){
     count=4;x=y=0;w=(img.naturalWidth||img.width)/4;h=img.naturalHeight||img.height
@@ -133,7 +133,7 @@ const MobAnimator=(()=>{
    emit(s,'pebble',f.x+65*Math.cos(p.a),f.y+65*Math.sin(p.a),7,ink)
   }
   if(k==='Havoc'||k==='Shaman'||k==='PV_Commander'){
-   emit(s,'scorch',p.x,p.y,k==='Havoc'||k==='PV_Commander'?3:1,ink)
+   if(k!=='Shaman')emit(s,'scorch',p.x,p.y,k==='Havoc'||k==='PV_Commander'?3:1,ink)
    emit(s,'smoke',p.x,p.y,5,ink)
   }
   if(k==='Havoc'||k==='PV_Commander')shake(s,f.phase2?4:2.5)
@@ -141,7 +141,7 @@ const MobAnimator=(()=>{
  function summon(r,f){if(r.mobFX)emit(r.mobFX,'smoke',f.x,f.y,8,ink)}
  function animate(s,f,r,dt){
   const a=actor(f),k=f.unit,p=f.plan
-  const rage=k==='Chieftain'&&(r.battleTime>=25||f.hp<f.max*.5)||(k==='Havoc'||k==='PV_Commander')&&(f.phase2||r.battleTime>=45)
+  const rage=k==='Chieftain'&&(r.battleTime>=25||f.hp<f.max*.5)||(k==='Havoc'||k==='PV_Commander')&&(f.phase2||r.battleTime>=(k==='Havoc'?HavocBoss.FURY:45))
   if(rage&&!a.enraged){a.enraged=true;a.roar=.3}
   if(a.enraged&&(a.nextEmber-=dt)<=0){
    a.nextEmber=.098;emit(s,'ember',f.x,f.y+20,1,s.next%3?red:ember)
@@ -199,6 +199,7 @@ const MobAnimator=(()=>{
   if(a.roar>0){a.dx+=2*Math.sin(100*a.roar);a.tilt-=7*Math.sin(Math.PI*a.roar/.3)}
   return a
  }
+ const GROUND_FLAT=.62,FEET=14
  function oval(g,x,y,w,h,col){
   g.beginPath();g.ellipse(x,y,w,h,0,0,tau);g.fillStyle=col;g.fill()
  }
@@ -244,9 +245,29 @@ const MobAnimator=(()=>{
   g.fillStyle=col;g.beginPath();g.moveTo(from,y);g.lineTo(from+(to-from)*.36,y-d)
   g.lineTo(to,y-.4);g.lineTo(from+(to-from)*.54,y+d*.6);g.fill()
  }
+ // A thrown shot shows only its shadow on the ground, darker as it comes down.
+ // Flat like the hit area itself (GROUND_FLAT), so what you see is what hits.
+ let soft=null,glow=null
+ function blob(core,edge){
+  const t=surface(128,128),g=t.getContext('2d'),fill=g.createRadialGradient(64,64,0,64,64,64)
+  fill.addColorStop(0,core);fill.addColorStop(.72,edge);fill.addColorStop(1,edge.slice(0,7)+'00')
+  g.fillStyle=fill;g.fillRect(0,0,128,128)
+  return t
+ }
+ function shadow(g,R,q,fire){
+  soft=soft||blob('#1d120aff','#1d120aa0');glow=glow||blob('#ff8a2bff','#d2451c90')
+  const h=R*GROUND_FLAT
+  g.globalAlpha=.28+.5*q*q
+  g.drawImage(soft,-R,FEET-h,2*R,2*h)
+  if(fire){
+   g.globalAlpha=.2+.6*q
+   g.drawImage(glow,-R*.75*q,FEET-h*.75*q,1.5*R*q,1.5*h*q)
+  }
+  g.globalAlpha=1
+ }
  function warning(g,f,s){
   const p=f.plan,k=f.unit
-  if(!p)return
+  if(!p||!p.ground&&!DANGER_ZONES)return
   const q=sat(1-p.left/p.duration),A=p.arc,R=p.radius,king=k==='Havoc'||k==='PV_Commander',brute=k==='Brute'||k==='PV_Brute'
   const danger=king?red:k==='Shaman'?ember:bronze
   g.save();g.translate(p.ground?p.x:f.x,p.ground?p.y:f.y)
@@ -263,21 +284,16 @@ const MobAnimator=(()=>{
    }
   }else if(p.ground){
    const shaman=k==='Shaman'
-   oval(g,0,0,R,R,shaman?'#a5432061':'#a2783b55')
-   g.beginPath();g.arc(0,0,R,0,tau);g.lineWidth=3;g.strokeStyle=ink;g.stroke()
-   g.globalAlpha=.68+.28*Math.sin(q*16)
-   brush(g,R-1,-.2,tau+.2,7,danger);brush(g,R*.82,0,tau*q,3,paper)
-   g.globalAlpha=1
-   const r=R*(1-q)
-   if(shaman)brush(g,r,.1,tau,5,ember)
-   else{
+   shadow(g,R,q,shaman)
+   if(!shaman){
     const a=actor(f)
-    const x=f.x-p.x-10*a.face,y=f.y-p.y-34
+    g.translate(0,FEET)
+    const x=f.x-p.x-10*a.face,y=f.y-p.y-34-FEET
     if(q>.37&&q<.7)glint(g,x,y,16*Math.sin((q-.37)/.33*Math.PI),paper)
     // The flight finishes on the original damage tick, even after a dodge.
     if(q>=.65){
      const u=sat((q-.65)/.35)
-     for(let j=5;j>=0;j--){
+     if(!MobAnim.shot(g,f,x,y,u))for(let j=5;j>=0;j--){
       const t=Math.max(0,u-j*.04),bx=x*(1-t),by=y*(1-t)-Math.sin(Math.PI*t)*47
       g.globalAlpha=1-j*.16;oval(g,bx,by,7-j*.9,6-j*.75,j?dust:ink)
       if(!j)oval(g,bx-1,by-1,4,3,dust)
@@ -300,7 +316,8 @@ const MobAnimator=(()=>{
  }
  function sweep(g,f){
   const a=f.anim,p=a.plan,k=f.unit
-  if(!p||a.state!=='STRIKE'&&a.state!=='RECOVER')return
+  // The painted sheets already carry their own weapon trails.
+  if(MobAnim.painted(f)||!p||a.state!=='STRIKE'&&a.state!=='RECOVER')return
   const t=a.state==='STRIKE'?a.age:a.age+.04
   const q=sat(t/.31)
   if(q>=1)return
@@ -329,6 +346,20 @@ const MobAnimator=(()=>{
   for(let j=0;j<r.hazards.length;j++){
    const z=r.hazards[j]
    if(z.effect!=='ember')continue
+   if(z.blossom&&MobAnim.prop(g,'fire',z.x,z.y,z.radius*3.1,0,sat(z.life*3)))continue
+   if(z.flat){
+    // Scorched ground with a few low flames, no ring.
+    const R=z.radius
+    g.save();g.translate(z.x,z.y+FEET);g.globalAlpha=sat(z.life*3)*.8
+    soft=soft||blob('#1d120aff','#1d120aa0');glow=glow||blob('#ff8a2bff','#d2451c90')
+    g.drawImage(soft,-R,-R*GROUND_FLAT,2*R,2*R*GROUND_FLAT)
+    g.drawImage(glow,-R*.8,-R*.8*GROUND_FLAT,1.6*R,1.6*R*GROUND_FLAT)
+    for(let i=0;i<7;i++){
+     const t=i*2.4,d=R*(.2+.1*i),x=d*Math.cos(t),y=d*Math.sin(t)*GROUND_FLAT,h=8+3*Math.sin(s.time*9+i*2)
+     oval(g,x,y-h*.5,3.6,h,ember);oval(g,x,y-h*.3,1.8,h*.55,'#ffd98a')
+    }
+    g.restore();continue
+   }
    g.save();g.translate(z.x,z.y);g.globalAlpha=sat(z.life*3)
    oval(g,0,0,z.radius,z.radius,'#7a2a1b87')
    brush(g,z.radius,0,tau,6,ember)
@@ -469,7 +500,7 @@ const MobAnimator=(()=>{
   cv.style.cssText='width:100%;display:block';box.append(cv);document.body.append(box)
   const slot=box.querySelector('button')
   const f={unit,x:170,y:175,hp:100,max:100,t:0,seed:0,faceAngle:0,spriteStrip}
-  const s=scene(),a=actor(f),r={foes:[f],x:unit==='Slinger'||unit==='Shaman'?364:248,y:175,hazards:[],mobFX:s,battleTime:0}
+  const s=scene(),a=actor(f),r={foes:[f],x:unit==='Slinger'||unit==='Shaman'?364:248,y:175,hazards:[],mobFX:s,battleTime:0,preview:true}
   const size=FortArt.sizes[unit]*1.55
   let elapsed=0,prev=0,frameId=0,prevLabel='',frozen=false
   function reset(){
@@ -549,5 +580,5 @@ const MobAnimator=(()=>{
   }}
  }
  window.debugTestMobAnim=debug
- return {begin,tick,hit,contact,strike,summon,hero,body,effects,camera}
+ return {GROUND_FLAT,begin,tick,hit,contact,strike,summon,hero,body,effects,camera}
 })()

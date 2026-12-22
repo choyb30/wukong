@@ -48,6 +48,10 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
    interact();interact()
    if(!r.foes[0]?.jade)throw Error('guardian')
    r.hp=0;step(.033)
+   // v46 animates the fall, then waits for the player's recovery choice.
+   for(let i=0;i<90&&!r.dying?.cardShown;i++)step(.033)
+   if(!r.dying?.cardShown)throw Error('defeat card')
+   panel.querySelector('.defeatBtn.primary').click();active=false
    if(!r.travel||r.wave!==3||hallGoal().id!==118||r.hp<1)throw Error('defeat')
    interact()
    if(!r.foes[0]?.jade)throw Error('retry')
@@ -63,10 +67,15 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
    hallAction(r);for(let j=0;j<180&&r.hall.auto;j++)step(.033)
    hallAction(r)
    if(!r.foes[0]?.jade)throw Error('guardian after reload')
-   // Cross is an unlocked basic attack. The rusty aura makes Jab-only trading lethal.
+   // Use the v46 tap combo, including the normal recovery delay and chase.
    $("moves").children[1].click()
    active=true
-   for(let i=0;i<1200&&r.roam;i++){if(i%9===0)attackNow();step(.033)}
+   for(let i=0;i<1200&&r.roam;i++){
+    const enemy=r.foes[0]
+    if(enemy?.plan?.left<.12)dodgeNow(enemy.x-r.x,enemy.y-r.y)
+    else if(i%6===0)triggerBasicTap(r)
+    step(.033)
+   }
    active=false
    if(!has(119))throw Error('basic attack victory '+[r.hp,r.damage,r.foes[0]?.hp])
    leaveHall(r)

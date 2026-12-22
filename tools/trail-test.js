@@ -15,7 +15,7 @@ const assert=require('node:assert/strict')
    const r=run,m=r.land,w=m.wild,life=w.life
    const fruit=life.filter(o=>o.story)
    check(m.nodes.length===10&&fruit.length===3,'camps and gifts')
-   const crossings=[w.bridge,...w.fords.map(f=>f.crossing)]
+   const crossings=[w.bridge,...w.fords.map(f=>f.crossing).filter(q=>w.inRiver(q.x,q.y))]
    const fish=life.filter(o=>o.kind==='fish')
    check(w.fords.some(f=>f.to==='shortcut')&&w.fords.some(f=>f.to==='net'),'both fords')
    check(fish.length===2*crossings.length,'a fish pair per crossing')

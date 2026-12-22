@@ -185,7 +185,7 @@ const lingtai=(()=>{
  }
  // Sheet order is cavern, distant peaks, cliff and pavilion. Feet, terrain and
  // collision are in world units. Only the decorative distant layer sits below.
- const sheet=new Image()
+ const sheet=SeaMemory.image()
  sheet.onload=()=>{if(typeof run!=='undefined'&&run?.subzone){run.land.tiles.clear();paint()}}
  sheet.src='art/lingtai.png'
  function art(g,i,x,y,w,h,flip=false){
@@ -265,7 +265,7 @@ const lingtai=(()=>{
   g.restore()
  }
  function render(X,Y){
-  const tile=document.createElement('canvas');tile.width=tile.height=512
+  const tile=SeaMemory.canvas();tile.width=tile.height=512
   const g=tile.getContext('2d');g.translate(-X,-Y)
   const sky=g.createLinearGradient(X,0,X,990)
   sky.addColorStop(0,'#ffe8ba');sky.addColorStop(.47,'#f1f0dd');sky.addColorStop(1,'#b2d0cd')

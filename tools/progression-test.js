@@ -13,10 +13,9 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  await p.goto(base+'#today')
  assert.deepEqual(await p.evaluate(()=>{
   db.checkpoint??={level:0,world:4,wave:0,collected:[99]};for(let i=0;i<10;i++)db.days[key(i)]={...day,done:db.tasks.slice()}
-  db.loadout=[4,4];draw()
-  equip(0,3);equip(1,3)
-  return [db.version,habitsDone(),equipped(0)[0],equipped(1)[0],db.loadout]
- }),[2,50,'Willow staff','Bronze armour',[4,4]])
+  db.loadout={...db.loadout,weapon:4,chest:4};draw()
+  return [db.version,habitsDone(),equipped(0)[0],equipped(1)[0],db.loadout.weapon,db.loadout.chest]
+ }),[2,50,'Willow staff','Bronze armour',4,4])
  const rank=p.locator('#cultivation')
  assert.match(await rank.innerText(),/Stone Monkey[\s\S]+150 \/ 150[\s\S]+Stone Hall/)
  await p.locator('#packToday').tap()
@@ -138,8 +137,8 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.goto(base+'#today')
   await p.reload()
   assert(await p.evaluate(()=>!!window.WukongHabitProgression&&!!$('cultivation').textContent))
-  assert(await p.evaluate(async()=>!!await (await caches.open((await caches.keys()).find(k=>k.endsWith('-v25')))).match('./habit-progression-addon.js')))
-  console.log('PASS offline cold reload and v25 add-on cache')
+  assert(await p.evaluate(async()=>!!await (await caches.open((await caches.keys()).find(k=>k.endsWith('-v47')))).match('./habit-progression-addon.js')))
+  console.log('PASS offline cold reload and v47 add-on cache')
  }
  assert.deepEqual(errors,[])
  }finally{await browser.close()}

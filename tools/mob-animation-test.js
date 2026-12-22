@@ -86,8 +86,9 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    const boss=foe('Havoc')
    boss.hp=49;Fighter.clock(r,.01);M.tick(r,.01)
    check(r.foes.length===3&&boss.anim.enraged&&pool.some(x=>x.type==='smoke'),'summons')
-   Fighter.tick(boss,r,0,()=>{});Fighter.tick(boss,r,.55,()=>{r.hp--})
-   check(r.mobFX.strength===4&&boss.anim.hold===.085,'phase two')
+   // The King's own brain (havoc-boss.js) answers half health with one roar.
+   for(let i=0;i<4;i++)Fighter.tick(boss,r,.4,()=>{})
+   check(boss.hv.roared&&boss.hv.state==='roar'&&boss.hv.landed&&r.mobFX.strength===4,'phase two roar')
    paint()
    for(let i=0;i<100;i++)M.summon(r,boss)
    check(pool.length===40&&pool.every((v,i)=>v===slots[i]&&v.life>0),'particle reuse')

@@ -1,0 +1,7 @@
+Wukong's Vow, V55 working build
+
+To play: unzip, open a terminal in the Wukongs-Vow folder, run
+  python3 -m http.server 8000
+and open http://localhost:8000/#game in a browser. Opening index.html directly won't work. Use the same browser and address each time to keep your saves.
+
+To work on it with an AI: point it at AGENTS.md first (Claude does this by itself through CLAUDE.md). Older notes are in docs/.

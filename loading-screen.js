@@ -18,10 +18,11 @@ const LoadingScreen=(()=>{
  // Which painted screen each first-map biome uses.
  const BIOME_AREA={
   'Southern Foothills':'foothills','Peach Blossom Valley':'peach','Jade River Basin':'bamboo',
-  'Bamboo Gorge':'bamboo','Subhuti Pine Terrace':'frost','Northern Ravine':'frost'
+  'Bamboo Gorge':'bamboo','Pine Terrace':'frost','Northern Ravine':'frost'
  }
  // Bar positions inside each 1512×2688 painting (made by the bake step; see CLAUDE.md).
  const BAR={
+  ravine:{x0:242,x1:1273,y:2332,fill:[0,0,600,50],orn:[0,52,60,60],oy:2327,left:150,right:1365},
   bamboo:{x0:279,x1:1239,y:2440,fill:[0,0,601,60],orn:[0,62,126,70],oy:2436,left:93,right:1420},
   foothills:{x0:289,x1:1231,y:2370,fill:[0,0,589,62],orn:[0,64,126,66],oy:2369,left:105,right:1408},
   lingtai:{x0:314,x1:1201,y:2522,fill:[0,0,554,58],orn:[0,60,118,62],oy:2521,left:145,right:1365},
@@ -34,14 +35,14 @@ const LoadingScreen=(()=>{
  const art={}
  function load(key){
   if(!art[key]){
-   const base=new Image(),bar=new Image()
+   const base=SeaMemory.image(),bar=SeaMemory.image()
    base.src='art/loading/'+key+'.webp';bar.src='art/loading/'+key+'-bar.webp'
    art[key]={base,bar}
   }
   return art[key]
  }
  // Fetch the paintings once the page is idle so the first screen has its art.
- addEventListener('load',()=>setTimeout(()=>{if(!off)for(const k in BAR)load(k)},1500))
+ addEventListener('load',()=>setTimeout(()=>{if(!off)for(const k in BAR)if(k!=='ravine'||window.Ravine?.wanted)load(k)},1500))
 
  // ---- Overlay ----
  let el,cv,blur,job=null
@@ -51,7 +52,7 @@ const LoadingScreen=(()=>{
   el.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0b1611;opacity:1;transition:opacity '+FADE_MS+'ms;touch-action:none'
   blur=document.createElement('div')
   blur.style.cssText='position:absolute;inset:-24px;background:center/cover no-repeat;filter:blur(14px) brightness(.72)'
-  cv=document.createElement('canvas');cv.style.cssText='position:absolute;inset:0;width:100%;height:100%'
+  cv=SeaMemory.canvas();cv.style.cssText='position:absolute;inset:0;width:100%;height:100%'
   el.append(blur,cv)
   for(const t of ['pointerdown','pointermove','pointerup','touchstart','touchmove','click'])el.addEventListener(t,e=>{e.preventDefault();e.stopPropagation()},{passive:false})
  }
@@ -83,6 +84,7 @@ const LoadingScreen=(()=>{
 
  // ---- Which ground to paint ----
  function area(r){
+  if(r.ravine)return 'ravine'
   if(r.subzone==='lingtai')return 'lingtai'
   const m=r.land
   if(!m?.wild||!m.biomeOf)return null

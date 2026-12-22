@@ -24,7 +24,7 @@ const onMap=r=>r?.land?.wild?.gorge&&!r.subzone&&!r.hall&&!r.vista&&r.land.id===
 const inside=r=>onMap(r)&&inGorge(r.px,r.py)
 const walking=r=>inside(r)&&!!r.travel&&!r.travel.full
 const completed=(r,o)=>r.collected.includes(o.flag)
-const off=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
+const off=(w,h)=>Object.assign(SeaMemory.canvas(),{width:w,height:h})
 // An incomplete atlas can already have dimensions. Avoid memoizing a blank
 // cutout on the first paint while the environment sheet is still decoding.
 // BC4 uses the same origin for both layers in exploration and in combat.
@@ -121,7 +121,7 @@ async function loadCavern(listing){
   const name=key+'.png',url='art/'+name
   if(listing&&!listing.includes(name))return
   if(!navigator.onLine&&(!window.caches||!await caches.match(url)))return
-  const img=new Image()
+  const img=SeaMemory.image()
   img.src=url;await img.decode()
   if(img.naturalWidth===768&&img.naturalHeight===512)return img
  }))
@@ -188,7 +188,7 @@ async function loadArt(){
   if(listing&&!listing.includes(name))return
   try{
    if(!navigator.onLine&&(!window.caches||!await caches.match(url)))return
-   const img=new Image()
+   const img=SeaMemory.image()
    img.src=url
    await img.decode()
    if(k==='a'){if(img.naturalWidth===948&&img.naturalHeight===1660)attacks=img;return}
@@ -1524,7 +1524,8 @@ MobAnimator.body=function(g,f,size){
 MobAnimator.effects=function(g,r,front){
  effects.apply(this,arguments)
  if(!r.gorgeBattle||front)return
- for(const z of r.hazards)if(z.effect==='spore')fade(g,z.x,z.y,z.radius,z.radius,'#a1ec4db3')
+ for(const z of r.hazards)if(z.effect==='spore'&&!MobAnim.prop(g,'pool',z.x,z.y,z.radius*2.5))fade(g,z.x,z.y,z.radius,z.radius,'#a1ec4db3')
+ if(r.gorgeBattle.root>0)MobAnim.prop(g,'net',r.x,r.y+8,72)
  for(const f of r.foes){
   if(f.skill==='Gong'&&f.poseTime<.4){
    const t=f.poseTime/.4
@@ -1609,7 +1610,7 @@ function preview(){
  const params=new URLSearchParams(location.search)
  const start=sites.find(o=>o.code===params.get('view'))
  const fightNow=params.get('fight')==='1'
- const splash=new Image()
+ const splash=SeaMemory.image()
  splash.alt='Bamboo Gorge · Flower-Fruit Mountain'
  splash.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:2000;background:#182e28;pointer-events:none;transition:opacity .18s'
  splash.src='art/bamboo-gorge-loading.png'
@@ -1634,7 +1635,7 @@ function preview(){
  }
  deck();paint()
 }
-window.BambooGorge={sites,get caveReady(){return !!caveLip&&!!ringArt},set lowParticles(value){lowParticles=!!value},get lowParticles(){return lowParticles},get ready(){return ensureArt()},sheets,get groveCount(){return groveArt?.length||0},get floorReady(){return !!moss},get animations(){return !!attacks},get roster(){return !!enemies}}
+window.BambooGorge={sites,fight:battle,get caveReady(){return !!caveLip&&!!ringArt},set lowParticles(value){lowParticles=!!value},get lowParticles(){return lowParticles},get ready(){return ensureArt()},sheets,get groveCount(){return groveArt?.length||0},get floorReady(){return !!moss},get animations(){return !!attacks},get roster(){return !!enemies}}
 window.addEventListener('hashchange',preview)
 preview()
 })()
