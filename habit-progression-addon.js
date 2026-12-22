@@ -52,32 +52,25 @@ const WukongHabitProgression = (() => {
   // Copper awarded per excess habit check when both form and Meridian Pool are capped
   const OVERFLOW_COPPER_PER_HABIT = 4;
 
-  // 2. Daily Cultivation Aura (Momentum vs. Rust)
+  // 2. The headband (daily momentum)
+  // HEADBAND TUNING · 1.25 means +25%, 0.85 means 15% less.
+  const HEADBAND = {
+    LOOSE_ATTACK: 1.25,        // a vow is kept today
+    LOOSE_DAMAGE_TAKEN: 0.85,
+    LOOSE_GUARD_WAIT: 0.85,    // faster stone form
+    TIGHT_DAMAGE_TAKEN: [[2, 1.3], [3, 1.4], [5, 1.5]] // [days missed in a row, damage taken]
+  };
+  // The ids are older than the headband and other files still use them.
+  const steady = { atkMult: 1, dmgTakenMult: 1, cooldownMult: 1, missed: 0 };
   const AURAS = {
     cultivated: {
-      id: 'cultivated',
-      label: 'Cultivated',
-      atkMult: 1.25,
-      dmgTakenMult: 0.85,
-      cooldownMult: 0.85,
-      desc: 'Habit completed today · +25% ATK, -15% damage taken, faster Stone/dodge.'
+      ...steady, id: 'cultivated', band: 'loose', label: 'Headband loose',
+      atkMult: HEADBAND.LOOSE_ATTACK, dmgTakenMult: HEADBAND.LOOSE_DAMAGE_TAKEN, cooldownMult: HEADBAND.LOOSE_GUARD_WAIT
     },
-    neutral: {
-      id: 'neutral',
-      label: 'Steady',
-      atkMult: 1.0,
-      dmgTakenMult: 1.0,
-      cooldownMult: 1.0,
-      desc: 'No habit logged today yet · Standard combat stats.'
-    },
-    rusty: {
-      id: 'rusty',
-      label: 'Rusty',
-      atkMult: 0.9,
-      dmgTakenMult: 1.3,
-      cooldownMult: 1.15,
-      desc: 'Missed 2+ days · Enemies deal +30% damage and guard recovers slower.'
-    }
+    neutral: { ...steady, id: 'neutral', band: 'rest', label: 'Headband at rest' },
+    snug: { ...steady, id: 'neutral', band: 'snug', label: 'Headband snug' },
+    easing: { ...steady, id: 'neutral', band: 'easing', label: 'Headband easing' },
+    rusty: { ...steady, id: 'rusty', band: 'tight', label: 'Headband tight', dmgTakenMult: HEADBAND.TIGHT_DAMAGE_TAKEN[0][1] }
   };
 
   // 3. Steep Level 1 Enemy Scaling (0-indexed by mountainStages 0..9)
@@ -163,20 +156,29 @@ const WukongHabitProgression = (() => {
   }
 
   /**
-   * Evaluates Daily Cultivation Aura from `db.days` using app.js's `key(offset)` helper.
+   * How the headband sits today. Missed days are the days in a row before today
+   * with no vow kept; Grace Scroll and scheduled rest days are skipped over.
+   * A player who has never kept a vow has missed nothing yet.
    * @param {Object} daysMap - `db.days` object keyed by date string
    * @param {Function} dateKeyFn - `key(offset)` function from app.js (0 = today, 1 = yesterday)
    */
   function getDailyAura(daysMap = {}, dateKeyFn) {
     if (typeof dateKeyFn !== 'function') return AURAS.neutral;
-    const todayCount = daysMap[dateKeyFn(0)]?.done?.length || 0;
-    if (todayCount > 0) return AURAS.cultivated;
-    // Grace Scroll or scheduled rest days never turn the aura Rusty.
+    const kept = k => daysMap[k]?.done?.length || 0;
     const excused = k => !!daysMap[k]?.grace || (typeof vowExcused === 'function' && (() => { try { return vowExcused(k); } catch { return false; } })());
-    if (excused(dateKeyFn(0))) return AURAS.neutral;
-    const yesterdayCount = daysMap[dateKeyFn(1)]?.done?.length || 0;
-    if (yesterdayCount > 0 || excused(dateKeyFn(1))) return AURAS.neutral;
-    return AURAS.rusty;
+    const today = dateKeyFn(0);
+    let missed = 0;
+    if (Object.keys(daysMap).some(k => k < today && kept(k))) {
+      for (let i = 1; i <= 60 && !kept(dateKeyFn(i)); i++) if (!excused(dateKeyFn(i))) missed++;
+    }
+    if (kept(today)) {
+      // One vow ends the penalty. After a tight band, the bonus waits for the full day.
+      const allDone = typeof dueVows !== 'function' || dueVows().every(r => daysMap[today].done.includes(r.title));
+      return missed < HEADBAND.TIGHT_DAMAGE_TAKEN[0][0] || allDone ? AURAS.cultivated : AURAS.easing;
+    }
+    if (!missed || excused(today)) return AURAS.neutral;
+    const step = HEADBAND.TIGHT_DAMAGE_TAKEN.filter(([days]) => missed >= days).pop();
+    return step ? { ...AURAS.rusty, missed, dmgTakenMult: step[1] } : { ...AURAS.snug, missed };
   }
 
   /**
@@ -299,9 +301,11 @@ const WukongHabitProgression = (() => {
     const tips = [];
 
     if (aura.id === 'rusty') {
-      tips.push('Your Cultivation Aura is Rusty (+30% damage taken). Check off 1 real-world habit today to restore your +25% ATK buff.');
+      tips.push(`Your headband is tight: ${aura.missed} days missed, so enemies hit ${Math.round((aura.dmgTakenMult - 1) * 100)}% harder. Keep 1 vow today to end the penalty.`);
+    } else if (aura.band === 'easing') {
+      tips.push('Your headband is easing. Finish today’s vows for +25% attack and 15% less damage taken.');
     } else if (aura.id === 'neutral') {
-      tips.push('Complete 1 habit today to activate your Cultivated Aura (+25% ATK, -15% damage taken).');
+      tips.push('Keep 1 vow today to loosen your headband (+25% attack, 15% less damage taken).');
     }
 
     if (totalHabitsDone < scaling.recommendedHabits) {
@@ -327,6 +331,7 @@ const WukongHabitProgression = (() => {
 
   return {
     FORMS,
+    HEADBAND,
     AURAS,
     STAGE_SCALING,
     LEVEL_MAX_GEAR_INDEX,

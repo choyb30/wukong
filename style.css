@@ -156,7 +156,6 @@ body:has(#today:not([hidden]))>header,#today #date,#today #streak{
  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)
 }
 body #today #wallet{background:linear-gradient(110deg,#91633438,#281d1480),rgba(64,58,46,.82)}
-#today #hero .orbit{background:radial-gradient(ellipse closest-side,#ffce7594,#ffb54140 53%,transparent 100%)}
 #today :is(#hero,#wallet,#cultivation)::before,
 #today :is(#hero,#wallet,#cultivation)::after{
  content:"";position:absolute;top:8px;left:8px;width:30px;height:30px;pointer-events:none;
@@ -165,6 +164,29 @@ body #today #wallet{background:linear-gradient(110deg,#91633438,#281d1480),rgba(
 #today :is(#hero,#wallet,#cultivation)::after{inset:auto 8px 8px auto;transform:rotate(180deg)}
 #today :is(#wallet,#cultivation)::before,#today :is(#wallet,#cultivation)::after{width:15px;height:15px}
 #today #habits{--line:1px solid #dbbd7147}
+
+/* Headband on the Today card (headband-home.js). Vows sit right under Wukong. */
+#today #habits{margin:14px 0 0}
+#today #grid{grid-template-columns:1fr}
+@media(min-width:700px){#today #grid #health{grid-template-columns:1fr 1fr}}
+#today #hero{--ring:#ffce75;--edge:#d6a54b;--ink:#ffd98a;--fill:#3a2f1488}
+#today #hero[data-band=rest]{--ring:#e6c48a99;--edge:#a98f5c;--ink:#f0d9a8;--fill:#33301d88}
+#today #hero[data-band=snug]{--ring:#d6965099;--edge:#b3763a;--ink:#f2b266;--fill:#3b251488}
+#today #hero[data-band=easing]{--ring:#f0b45fcc;--edge:#c48a42;--ink:#ffd08a;--fill:#3b2c1488}
+#today #hero[data-band=tight]{--ring:#ff3c1e;--edge:#d8482c;--ink:#ffb09a;--fill:#4a140c99;border-color:#d8482c;box-shadow:inset 0 0 60px #b3201455,0 0 0 1px #d8482c}
+#today #hero .orbit{background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--ring) 58%,transparent),color-mix(in srgb,var(--ring) 20%,transparent) 53%,transparent 100%)}
+#headband{display:flex;align-items:center;gap:12px;margin:8px 0 12px;padding:9px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--fill);text-align:left}
+#headband img{height:auto;flex:none;transition:none}
+#headband>div{min-width:0}
+#headband b{display:block;color:var(--ink);font-size:16px}
+#headband span{display:block;font-size:13.5px;line-height:1.35;color:#e6e0cf}
+[data-band=loose] #headband img{filter:drop-shadow(0 0 4px #ffd76a)}
+[data-band=snug] #headband img{filter:saturate(.8) brightness(.85)}
+[data-band=tight] #headband img{filter:sepia(1) saturate(4) hue-rotate(-28deg) drop-shadow(0 0 5px #ff4a20)}
+.orbit.painted>img{grid-area:1/1;visibility:hidden}
+.homeWukong{grid-area:1/1;align-self:end;justify-self:center;width:180px;height:220px;max-width:none;margin:0 -60px;position:relative;z-index:1}
+#today .bandRing{position:absolute;left:50%;top:34%;width:40px;height:32px;margin:-16px 0 0 -20px;border:1px solid #ffd678;border-radius:50%;pointer-events:none;z-index:2;animation:bandRing .9s ease-out forwards}
+@keyframes bandRing{from{transform:scale(1);opacity:.85}to{transform:scale(7.5);opacity:0}}
 
 /* Live game overlay. Menus and Today retain their original layout. */
 #crown,#taskCard,#jadeRow{display:none}

@@ -78,7 +78,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    for(let i=0;i<1800&&r.travel;i++)step(.03)
    check(!r.travel&&!r.roam&&r.wave===j,'camp entry')
    const f=r.foes[0]
-   check(r.combat.playerAtkMult===.9&&r.combat.playerDmgTakenMult===1.3,'rank')
+   check(r.combat.playerAtkMult===1&&r.combat.playerDmgTakenMult===1,'rank')
    if(j===1){
     f.t=0;Fighter.tick(f,r,.01,()=>{})
     check(f.plan?.duration===.6,'lunge')

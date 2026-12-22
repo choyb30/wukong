@@ -196,7 +196,9 @@ const Fighter=(()=>{
  }
  function rank(){
   const king=habitXP()>=100,n=habitsDone()
-  return {king,playerAtkMult:king?1.25:n?1:.9,playerDmgTakenMult:king?.85:n?1:1.3,stagger:king?3:n?2:1}
+  // Attack and defence follow the headband. 100 Habit XP pierces armour and staggers harder.
+  const h=WukongHabitProgression.getDailyAura(db.days,key)
+  return {king,playerAtkMult:h.atkMult,playerDmgTakenMult:h.dmgTakenMult,stagger:king?3:n?2:1}
  }
  function begin(r){
   const f=r.fighter

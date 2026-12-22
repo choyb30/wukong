@@ -127,10 +127,10 @@ function cultivationView(){
  if(box.hidden)return
  const cleared=db.checkpoint?.level===level?db.checkpoint.wave:0
  const fighting=!db.checkpoint||db.checkpoint.fighter,state=WukongHabitProgression.getCultivationState(fighting?Fighter.habitXP():xp,level,fighting?Math.max(4,cleared):cleared)
- const aura=WukongHabitProgression.getDailyAura(db.days,key);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
- const effects={rusty:'−10% attack · +30% damage taken',neutral:'Standard attack and defence',cultivated:'+25% attack · −15% damage taken'}
- box.innerHTML='<div class=row><small>CULTIVATION</small><b>'+aura.label+' aura</b></div>'+
-  '<h3>'+state.activeForm.name+'</h3><span>'+(fighting?(Fighter.rank().king?' +25% attack · −15% damage taken · Armor piercing':habitsDone()?'Standard attack and defence':effects.rusty):effects[aura.id])+'</span>'+
+ const aura=WukongHabitProgression.getDailyAura(db.days,key),pct=n=>Math.round(Math.abs(n-1)*100);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
+ const effects={rusty:'+'+pct(aura.dmgTakenMult)+'% damage taken',neutral:'Standard attack and defence',cultivated:'+'+pct(aura.atkMult)+'% attack · −'+pct(aura.dmgTakenMult)+'% damage taken'}
+ box.innerHTML='<div class=row><small>CULTIVATION</small><b>'+aura.label+'</b></div>'+
+  '<h3>'+state.activeForm.name+'</h3><span>'+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'</span>'+
   '<p>Habit Qi · '+db.habitQi+' · Earn 10 per new daily check for the seal above Water Curtain Falls.</p>'+
   '<progress aria-label="Cultivation progress" value="'+state.progressPct+'" max="100"></progress>'+
   '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next rank')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
@@ -150,6 +150,7 @@ stage=levels.filter(x=>x<=xp).length-1
 let next=levels[stage+1],s=activeStreak()
 earnGrace(s)
 $('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div><small>STAGE 0'+(stage+1)+'　 /　 05</small><h1>'+names[stage]+'</h1><div class=row><b>'+xp+' XP</b><span>'+(next?(next-xp)+' XP to '+names[stage+1]:'Fully evolved')+'</span></div><progress value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><div class=row><button class=gold style="margin:0" onclick="adventure()">⚔　Adventure · Lv '+(db.wins+1)+'</button><button onclick="evolution()">Evolution</button></div></div>'
+HeadbandHome.show()
 $('date').textContent='Today · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
 $('streak').textContent='✦ '+s+' day streak'
 habitAdapter.renderInto($('habits'))
@@ -244,7 +245,7 @@ function graceSheet(){
  const canYesterday=!yd?.grace&&!score(yd)&&!vowExcused(y)
  const btn=(id,label,on,gold)=>'<button type=button data-g="'+id+'" class="'+(gold?'gold':'')+'" '+(on?'':'disabled')+'>'+label+'</button>'
  vowSheet('<h3>GRACE SCROLL</h3><div class=vsOrn>— ◈ —</div><div class=graceArt>📜</div>'+
-  '<p class=graceText>Sick or travelling? Use a scroll and the day is <b>rested, not missed</b>. Your streak is frozen, not broken, and you get no Rusty aura.</p>'+
+  '<p class=graceText>Sick or travelling? Use a scroll and the day is <b>rested, not missed</b>. Your streak is frozen, not broken, and your headband does not tighten.</p>'+
   '<div class=vowGain>You have <b>'+g.scrolls+' scroll'+(g.scrolls===1?'':'s')+'</b> (max '+GRACE_MAX+') · Earn 1 for every '+GRACE_EVERY_DAYS+' days of streak · Next in <b>'+daysToGrace()+' day'+(daysToGrace()===1?'':'s')+'</b></div>'+
   (restedToday?btn('undo','Undo today’s rest (refund scroll)',true):btn('today','📜 Rest Today',g.scrolls>0&&canToday,true))+
   (canYesterday?btn('yesterday','📜 Rest Yesterday (missed it)',g.scrolls>0):'')+
@@ -395,7 +396,7 @@ function checkHabit(i){
   clearTimeout(checkHabit.timer)
   checkHabit.timer=setTimeout(()=>note.hidden=true,3200)
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   $('hero').querySelector('img').animate([{translate:'0 0'},{translate:'0 -18px'},{translate:'0 0'}],400)
+   $('hero').querySelector('.orbit>:is(canvas,img)').animate([{translate:'0 0'},{translate:'0 -18px'},{translate:'0 0'}],400)
    note.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],210)
   }
  }else $('payout').hidden=true
@@ -711,7 +712,7 @@ function route(){
 function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();drag=null;keys.clear();menu()}
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
- panel.innerHTML=(run?'':'<div id=idleSpace></div>')+'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run?.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(run?(mountainReplay?'Quest replay · Paused':'Battle paused'):locationName())+'</h2><small>'+chapter()[2]+'</small><p>♥ '+stats.hp+' max HP　 ✦ '+(run?.combat?Math.round(stats.atk*run.combat.playerAtkMult*10)/10:stats.atk)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
+ panel.innerHTML=(run?'':'<div id=idleSpace></div>')+'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run?.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(run?(mountainReplay?'Quest replay · Paused':'Battle paused'):locationName())+'</h2><small>'+chapter()[2]+'</small><p>♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
@@ -1365,6 +1366,8 @@ function roamTick(r,dt){
   })
  }
 }
+// Headband effect for fights without a combat object (level 2 onwards).
+function headband(k){return freeMode||mountainReplay?1:WukongHabitProgression.getDailyAura(db.days,key)[k]}
 // r.wave counts cleared quests on the trail and is one-based during combat.
 function combatModifiers(stageIndex){
  if(db.wins!==0||freeMode||mountainReplay)return null
@@ -6513,7 +6516,7 @@ function protection(f){
 }
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
- let [hit,crit]=mindStrike(amount*(run.combat?.playerAtkMult??1)*protection(f)*(run.buff[3]>0?2:1))
+ let [hit,crit]=mindStrike(amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
  if(run.fighter||run.roam?.pack?.pvCamp)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
@@ -6713,7 +6716,7 @@ function deck(){
  if(stats.n<cost[selected])selected=0
  $('moves').style.display=travel||formStage>=2?'none':'flex'
  if(retiredMove(selected))selected=0
- $('moves').innerHTML=moves.map((name,i)=>'<button class="'+(selected===i?'chosen':'')+'" '+(retiredMove(i)?'style="display:none" ':'')+'onclick="selected='+i+';deck()" '+(stats.n<cost[i]?'disabled':'')+'><strong>'+['➜','✹','↷','↑','⚡'][i]+'</strong>'+name+'<br><small>'+(stats.n<cost[i]?cost[i]+' habits':Math.round((run?.combat?.playerAtkMult??1)*stats.atk*power[i]*(stats.n>=3?2:1)*(run?.power||1))+' dmg')+'</small></button>').join('')
+ $('moves').innerHTML=moves.map((name,i)=>'<button class="'+(selected===i?'chosen':'')+'" '+(retiredMove(i)?'style="display:none" ':'')+'onclick="selected='+i+';deck()" '+(stats.n<cost[i]?'disabled':'')+'><strong>'+['➜','✹','↷','↑','⚡'][i]+'</strong>'+name+'<br><small>'+(stats.n<cost[i]?cost[i]+' habits':Math.round((run?.combat?.playerAtkMult??headband('atkMult'))*stats.atk*power[i]*(stats.n>=3?2:1)*(run?.power||1))+' dmg')+'</small></button>').join('')
  $('attack').disabled=!active||!!run?.stone
  if(run?.hall&&travel)hallLabel(run)
  if(run?.vista)$('attack').textContent='Return to trail'
@@ -6839,7 +6842,7 @@ function landPunch(r,dt){
   let landed=false
   for(let e of r.foes){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2?dist(e,r)>72:dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
-   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*(stats.n>=3?2:1))
+   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*(stats.n>=3?2:1))
    if(r.fighter||r.roam?.pack?.pvCamp)damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:'+'+damage+(crit&&damage?'!':''),life:.52}
    e.flash=.15;landed=true
@@ -7230,7 +7233,7 @@ const HabitQi=(()=>{
    if(f.unit==='Vanguard')f.broken=Math.max(f.broken||0,4.5)
    if(f.plan&&!f.boss)f.plan=null
    f.stunned=Math.max(f.stunned||0,f.boss?.65:1.25)
-   let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??1)*stats.atk*r.power*2.15*HavocBoss.taken(f))
+   let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*2.15*HavocBoss.taken(f))
    if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
    f.hp-=dmg;f.flash=.22;r.damage=(r.damage||0)+dmg
    const kb=d>1?28/d:0
@@ -7273,7 +7276,7 @@ const HabitQi=(()=>{
     const d=dist(f,pObj)
     if(d<98){
      if(f.plan&&!f.boss)f.plan=null
-     let [dmg]=mindStrike((r.combat?.playerAtkMult??1)*stats.atk*r.power*1.35*HavocBoss.taken(f))
+     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*1.35*HavocBoss.taken(f))
      if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
      f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
      const nx=d>1?(f.x-pObj.x)/d:Math.cos(a),ny=d>1?(f.y-pObj.y)/d:Math.sin(a)
@@ -7305,7 +7308,7 @@ const HabitQi=(()=>{
    if(f.hp<=0)continue
    const d=dist(f,r)
    if(d<112){
-    let [dmg]=mindStrike((r.combat?.playerAtkMult??1)*stats.atk*r.power*.9*HavocBoss.taken(f))
+    let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*.9*HavocBoss.taken(f))
     if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
     f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
     const nx=d>1?(f.x-r.x)/d:1,ny=d>1?(f.y-r.y)/d:0
@@ -7321,7 +7324,7 @@ const HabitQi=(()=>{
    if(f.hp<=0)continue
    if(dist(f,dec)<112){
     f.stunned=Math.max(f.stunned||0,.75)
-    let [dmg]=mindStrike((r.combat?.playerAtkMult??1)*stats.atk*r.power*1.15*HavocBoss.taken(f))
+    let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*1.15*HavocBoss.taken(f))
     if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
     f.hp-=dmg;f.flash=.2;r.damage=(r.damage||0)+dmg
     r.pop={x:f.x,y:f.y-10,value:'-'+dmg,life:.5}
@@ -7772,7 +7775,7 @@ function step(dt){
  }
  function hurt(scale,unblockable=false,lethal=false){
  if(unlimited()||(!unblockable&&(r.stone||r.inv>0))||r.dying)return
- const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??1)*(1-pillarBonus().armor))
+ const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*(1-pillarBonus().armor))
  r.hp=Math.max(0,r.hp-damage);r.inv=.62;r.hurt=.28;r.charging=0
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
@@ -9354,7 +9357,7 @@ const satchel=(()=>{
   const cap=r.fighter?2:WukongHabitProgression.getHealCarryCap(habitsDone())
   const kit=document.createElement('div')
   kit.id='battleKit'
-  kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+' aura</b>'+
+  kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+'</b>'+
     '<p>Battle heals · '+Math.max(0,cap-r.healsUsed)+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
   const stock=inventory().filter(o=>o.heal&&o.count)
   if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Satchel.</span>')
