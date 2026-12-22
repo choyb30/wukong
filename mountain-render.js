@@ -3,7 +3,7 @@ const MountainRender=(()=>{
  const cache=new WeakMap()
  const wildlife=new Set(['pheasant','hare','heron','duck','kingfisher','rivercrab','civet','deer','owl'])
  function surface(w,h){
-  const s=document.createElement('canvas')
+  const s=SeaMemory.canvas()
   s.width=w;s.height=h
   return s
  }

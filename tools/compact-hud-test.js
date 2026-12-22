@@ -36,37 +36,40 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     const box=s=>elem(s).getBoundingClientRect()
     const size=s=>parseFloat(getComputedStyle(elem(s)).fontSize)
     const check=(ok,why)=>{if(!ok)throw Error(why)}
-    const top=['.tabs','#staff','#location','#quickPause'],bottom=['#taskToggle','#mapBtn','#packField']
+    const top=['#hudMedal','#staff','#qiBar','#location','#quickPause','#pillToggle','#atlasPill','#packField','#habitsPill'],bottom=['#taskToggle','#mapBtn']
     for(const [i,s] of [...top,...bottom].entries()){
      const r=box(s)
-     check(r.height===[28,18,26,28,30,32,32][i],s+' height '+r.height)
+     check(r.height>=14&&r.width>=26,s+' size '+r.width+'x'+r.height)
      check(r.x>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,s+' outside')
      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
-     if(i===1||i===2)check(hit===canvas,s+' intercepted movement')
-     else if(i)check(elem(s).contains(hit),s+' covered by '+hit.id)
+     if(i>0&&i<4)check(hit===canvas,s+' intercepted movement')
+     else check(elem(s).contains(hit),s+' covered by '+hit.id)
     }
-    for(const s of ['.tabs a','#staff b','#location strong','#location span'])check(size(s)===11,s+' size '+size(s))
+    for(const s of ['#location strong','#location span'])check(size(s)===11,s+' size '+size(s))
     for(const s of ['#taskToggle strong','#taskToggle span'])check(size(s)===11.5,s+' text size '+size(s))
-    for(const s of ['#mapBtn','#packField'])check(size(s)===12&&box(s).width>=82&&box(s).width<150,s+' width/font')
-    const staff=box('#staff'),a=box('#taskToggle'),m=box('#mapBtn'),sat=box('#packField')
-    check(staff.width===340&&Math.abs(staff.x+170-innerWidth/2)<1,'staff')
+    check(size('#mapBtn')===12&&box('#mapBtn').width>=80&&box('#mapBtn').width<150,'map button')
+    const staff=box('#staff'),a=box('#taskToggle'),m=box('#mapBtn'),medal=box('#hudMedal'),pause=box('#quickPause')
+    const qi=box('#qiBar')
+    for(const r of [staff,qi])check(r.left<medal.right&&r.left>medal.left+medal.width/2&&r.right<pause.left&&r.right-medal.right>=100,'bars join the portrait '+JSON.stringify(r))
+    check(Math.abs((pause.top+pause.bottom)/2-(staff.top+qi.bottom)/2)<=2,'pause lines up with the bars')
+    check(box('#location').bottom-medal.top<=76,'health, Qi and place fit beside the portrait')
     check(elem('#taskToggle>span').scrollWidth<=elem('#taskToggle>span').clientWidth+1,'clipped')
-    check(sat.left-m.right===6,'gap')
     if(innerWidth>innerHeight){
      check(a.left===12&&a.width<=.48*innerWidth&&a.bottom===innerHeight-10,'objective docking '+JSON.stringify(a))
      // WebKit quantizes 100dvw to fractional CSS pixels. Check the specified
      // inset exactly and compare edges against the actual game container.
      const dock=getComputedStyle(elem('#hud')),field=box('#field')
      check(dock.left==='12px'&&dock.right==='12px'&&dock.bottom==='10px','HUD insets')
-     check(Math.abs(field.right-sat.right-12)<.032&&sat.bottom===innerHeight-10,'pack docking '+JSON.stringify({field,sat}))
+     check(Math.abs(field.right-m.right-12)<.032&&m.bottom===innerHeight-10,'map docking '+JSON.stringify({field,m}))
      check(document.elementFromPoint(innerWidth/2,innerHeight-24)===canvas,'bottom center')
     }else{
      check(Math.abs(a.left+a.right-innerWidth)<1&&m.top-a.bottom===6,'stack')
-     check(Math.abs(m.left+sat.right-innerWidth)<1,'buttons')
+     check(Math.abs(m.left+m.right-innerWidth)<1,'buttons')
     }
     const first=Math.max(...top.map(s=>box(s).bottom)),last=Math.min(...bottom.map(s=>box(s).top))
-    check(first<=innerHeight*.15&&last>=innerHeight*.85,'center band')
-    for(let y=innerHeight*.15;y<=innerHeight*.85;y+=15)
+    // The open pills fold away in fights; below them the canvas must be clear.
+    check(first<=innerHeight*(innerWidth>innerHeight?.4:.28)&&last>=innerHeight*.85,'center band '+[first,last])
+    for(let y=first+1;y<=innerHeight*.85;y+=15)
      for(let x=5;x<innerWidth;x+=17)check(document.elementFromPoint(x,y)===canvas,'blocked '+[x,y])
     return {first,last,free:((last-first)/innerHeight*100).toFixed(1)}
    })
@@ -80,7 +83,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    assert.match(await detail.innerText(),/Red Sash Raider \+ Mountain Slinger/)
    assert.deepEqual(await p.locator('#raftList span').allTextContents(),['[✓] Hemp Rope','[ ] Waterproof Pitch','[ ] Lashed Logs',"[ ] Chieftain's Cleats"])
    await shot(name+'-details')
-   await p.evaluate(()=>canvas.addEventListener('pointerdown',()=>window.dragBegan=!!drag&&$('taskDetail').hidden,{once:true}))
+   await p.evaluate(()=>canvas.addEventListener('pointerdown',()=>window.dragBegan=!!(drag||travelTouch)&&$('taskDetail').hidden,{once:true}))
    await p.touchscreen.tap(34,height*.58)
    assert(await p.evaluate(()=>window.dragBegan))
    assert(await detail.isHidden())

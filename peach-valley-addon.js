@@ -4,10 +4,10 @@
 // Landmarks L1-L5, Escalating Enemy Camps C1-C4, 3 Friendly NPCs & 5 Unique Valley Enemies.
 // Save IDs 150-157 only (disjoint from 0-148). Compatible with localStorage.wukong1 v2.
 const PeachValley = (() => {
- const imgLM   = new Image(); imgLM.src   = 'art/peach-valley-landmarks.png?v=43'
- const imgCamp = new Image(); imgCamp.src = 'art/peach-valley-camps.png?v=43'
- const imgCast = new Image(); imgCast.src = 'art/peach-valley-cast.png?v=43'
- const imgArch = new Image(); imgArch.src = 'art/peach-valley-stronghold.png?v=43'
+ const imgLM   = SeaMemory.image(); imgLM.src   = 'art/peach-valley-landmarks.png?v=43'
+ const imgCamp = SeaMemory.image(); imgCamp.src = 'art/peach-valley-camps.png?v=43'
+ const imgCast = SeaMemory.image(); imgCast.src = 'art/peach-valley-cast.png?v=43'
+ const imgArch = SeaMemory.image(); imgArch.src = 'art/peach-valley-stronghold.png?v=43'
 
  const SITES = [
   { id:'L1', kind:'landmark', name:'Monkey Village Hub',       u:0.74, v:0.68, note:'Twin emerald halls, stone well, tea tables & Blossom Tea Stall.' },
@@ -55,7 +55,7 @@ const PeachValley = (() => {
   // and step 13 tightly overlapped posts smoothly along the angled isometric flank (matches FortArt.stockade!)
   const rx = Math.ceil(Math.abs(dx) * 0.5 + 16)
   const ry = Math.ceil(Math.abs(dy) * 0.5 + 4)
-  const cv = document.createElement('canvas')
+  const cv = SeaMemory.canvas()
   cv.width = rx * 4; cv.height = (h + ry * 2) * 2
   const g = cv.getContext('2d')
   g.scale(2, 2)

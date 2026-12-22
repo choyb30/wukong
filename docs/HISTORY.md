@@ -1,0 +1,742 @@
+> Old notes, kept for reference. Rules and the current code map are in AGENTS.md. Line numbers and version numbers below are out of date. Files named here may have moved into docs/.
+
+# Wukong
+Serve the extracted folder with python3 -m http.server 8000 and open http://localhost:8000/#game. No framework or build dependencies. The code-only archive requires the art folder from the matching full release.
+- index.html hosts the habit tracker and 2D game. style.css includes the touch layout. app.js contains all logic. Keep art paths relative.
+- localStorage.wukong1 saves habits, health logs, loadout, victories and the current story checkpoint. Back up from Settings before changing origins. Settings → Unlimited arena enables practice without story rewards.
+- books contains 10 arcs with 10 encounters each. This is a condensed retelling with original combat trials and regional character sheets. Epilogue trials continue after the ending.
+- mapBuild draws seeded scenery and places shrines. explore handles movement and rewards. walkView draws the overworld. Shrine IDs 10–12 and peach IDs 0–9 share collected. Each shrine multiplies power by 1.1 for this arc. On the map tap a lit shrine to return. Trial locations unlock in narrative order.
+- gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
+- Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
+
+## Continuous field combat
+Each area now uses a 5 km² square world at 12 coordinate units per metre, with 512-unit tiles and a 12-tile cache. Only the current quest pack is active. makePack creates enemies when the area loads. patrol moves them, engage switches controls within 106 units of a mob, and withdraw restores exploration beyond 268 units. World positions use px/py while exploring and x/y in battle. Keep Follow quest optional. Story checkpoints store surviving enemy HP at retreat. Pre-expansion saves resume near the current quest.
+
+## Illustrated regions
+The atlas constant contains map titles, lore notes, role names and route coordinates as percentages. The 10 routes drive both the overview and the streamed terrain. east and west are the overview plates. landmarks supplies environmental scenery. cast1 and cast2 hold guides, enemies and featured rivals. Serve via HTTP so the canvas can read the sprite data. The downloadable single-file build embeds all art directly.
+Each guide can be tapped at the current camp or reached with T nearby. Reward flag 20 grants 5 percent power and heals up to 20 HP once per area. Version 4 checkpoints restore positions and survivors. Older checkpoints resume at the current story camp with their stats, progress and collected items. Terrain and dialogue compress scenes from the novel. Designs and encounter moves are game adaptations.
+
+## Enemy animation
+enemyRig and beastBody define the 30 enemy designs. They combine painted faces and costume textures with separately posed feet, legs, torso, arms and creature-specific movement. stride integrates distance travelled. monsterTick handles anticipation, release and recovery. enemyMagic and rushTrail draw attack cues and impacts using the simulation's timing and positions.
+withdraw clears active attacks and preserves each survivor's coordinates and HP. patrol sends them back to their own home points and resumes wandering after a short rest. Return movement is transient. Saving and reloading restores survivors in camp.
+
+## Saves and safety (phase 1, December 2026)
+- Saves carry `version` (now 2). `migrate()` upgrades any older save in place: it fills missing fields and never drops habits, days, wins, loadout, gift or checkpoint. Bump `SAVE_VERSION` and extend `migrate()` for every future save change. The original save is kept once under `localStorage.wukong1_before_v2`.
+- An unreadable save is never overwritten. It is copied to `localStorage.wukong1_unreadable` and the app starts fresh.
+- All writes go through `persist()`. A failed write sets `storageProblem` and shows the warning banner instead of throwing.
+- `showNotice()` drives the banner above the hero. It reminds players to export when they have 3 or more active days and no backup in 7 days. `db.lastBackup` is set by Export, and `db.backupSnooze` by Later (one day).
+- Import accepts older backups, upgrades them through `migrate()`, and refuses backups from a newer version.
+- `frame()` wraps each game step. An error calls `gameFault()`, which pauses with Resume and Restart from checkpoint, and the loop keeps running.
+
+## Home Screen and offline
+- `manifest.webmanifest`, `icons/` (made from the Monkey King face in `faces.webp`) and the iOS meta tags in `index.html` allow Add to Home Screen.
+- `sw.js` precaches everything. Code files load network-first, and art loads cache-first. Bump `VERSION` in `sw.js` whenever art files change, and add new art files to `FILES`.
+- On iPhone, a Home Screen app has separate storage from Safari. Players moving to the Home Screen app should export in Safari and import in the app.
+- The app also requests persistent storage where the browser supports it.
+
+## Testing
+- Run `node tools/smoke-test.js` from this folder. It needs Node 18+ and Playwright. It checks save migration, unreadable saves, backup import, the reminder, a full story fight, error recovery, full storage and offline loading at iPhone 13 size.
+- `tools/` is for developers only. The game never loads it.
+
+## Painted enemy bodies (phase 3, December 2026)
+- Enemies are now drawn from their full-body paintings on `cast1`/`cast2` by `paintedBody()`. `drawFoe` falls back to the original shape-built `beastBody()` only when a portrait isn't ready.
+- `rigClean()` prepares each portrait once. It removes pale paper and the painted ground shadow, drops fragments of neighbouring portraits, and applies an optional left trim. `rigMesh()` caches an 11×11 grid of non-empty cells plus a white silhouette for hit flashes.
+- `paintedPlans` (indexed region*3+slot-1) sets each enemy's facing and body plan: biped, hover, winged or crawler. `autoRig()` places soft bones from the figure's outline. Hand-tuned rigs in `paintedRigs` override this for the Demon King (2), Bear spirit (9) and Skull moth (15).
+- `rigPose()` turns the existing animation state (`moving`, `gait`, `plan`, `release`, `flash`, `dash`, `trap`) into bone movement, and `rigBend()` bends each grid point. Each cell is drawn as one affine patch with a small overlap, with no clipping, which keeps it fast.
+- `openLand()` prepares the region's three enemy rigs so the first fight doesn't stutter.
+- To adjust an enemy, change its entry in `paintedPlans` or add a hand-made rig to `paintedRigs` (bone centres and radii are fractions of the 268-pixel tile).
+
+## Conversations and side quests (phase 4, 2026-12-16)
+Flower-Fruit Mountain only (region 0, level 0), following Hayden's rule to keep new work on the first map.
+- `people` holds each speaker's dialogue tree: `start()` picks the opening line from quest state, and each line has options `[label, next, deed]`. `talk(who,key,note)` renders it into `#panel`; `talkPick(i)` runs the deed, saves, then moves on or resumes the game.
+- Speakers: Subhuti (the existing guide; his blessing is unchanged and now opens a branching conversation), Elder Gibbon (monkey village) and Old Fisher (south end of the bridge). Villagers are drawn as "!" / "…" markers with a name tag by `folkView()` until they get approved artwork.
+- Walking within 75 units of a villager turns the Follow quest button (and Enter) into "Talk".
+- Side quests store progress in `run.collected`, so checkpoints need no format change: 60 elder quest taken, 61 done (visit shrines 10-12, +5% power); 64 fisher quest taken, 65 net found (drawn on the river's south bank once taken), 66 done (+3% power, full heal).
+- Positions come from `firstMapFeatures` (`m.folk` = `wild.npcs` and `wild.net`); other regions have no `folk` and keep the old guide panel.
+
+## Environments, collision and puzzles (phase 8, 2026-12-16)
+Flower-Fruit Mountain only. `mapBuild` calls `firstMapFeatures()` for region 0 at level 0 and stores the result as `m.wild`; every other map gets `wild:null` and behaves as before.
+- `firstMap` holds layout in percent of the map: river points, village, falls, birthplace stone and the three secret titles.
+- The prop scatter now lives in `scatter(X,Y)` (shared by tile drawing and collision). `clear()` keeps trees off the river, village, trail, features and puzzle spots (`wild.keep`).
+- Collision: `m.solid(x,y)` is true in the river (except on the bridge) and inside trees, rocks, huts and landmarks (`solidSize`, cached per tile in `solids()`). `explore` tries the straight step, then turns up to ±1.5 rad to slide around things. Shrines are never solid. Auto-follow routes over the bridge (`wild.bridge`) when the river is between Wukong and the camp.
+- Drawn in tiles: river, wooden bridge, village clearing and trail, falls pool, glow on the birthplace stone. Drawn per frame: `waterLife` (river ripples, falls mist), `puzzleView`, `weather` (25 s shower every 95 s).
+- Secrets (+3% power, full heal) need their puzzle first (`secret.need`): Water Curtain Cave needs id 45 (lanterns lit sun, moon, star; hint on the tablet); Monkey storehouse needs ids 40-44 (five golden peaches around the village); Birthplace stone needs id 46 (step on the four marks in the order they flash, `wild.order`). Secret ids 30-32. Attempts in progress live in `run.puzzle` and are not saved.
+- The atlas shows the river, the village and found secrets as stars.
+
+## Roaming monster packs (2026-12-16)
+Flower-Fruit Mountain only (runs when `m.wild` exists).
+- `roamSegments` [0,3,6]: one pack of two region-0 enemies wanders back and forth along the trail segment after camps 1, 4 and 7 (`roamPack`, `roamTick`). Their HP is 60% of a normal enemy at the current stage.
+- Walking within 96 units starts a fight via `engageRoam`, which sets `r.roam` and raises `r.wave` by one so the fight code reads the right stage. `roamDone` always lowers it again, and `saveQuest` saves `wave` minus one during a roaming fight, so checkpoints stay correct.
+- No XP is given. A win gives +35 HP and a 40% chance of a monkey charm (+2% power, collected ids 50-52, so at most 3 per level). The pack returns after 150 s.
+- Losing or running away is soft: Wukong lands back on the trail (30% HP if beaten), the pack heals and returns after 8 s, and the quest is never reset.
+
+## Visible weapons (2026-12-16)
+Drawn in code in `heroSprite`; no artwork files changed.
+- `weaponTier()` is the index of `equipped(0)` in `gear[0]`: 0 bare fists, 1 stone knuckles, 2 willow staff, 3 iron staff, 4 Ruyi Jingu Bang.
+- `heldWeapon(tier,t,plain)` draws the staff along the local x axis at the grip, with rounded shading (`shadedRod`), metal caps (`metalCap`), a grip shadow and a slight lean. Tiers 0-1 keep the original red-and-gold staff colours. Tier 4 is longer and shimmers.
+- Stone knuckles add a stone band over the gripping hand (`knuckles`).
+- Awakening (form 2, barehanded and unarmoured) holds a staff in its free hand like a walking stick: plain wood for tiers 0-1, otherwise the equipped staff. It still punches with the other hand.
+
+## Hero head outline removed (2026-12-16)
+Hayden asked to remove the bold outline around Wukong's head. `cleanFace(i)` peels the dark outline baked into each `faces.webp` portrait at load time (flood from the transparent edge through dark pixels, max 10 source pixels deep, then a 1px feather) and caches the result; `portrait()` draws the cleaned canvas and falls back to the original image if pixels can't be read. The art file itself is unchanged.
+
+## Painted terrain for Flower-Fruit Mountain (2026-12-16)
+First map only (region 0, level 0). Hayden painted the textures and props in Gemini; they were cut from magenta sheets into `art/props2.webp` (named rects in `props2Rects`) plus tiling patterns `art/tex-grass.webp`, `tex-sand.webp`, `tex-water.webp` (`texArt`, drawn via `tex(g,key,scale)`). Service worker cache is now `wukong-v3`.
+- Ground: `paintGround` lays soft grass patches on a world grid (no tile seams); `paintTrail` draws the sand trail with rim and painted stepping stones. The stream is narrower (`riverWidth` 100) with textured water, stone banks and a bridge with railings (still drawn in code; a painted bridge needs a top-to-bottom image).
+- Placement follows a layout grid (`cellAt`, 64-unit cells): path corridor (96 units each side of the trail and spur centre lines, plus the bridge), water, set (village, training yard, walled yard: only their own props), clear (camps, shrines, NPCs, gate front, village entrance, bridge ends, puzzle areas), verge (96-210 units out), open meadow (to 620) and woods beyond. Distances use `pathDist` (line segments, fast) rather than canvas stroke tests. `layoutTile(i,j)` places props by role and caches them per 512 tile.
+- Woods (`woodTree`): one candidate per 84-unit cell, anywhere in the cell, kept where smooth forest density (`smooth`) is high, with 10% random gaps; the woods' edge wanders 0-420 units past the meadow line and a few lone trees stand in the meadow. Sizes 0.9-1.15x, half flipped (`flip`, drawn mirrored by `sprite`). Tree types blend along warped borders (`zoneOf`) with about 13% mixed in. A candidate yields to a higher-priority neighbour if their crowns would clip, measured on an ellipse 0.42x(sum of sizes) wide and 0.24x deep, because 3/4 crowns are wide but shallow.
+- `crownClear`: every generated tree's whole crown (not just its foot) must stay off path, clear and set cells. Verges are light: one beat every 192 units, alternating sides, trees 190 out, every third beat flowers and a rock. Each bend gets trees and a rock on its outside.
+- Roadside set pieces (lanterns, signposts, village fences) carry `allow` classes and optional `alts`; after the grid is built, each takes its first allowed spot or is left out, so none stands in a path, clear space or another set piece. Checked: zero solid overlaps and no prop feet on path or clear cells across the whole route.
+- Spurs (`wild.spurs`): narrow sand paths from the trail to the village (enters from the east), each shrine, the falls, the birthplace stone, the gate and the fisher's net. The net spur crosses the stream on stepping stones (`wild.fords`, walkable in `solid()`). A signpost stands where each spur leaves the trail.
+- Standing props are not baked into tiles: `isTall` props are drawn every frame by `propsView`, split at Wukong's foot line (before him if their foot is above his, after him otherwise), so he walks behind canopies, roofs and walls and in front of their bases. Flat props (flowers, rocks, stepping stones) and all shadows stay in the tiles.
+- Walls chain base to base out from the gate posts; collision follows each wall's sloped base. The props atlas names `well` and `fence` were swapped and are now correct.
+- Set pieces: village well corner (west side) and fences along the rim beside the entrance, lanterns flanking the entrance; training ground above the trail at camp 6 (four dummies in a row facing the path, rack and table behind); wall with the gate in its middle above camp 7, reached by a spur; lantern pairs at both bridge ends and on each camp's approach; roadside shrine above camp 3. Solid props use `propSolid` in `solids()`.
+- Fix (also affected the earlier build): Follow quest auto-walk could get stuck in trees. It now steers along the trail segment toward the next camp (lookahead 140, 40 when far off), skips bridge routing while on the trail, and slides around obstacles on a remembered side (`r.slideSide`).
+
+## Flower-Fruit Mountain release • landscape, watches and Water Curtain Cave
+This section supersedes the earlier placement and falls notes. Changes use the existing region 0, level 0 wild map. No artwork, service worker, save format, quest IDs or combat balance changes.
+
+### Scene layout
+- firstMapFeatures keeps one village hall and moves the remaining four to individual courts along the trail. Each court has a short spur, open entrance, paired lanterns, stepping stones and planting. The west yard at camp 6 has a sand floor and its own spur. Gate and yard spurs end before the obstacles.
+- mapBuild places fixed scenery before sampling variable distances along the main route and spurs. vergeGroup accepts roadside vegetation and rocks only on verge cells. It checks the real distance to paths, interaction areas and adjacent groups across tile boundaries. Woods stay beyond the meadow. The village and birthplace secret centers are accessible.
+- layoutTile and solids use the same deterministic positions even while props2 is loading. The existing 512-unit tiles and bounded caches remain in use. Wall collision follows the slope with inset circles. The player radius bridges the small gaps between them.
+- folkView measures the full NPC name and hides the marker at the viewport boundaries. This fixes the clipped end of Elder Gibbon. NPC dialogue and interaction distances are unchanged.
+
+### Lighting and falls
+- The clock starts at noon. One full cycle takes 480 seconds of active play on this map. The clock is session-only and independent of habit dates. In the browser console use mountainTime.pause(), mountainTime.set('third watch'), mountainTime.set('dawn'), mountainTime.set('day'), mountainTime.set('dusk'), mountainTime.set(19.5) or mountainTime.resume(). Inspect mountainTime.hour or mountainTime.paused. A jump preserves the pause state.
+- skyKeys interpolates the tint and light strength. mountainLight uses three cached glow textures and runs before the HUD. Combat and exploration share the first-map environment.
+- fallsGround draws the existing landmark painting, rocks, bamboo, water texture and shoreline into nearby terrain tiles. fallsFlow animates both drops, spray, mist, ripples and outflow only when visible. mountainLight adds reflections. The original cave and lantern coordinates are preserved. Puzzle 45 opens secret 30.
+- Tested with Chromium and Playwright. The smoke suite passed. Additional checks covered 38,235 route samples, interaction centers, 1,935 nearby collision circles, time jumps and pause, cave lock and saved completion, and rendered starting views of the other nine maps against the original. Physical iPhone performance remains unverified.
+
+## Approved release
+The owner approved the first-level landscape, lighting, pavilion and waterfall update. This build is the new baseline. The runtime and artwork match the tested preview. Save version 2 and all checkpoint IDs remain unchanged.
+
+## Flower-Fruit Mountain travel release
+- planTrailLife runs once in mapBuild when wild exists. It uses the existing verge cells, prop groups, interaction buffers and patrol segments. Trail sites are at least 740 units apart. It adds no blockers or tiles.
+- The nine legs feature pairs of birds and occasional butterflies. Courtyard and village flowers attract butterflies by day and fireflies at night. Fish swim beside the bridge and ford. trailLifeTick runs after existing fight checks. Wildlife resets after the player leaves the vicinity. Animation state stays in memory.
+- trailLifeView draws visible sites in walkView. mountainLight adds the guide spark after the colour wash. The atlas and active battles skip the new effects.
+- waysideStories defines three optional fruit stops on legs 3–4, 5–6 and 8–9. Walk within 32 units manually to see a story and recover up to 12 HP. At full HP the story plays and the peach remains. Follow quest never consumes it. No XP, power or required objectives were added.
+- Existing saveQuest stores IDs 70–72 in checkpoint.collected after healing. The save stays at version 2 and checkpoint world 4. Unlimited practice retains its existing save isolation.
+- Run node tools/smoke-test.js and, with the project served on localhost port 8000, node tools/trail-test.js. Both passed in Chromium. Route sampling found no blocked points in 38,235 checks. Physical iPhone testing is still outstanding.
+
+## Flower-Fruit Mountain release · mixed story and combat animation
+Built on the approved travel release. The story route is assigned only for the first wild map outside Unlimited practice. Other regions and practice retain their camp sequence. Original art, combat stats, save version 2, checkpoint world 4 and the terrain caches are unchanged.
+
+- mountainStages and mountainRoute define the stage order and world positions. mission supplies the quest note, compass, distance, HUD and atlas marker. routePoint follows spurs and backtracks from completed landmarks. missionTick checks proximity, puzzle flags and real-time activities. missionAction uses the existing Follow button and Enter for contextual actions. completeStory hands off to waveDone so stages 5 and 10 keep the blessing and victory flows.
+- 1 defend the troop, 2 gather reeds, 3 escort a young monkey across the bridge, 4 solve the existing cave lanterns and enter the cave, 5 fight the ambush, 6 speak to Subhuti then visit the yard, 7 repeat three knocks, 8 visit the third shrine and dodge three pulses with one optional training Stone block, 9 carry the warning past two sentries, 10 defeat Havoc and his guard. A missed pulse can be retried. Detection returns the player to the last safe seal without damage. Follow stops for manual puzzles and stealth.
+- checkpoint.collected holds IDs 80–82 for reeds, 83–84 for escort, 85 for the guide conversation, 86 for the warning, 87–88 for safe seals, and 89–90 for partial story lantern progress. Lantern completion still uses 45 and cave completion uses 30. The gate sequence and short shrine drill restart after reloading. A partially defeated legacy pack keeps the outstanding fight for its current stage. Migration and save shape are unchanged.
+- mountainPose adjusts the painted rig on region 0 attacks. mountainCue uses existing attack plans, sectors, lane widths and recovery bursts. Timing, power and hit checks remain in the original simulation. Six attack traces matched the travel release.
+- Run node tools/smoke-test.js. With an HTTP server in the project root on port 8000, run node tools/quest-test.js, node tools/trail-test.js and node tools/mobile-test.js. BASE_URL and CHROME can override defaults. The mobile test requires Playwright Chromium and WebKit. The quest test simulates combat victories to test progression. The smoke test plays the first fight.
+- Tested five portrait sizes in Chromium and Linux WebKit. Simultaneous movement and Stone were tested with Chromium touch input. Checkpoint reload and offline reload passed with the HTTP server disconnected in both engines. WebKit reported an internal error with Playwright's separate offline switch. The owner confirmed iPhone touch registration. Page scrolling, storage after reload and Home Screen behavior still need on-device confirmation.
+- On an iPhone, open tools/iphone.html in Safari and run the two-touch and storage checks. Add that page to the Home Screen and repeat. For the actual game, export progress before changing browser contexts. Install the game from its own page, confirm standalone launch and restore the backup if needed. Test movement plus Stone, background and resume, and reopening after loading the art and switching to airplane mode. The diagnostic page stores only its own local marker and sends no results.
+
+## Approved live release
+The approved travel, ten-stage story, stealth and monster animation updates are now the first-map baseline. The deployed app.js matches the tested quest preview. The game continues to use the same browser origin, save version and artwork.
+
+## NPC quest pickup and Flower-Fruit replay
+- Story on map 0 now requires an offer before each stage. storySpeakers and storyOffers pair names and locations with mountainStages. Follow the gold !, tap Talk, then accept or defer. The small monkey and Subhuti use existing art as placeholders. Optional villagers keep their separate quests.
+- Follow stops at each bundle for Gather reeds. Guided noncombat travel bypasses roaming fights. Manual exploration and combat routes still encounter packs. Stage 4 requires walking to the three lights and cave. Stage 9 requires steering past both sentries.
+- Save v2 and checkpoint world 4 keep their existing fields. collected ID 99 marks the new flow and 100–109 mark accepted stages. migrate keeps older in-progress stages active. Partial camp retreats still restore survivors. New quests unlock after the preceding objective, with no extra return trip.
+- Unlimited practice still runs camp fights. Open #quests for a temporary unlimited replay on map 0. It starts at Elder Gibbon and returns to the previous mode through Pause and Leave quest replay. Use #game for normal Story saves.
+- In addition to the mobile, smoke, trail and quest tests, run node tools/npc-test.js for mobile interaction and later-save isolation and node tools/replay-test.js for all ten stages using fixed simulation steps and regular combat. Serve on port 8000 or set BASE_URL. Set CHROME for a system browser.
+
+## Quest 9 patrols and hiding
+Flower-Fruit Mountain only. Both sentries walk and scan until the second seal is reached. sentry supplies the position and direction for rendering and detection. Four nonblocking brush patches reuse the bamboo canopy and draw only during the active crossing. coverAt checks the hero's feet. The tile and blocker caches are unchanged.
+
+Detection by either patrol returns Wukong to Monkey Scout, stops movement, removes seal IDs 87 and 88 and immediately saves in Story. IDs 86 and 108, earlier stages, loot and side quests remain. The existing #quests replay still starts at quest one. #stealth starts a temporary replay at the scout's offer and continues into quest ten without writing a story checkpoint.
+
+Run node tools/stealth-test.js for both patrols, concealment, detection and restart after reload. tools/quest-test.js and tools/replay-test.js now time the crossing through the brush.
+
+## Priority 1 · Stone Birth
+First map Story and the #quests replay only. After the original camp fight, Quest 1 stays active until Wukong reassures the young monkey and lifts the branch from his sister. The first child runs to her. Follow quest stops before each interaction. The troop gives a peach that restores up to 25 HP and Find Old Fisher guides the player to the Quest 2 offer.
+
+Checkpoint world 4 and save version 2 remain unchanged. Collected ID 110 marks the cleared camp with wave 0, and 111 marks the first child. Restore clears the defeated pack even with zero survivors. Completion advances to wave 1 and saves the heal before the dialogue, so it cannot be claimed twice. The child's run is cosmetic and resumes at its destination. Existing later quests, Unlimited fights and Challenge retain their previous progress rules.
+
+Run tools/rescue-test.js against the served game to check both reload points and the one-time reward. The quest, replay, NPC touch and smoke tests include the new flow. Next in Priority 1 is Raft supplies. Priority 5 follows the quest refinements.
+
+## Exploration pass · Stone Birth and Old Fisher
+Quest 1 now visits Flower-Fruit Hill shrine and the peach courtyard before meeting Old Fisher on the northeast trail. The first child accompanies Wukong after Reassure. The arrival dialogue offers guided travel or manual exploration. The original Elder Gibbon introduction, first camp and later quests remain in place.
+
+mountainRoute.openingPaths reuses the shrine and courtyard trails. The atlas outlines the current leg and the compass looks ahead along its bends. Follow quest stops at the search perimeter (235 world units). Players can follow the flower or peach-tree clue on foot or choose Guide closer. Reassure and Lift branch still require a deliberate tap within 68 units. Search stops and the child's walking position are transient. Existing IDs 110 and 111 restore the correct objective even when a prior save is still at the first camp. Old Fisher's new location applies to the main quest only. No change to tile caching, saves, optional net quest or camp practice.
+
+Use the served project with tools/rescue-test.js for the search stops and reloads, tools/npc-test.js for the touch flow and tools/replay-test.js for the ten-stage route.
+
+## Opening patrols · Flower-Fruit Mountain
+Story and quest replay add one optional group of four at Flower-Fruit Hill, one outside the peach courtyard and one across the road from Old Fisher. openingPacks uses the existing landmark coordinates. Each patrol mixes two of each existing imp type with 24 HP per foe. The three original trail pairs still roam independently.
+
+The new groups use a 74-unit approach radius. Guided noncombat movement keeps its existing bypass. Ordinary pack combat, retreat, peach healing, charm limits and respawn times still apply. Pack positions and cooldowns are session-only. No extra quest gates, save fields, tile edits or art files. Run tools/area-test.js against a served build for patrol spacing, collision, four-enemy combat, retreat, respawn and quest continuity.
+
+## Priority 2 · Optional trail discoveries and Gemini transfer
+
+The route in Story and the first-map #quests, #trails and #stealth replays has 12 optional stops. trailStops anchors them to courts, bridge banks, a small altar, the birthplace stone, a sign near the ford, the training yard and the village orchard. They draw on the existing canvas without changing solid geometry or the 512-unit tile cache. Guided walking passes by. The player can stop and interact within 78 units. The map header opens trailJournal. Its temporary pin adds a second mint bearing. The main quest stays gold.
+
+Collected IDs 120, 124, 129 and 130 are the four jade fragments. The last fragment gives 5% power once. ID 129 requires winning the Pine Warden fight. The two river mint patches are 121 and 122. Both unlock the bandage action at 123 for 3% power and up to 25 HP. The shrine riddle is 125, night spirit 126, ford pack 127, walking keeper 128 and orchard peach 131. The ford pack rolls a 55% chance of two thieves only on Search pack. Their fight and the warden reuse engageRoam and roamDone. Defeat or retreat permits a retry. The existing pack heal applies on victory. Discovery rewards use their own flags instead of rerolling the normal charm. They last for the current level. Site positions, journal pin, chime input and clock are transient. No save format change.
+
+Test with tools/discovery-test.js for direct replay, mobile map and journal taps, the encounter branches, combat, rewards and reload. The test places the player at each stop, and the standard replay suite checks the main route independently. GEMINI.md describes the source package and launch URLs.
+
+
+## Priority 1 · Flower-Fruit Mountain quests 2–10 overhaul
+First-map Story and the #quests, #trails and #stealth replays only. Unlimited practice, other regions, save version 2, checkpoint world 4, artwork and the 512-unit terrain tile cache are unchanged.
+
+- Quest 2 (`Build the raft`, ID `112`): moves materials off the road to logical spots—two river reed bundles (`80`, `81`) on the south riverbank west and east of the bridge, and one fallen timber log (`82`) at the woods edge south of the river (`raftKeep` buffers in `firstMapFeatures`). Gathering all three in any order unlocks `Build raft` at `raftLanding`, mooring the lashed wooden raft (`drawRaft`) on the water's edge permanently, healing up to 15 HP and handing off to Quest 3.
+- Quest 3 (`The crossing`, ID `113`): crossing the bridge with Young Monkey triggers a 2-imp north-bank bridgehead ambush (`bridgeAmbush`) handled through `engageRoam` / `roamDone`, followed by leading the companion into camp 3 for a 15 HP heal.
+- Quest 4 (`Water Curtain Cave`, ID `114`): after lighting the lanterns (`45`) and parting the falls (`30`), `Enter stone hall` opens `caveChamberPanel` to inspect the stone bridge, dry hearth and stone throne before claiming the Monkey King title and healing up to 20 HP.
+- Quest 5 (`Forest ambush`, ID `115`): two-stage camp ambush—when the initial pack drops to one or fewer foes, treeline reinforcements (2 imps) join the fight before unlocking the Stage 5 blessing.
+- Quest 6 (`A new name`, ID `116`): after speaking with Subhuti (`85`), Wukong strikes three wooden dummies in the training yard (`Strike dummy`) for +2% power and Subhuti's third-watch invitation.
+- Quest 7 (`Three knocks`): if it is daytime at the back gate, `Wait until third watch` advances `mountainTime` to `'third watch'` before the three-seal knock pattern, rewarding +2% power on completion.
+- Quest 8 (`The shrine trial`): completing the three-pulse dodge/Stone drill at Crescent Moon shrine awards a completion dialogue, +2% power and up to 15 HP heal.
+- Quest 9 (`The warning`): adds a fifth brush cover pocket and a wayside pebble spot (`pebbleSpot`) near Sentry 1 where `Toss pebble` diverts Sentry 1's vision cone for 4.5 seconds (`sentryDistract`).
+- Quest 10 (`Rescue the troop`): Demon King of Havoc enters Phase 2 at ≤50% HP (`phase2`), releasing a radial shockwave burst, summoning a royal guard imp if under 5 foes, and displaying a Phase 2 banner.
+- Updated `tools/quest-test.js`, `tools/replay-test.js`, `tools/npc-test.js` and added `tools/quest-snaps.js` for automated iPhone-sized quest screenshots.
+
+
+## Level 1 map design overhaul · 6-zone mountain ascent & stone stairs
+Flower-Fruit Mountain (region 0, level 0) only. Preserves save version 2, checkpoint world 4, all collected IDs (`0–131`), existing artwork (`props2.webp`, `tex-*.webp`), Unlimited practice, and all other regions.
+
+- **6-Zone South-to-North Ascent (`atlas[0][5]`, `firstMap.biomes`):** Reorganizes Flower-Fruit Mountain into six visually distinct elevation biomes—Southern Foothills, Peach Blossom Valley, Jade River Basin, Bamboo Gorge, Subhuti Pine Terrace, and Northern Ravine—with subtle per-zone ground tint washes in `render()` and biome-matched tree distribution in `zoneOf()`.
+- **Carved Mountain Staircases (`wild.stairs`):** Five walkable stone staircases with flank cheeks and shaded treads are baked into the 512-unit terrain tiles along the ascent segments (`0->1`, `2->3`, `5->6`, `6->7`, `7->8`) with zero collision blockers or per-frame overhead.
+- **Anchored Landmarks & Eastern Ford Shortcut:** Places Monkey Village (`74,68`), Water Curtain Falls (`74,34`), Birthplace Stone (`21,89`), and all three shrines (`Flower-Fruit Hill`, `Water Curtain`, `Crescent Moon`) in clear pockets, and adds an eastern ford shortcut (`spurs` `'shortcut'`) linking Monkey Village north across the river directly to the waterfall.
+
+## Flower-Fruit Mountain · route and checkpoint fixes after the six-zone update
+
+Reconstructed the three-part WUKONG-DELTA-1 transfer against the earlier complete Wukong package. All 11 transmitted target hashes matched before edits. The separate app.js and project notes matched byte for byte. Artwork and icons came from the base package. The current quests include the stone hall inspection panel, the third-watch gate and the five-patch stealth crossing. These notes supersede the older quest summary in GEMINI.md.
+
+- Repositioned the village entrance, well corner and north trail so the west approach clears the furniture and the Eastern Ford opens beside the hall. Quest 4 Follow uses the eastern path from the village and keeps the camp-four approach elsewhere. River crossing locations are sampled once when building the map and reused for fish placement. The bridge and both fords each get a pair. The 512-unit terrain and blocker caches are unchanged.
+- The third watch runs from 23:00 until 01:00 on the in-game clock. The waiting action sets midnight. Other nighttime activities keep the wider dusk-to-dawn window. The pebble lands beyond the first guard, away from its pickup. Detection and the painted sight cone share the same target for 4.5 seconds. Being seen clears any pending throw and restarts the crossing.
+- The Quest 5 reinforcement trigger now saves the actual camp and live foes after spawning. Each summoned imp uses a free survivor slot, including when a bell summon is still alive. A retreat and reload below half boss health restores Phase 2 without repeating its burst or adding a second guard. No new checkpoint fields or collected IDs. Existing localStorage.wukong1 version 2, world 4, backups and wukongUnlimited remain in place.
+- From Wukong/ serve with python3 -m http.server 8000 --bind 127.0.0.1. With Playwright installed run node tools/mountain-test.js for collision sampling, automatic ford travel, gate timing and combat reloads. The NPC suite now dismisses the raft completion dialog before pausing. The stealth suite checks all five patches, throw direction, expiry and restart. The trail suite verifies one fish pair at each of the three crossings.
+- tools/quest-snaps.js captures 12 staged views in tools/snaps/ using Chromium with an iPhone 13 viewport. The raft screenshot runs the completion action, and the Phase 2 scene triggers the health threshold. These are controlled scene setups. tools/replay-test.js separately plays all ten stages with the combat engine and simulated input. The mobile suite uses Chromium and WebKit emulation. A physical iPhone and Home Screen install still need device verification.
+
+## Gemini transfer
+Updated the handoff and included the test report and screenshot overview. Game code, assets and save format are unchanged.
+
+
+## Northern China mountain elevation biomes (Level 1)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all features, artwork, `localStorage.wukong1` version 2, checkpoint world 4, `wukongUnlimited`, and the 512-unit terrain tile cache.
+
+- **Vertical Zonation (`firstMap.biomes`, `render()`):** Models the 6 biomes after Northern China mountain elevation belts (Mount Tai / Taihang / Mount Yan)—climbing from warm cinnamon-soil foothills (`220 m`) and Peach Blossom Valley (`450 m`, fallen petals) through Jade River Basin (`680 m`, river pebbles) and Bamboo Gorge (`950 m`, mossy stones) up to Subhuti Pine Terrace (`1,200 m`, Chinese red-pine needles) and the exposed granite Northern Ravine (`1,480 m`, granite scree). Stronger radial washes and zone-specific ground scatter are baked into the 512-unit tiles.
+- **Granite Terrace Cliff Shoulders (`wild.stairs`):** Each of the 5 carved mountain staircases is now flanked by 2D layered granite cliff ledges and drop shadows so every stairway visibly marks a plateau climb.
+- **High-Altitude Sea of Clouds & Elevation Banner (`walkView()`):** Soft drifting mist ribbons appear in the upper elevation zones (`b.mist > 0`), and crossing into a new biome displays a brief non-blocking elevation banner (`Name · XXX m`) when no quest notice is active.
+
+
+## Biome flora & fauna sprite atlas (`art/biome-flora.webp`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **New Asset (`art/biome-flora.webp`):** 27 lore-accurate Northern China / *Journey to the West* flora and fauna sprites cut cleanly with transparent backgrounds and packed into a single WebP atlas (`biomeArt` / `biomeRects`). Service worker cache bumped to `wukong-v4` with `./art/biome-flora.webp` precached.
+- **Biome-Matched Roadside Flora (`vergeGroup()`):** Each of the 6 elevation biomes now populates its roadside verges with zone-specific flora—jujube, silvergrass & persimmon in Southern Foothills; peony & wisteria in Peach Blossom Valley; river reeds, water ferns & mossy stones in Jade River Basin; bamboo shoots, fungus & mountain ginseng in Bamboo Gorge; lingzhi, rhododendron & cypress in Subhuti Pine Terrace; and dwarf pine, juniper & granite lichen in Northern Ravine.
+- **Ambient Biome Fauna (`planTrailLife()` / `trailLifeView()`):** Adds zone-matched wildlife (golden pheasant, hare, heron, mandarin duck, kingfisher, river crab, bamboo civet, sika deer, and eagle-owl) that idle along the verge and scamper or take flight when Wukong approaches, with zero extra collision blockers.
+
+- **Reference-Driven Biome Rehaul (`firstMapFeatures`, `render()`, `walkView()`):** Strengthened the 6 Northern China mountain zone palettes (`ground` + `tint` washes), added elevation-matched terrace/gorge/ridge scenery clusters (`terraceProps`: stone terrace walls & peach/cherry/persimmon/jujube in the lower valleys, weeping willows & mossy river stones by the basin, moso bamboo & shoots in Bamboo Gorge, red pines & cypresses on Subhuti Terrace, and dwarf pines & granite scree on the Northern Ravine), and added drifting blossom petals in lower valleys alongside thicker high-altitude cloud bands in upper zones.
+
+
+## Modular biome floor textures & environment artifacts (`Wukong-8`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **5 Seamless Hand-Painted Biome Floor Textures (`texArt`):** Extracted and seamlessly tiled `art/tex-foothills.webp` (Warm Cinnamon Dirt Floor), `art/tex-river.webp` (Riparian Moss & Pebble Floor), `art/tex-bamboo.webp` (Bamboo Forest Humus Floor), `art/tex-pine.webp` (Pine Needle & Stone Terrace Floor), and `art/tex-ravine.webp` (Fractured Granite Scree Floor). `render()` composites each biome's floor texture smoothly across elevation boundaries using a single reusable 512×512 scratch canvas (`blendTile`), baked into the existing 12-tile LRU cache with zero per-frame overhead.
+- **Modular Environment Artifact Atlas (`art/biome-env.webp`, `envArt` / `envRects`):** 30 lore-accurate Northern China mountain props (flowering peach/cherry trees, terraced stone retaining walls, wisteria boulders, fallen petal patches, weeping river willows, moss-covered boulders, river reeds, water ferns, moso bamboo groves, gorge rock cliff edges, bamboo fences, Chinese red pines, mountain cypresses, wild lingzhi, alpine rhododendron, votive stone lanterns, wind-gnarled dwarf pines, creeping juniper, granite outcrops, weathered stone steles, and summit timber barricades) integrated into `zoneOf()`, `vergeGroup()`, `layoutTile()`, and `terraceProps` with full collision (`propSolid`) and depth sorting (`propsView`).
+- **Offline Cache:** Bumped `sw.js` to `wukong-v5` with `art/biome-env.webp` and all five `art/tex-*.webp` biome floor files precached.
+
+
+## Elevation-matched paths & alpine snow weather (`Wukong-9`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Biome-Matched Trail & Spurs (`trailStyle()`, `paintTrail()`, `render()`):** Main road and side spurs now visually transition with each elevation zone—warm cinnamon dirt in Southern Foothills, blossom-petal trails in Peach Blossom Valley, river-pebble banks in Jade River Basin, mossy humus & flagstones in Bamboo Gorge, dressed stone flagstones on Subhuti Pine Terrace, and frost-dusted granite paths in Northern Ravine (baked into the 512×512 tiles).
+- **Alpine Elevation Weather (`weather()`):** Weather now shifts with altitude (`biome.snow`): passing rain showers in the lower valleys, cool misty drizzle/sleet in Bamboo Gorge, steady light snow flurries on Subhuti Pine Terrace (`1,200 m`), and continuous wind-drifted alpine snowfall with frosty ground patches in Northern Ravine (`1,480 m`).
+
+
+## Seamless path blending & snowy alpine summit (`Wukong-10`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Seamless Biome Path Blending (`paintTrail()`, `strokePathStyled()`):** Both the main road and all side spurs now blend smoothly across elevation boundaries using `blendTile` radial masks (matching the ground texture masks) with zero 512-tile edge seams, and per-point surface accents (blossom petals, river pebbles, flagstones, snowdrifts).
+- **Snowy Alpine Terrain & Snow-Capped Flora (`art/tex-snow.webp`, `art/biome-env.webp`):** Added a seamless snow-covered granite floor (`tex-snow.webp`) for Northern Ravine and 8 painted snow-capped upper-mountain sprites (`snow_redpine`, `snow_cypress`, `snow_dwarfpine`, `snow_juniper`, `snow_graniterock`, `snow_stele`, `snow_stonelantern`, `snow_barricade`). Updated `zoneOf()` so lower-valley peach/cherry trees no longer bleed into the snowy upper zones, and snow-dusted high-elevation stone staircases.
+- **3-Layer Alpine Snowfall & Footprints (`weather()`, `walkView()`):** Upgraded upper-mountain snowfall to 3 depth layers with wind drift, added snowy-zone sika deer and owl fauna, and added subtle fading footprints behind Wukong when walking in snow (`snow >= 0.45`). Service worker cache bumped to `wukong-v6` with `./art/tex-snow.webp` precached.
+
+
+## Terrain texture, topographic relief & directional shadows (`Wukong-11`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Tactile Micro-Relief (`paintGround()`):** Removed the flat early return when ground textures load; now layers seamless world-grid sunlit hilltops/shaded hollows and biome-specific micro-texture details (grass blade tufts & embossed pebbles in lower valleys, rock cracks & moss in the gorge/terrace, and wind-sculpted snowdrift ripples in the snowy summit) directly into the 512×512 terrain tiles.
+- **Topographic Hillside Contour Ledges (`render()`):** Added ink-wash stepped contour ridges (cool lower shadow lip + warm/snowy sunlit upper crest) on non-path terrain cells so the mountainside reads as layered 2.5D relief rather than a flat sheet.
+- **Embossed Paths, Recessed Riverbanks & Directional Shadows (`strokePathStyled()`, `render()`):** Paths now cast a soft embankment shadow with a subtle sunlit center wear groove; riverbanks have a recessed drop shadow so water sits below the banks; and trees/props cast directional southeast sun shadows paired with tight contact ambient-occlusion shadows (tinted cool slate-blue in snow, forest-olive in valleys).
+- **Drifting Mountain Cloud Shadows (`walkView()`):** Added 3 slow-moving translucent daytime cloud shadows gliding across the terrain to heighten aerial depth with negligible performance cost.
+
+
+## Visual bug fixes: elliptical biome masks, organic trails & richer roadside density (`Wukong-12`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Fixed Biome Mask Overflow (`ellipseMask()`, `render()`, `paintTrail()`):** Replaced circular `Math.max(b.rx, b.ry)` masks (which caused Jade River Basin's `rx: 42` to swallow the foothills and valley) with true elliptical `(rx, ry)` radial masks so every elevation belt stays cleanly in its zone.
+- **Natural Organic Trails & Crisp Ground (`trailStyle()`, `strokePathStyled()`, `paintTrail()`):** Removed `tex-river.webp` from the road/ground (eliminating the mini-creek-in-road and ghosted-oval artifacts), reverted lush lower/mid valleys to crisp `tex-grass.webp` with biome tint washes, removed the rigid canal-like road border shadow, and added organic overlapping grass/stone/snow tufts along the trail rim.
+- **Lush Screen Framing (`cellAt()`, `woodTree()`, `vergeGroup()`):** Pulled the outer woods border from 620 to 340 units and tightened `vergeGroup` spacing (`115–225` units) while keeping all `path` (96), `verge` (210), `roadside`, and `crownClear` rules intact so the mobile viewport is framed with biome trees and flora instead of empty grass.
+
+
+## Procedural elevation sub-zones & 6-biome reactive footsteps (`Wukong-13`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Dynamic Elevation Sub-Zones (`paintGround()`, `drawAnimalTracks()`):** Procedurally paints biome- and altitude-matched terrain variations directly into the 512×512 tiles (using zero copied/pasted reference images) so every part of the mountain has organic relief: cinnamon loam & dry-clay cracks with deer tracks in Southern Foothills; rose petal mulch beds, mossy fieldstones & fallen twigs in Peach Blossom Valley; damp riparian silt, wet sheen pebbles & crab/bird tracks in Jade River Basin; bamboo leaf humus, mossy shale & sprouting roots in Bamboo Gorge; pine-needle carpets, weathered granite pavers & high-altitude frost glaze on Subhuti Pine Terrace; and thawing slush (lower snowline), fractured scree, wind-scoured snowdrifts, frozen glaze-ice puddles, fresh alpine powder, and sika deer snow tracks in Northern Ravine.
+- **6-Biome Reactive Footstep & Particle System (`walkView()`):** Replaces snow-only prints with a unified biome-reactive system (`r.stepPrints`, `r.stepSparks`) that orients alternating prints along Wukong's stride and reacts to each biome's surface—earth paw-prints & ochre dust in Foothills, petal-bed prints & swirling pink blossoms in Peach Valley, wet mud prints & expanding water ripples in Jade River Basin, dark loam imprints & kicking bamboo leaves in Bamboo Gorge, pine-needle/frost scuffs on Pine Terrace, and deep sunlit-rimmed powder footprints (with subtle refreeze glisten, powder spray, and sharp-turn skid streaks) in Northern Ravine.
+
+
+## Procedural carved embankments, gutters & dappled light (`Wukong-14`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Repeatable Sunken Trail Embankments & Gutters (`paintCarvedBanks()`, `bankWobble()`, `bankPalette()`):** Replaces straight flat road edges along the main trail and all spurs (`wild.bankRoutes`) with deterministic world-space wavy bank silhouettes, recessed drainage gutters with cast shadows, 3/4-perspective vertical cut-earth / mossy-humus / stone / snowdrift bank faces, exposed draping roots, tucked-in gutter stones, overhanging grass/snow lips with tiny wildflowers, and dappled sunlit flecks & canopy shadows—all 100% procedural, biome-adaptive, seamless across 512×512 tiles, and baked into the tile cache at zero per-frame cost.
+- **Crisper Ground Texture Scale (`render()`):** Scaled biome ground textures (`tex-bamboo`, `tex-pine`, `tex-snow`) from `.82` to `.48` so floor foliage and surface grain stay crisp and proportional to Wukong.
+
+
+## Junction-clean watercolor embankments & fresh alpine powder snow (`Wukong-15`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Zero Cross-Road Overlaps & Smooth Continuous Banks (`paintCarvedBanks()`, `resampleRoute()`):** Resamples each trail and spur polyline continuously with corner smoothing (eliminating segment miter gaps and sharp zigzags), renders soft painterly watercolor embankments and gutters onto `blendTile`, and punches out the union of all main roads and spurs via `destination-out` so Y-junctions and forks merge cleanly with zero bank overlap.
+- **Fresh Alpine Powder Snow (`art/tex-snow.webp`, `paintGround()`, `trailStyle()`):** Replaced the dark-cracked rock snow texture with a pure, luminous, seamless 512×512 Fresh Alpine Powder texture (sunlit snow-white crests, cool glacier-blue wind-sculpted swells, and fine crystalline grain), updated Northern Ravine ground sub-zones and snowdrift banks to match, and bumped `sw.js` to `wukong-v7`.
+
+
+## Organic texture splatting, 2.5D mountain terraces & scalloped banks (`Wukong-17`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, and other regions.
+
+- **Organic Texture Splatting (`splatTex()`, `render()`):** Eliminated the visible square wallpaper grid in Bamboo Gorge and Subhuti Pine Terrace by replacing direct tiled `createPattern` foliage textures with a smooth watercolor biome base topped by feathered, world-seeded, randomly rotated and flipped texture splats (`splatTile`, 160×160 reusable canvas).
+- **Connected 2.5D Mountain Terraces (`paintMountainTerraces()`):** Removed the isolated floating horizontal contour bars and replaced them with continuous winding 2.5D hillside ledges (ground cast shadow + vertical shaded earth/rock/snow cliff face + scalloped overhanging turf/snow lip) that automatically break around roads, spurs, clearings, and water.
+- **Eroded Scalloped Gutters (`paintCarvedBanks()`):** Replaced the uniform pipe-like green rim stroke with irregular scalloped overhanging turf/moss/snow clumps, occasional natural erosion washout gaps, feathered meadow halos, and clustered gutter stones—while keeping the `destination-out` road/spur union punch-out for clean intersections.
+- **Rooted Prop Grounding (`render()`):** Replaced harsh double-oval prop shadows with a single soft radial-gradient dappled canopy shadow and clustered biome-matched micro-details (moss, pebbles, petals, pine needles, or snow pillows) tightly around tree trunks and boulder bases.
+
+
+## Map-matched central Water Curtain Falls, bridges, towns & temples (`Wukong-18`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, quests 1–10, and other regions.
+
+- **Massive Central Water Curtain Falls (`firstMap.falls = [50, 34]`, `fallsGround()`, `fallsFlow()`, `wild.outlet`):** Moved Water Curtain Falls to the exact center of the island between Camps 4, 5, 8, and 9, scaled up to a grand twin-cascade waterfall (`1.42×`) with a central outlet stream flowing south into the Jade River, and connected from both Camp 4 (`falls`) and Camp 5 (`fallsWest`) plus the eastern village shortcut.
+- **Grand Stone Arch Bridge & Western Bamboo Footbridge (`bridge`, `westBridge`, `onBridge()`):** Upgraded the central river bridge between Camps 2 and 3 to carved granite masonry with stone balustrades, and added the western Bamboo-Grove wooden footbridge at `[18, 62.8]` with full walkability.
+- **All Map Towns, Pavilions & Temples (`mapSites`, expanded Monkey Village):** Expanded Monkey Village (`[74, 68]`) with flanking cottages, and added 6 explorable, spur-connected landmarks matching the island map: Southern Coast Blossom Pavilion (`[73, 79]`), Riverside Stone-Step Hamlet (`[35, 61]`), Eastern Cliffside Temple (`[81, 40]`), Subhuti's Pine Hermitage (`[25, 36]`), Western Ridge Pagoda (`[14, 26]`), and Northern Snow-Capped Summit Temple (`[36, 17]`), with snow-adapted courtyards and lanterns in upper elevation zones.
+- **1:1 Biome Alignment (`firstMap.biomes`, `drawAtlas()`):** Aligned Bamboo Gorge to the west (`u: 22, v: 50`), Subhuti Pine Terrace to the northwest (`u: 24, v: 30`), and Northern Ravine across the full snowy northern peaks (`u: 56, v: 17`), with live landmark markers in `drawAtlas()`.
+
+
+## Massive multi-screen Water Curtain Falls, snowy overview map & snowline fix (`Wukong-19`)
+Flower-Fruit Mountain (region 0, level 0) only. Preserves all existing artwork, saves (`localStorage.wukong1` v2, checkpoint world 4), `wukongUnlimited`, quests 1–10, and other regions.
+
+- **Monumental Central Water Curtain Falls (`fallsGround()`, `fallsFlow()`, `waterLife()`):** Expanded the central waterfall at `[50, 34]` into a true multi-screen landmark (~1,200 px jade plunge pool, 1,240×640 px sculpted granite cliff escarpment, twin 190 px roaring cascades + central cave curtain, snow-capped rim pines, expanding splash rings, and billowing mist plumes) while keeping the lantern puzzle, tablet, and Water Curtain Cave mouth intact.
+- **Snowy Overview Map (`art/east.webp`, `sw.js` `wukong-v8`):** Painted the snow-blanketed northern alpine summit directly onto Flower-Fruit Mountain's `512×512` panel in `art/east.webp` (clean, zero baked-in UI dots) so `drawAtlas()` matches the actual snowy Northern Ravine & Pine Terrace.
+- **Snowline Transition Fix (`paintCarvedBanks()`, `paintGround()`):** Gated white snow bank pillows and snowdrift ripples strictly inside the deep snow ellipse (`snowD < 0.82`) so white ovals never appear on green/tan grass along the snowline.
+
+## Wukong 20 · Snowy summit, Water Curtain Cave and Jade Gatekeeper
+
+Continue from this folder. Read the Owner’s rules in HANDOFF.md. This release changes Flower-Fruit Mountain only. Other regions, the habit tracker, Unlimited camp practice, the Demon King finale and the ten NPC offers remain in place.
+
+### Play and inspect
+
+Serve this directory over HTTP. Open /#game for story or /#falls in a fresh tab for a no-save Quest 4 replay with unlimited HP. Tap Return to trail, then walk to Sun, Moon and Star in order. Follow quest stops at the pool for manual movement. Walk through the centre of the parted curtain. Choose Enter stone hall. Inside, use Follow quest or drag to the bridge and then the hearth. Inspect each. Fight the guardian using the normal controls. Tap Attack to close distance again after a charge. Dodge the marked attacks or use Stone. After the guardian bows, claim the throne to finish the quest. Leave cave returns to the pool without completing the quest. The Wounded Monkey gives Quest 5.
+
+### Code and saves
+
+- In app.js, layoutTile removes scenery on the ridge before the blocker cache is built. cliffSolid is the same contour for travel, overworld battles and recovery of old saves above the falls. Secret 45 opens only the mouth. Tiles stay 512 × 512. The narrow path clearance applies after the cliff and water checks. Eastern Ford keeps the active route across the river. The fisher patrol was shifted 20 units east to avoid a solid prop.
+- mountainArt.ground draws art/ridge.webp into seeded tiles. mountainArt.animate uses water.webp and shore.webp for the cascades, pool, foam, spray, lanterns and opening. View peak uses peak.webp, a reduced rendering of map tiles around the falls, plus live water and the hero. If changing the terrain, regenerate that overview from mapBuild(0).render over 3360 × 3150 units starting at rounded falls coordinates minus (1680, 2180), scaled by 0.4. The overview is never used for the normal walking surface.
+- enterHall switches to a separate 768 × 512 room. hallWalkable, hallWalk and hallView handle the interior. stone-hall.webp provides the room and jade-lion.webp the guardian sprite. wakeLion uses the existing combat loop. Bell charge, Stone slam and Claw sweep have individual warnings. settleLion returns a defeated hero to the entry with at least 65% HP. Only a win unlocks the throne. The gatekeeper is an original guardian for this game.
+- localStorage.wukong1 stays v2, checkpoint world 4. Use collected 117 for bridge, 118 for hearth, 119 for guardian victory, and existing 114 for completion. An interrupted duel restarts from the cave mouth with the inspection flags intact and the guardian at full health. The saved coordinates are always outdoors. A completed victory persists before claiming the throne. Existing Quest 4 completions do not need replaying. The wukongUnlimited setting is unchanged. Cache revision v10 is scoped to the service worker path.
+- See previews/ for screenshots, test-results.txt for checks, tools/cave-test.js for recovery, and tools/replay-test.js for the full journey. Browser tests use isolated storage. Physical iPhone performance and Home Screen behavior need device verification. Story balance with advanced equipment still needs playtesting.
+
+### Final lake revision
+
+The far bank tapers towards the snowmelt inlet. The nearest waterline, plunge pool, lanterns and cliff collision are unchanged. lakeFlow blends three currents over the ledge with cached feathered spillBeds and fine moving streaks. The water atlas must finish loading before the sprite strips are cached. The reduced overview and terrain ridge were refreshed together. See previews/ridge.jpg and previews/lake.jpg.
+
+## Wukong 21 · Satchel and habit rewards
+
+This is the first step of the Southern Foothills and Peach Blossom Valley plan. The terrain, ten quests, cave, guardian, other regions and Unlimited arena are unchanged. Preview biome artwork with Hayden before integrating a landscape redesign. Include screenshots with progress updates.
+
+### Playing
+
+Start at /#today. Tap the balance to see the rules. Tap Satchel to buy herbs, inspect quest items, pin one item to the travel controls or equip unlocked gear. The Equipment screen still offers auto-equip. In /#game, use Start story or Continue story. The Satchel pauses Flower-Fruit Mountain exploration. Use the close button or Escape to resume. Combat, the full map, peak overview and unsaved replays hide the inventory shortcut. Pins are separate from the trail compass. Only story exploration can consume a herb. At full health use is disabled.
+
+### Balance and storage
+
+- Each habit retains its existing 10 XP. The first five daily checks pay 5 copper each, then 2 per additional check. Completing the list pays an extra 25 XP and 20 copper. Perfect-day runs add matching XP and copper bonuses of 30, 75, 150 and 300 on days 3, 7, 14 and 30. The original streak still counts health logs.
+- localStorage.wukong1 remains version 2. migrateSatchel normalizes the optional satchel fields copper, berries, lingzhi, ginseng and pin. Day records add paid (highest number checked), copper (earned today), full (first completed list size) and bonus (perfect-day XP). Removing checks recalculates XP. Already banked copper stays earned. Rechecks and replacements cannot pay the same slot again. Old checkmarks retain their XP with no back pay or retroactive perfect days. Export and import include these fields.
+- Jujube Berries, Mountain Lingzhi and Ginseng Root cost 5, 10 and 15 copper and heal up to 10, 25 and 40 HP. Purchases happen inside the Satchel for this first release. The rustling pack (127) gives one ginseng and the orchard keeper (128) gives two berries once per story checkpoint chain. Unsaved runs do not grant supplies. No quest requires copper.
+- World 4 checkpoints retain the same keys and IDs. inventory() reads existing collected flags for golden peaches, raft materials, tablet, river mint, jade, net and keepsakes. Turned-in items leave the grid and the travel pin clears. Item hints never write quest flags. Gear uses the existing gear table, habitsDone and db.loadout. A few equipment pieces share placeholder illustrations.
+- The dialog lives in index.html under satchelTemplate and uses art/satchel.png. The satchel closure in app.js controls it. The item grid only renders on interaction. The gameplay loop checks whether collection size changed when a pin is present. sw.js caches the sheet in revision v11.
+
+### Verification
+
+See test-results.txt and previews/. The inventory captures use isolated test saves with staged quest flags. tools/satchel-test.js checks reward corrections, milestones, gear, inventory, quest turn-in, checkpoint recovery, replay isolation, backup imports and mobile taps in Chromium and WebKit. tools/mobile-test.js also decodes the artwork offline. Landscape has a side-by-side layout for the item grid and details. Use tools/quest-snaps.js to recreate the 12 story captures under tools/snaps/. Check on physical iPhones before making performance claims. The balance values need player feedback.
+
+## Wukong 22 · Southern Foothills and Monkey Village candidate
+
+Open /#quests in a fresh tab for the unsaved opening. Use /#game for the saved story. The replay bypasses the Satchel. /#falls opens the summit view. The six comparison frames in previews/south/ use staged story saves at matched camera positions. The wide route shows terrain and tall props with player overlays omitted.
+
+- Flower-Fruit Mountain only. foothills.setup attaches five small scenes and three reactive hares to the current map. The camp near Elder Gibbon, shrine spur, first shrine, Birthplace Stone and village use the existing painted atlas. Stone steps replace the miniature falls at the first shrine. The actual Water Curtain artwork and cave encounters are unchanged.
+- Ground detail uses four reused grass patches, seeded world-space trail edges and a soft transition to the original terrain. The existing 512-unit layouts, tile cache and blocker cache still own rendering and movement. New props share the feature list, lamp list and hit testing. The front and back of each cliff shelf are blocked. The first shrine has a 42-unit clear centre so the flanking lanterns have collision.
+- The stone puzzle uses its existing order and IDs. Gold identifies the current light and blue identifies idle marks at night. The storehouse still requires peaches 40–44. No additional stages, economy changes or new quest restrictions.
+- No save fields added. A world-4 checkpoint inside solid ground in the redesigned areas searches for nearby clear ground on load. A valid saved foot stays put. The old summit fallback remains separate. Version 2, wukongUnlimited, checkpoint rewards and replay isolation remain in place. The service worker cache is v12.
+- Run node tools/foothills-test.js with BASE_URL set to the served game directory. It checks scene footprints and path margins, manual walking on the stone sequence, the five-peach gate, repeat rewards and two reloads. See test-results.txt for the browser runs. Physical iPhone testing remains outstanding.
+
+### Satchel touch correction
+In the 320 × 568 WebKit emulation, a tap on the pinned shard selected the Fishing Net during grid repositioning. The modal now centers the selected tile immediately and disables proximity snapping on grids up to 365 CSS pixels wide. This changes only the Level 1 Satchel view. The same unmodified tap test covers five portrait and landscape sizes.
+
+## Wukong 23 · Southern Foothills camp
+
+Follow START-HERE.md for the playable route and planned work. This is a reconstruction on version 22 using the shared thread’s original 540 × 540 transparent sprite sheet and design references. No second codebase was available to merge. Keep the complete guide in future packages.
+
+- southCamp.setup locates the four solid stations, trail clues, gathering nodes and chest relative to the opening camp. The terrain and blocker caches remain 512 units. The camp uses the existing sprite and depth passes with a local ground wash. The new sheet is in the v13 service worker cache.
+- The guide is available within 2,200 units of the opening camp in story or quest replay. It is hidden in combat, map view, hall, summit view, trials and ordinary Unlimited practice. The guide searches a bounded 22-unit grid at selection time, checking collisions at steps and midpoints. Stations have side approaches to keep Wukong visible. Manual steering stops automatic travel. Travel goals are temporary and local progress is independent of story wave.
+- Save version stays 2. Checkpoint world stays 4. The collected array has 140 for Lin’s recipe, 141 for first brew, 142 for the bounty, 143 and 144 for the two clues, 145 for the recovered pack, 146 for returning it, 147 for Mei’s clue and 148 for the charm. Existing item and quest IDs are unchanged. The pack is shown only between 145 and 146. Fights use engageRoam and roamDone. Losing retains the two clues and allows retry.
+- migrateSatchel preserves the old balance, supplies and pin, adding grass, tonic and picked. The latter stores one local YYYY-MM-DD date per patch. Replay uses run.campBag. Keep the quest completion flags and inventory changes in the same saveQuest call to avoid paying twice. Only the first brew pays copper. The chest accepts Sun, Cicada, Moon between 17:00 and 20:00 in game time, with a rest option. The Golden Cicada adds a berry per harvest. Existing habit payouts, XP and gear thresholds are unchanged.
+- Run node tools/camp-test.js against BASE_URL in a separate browser profile. Set WEBKIT=1 for WebKit or SHOTS to an existing folder for captures. It uses touch controls and accelerated simulation steps, forces one defeat, stages an injured character and backdates patch stamps for the next-day check. tools/mobile-test.js also decodes the camp sheet offline. See test-results.txt for results and limits. Use the gallery in previews/foothills23/ to compare future changes.
+
+
+## Wukong 24 · Level 1 habit progression on Wukong 23
+
+- The original habit-progression-addon.js loads before app.js and is precached with it in the scoped v14 worker. Its constants and thresholds are unchanged. The game still uses one 2D Canvas, wukong1 v2, world 4 and wukongUnlimited. No new save fields, quest IDs, art or map changes.
+- Story combat reads the zero-based stage after engage or engageRoam increments wave. Skill and adult attacks use magicHit. The young forms have a separate damage path in infant. Enemy damage and aura damage taken combine in hurt before rounding. Stone recovery uses cooldownMult. Switching back from Today refreshes the aura without refilling the kit. Replay routing replaces the hash, so freeMode and mountainReplay remain guards after launch. All four replay hashes, Unlimited and later regions keep original combat.
+- baseMax exists only on live foes. baseHP saves a survivor's remaining fraction in the original units so old damage, boss phases and repeated retreats remain compatible. Helpers handle summons, forest reinforcements, boss reinforcements and roaming encounters including the cave.
+- Today displays cultivation titles at the add-on XP and story gates, with up to 150 banked Qi. This is derived from existing XP and the saved story wave. It does not replace the five XP-based sprite forms or issue new copper. The add-on assigns Rusty when neither today nor yesterday has a check, even on an empty profile.
+- Level 1 Story and the Satchel cap equipment at slot index 2, including automatic selection. Saved higher gear is retained for later regions. First harvest is free. Regrowth needs a later local day and a check that day. Practice uses temporary supplies. Lin's pot still uses the existing recipe.
+- The pause panel offers owned healing items with a shared 2–5 use budget per battle. Only consumed items are persisted. Travel and in-combat healing remain separate. Retreat starts a new encounter on return. A normal Story loss shows getDefeatAdvice. The existing roaming knockbacks and cave retries stay local.
+- The five requested suites are unmodified. The camp suite now verifies zero fresh spots on a later day without a habit and six after a check. The new progression suite tests isolated saves, scaling, healing, gear, replay links and offline reload. See test-results.txt and previews/progression. Screenshots use staged data. Physical phones and long-term balance still need playtesting.
+
+## Wukong 25 · Mount Lingtai Fangcun with habit progression
+
+This optional edition includes Wukong 24’s habit progression.
+
+- The uploaded gemini-code-1797565231647.js is included verbatim as lingtai-interlude-spec.js. Load it before lingtai.js and app.js. The spec defines coordinates, dialogue and transition metadata. The two proposed storyboard WebPs were absent, so the cards render from the character, raft and scenery in Canvas. Existing art is preserved. New art/lingtai.png is a separate four-piece sheet created from Hayden’s concept reference. The service worker caches all three additions in scoped v15.
+- waveDone handles the zero-based transitions 4 → 5 and 7 → 8. Preserve the blessing before the outbound card and the shrine reward on the farewell card. Map data and route references are restored in place, including the original scout, patrols, Foothills and optional stops. The compact 1400 × 960 view has its own collision edges, bridge, Follow routes and tile cache. It uses the same day/night clock, objective renderer, story accept IDs, shrine ID 12 and trial controls.
+- The only new checkpoint value is subzone, either lingtai for flagged Level 1 lessons or null for the main map. No change to wukong1 v2, checkpoint world 4, wukongUnlimited or stage ordering. Missing flags stay on the old Map 0 route. Invalid positions fall back to the stairs. Mid-drill hit counts and trial pulses remain temporary as in the base game.
+- All mountain replays bypass the cards and cannot write a story checkpoint. Launch #lingtai, #quests or #stealth in a new tab. The lesson shortcut starts at Stage 6, while the first five stages are still available via #quests.
+- Run tools/lingtai-test.js with BASE_URL pointing at the served folder and an optional SHOTS directory. It stages a forest victory and exercises live quest actions, both cards, reload at each stage, legacy saves, full return, replay isolation, bridge collision and offline art. No physical-device testing. See test-results.txt for the suite results for this edition.
+
+## Code map of app.js
+The East Sea row references v47. Older ranges below refer to the Mountain lighting build. Search for the listed function names.
+
+| Lines | System | Key names |
+|---|---|---|
+| sea-depth.js · dragon_palace.js · palace-rooms.js | v50 East Sea depth | SeaDepth, gateBack, gateFront, nearEdge, roomEdge. See tools/bake-sea-depth.cjs and tools/sea-depth-test.js. |
+| sea-floor.js · palace-rooms.js · dragon_palace.js | v49 East Sea artwork | SeaFloor, patch, fetchBed, move, trail, interior, PalaceRooms.go. See ANTIGRAVITY.md, tools/dragon-palace-test.js and tools/sea-floor-test.js. |
+| palace-rooms.js · dragon_palace.js | v48 Crystal Palace | PalaceRooms, go, step, menu, paint, entrance, pave, causeway. Test with tools/dragon-palace-test.js. |
+| jade-seal.js · sea-memory.js · dragon_palace.html/js | v47 East Sea side map | app.js 46–84 freshSave/migrate, 359 checkHabit, 1542 saveQuest, 4913 explore, 5137 cliffSolid, 5674 walkView, 6661 attackNow, 8092 releaseMountain. See ANTIGRAVITY.md and tools/dragon-palace-test.js. |
+| game-hud.js / style.css | Compact live HUD | `expand`, `refreshDetails`, `frame`, `note`. The original action moves into the open card. Test with tools/compact-hud-test.js. |
+| mountain-render.js | Level 1 lighting and grounded props | `sky`, `weather`, `prop`, `cutout`, `shadow`, `shrine`. See game-hud.js, fort-art.js and app.js `terrain`, `walkView`, `mountainLight`, `paint`. |
+| mob-animator.js | Foothills combat poses and effects | `MobAnimator.begin`, `hit`, `strike`, `contact`, `summon`, `tick`, `body`, `hero`, `camera`, `effects`, `debugTestMobAnim`. See fighter.js, fort-art.js and app.js 5788–5808, 6122, 6562, 6694–6712. |
+| bird-map.js | Story map and objectives | `BirdMap.frame`, `shrine`, `Fighter.track`, `enterNearby`, `launch`. See app.js 3720, 3829, 3875–3878, 4516, 6687 and 6768–6773. |
+| fort-art.js | Fighter camp art | `place`, `blocks`, `ground`, `draw`, `body`, `impact`. See app.js 921, 2903, 3268, 5200, 5788, fighter.js and game-hud.js. |
+| fighter.js | Level 1 gauntlet | `install`, `objective`, `begin`, `hit`, `tick`, `rank`, `reset`, `cleared`, `launch`. See app.js 383–425, 1034–1040, 4513–4616, 6561–6666 and game-hud.js. |
+| 1–71 | Setup, VOW TUNING numbers, saves | `$`, `SAVE_VERSION`, vow/pillar/Grace tuning constants, `freshSave`, `migrate`, `persist` |
+| 72–320 | Habit tracker UI and copper | habitAdapter, `key` (date key), `esc`, `rewards`, `score`, `popup`, `draw` (main page), `cleanCount`, `migrateSatchel`, `fullDay`, `fullStreak`, `copperRate`, `toggle`, `checkHabit`, `walletView`, `copperHelp`, `evolution`, `historyView`, `edit`, `prefs`, custom vows: `liveVows`, `vowDue`, `weekLeft`, `dueVows`, `vowExcused`, `activeStreak`, `earnGrace`, `graceSheet`, `pillarLevels`, `pillarBonus`, `brewLimit`, `mindStrike`, `pillarHelp`, `vowSheet` |
+| 321–347 | Settings and backups | `settings`, `backup` (export), `showNotice`, `snoozeBackup`, `restore` (import), `freeMode`, `practiceGift` |
+| 348–429 | Mountain replay and story offers | `mountainReplay`, `startMountainReplay`, `exitMountainReplay`, `storySpeakers`, `storyOffers`, `pendingOffer`, `inReach`, `offerStory`, `deferStory`, `acceptStory`, `drawOffer` |
+| 430–460 | Gifts and practice arena | `gift`, `setGift`, `bossGift`, `pickGift`, `arenaWins`, `setFree`, `resetPractice` |
+| 461–593 | Game entry, router, fights | `adventure`, `refreshStats`, `route` (hash router incl. #falls, #quests, #trails, #stealth), `pauseFight`, `menu`, `startFight`, `stages`, `unlimited`, `makePack` |
+| 594–791 | Enemy shape bodies (fallback) | `enemyRig`, `stride`, `patrol`, `beastBody` and helpers (`shape`, `joint`, `oval`, `cloth`, `metal`, `face`, `leg`, `wing`, `arm`) |
+| 792–1118 | Painted enemy rigs and mountain poses | `paintedRigs`, `paintedPlans`, `autoRig`, `rigPose`, `rigMeshes`, `rigClean`, `rigMesh`, `rigBend`, `mountainPose`, `mountainCue`, `paintedBody` |
+| 1119–1251 | Roaming and opening patrols | `roamSegments`, `roamPack`, `roamFoes`, `openingPacks`, `patrolOffsets`, `areaPatrol`, `roamTick`, `engageRoam`, `roamDone` |
+| 1252–1302 | Engage, retreat, waves | `engage`, `leash`, `withdraw`, `upgrade`, `waveDone`, `blessings` |
+| 1303–1390 | Story, gear, checkpoints | `books`, `volume`, `quest`, `gear`, `habitsDone`, `equipped`, `equip`, `armory`, `saveQuest`, `storyNote`, `toggleMap`, `grove` |
+| 1391–1508 | Regions, atlas, art loading | `regions`, `props`, `atlas`, `tactics`, `guideLines`, `themes`, `fieldTheme`, `asset`, `places`, `castPortrait`, `guidePoint` |
+| 1509–1600 | NPC talks and side quests | `people` (dialogue trees), `deeds`, `has`, `shrinesLit`, `talk`, `talkPick`, `folkView`, `talkGuide` |
+| 1601–1649 | Atlas drawing | `drawAtlas` |
+| 1650–1711 | Painted textures, biome art, sprites | `props2`, `envArt`, `biomeArt`, `props2Rects`, `tex`, `sprite`, `unitsPerMetre`, `terrain` |
+| 1712–1732 | Map 1 layout constants | `firstMap` |
+| 1733–1992 | Southern Foothills terrain (Wukong 22–23) | `foothills` (`zone`, `slope`, `coverage`, `mask`, `patches`, `meadow`, `paths`, `trails`) |
+| 1993–2265 | Map 1 features (river, village, secrets, sites) | `firstMapFeatures`, `drawAnimalTracks` |
+| 2266–2771 | Ground, trails and banks | `paintGround`, `trailStyle`, `strokePathStyled`, `bankWobble`, `bankPalette`, `resampleRoute`, `paintCarvedBanks`, `ellipseMask`, `paintTrail`, `propSolid`, `solidSize` |
+| 2772–3164 | World build, scenery, collision | `mapBuild`, `noise`, `scatter`, `pathDist`, `nearPath`, `cellAt`, `roadside`, `woodTree`, `crownClear`, `vergeGroup`, `layoutTile`, `tall`, `solids`, `onFord`, `onBridge`, `solid`, `splatTex`, `paintMountainTerraces` |
+| 3165–3472 | Tile renderer | `render` (nested, draws each terrain tile) |
+| 3473–3651 | Trail life (birds, fish, peaches) | `waysideStories`, `planTrailLife`, `trailLifeTick`, `trailBird`, `trailFish`, `trailWings`, `peachLight`, `trailLifeView` |
+| 3652–3868 | Optional trail stops and jade chests | `jadeIds`, `trailStops`, `thirdWatch`, `trailNight`, `trailTick`, `trailPause`, `trailCard`, `trailJournal`, `trailReward`, `trailEncounter`, `trailVisit`, `jadeChest`, `drawTrailStops`, `trailCompass` |
+| 3869–4042 | Map 1 story quests 1–10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `markStory`, `completeStory`, `buildRaftComplete`, `startCrossingAmbush` |
+| 4043–4245 | Quest 4 hall and Jade Lion duel | `hallStops`, `enterHall`, `leaveHall`, `hallGoal`, `hallAction`, `wakeLion`, `settleLion`, `hallWalkable`, `hallWalk`, `confineDuel`, `drawJadeLion`, `hallView`, `gateChoice`, `knockPanel` |
+| 4246–4286 | Quest 9 stealth (sentries, cover) | `sightRange`, `sentry`, `coverAt`, `inSight`, `drawBrush` |
+| 4287–4664 | Mission logic, rescue, raft, objectives | `missionTick`, `rescueChild`, `missionAction`, `nearestLeg`, `trailBearing`, `routePoint`, `childrenView`, `drawRaft`, `objectiveView`, `goal` |
+| 4665–4787 | Exploration and movement | `explore` (movement, Follow quest), `mapLabel` |
+| 4788–4849 | Puzzles | `puzzles`, `puzzleView` |
+| 4850–5204 | Water Curtain Cave, falls and summit lake | `escarpment`, `cliffSolid`, `mountainArt` (falls, `stream`, `cascade`, `splash`, `pool`, `spillBeds`, `lakeFlow`, `spill`, `accents`, `ground`, `animate`) |
+| 5205–5344 | Water, weather, day and night light | `waterLife`, `mountainTime`, `skyKeys`, `lightStamp`, `fireLight`, `mountainLight` |
+| 5345–5379 | Props in front or behind, peak overview | `propsView`, `peakTerrain`, `nearPeak`, `togglePeak`, `ridgeView` |
+| 5380–5567 | Overworld drawing | `walkView` |
+| 5568–5824 | Battle and enemy AI | `battlefield`, `attacks`, `nextMove`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `rushTrail`, `warnings`, `breakPlans`, `loreGuide` |
+| 5825–5846 | Fight end | `finish`, `dist`, `moves`, `beasts` |
+| 5847–5929 | 72 transformations | `forms72`, `formLock`, `formBar`, `transform`, `revert`, `animalMove`, `tickForms`, `drawAnimal` |
+| 5930–5958 | Enemy portrait drawing | `foesArt`, `chapters`, `chapter`, `drawFoe`, `foeInfo` |
+| 5959–6001 | Cloud somersault | `launchCloud`, `cloudPoint`, `tickCloud`, `drawCloud` |
+| 6002–6049 | Abilities and stone form | `arts`, `stoneButton`, `stoneForm`, `drawStone` |
+| 6050–6122 | HUD and skill bar | `requiredStage`, `lockReason`, `skillbar`, `keyButton`, `layoutHUD`, `syncViewport`, `resizeViewport`, `watchResolution`, `focusHUD`, `codex`, `protection`, `magicHit`, `cast` |
+| 6123–6307 | Ability effects | `tickArts`, `strokeFX`, `tiger`, `showArts`, `burst`, `deck`, `attackNow` |
+| 6308–6588 | Hero drawing (forms, arms, armour, faces) | `infant`, `gallery`, `chooseForm`, `anchors`, `armPose`, `renderArm`, `paintedHand`, `suit`, `lowerBody`, `portraits`, `cleanFace`, `portrait`, `babySprite`, `pose`, `hand` |
+| 6589–6707 | Weapons and hero sprite | `weaponTier`, `shadedRod`, `metalCap`, `heldWeapon`, `knuckles`, `heroSprite` |
+| 6708–6816 | Game step (per-frame update) | `spareImpSeed`, `step`, `hurt` |
+| 6817–6886 | Battle scene painting | `circle`, `locationName`, `scenery`, `paint` |
+| 6887–6975 | Input, main loop, error recovery | `point`, touch and pointer handlers, `frame`, `gameFault` |
+| 6976–7334 | Southern Foothills camp and quests (Wukong 23) | `southCamp` (`setup`, `ground`, `available`, `routeTo`, `steer`, `prompt`, `action`, `save`, `card`, `guide`, `services`, `trade`, `visit`, `afterFight`) |
+| 7335–7529 | Satchel (inventory, berries, HUD pin) | `satchel` (`inventory`, `render`, `sync`, `open`, `close`, `commit`, `current`) |
+| 7530–7533 | Service worker registration |  |
+| loading-screen.js | Area loading screens, ground pre-paint | `LoadingScreen.show`, `area`, `wanted`, `check`; wraps `walkView`, `step`, `paint`. See app.js `terrain` (`m.tileBonus`, `m.cacheLimit`). |
+
+**Level 1 habit progression** uses `habit-progression-addon.js` before app.js. See `cultivationView` (61), `combatModifiers` through `reinforcement` (1029–1057), `gearLimit` (1188), `finish`, `magicHit`, `infant`, `step`, `southCamp.ready` and `satchel.battlePanel` (7354). Run tools/progression-test.js after balance changes.
+
+**Mount Lingtai** uses `lingtai-interlude-spec.js` for the layout and `lingtai.js` for transitions, local navigation, collision, art, cards and the atlas. In app.js see `storySpeaker` (224), `startFight` (383), `waveDone` (1131), `saveQuest` (1205) and `travelHUD` (5387). Run tools/lingtai-test.js.
+
+Other files: `index.html` (page layout and dialogs), `style.css` (touch layout), `sw.js` (offline cache, bump `VERSION` when art changes), `tools/*-test.js` (one test per feature, such as `camp-test.js`, `foothills-test.js`, `satchel-test.js`, `cave-test.js`), `art/` (images, never read as text), `HANDOFF.md` (owner's rules), `START-HERE.md` (what the current version adds and how to play it).
+
+Common jobs and where to look:
+- Save format change: `migrate`, `SAVE_VERSION` (1–53), then `saveQuest` (1205).
+- Habit rewards or copper: `checkHabit`, `copperRate` (114–157), shop in `satchel` (7206).
+- Southern Foothills quests, camp, trade: `southCamp` (6851), terrain in `foothills` (1573).
+- A map 1 main quest: `mountainStages`, `mission` (3723–3880), then `missionTick`, `missionAction` (4125–4342).
+- Movement or Follow quest: `explore` (4503), route help in `trailBearing`, `routePoint` (4354–4378).
+- Map 1 scenery, trails or collision: `firstMapFeatures` (1831), `paintTrail` (2510), `layoutTile`, `solids` (2841–2935).
+- Waterfall, cave or lake: `mountainArt` (4695).
+- An enemy's look or animation: `paintedPlans`, `paintedRigs` (648–690), fallback `beastBody` (497).
+- Fight balance or enemy attacks: `planAttack`, `landAttack`, `monsterTick` (5504–5581), rewards in `finish` (5729).
+- Talks and side quests: `people`, `talkPick` (1359–1409), story offers (212–279).
+- Hero look or weapons: `heroSprite`, `heldWeapon` (6473–6591).
+
+
+## Wukong 25 · Habits First and Today
+The standalone adapter mounts on #habits. Keep the daily paid guard and checkHabit as the payout path. Export and import include the adapter records. Test migration, timers, counters and backups with tools/habits-first-test.js.
+The separate Today styling pass changes only style.css, viewport metadata, art/today-bg.png and the service worker cache. The wallpaper is a recreation of the supplied inline reference. Mobile checks use browser emulation. See test-results.txt.
+
+## Wukong the jade update
+Serve Wukong over HTTP and open #game, then start or resume a story. The live HUD is in game-hud.js and style.css. app.js bridges camera size, canvas input and HUD state. Today retains the earlier jade background. Cache v19. Preload art/faces.webp and reject partial or empty cached portraits.
+Tap the quest card to follow when no action prompt is shown. Use the floating prompt to interact and the Foothills link to open the camp guide. Map and Satchel retain their existing availability rules.
+In battle tap a basic slot to select and close in. Tap the corner arrows or hold a slot to swap. Empty slots appear until more skills unlock. Animal forms temporarily replace the four secondary slots. The local preference wukong25_loadout_v1 is separate from wukong1 and is not part of a save export.
+Run tools/hud-test.js and tools/mobile-test.js using BASE_URL for HUD changes. The four PNG previews use an isolated test save with a staged encounter.
+
+## Wukong 25 · The Fighter Update
+
+Serve the Wukong folder over HTTP and open `#game`. Start story enters the gauntlet on a new Level 1 save. For an existing Level 1 quest checkpoint, choose **Start Fighter Update** from the idle Game menu. Continue story still follows that checkpoint. Reload outside combat to select **Resume original quests** or **Resume Fighter Update** while still on Level 1. Both routes share the Satchel. Finishing a route advances the story to Level 2. Unlimited practice and the original quest replay are independent.
+
+Tap the quest card to follow the dirt trail, or walk into the marked clearing. Open **Map** to change the five slots before entering. Camp battles lock the loadout until the camp clears or resets. Tap a basic attack to close in and drag to dodge. Use Pause for battle healing or to abandon a camp.
+
+| Southwest camp | Map position from top left | Stages | Drop |
+|---|---|---|---|
+| Smoldering Foothill | 0.295, 0.895 | 1–3 | Hemp Rope & Bindings |
+| The Hollow Grove | 0.130, 0.910 | 4–5 | Waterproof Pitch & Resin |
+| The Timber Quarry | 0.125, 0.820 | 6–7 | Heavy Lashed Timber Logs |
+| Red Ridge Stronghold | 0.195, 0.765 | 8–10 | Chieftain's Iron Cleats |
+
+HP carries forward across all ten stages. Two healing items are available per camp attempt, subject to owned stock and an eight-second cooldown. Death, retreat, abandoning or reloading an active battle resets the current camp at a safe landmark. Spent items stay spent. Earlier clears and materials stay in the Satchel. After defeating Havoc, follow the trail to the south bank and choose **Build raft**.
+
+Basic attacks recover in 0.45 seconds. The Quarry absorbs 8 damage per hit and Red Ridge absorbs 12. Flank a Vanguard or use a damaging skill to open its shield. Avoid burning ash and dodge the Chieftain before its 25-second speed increase. The Demon King calls two Scouts at 80% HP, attacks in unblockable pairs below half, and hits for 2.5× after 45 seconds of battle. Completed habits and perfect-day bonuses count toward 100 Habit XP for armor piercing. Sleep and nutrition still count toward evolution.
+
+See `test-results.txt` for the file list and checks. Screenshots in `previews/fighter/` use isolated browser fixtures. The atlas uses the existing illustrated island, so the decorative shoreline differs from the playable terrain on the survey map. The coordinates above use the playable world.
+
+Implementation notes
+
+- Load fighter.js before app.js. Cache v20 includes the module. Its definitions defer access to app globals until runtime.
+- The optional `db.fighter` record lives in the v2 save with four clear flags, four earned material names, drink count, cooldown, locked slots, battle marker and raft flag. `db.checkpoint.fighter` opts a world-4 Level 1 checkpoint into this route. `db.alternateStory` stores a swapped-out checkpoint. Unflagged checkpoints continue the historical ten-quest route. Keep replay and practice writes isolated.
+- Trail wave indices are zero-based, fights one-based. Between camp waves a short regroup preserves the loadout. Only the south-bank action can grant the level win. The progression module still supplies enemy scaling. The Fighter rank applies player attack, damage taken and stagger. Existing art and the original quest table are unchanged.
+- Run `BASE_URL=http://127.0.0.1:8040 node tools/fighter-test.js` with a local server on port 8040 and Playwright installed. The first pass isolates transitions. The last playthrough uses actual attacks with six completed five-habit days.
+
+## Wukong 25 · The Fighter Update · Four illustrated camps
+
+- Load fort-art.js before fighter.js. Cache v21 adds the module, forts.png, fort-details.png and foes-foothills.png. The original art files remain intact. FortArt places individual transparent pieces at the four existing Fighter sites. New art uses the same 512-unit ground cache, exploration blockers and depth sorting. Doors follow the actual trail directions. Keep all nine approaches clear.
+- Each enemy uses a distinct cutout and head pivot on the existing animation rig. The camera pulls back during Fighter camp combat. Signals, resin, forge and braziers have ambient effects. Damage still comes from combat attacks and ember zones. Low bamboo stakes splinter on nearby hits for this visit. Structural walls stay in place.
+- Save version 2, world 4 and the four existing Fighter material IDs stay in use. No migration is needed. The Quest tab displays an individual icon for each drop. No changes to the legacy quest sequence, habit rewards or Unlimited practice.
+- Run tools/fort-art-test.js with Playwright and BASE_URL pointing at the game root. Set WEBKIT=1 for WebKit. It checks the nine approaches, distinct landmarks and enemy meshes, spike impact and four restored inventory icons. See test-results.txt for the exact suites run and previews/fighter/ for screenshots. Image numbers 1–4 identify the four sites, while 5 shows the Demon King in the fourth camp.
+
+## Wukong 25 · Main story camps and bird’s-eye map
+
+All non-practice Flower-Fruit Mountain saves load the four forts in openLand. On a new save the game tracks camps first. An existing quest save stays on its current quest. Enter the next uncleared fort on foot or use Map → Track camps. Between camp attempts, Track quests resumes the NPC chain. The map and movement share the same world coordinates. No change to other regions, practice or quest replay.
+
+Fighter.track snapshots the other objective list in the existing alternateStory slot, keeping separate waves and survivor records. It shares position, HP, power, inventory and collected IDs when switching objectives on the mountain. The map cannot switch objectives during a camp lock, an escort, a trial or an off-map lesson. Save format stays at version 2 and checkpoint world 4. The Old Fisher story now requires the four drops in addition to the reeds and log. The gauntlet can still finish Level 1 directly if no mountain quest has been accepted. Existing crossed-river saves retain their progress.
+
+BirdMap uses the main 2D canvas and HTML controls. Render only on open, image load, view change and resize. Use the original game’s terrain projection for any rebake. The southwest image covers x 1536–13312 and y 19456–26112. The full survey covers 0 to edge on both axes. Use the same projection for drawing and shrine hits. The service worker precaches both JPEGs and bird-map.js under v22. Original illustration assets still support replay and other map views.
+
+Run tools/story-map-test.js for integration and tools/fighter-test.js for the player-driven combat run. Also check tools/quest-test.js, tools/discovery-test.js and tools/mobile-test.js when changing the landing or map. See test-results.txt for this build.
+
+### Foothills combat animation and VFX · Wukong 25
+
+The four Fighter camps and Stage 10 share a transient 2D animator. Fighter.begin starts a scene, clock signals summons, tick signals release and confirmed damage, and hit distinguishes a blocked or poised hit from recoil. Fighter.cleared releases the pool. The visual hit-stop holds the foe pose and Wukong’s sampled attack animation for 45, 75, 85 or 90 ms. Input, invulnerability, collision and AI clocks continue. Camera shake lasts 120 ms and excludes HUD elements. No animation data is added to saves or backups.
+
+MobAnimator uses bottom-centred cutouts from FortArt, separate floor shadows, cached white masks, one reusable effects canvas and a 40-entry ring buffer shared by particles and scorch marks. Empty passes skip compositing. Attack footprints and projectile arrivals use live plans. The Chieftain shows rage after 25 seconds or below half HP. Its existing speed buff still starts at 25 seconds. Havoc keeps the original summon, phase and hard-enrage thresholds. The smoke, scorch and stone trails have no additional hitboxes.
+
+To supply a future strip, set `f.spriteStrip = { frames: 4, src: 'art/your-sheet.png' }` or pass an image or canvas as `image`. Use four equal horizontal cells with the feet at bottom center in idle, anticipation, strike and hurt order. Missing or unloaded strips use the existing single cutout. The console preview accepts this config as its third argument. See START-HERE for controls.
+
+Cache v23 includes mob-animator.js. Run `node tools/mob-animation-test.js` and repeat with WEBKIT=1 on a fresh HTTP origin. The report in test-results.txt records regression coverage and the limits of desktop mobile emulation.
+
+For the headless Stage 10 frame check, set BASE_URL to the game origin and run `node tools/mob-frame-check.js`. Repeat with WEBKIT=1. This creates a separate high-HP fixture in a temporary browser profile, measures both update and render across 60 animation callbacks and counts active pooled effects. Do not treat the headless rate as a physical iPhone measurement. The VFX layer composites only the bounds occupied by active cues and particles.
+
+### Mountain lighting and prop grounding · Wukong 25
+
+Load mountain-render.js before fort-art.js. Offline cache v24 includes it. The CSS rule for the active canvas already sets both dimensions to 100%. The observer uses gameHUD.measure() for a geometry-only update on field size and DPR changes. The canvas uses the measured field box in backing pixels, and gameHUD.wing accounts for fractional side margins. Keep touch coordinates in world units.
+
+For Level 1, walkView draws the scenery. Exploration lights the completed scene immediately before travelHUD. In combat, paint first draws the arena, foes and hero, then applies mountainLight before the foreground hit effects, health bars, signs and damage indicators. MountainRender.sky resets the transform and covers the backing store, including under shake. Use a cached gradient at display resolution up to 2.1 megapixels. A one-texel gutter protects the outer pixels when the gradient scales up on larger screens. Rain, snow, drifting particles, mist and cloud shadows wrap using the current screen dimensions. The decorative particle phases use their own seed, independent of combat. The shrine has cached, feathered beam and halo stamps.
+
+Static cutouts are cleaned on first use and cached per image and cell. Branches and fence gaps need a warmer threshold than plain white. Preserve the actor exclusions, especially Lin and the painted merchant in the caravan. The original sprite sheets remain untouched. Footprints use a radial contact stamp. Fort shadows are baked into the terrain, except destructible stakes. Sloping stockades retain their separate posts through a reusable panel. Tile seams overlap by one physical pixel. The retained tile count covers at least the current viewport, with the same 512-unit cells and separate blockers.
+
+Use tools/mountain-render-test.js with BASE_URL set to the HTTP origin. Repeat with WEBKIT=1. The test samples all edges before and after container-only resizing, checks alpha under camera shake, and probes the actual fence and shrine. Compare the screenshots in previews/lighting/compare.html. The unmodified tools/mob-frame-check.js is a desktop diagnostic. Check test-results.txt for its measurements. Saves, Fighter rules, movement, art sources and collision geometry are unchanged.
+
+### Compact game HUD · Wukong 25
+
+Only the live game uses the compact tabs and staff. The status row shows the current location, level and distance. At landscape heights up to 500 CSS pixels the location and pause controls flank the tabs. The quest toggle and travel controls dock to opposite lower corners. The active combat row also moves to the lower right.
+
+The 30 px objective toggle starts closed. Tap it for the full objective, camp enemies, material checklist, loadout hint, Follow quest and the existing Foothills guide when available. The material checkmarks read the live Fighter inventory. The toggle moves the existing #attack button inside #taskActions while open. Follow quest no longer floats invisibly over the task. Nearby interactions and Stop walking still appear when closed. Canvas pointerdown collapses the card without consuming movement. The app.js change puts the guide button in #taskActions. Save data, movement, lighting and Fighter rules remain unchanged.
+
+Use BASE_URL with tools/compact-hud-test.js and repeat with WEBKIT=1. It stages Hollow Grove in a disposable browser context. It checks real controls, computed sizes and a clear central band after rotation. The offline worker uses v25. See compact-hud-results.txt for measured results.
+
+
+## Name and hosting (2026-12-18)
+The app is named **Wukong's Vow** (index.html title, header, apple-mobile-web-app-title; manifest name and short_name). Save keys are unchanged (`wukong1`, `wukongUnlimited`). The game is hosted on GitHub Pages at https://choyb30.github.io/wukong/ from the gh-pages branch of choyb30/wukong; push updates to both main and gh-pages. Bump `VERSION` in sw.js on each release (now v26). Each ChatGPT build so far shipped with the frame rate pass re-applied; `terrain()` and its prefetch also cover the HUD side wings (`gameHUD.wing`). From Wukong 28 the first map draws props through `MountainRender.prop` (its own cut-out cache); `spriteCut`/`cutImage` cover the rest. New builds from ChatGPT must keep `spriteCut`/`cutImage`, the `tall()` memo and `tileCacheSize`.
+
+## Frame rate pass (2026-12-18)
+Hayden reported low FPS on iPhone. Drawing was about 97% of each frame; game logic about 3%. Visuals, animation, gameplay and saves are unchanged.
+- `sprite()` now draws through `cutImage()`/`spriteCut()`: each sprite rect is copied once from its large sheet (props2, biome-env, biome-flora, grove, places) into its own small canvas, and drawn from there. Same source pixels, so output matches (tiny resampling differences on a few small, heavily shrunk sprites). In Chromium at iPhone 13 size with 2x CPU slowdown, script time per frame fell from about 16 ms to about 3 ms.
+- `tall()` returns the same list for both `propsView` calls in a frame (keyed on `last` and the query window) instead of rebuilding and sorting it twice.
+- `terrain()` keeps up to `tileCacheSize` (20) tiles. On frames that paint no new tile it paints one tile just outside the view, ahead of the direction of travel (`m.tileLook`), so crossing a tile corner no longer paints two or three tiles in one frame. Worst stutter roughly halved in tests. Skipped inside Lingtai.
+- `render()` skips texture splats that fall wholly outside the tile.
+- Tried and dropped: caching the `mountainLight` colour wash at quarter size (slower). Not changed: `renderArm` (16 clipped strips per arm); after the sprite change it costs under 0.5 ms a frame in Chromium. Revisit only if a real iPhone still lags in fights.
+- Measured in headless Chromium, which draws canvases in software; a real iPhone draws on the GPU, so its numbers will differ. Profiling scripts are not in the repo.
+- sw.js loads code with cache:'no-cache' and installs with cache:'reload', so phones see updates straight away. Keep this.
+
+
+## Custom vows, stat pillars and Grace Scrolls (2026-12-19)
+Hayden's request: a + New Vow slide-up sheet, pillar-tagged vows, flexible schedules and Grace Scrolls. Tuning numbers are in the VOW TUNING block at the top of app.js.
+- Vow records (habits-first-w25-addon.js, `wukong25_habits_first_v1`) may carry `pillar` ('body'|'mind'|'spirit') and `sched` ({type:'daily'}, {type:'days',days:[0-6, Sun=0]} or {type:'week',times:n}). Missing fields mean a plain daily habit with no pillar, so old saves need no change. `editor()` in the add-on is now the sheet (still supports check, counter and timer under "Tracking"; Archive kept). The old Settings → Edit habits textarea still works.
+- Schedules: `vowDue` decides if a vow must be done on a date. Weekly vows are due only once the remaining checks equal the days left in the week (Mon–Sun). A perfect day (`checkHabit`) needs every due vow done instead of every task. A past day where nothing was due is "excused" and bridges streaks (`vowExcused`).
+- Grace Scrolls: `db.grace={scrolls,earned:[dates]}` (filled by `migrate`, also in `freshSave`; save stays version 2, additive). One scroll per `GRACE_EVERY_DAYS` streak days (`earnGrace`, once per date, max `GRACE_MAX`). Using one sets `day.grace=true` on today or a missed yesterday; `activeStreak`, `fullStreak`, the 30-day scroll (休 stamp) and `getDailyAura` (no Rusty) treat it as excused. Undo today's rest refunds the scroll if nothing is checked.
+- Pillars: lifetime checks of tagged vows, level every `PILLAR_STEP`. Body adds max HP in `refreshStats` and cuts damage in `hurt`. Mind adds damage and crits via `mindStrike` in `magicHit` and the basic strike (crit hits show "!"). Spirit raises camp heals through `brewLimit()`, read by fighter.js, game-hud.js and the Satchel. `pillarBonus` is cached and reset in `refreshStats`.
+- Tests: tools/habits-first-test.js updated for the sheet (taps `.vowSeal`). Passing in Chromium: smoke, habits-first, satchel, fighter. progression-test fails at the same step before and after this change (pre-existing). WebKit isn't installed in the cloud box. sw cache v32.
+
+
+## Area loading screens (2026-12-19)
+Hayden's request: use his 5 painted loading screens (Gemini) and pre-paint the ground behind them, so walking stutters less. Code in `loading-screen.js` (loaded right after app.js); tuning numbers at its top.
+- Art: `art/loading/<area>.webp` (painting with an empty bar) and `<area>-bar.webp` (bar fill strip on top, ornament cut-out below). Areas: foothills, peach, bamboo (also Jade River Basin), frost (Subhuti Pine Terrace and Northern Ravine), lingtai. Made from Hayden's 1512×2688 paintings; bar positions are in `BAR`. A new painting needs its bar measured and the same two files.
+- When it shows: game opens (new tile cache), first visit to each area, entering or leaving Lingtai, or a jump over 1500 units, and only if at least 3 tiles near Wukong are missing. While it shows, `step` and `paint` are skipped (game paused) and touches are blocked.
+- What it paints: the tiles around the view plus a 512 ring, and tiles along the main trail and spurs within `AHEAD` units, nearest first, at most `MAX_TILES`. `terrain()` keeps `m.tileBonus` extra tiles (and stores its limit in `m.cacheLimit`) so they aren't thrown away.
+- Measured in headless Chromium at iPhone size, 2× CPU slowdown, walking the trail for 12 s: frames over 50 ms fell from about 28 to about 14; 95th percentile frame from about 94 ms to about 45 ms. Average fps about the same. Load time about 1.5 s on a desktop, about 8 s at 4× slowdown.
+- Tried and dropped: painting a tile in 4 or 16 pieces. Each piece still costs most of a whole tile (splats, trail and layout work don't shrink with the clip), so the worst frame barely drops. In a tile, `splatTex` is about 31% of the time, `paintTrail` 21%, `layoutTile` via `scatter` 20%.
+- Turn off with `?noloading`. It is also off in automated tests (`navigator.webdriver`) unless the address has `?loading`, because those tests drive `step` directly. Preview with `LoadingScreen.show('peach')` in the console. Test: tools/loading-screen-test.js.
+
+## Peach Blossom Valley Overhaul (2026-12-19)
+Hayden's request: full environment, landmark, camp, NPC, and escalating enemy overhaul for **Peach Blossom Valley** (southeast Flower-Fruit Mountain, Level 1) built from the 4 newly attached concept/roster sheets, keeping the iPhone FPS speed fix (`MountainRender.prop`, `spriteCut`/`cutImage`, `tall()` memo, `tileCacheSize`), the app name (`Wukong's Vow`), the gold-crown icon, and save compatibility (`localStorage.wukong1` v2, additive `collected` IDs `150–157`).
+- **New module & dedicated transparent Valley sprite sheets** (100% Peach Blossom Valley artwork — zero Foothills fort assets reused):
+  - `peach-valley-addon.js` (loaded in `index.html` after `game-hud.js`, before `app.js`).
+  - `art/peach-valley-landmarks.png` (3×3: Hexagonal Pavilion, Wisteria Moon-Gate, Fruit & Tea Stall, Golden Peach Tree, Stone Tea Brazier, Arched Footbridge, Whispering Spring Shrine, Lotus & Mandarin Ducks, Peach Baskets & Ladder).
+  - `art/peach-valley-camps.png` (3×3 cut from the attached enemy camp props sheet: Spilled Peach Cart, Bamboo Spike Barricade, Tattered Crimson Banner, Axed/Charred Stump + Sacks, Campfire Tripod, Open Bamboo Lean-To + Weapon Rack, River Jetty + Moored Skiff, Watch-Lantern Post, Stockade Palisade Gate + Brazier).
+  - `art/peach-valley-cast.png` (4×1: Blossom Tea Vendor `0.9x`, Orchard Keeper Bao `1.0x`, Peach Blossom Spirit `1.1x`, Colossal Crimson-Sash Tree).
+  - `art/peach-valley-foes.png` (5×1 cut from the attached Cast & Camp Roster sheet: `PV_Raider` `0.95x`, `PV_Slinger` `0.85x`, `PV_Smuggler` `1.05x`, `PV_Brute` `1.30x`, `PV_Commander` `1.45x`).
+- **Landmarks (`L1–L5`) & Escalating Camps (`C1–C4`)**:
+  - `L1 Monkey Village Hub (0.74, 0.68)`, `L2 Wisteria Moon-Gate (0.61, 0.69)`, `L3 Golden Peach Orchard (0.86, 0.71)`, `L4 Blossom Pavilion & Pond (0.73, 0.80)` (replaced generic `southPavilion` placeholder), `L5 Whispering Spring Shrine (0.71, 0.93)`.
+  - `C1 Petal-Gate Roadblock (0.58, 0.81, flag 151)`, `C2 The Withered Grove (0.89, 0.62, flag 152)`, `C3 Jade-Bank Smuggler's Landing (0.80, 0.58, flag 153)`, `C4 Crimson Arbor Stronghold (0.91, 0.88, flag 154)` with connected Valley-native palisade walls sliced from `peach-valley-camps.png`, segmented circular stone boss arena, and weathered stone command dais beneath the Colossal Crimson-Sash Tree.
+- **Visual & trail consistency**: Extended `foothills` feathered dirt-road & meadow mask across Peach Blossom Valley (`app.js`) with pink roadside blossoms, replacing the old scalloped road banks so dirt trails and painterly ground match Southern Foothills seamlessly.
+- **Combat, animation & navigation**: Wired all 5 unique Valley enemies into `fort-art.js` (exact relative scales `56–96`), `mob-animator.js` (windups, ink sweeps, hit-stop, sparks, embers, shake), `fighter.js` (flat armor on C3/C4, habit scaling, 2-phase Blossom-Bane Commander), `bird-map.js` (`Whole mountain` Valley pins), `#valleyGuide` modal, and unsaved preview routes `#valley`, `#valley-L1`..`#valley-C4`, `#valley-fight-C4`.
+- **Service worker**: `sw.js` (merged into the live build as `v34`), caching `peach-valley-addon.js` and all 4 new art sheets while preserving `cache:'no-cache'` for code and `cache:'reload'` on install.
+- Merged into the live build 2026-12-19 by Claude (Antigravity build was older than the loading screens). Kept from live: loading screens (`m.tileBonus`), custom vows, splash, onboarding, profile button, today feedback. Foothill unit tuning in `fighter.js` kept as before; the new Peach numbers apply only to `PV_` units (`pv` flag in `tick`). `mob-animator.js` uses `noFX(r)` so the `debugTestMobAnim` preview still animates. The L1 watch-lantern moved 44 units west so it doesn't sit on the Village orchard discovery (id 131). Peach debug links: `#valley-L1`..`#valley-C4`, `#valley-fight-C1`..`C4`.
+
+## Awakening painted frames and dodge (2026-12-19)
+Hayden's request: revamp Wukong's look form by form, starting with Awakening (0 XP), from his Gemini animation sheet.
+- `art/awakening.webp` holds 17 frames cut from the sheet (idle 3, run 4, attack 4, dodge 3, stone 3). `awakeFrames` stores `[x, y, w, h, anchor x]` per frame. `awakeningSprite()` picks the frame (dodge > breaking out of Stone > attack by `punch.t` > run by `walk` > idle by time) and is used only through `heroSprite`, so NPC children keep the drawn baby. Stone form itself still uses the drawn carved baby. Tuning: LOOK TUNING block at the top of app.js.
+- Dodge: double-tap the field in a fight (or Space). `dodgeNow()` rolls `DODGE_DISTANCE` over `DODGE_TIME` toward `r.lastDir` (last stick direction, not auto-chase) or facing, sets `r.inv` so no damage, cooldown `DODGE_COOLDOWN` (`r.dodgeWait`). Fights only, not travel, Stone, cloud or animal forms. Forms without painted rolls spin their sprite (`r.rolling`, shadow drawn once on the ground). Tuning: DODGE TUNING block.
+- Up/down running: a second sheet adds `up0-3` (back view) and `down0-3` (front view), used when `r.heading` (set in `explore`, `hallWalk` and combat `step`) points more than `AWAKENING_VERTICAL` up or down. Those frames are not mirrored.
+- To re-cut a new sheet (both sheets) use /mnt/project-files/wukong/awakening-preview/cut-frames.py (`main.jpg out.webp updown.jpg`; keeps warm pixels, drops the teal background, grey dust and shadows) and paste its JSON into `awakeFrames`.
+
+## Basic and Heavy attacks (2026-12-19)
+Hayden's request: young forms (Awakening, Infant) have just two attacks, from his Gemini combo sheet. Tuning in the ATTACK TUNING block at the top of app.js.
+- Slot 0 is **Basic**: each tap continues a 4-hit combo (`r.combo`, `r.comboAt`, resets after `COMBO_RESET` s): claw swipe, cross slash, tail whip, leaping pounce (hit 4 knocks back). Power per hit `BASIC_COMBO_POWER`, recovery `BASIC_COMBO_DELAY` (Fighter camps keep 0.45 s).
+- Slot 1 is **Heavy**: charged slam hitting every foe within `HEAVY_RADIUS` at `HEAVY_HIT_AT` s, power `HEAVY_POWER`, cooldown `HEAVY_COOLDOWN`; selection returns to Basic afterwards.
+- Hook, Uppercut and Flurry (indexes 2-4) are retired (`retiredMove`), hidden but kept in the `moves` array so old loadouts and indexes stay valid. Awakening frames `m0-m3` and `heavy0-2` are in art/awakening.webp (cut with /tmp-style cut4.py from the sheet). tools/hud-test.js now taps Heavy instead of Cross.
+
+## Gesture Combat Overhaul, 4-Diamond HUD, Auto-Trigger & Awakening Hit/Death Frames (2026-12-20)
+Hayden's request: full gesture-driven combat controls, 4-diamond bottom-center HUD with top Focus diamonds, camp auto-trigger + soft arena lock + intentional Retreat, and painted Awakening (0 XP) Hit Reaction & Death/Defeat animations (built directly on `v38`, bumped to `sw.js` `v39`).
+- **Gesture Combat (`app.js`, tuning in `DODGE & GESTURE COMBAT TUNING`)**:
+  - **1-Tap anywhere in combat** -> **Basic Combo** (`triggerBasicTap`, cycles 4-hit combo `m0–m3`, auto-closes toward nearest enemy if out of reach, builds Focus diamonds `0–3` on hit, golden slash VFX).
+  - **Press & Hold (`>= 0.20s`)** -> **Charge Heavy** (`r.charging` `0..1`, golden swirling foot aura rings + `"CHARGING HEAVY..."` / `"HEAVY READY!"` callout -> release calls `triggerHeavyRelease` for Heavy Slam with Focus diamond multiplier up to +66% and shield break).
+  - **Tap & Drag (`>= 24` world units in any direction)** -> **Directional Dodge Roll** (`dodgeNow(dx, dy)`, cancels heavy charge immediately, full i-frames, golden directional swoosh trail + dust puff, `"DODGE!"` / `"PERFECT DODGE!"` + instant Focus diamond). Desktop keys: `Space`/`J` = Basic, `K` = Heavy, `Shift` = Dodge.
+  - **Outside Combat (Exploration)**: All three moves (1-Tap Basic Combo, Hold-in-place Heavy Charge/Slam, and Quick-Flick or `Shift` Directional Dodge, plus sustained drag to walk) also work freely while exploring Flower-Fruit Mountain, while the 4-Diamond Combat HUD & Focus bar stay hidden until combat begins.
+- **4-Diamond Combat HUD & Top Focus Bar (`game-hud.js`, `style.css`)**:
+  - Top `#crown`: `#staffRow` (Staff HP Bar + Pause `❚❚`), `#focusPips` (3 golden diamonds `◆ ◆ ◆` in combat), centered `#location` pill, `#damage` pill, and non-blocking `#campBanner` (slides in on camp entry, auto-fades and hides immediately on exit).
+  - Bottom-center `#diamondHud` (replaces 5-slot `#jadeRow` during active combat): **Top** = `Stone` (gold stone SVG + active/cooldown timer), **Left & Right** = `+ Equip` active skill slots (tap to cast/equip, long-press to swap when unlocked; save-compatible with `wukong25_loadout_v1` & `Fighter.locked`), **Bottom** = `Brew 2/2` (gold gourd SVG, live `brewLimit()` count & 8s cooldown via `drinkBrewNow()`).
+- **Camp Auto-Trigger, Swirling Mountain Mist Barrier & Spacious Combat Camera (`app.js`, `peach-valley-addon.js`, `fighter.js`, `game-hud.js`, `style.css`)**:
+  - Walking into a Peach Blossom Valley camp clearing (`PeachValley.checkEntry`) automatically wakes enemies, slides in the 4-Diamond HUD, and flashes `#campBanner` cleanly below `#damage` (no manual `"Raid"` button).
+  - **Logical Dirt-Clearing Alignment (`getCampArena`)**: Every camp arena `(arenaX, arenaY, arenaR)` anchors directly to its camp's dirt clearing (`C1`: `(C1.x, C1.y, 278)`, `C2`: `(C2.x, C2.y, 298)`, `C3`: `(C3.x+12, C3.y+20, 268)`, `C4` boss: `(C4.x, C4.y+6, 356)`; Foothills Camps 1–3: `(o.x, o.y-4, 316)`, Camp 4 Red Ridge boss: `(o.x, o.y-4, 356)`; minimum radius `ARENA_MIN_R = 265`).
+  - **Swirling Mountain Mist Barrier (`ArenaMist`)**: Replaces the old red ring with 2 pre-rendered painterly billowing slate-jade mountain cloud ring layers (60 FPS on iPhone) + 100% opaque outer mist wall (`>98%` of `arenaR`) + 100% transparent inner clearing (`0%–90%`) + warm amber-gold spirit-barrier rim (`90%–100%`) that pulses brighter where Wukong nears the boundary. Smoothly fades in over `0.35s` on combat start and expands/fades out over `0.55s` on camp victory or **Pause → Retreat** (`retreatFight()`).
+  - **Spacious Combat Camera & Strict 92% Clamping**: Smoothly lerps camera to `(arenaX, arenaY)` and auto-zooms so the full arena fits comfortably between the top HUD and bottom 4-diamond buttons with mist visible on all four sides (with soft-follow panning on wide boss clearings). Clamps Wukong (walking, dodge, knockback) and all active camp enemies strictly inside `92%` (`ARENA_CLAMP_RATIO = 0.92`) of `arenaR`.
+- **Awakening (0 XP) Hit Reaction & Death/Defeat Animations**:
+  - `art/wukong-awake-hit.png` (`1024×256`, 4 keyframes: Hit Impact, Recoil Flinch, Knockback Skid, Combat Recovery) plays on `r.hitAnim` when taking non-lethal damage.
+  - `art/wukong-awake-death.png` (`1024×256`, 4 keyframes: Hit Stagger, Falling Back, Ground Collapse, luminous golden Defeated / Retreat) plays on `r.dying` (`1.35s`) before transitioning to `Fighter.reset` / `roamDone` / `finish`.
+- **Native In-Game Peach Blossom Valley & Southern Foothills Structures (`peach-valley-addon.js`, `fort-art.js`, `mountain-render.js`, `app.js`, `art/peach-valley-stronghold.png`, `art/biome-env-clean.png`)**:
+  - Repainted all Peach Blossom Valley camp & landmark structures (`peach-valley-camps.png`, `peach-valley-landmarks.png`, `peach-valley-cast.png`, `peach-valley-stronghold.png`) halo-free with crisp dark-brown ink outlines, solid lush blossom canopies, dead-straight front-facing Stockade Gate & Wisteria Moon-Gate, octagonal Carved Stone Command Dais, and warm in-terrain earth contact washes across C1–C4.
+  - Repainted Southern Foothills' 6 pasted-looking flora/structure tiles (`env_cherry`, `env_peach`, `env_terracewall`, `env_bamboofence`, `env_wisteriarock`, `env_jujube`) into `art/biome-env-clean.png` (removing Swiss-cheese cherry cutouts, floating dirt/lawn patches on stone stairs, and white fence/root skirts) and protected pink blossoms in `MountainRender.cutout`.
+  - Attached Foothills Camp 3 (Timber Quarry) and Camp 4 (Red Ridge Stronghold) gates flush to their palisade walls.
+- **Merged Bamboo Gorge Overhaul (`bamboo-gorge-addon.js`, `index.html`, `app.js`, `sw.js` `v44`)**:
+  - Integrated ChatGPT's standalone `bamboo-gorge-addon.js` + all 11 Bamboo Gorge & Emerald Fang Cavern art assets (`art/bamboo-gorge-*.png/webp`, `art/cave_back.png`, `art/cave_fangs_overlay.png`) cleanly into `v43` (disjoint northwest map zone `x: 0..0.48, y: 0.39..0.66`, disjoint save flags `170–178`, zero overwrites to `v43` combat/HUD/Foothills/Peach Valley).
+  - Wired all 4 Bamboo Gorge camps (`BC1–BC4`) directly into `v43`'s camp auto-trigger on entry, `ArenaMist` swirling storm shroud & spacious auto-zoom camera, strict 92% clamping, 4-Diamond Gesture Combat HUD, `brewLimit()`, and non-blocking camp entry banner.
+- **Qi Veil Ignition / Dissolve Shockwave VFX & Video Mist Audio SFX (`app.js`, `bamboo-gorge-addon.js`, `fighter.js`, `art/sfx/veil-enter.m4a`, `art/sfx/veil-exit.m4a`, `sw.js` `v45`)**:
+  - Added `spawnVeilIgniteRing` (golden-amber spirit-flame bloom ignition ring + rising sparks around the arena perimeter on combat entry), subtle rising golden Qi motes along the storm rim during active combat, and `spawnVeilDissolveRing` / `updateAndDrawVeilRings` (also exposed as `window.spawnVeilDissolveRing`: cubic ease-out expanding golden Qi shockwave ring `0.25 -> 1.15 × maxRadius` over `0.65s` with outer amber halo + crisp ivory-gold Qi rim pushing the storm shroud away on victory or Pause → Retreat).
+  - Extracted peak-synced AAC audio clips from both reference videos into `art/sfx/veil-enter.m4a` (`2.40s`, mist roll-in + Qi flame ignition) and `art/sfx/veil-exit.m4a` (`3.25s`, Qi shockwave dissolve + mist clearing), played via a low-latency WebAudio engine inside `ArenaMist` with automatic iOS Safari gesture unlock, smooth fade-in/out gain envelopes, `<audio>` fallback, and offline precaching in `sw.js` (`v45`).
+- **8-Frame Awakening Death & Soul Ascension + Ornate `DEFEATED` Screen Card & HUD QoL Pack (`app.js`, `style.css`, `index.html`, `profile-button-addon.js`, `today-feedback.js`, `art/wukong-awake-death.png`, `sw.js` `v46`)**:
+  - Upgraded `art/wukong-awake-death.png` (`2048×256`, 8×1 RGBA strip) to Hayden's 8-frame *Awakening Death & Soul Ascension* sequence (F01 Hit Stagger → F08 Ascend & Dissolve, `2.15s` playback with rising golden spirit motes), transitioning cleanly into the full-screen ornate **`DEFEATED`** card (`Your spirit returns to the mountain shrine`, **`Rest at Shrine`** + **`Retry Camp`** wired across Peach Blossom Valley, Foothills, Bamboo Gorge, Story, and Roaming encounters; preview `#combat-death` & `#combat-defeated`).
+  - Added smooth touch/pointer swipe-down-to-dismiss (`window.attachSwipeDown`) on **New Vow**, **Grace Scroll**, and **30-Day Calendar** sheets; removed stray browser focus blue bars on Satchel & dialogs; unified the deep jade-emerald & brushed-gold Home Screen theme across `#game` and all `<dialog>` modals; updated **Evolution** with live animated 5-stage models; moved **Habit Power** and **Ability Guide** into **Settings** and removed the `Forms`, `Equipment`, and `Ability guide` buttons from the `#game` tab; refined **Road to the Boss / Codex** UI; removed `Equipment` & `Settings` from **Profile** while keeping `Journey History` and adding a collapsible **Mountain Lore & Codex** archive; styled top-right `History` & `Settings` as jade-gold pill buttons; and ensured **Morning Vow** auto-refreshes reliably on every new day / iOS PWA resume.
+- **Preview routes & offline cache**: `#combat-tap/charge/dodge/hit/death/defeated`, `#combat-ignite`, `#combat-dissolve`, `#valley-fight-C1..C4`, `#foothills-fight-1..4`, `#gorge`, `#gorge?view=BC1..BC4&fight=1`; `sw.js` bumped to `v46` caching all new Awakening, Peach Valley, Foothills, Bamboo Gorge, and Veil SFX assets.
+
+
+
+## v47 · East Sea and the upper pool
+
+Keep the v2 save, world-4 checkpoint and separate practice mode. Use the Whole mountain map to find Falls · Jade Seal. The pool and the separate Dragon Palace document share only the return trip and hero frames. See [Antigravity handoff](east-sea-notes.md) for implementation details, test commands and limitations.
+
+
+## v48 · Crystal Palace interiors
+The Dragon Palace side map uses painted stone on the north–south causeway and a carved landing at D1. Gates sit over straight sections. The D5 prompt opens the Grand Courtyard. Five reachable destinations have individual interactions and south exits. The room menu uses the existing Map button. Interior movement uses local coordinates while the East Sea player stays at D5. The two three-room atlases load on first entry and share the East Sea image lifecycle. No save schema change. See ANTIGRAVITY.md.
+
+
+## v49 · Living East Sea
+Apply over v48. SeaFloor in sea-floor.js streams high-detail floor art at each East Sea location. The reef and refraction layer cover the routes between sites. Room art uses one full-size WebP per room. The older v48 atlas files may stay on disk. They are no longer requested by the renderer or offline cache. Map movement, entrances, camera bounds, save data and story state are unchanged. The resource tracker releases textures and scratch canvases when the player surfaces. See ANTIGRAVITY.md for testing.
+
+## v50 · East Sea depth
+Apply over v49. The new sea-depth.webp is built from the existing sea artwork. Its original atlas regions retain their coordinates. The gate has separate front and rear plates plus independently pivoted pearl lanterns. Near-edge overlays restore foreground details while the player crosses a prop. Palace room fittings sort by the player's feet. Floor and room backgrounds, input, travel, interaction bounds, and persistent state remain unchanged. Two existing refraction passes are split across the world layers. On slow frames the renderer drops the lower pass and the fish shadows, retaining highlights across structures. See ANTIGRAVITY.md.
+
+## Painted mob sheets and the Havoc boss (2026-12-22)
+- 12 of Hayden's Gemini sheets were cut into even cells with one shared foot line (art/mob-*.webp), plus art/mob-props.webp (dart, peach pit, thorn net, poison pool, fire ring) and art/havoc-gale-slash.webp.
+- mob-anim.js draws them; combat timing stays in fighter.js and app.js. Gorge scouts, trapper, brute, warden and shield guard keep their earlier attack sheet.
+- Looks only (same health and attacks as before): DemonBrute at foothill stage 7, Warlord at stage 8, CrabGeneral in the bridge ambush, BriarStalker in quest 5, FrostSpirit and RavineGatekeeper in quest 10.
+- havoc-boss.js replaces the King's single attack at foothill stage 10 and in quest 10. Fury starts at 60 s (was 45). Phase 2 hits can now be dodged; only Fury hits cannot.
+- Melee danger zones are off at Hayden's request (DANGER_ZONES in app.js). Thrown and floor attacks keep their marker. For slingers and the shaman that marker is a flat ground shadow that darkens as the shot lands (shadow() in mob-animator.js), and the hit and burn areas are flattened to match (GROUND_FLAT).
+- The base Havoc sheet (IDLE, CLEAVE, SLAM, HIT) was never supplied: Cleave uses the Backhand or Gale Slash row, Slam uses the Guillotine row, hits use the Stagger row.
+
+## Journey atlas, new Map 1 painting, painted HUD (v56, 2026-12-22)
+- atlas-map.js, hud-bars.js and art/hud are new. bird-map.js uses one 2048 px painting (art/foothills-map.jpg) for both tabs; mountain-map.jpg is gone.
+- The painting is not the walking ground: 2048 px over a 26,833-unit world is about 13 units per pixel, so it would be a blur up close.
+- hud-bars.js wraps gameHUD.frame. The numbers still come from game-hud.js, and the old CSS bars remain if the art fails to load.
+- Merged with the mob sheets and Havoc boss build. tools/atlas-hud-test.js covers six phone sizes.
+
+## Qi skills in the diamond slots (v57, 2026-12-22)
+- Hayden asked to remove the three Qi buttons at the bottom left. Qi skills now equip into the left and right diamonds with arts and forms, and are saved in wukong25_loadout_v1. Both slots start empty.
+- The fight waits while the picker is open (`gameHUD.picking`, checked in `frame`). In a camp fight an empty slot can be filled, but a filled one is locked until the fight ends.
+- Keys Q, E and R still cast, but only equipped skills. The Qi bar glows only for equipped skills.
+
+## Misty Ravine tutorial (v59, 2026-12-22)
+Six beats on a separate map: walk out of the cave, scout and barricade, stone tablet (first Codex entry) and brute, bridge ambush with a spell to break, shrine vow that fills Qi, gatekeeper and exit to the Foothills. New saves only; anyone can replay it from the game menu. Fights reuse the camp combat through wrapped `Fighter` functions, so `fights` entries need a `spikes` list. The wolf has a real 4-frame strip; the bell-bearer, brute and gatekeeper use one pose tilted into four frames.
+
+## Character Loadout sheet (2026-12-22, on v57)
+- Portrait opens a rice-paper sheet with 8 slots and 5 tiers. Built from Hayden's painted sheets in tools/art-src/loadout-*.webp; the mockup is not in the game.
+- Gear no longer equips itself. New tiers are attuned at a Camp Shrine. Old saves keep the strongest weapon and armour they had.
+- Still recoloured game art: all pants, T1 shoulders, and Wukong's head, arms and tail. The armour shows on the sheet only, not on the walking hero.
+
+## Map 1 matched to the painting (v60, 2026-12-22)
+- Overlaying the painting showed the river, main road, falls and four foothill camps already matched. map-match.js adds what only the painting had: 5 streams, the south lake, 6 paths, 7 bridges, 11 hills and 34 numbered placeholder buildings.
+- Streams are shallow and can be waded, so no route is cut. The lake is solid. `wild.inRiver` is the main river alone; `wild.inWater` includes streams and the lake.
+- The first stream bends round camp 2, where the painting runs it through the camp. Some game paths (Bamboo Gorge and Peach Valley quest trails) are not in the painting and were kept.
+
+## Loadout sheet restyle (2026-12-22, on v62)
+- Matches Hayden's second mockup: his willow and mountain painting as the paper (tools/build-loadout-paper.py fits it), a handle, brush title, ink tiles, square tiers, red Attune / Equip button. Frames and buttons are drawn by tools/build-loadout-ui.js, not cut from the mockup. The dragon frame and painted round seals are out of the game; their sources stay in tools/art-src.
+- Swipe down closes it by touch, mouse drag or trackpad. Fonts are in fonts/ (Open Font License).
+- Unlocked tiers show their habit count, as in the mockup. Locked tiers keep the story clue with no numbers.
+
+## Joined HUD and painted fight rings (v63, 2026-12-22)
+- Health and Qi bars slide under the portrait ring and are shorter; the pause button lines up with them.
+- Every fight with a mist arena uses Hayden's mist ring and Qi ring. Indoor duels (`run.hall`) never had an arena and still don't.
+
+## Five painted forms (v65, 2026-12-22, on v64)
+- Hayden's five 4x4 sheets (idle, run, attack, hit) replace every older Wukong look. tools/cut-forms.py cuts them, lines up the feet and writes art/form-*.webp and art/portrait-*.webp; paste its table into wukong-forms.js. His source sheets are not in the zip (29 MB); they are in the project files under wukong/forms/art-src.
+- Made in code because no art exists: dodge dash, defeat with the rising spirit, stone statue and decoy (grey copy of the standing pose), Qi casts (attack frames). There are no up or down running frames, so he runs side-on in every direction.
+- Left out on purpose: Monkey King idle0 and run2 (no cape) and run3 (no staff).
+- Clothes and staffs are part of the paintings, so equipped weapons no longer show on the walking hero. Their stats still count.
+- Fixed: a Heavy attack by Disciple, Warrior or Monkey King never landed and blocked Basic until a dodge. `landPunch` now runs for every form. Basic also ignored taps when the enemy was just out of reach.
+- No longer used: wukong-sprites.js, art/0.gif to 4.gif, awakening.webp, wukong-awake-*.png, wukong_master/emotes/vow.png. Deleted in v66.
+
+## Awakening's full animations and Subhuti's move (v66, 2026-12-22, on v65)
+- Awakening uses Hayden's three new sheets: standing, walking in eight directions, a fighting crouch, punches, heavy, dodge run, hit and a painted defeat that turns to ash. `LAYOUT` in tools/cut-forms.py names the frames; run it with `awakening=walk.png+fight.png+diagonal.png`.
+- Two climbing frames (`climb0`, `climb1`) are cut and in the art file, but nothing in the game is climbed yet.
+- wukong-forms.js: a form gets front and back walking (`up0`, `down0`), diagonals (`upleft0` and the rest), the crouch (`ready0`), punches (`jab1`) or a painted defeat (`fall3`) as soon as its table has those frames. The other four forms keep their v65 paintings (Hayden's choice).
+- Subhuti is on Mount Lingtai only. He used to stand by every goal on the first map. Elder Gibbon in the monkey village now gives the one-time blessing (`talkElder`, `bless`) and the "how do I grow stronger" talk. Old saves that sit at quest 6 on the mountain still find him there, or they would be stuck.
+- The zone "Subhuti Pine Terrace" is now "Pine Terrace".
+- Speed, measured on a computer without a graphics card: a fight frame went from about 43 to 26 ms, painting a piece of new ground from about 68 to 50 ms.
+  - `storm()` in ArenaMist paints the soft clouds and mist ring small, every 3rd frame. They were three quarters of a fight frame.
+  - Streams are found by plain distance (`onStream` in map-match.js) and trees near new ground are laid out ahead of time (`warm`).
+  - `SHARPNESS` at the top of app.js: the canvas is drawn at 2 pixels per point at most (it was 3 on newer iPhones) and drops to 1.6, then 1.25, if the game can't keep up (`autoSharp`). Off in automated tests unless the address has `?autosharp`.
+- Removed: every old Wukong picture and wukong-sprites.js. They are still in the v65 zip.

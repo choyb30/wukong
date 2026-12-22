@@ -614,7 +614,7 @@
         <div class="wgVisual">
           <div class="wgArc">
             <div class="wgSpriteBox">
-              <img src="art/0.gif" alt="Awakening Wukong">
+              <img src="art/portrait-awakening.webp" alt="Awakening Wukong">
               <span>Awakening</span>
             </div>
             <div class="wgArcMid">
@@ -622,7 +622,7 @@
               <span class="wgArrow" aria-hidden="true">→</span>
             </div>
             <div class="wgSpriteBox king">
-              <img src="art/4.gif" alt="Monkey King Wukong">
+              <img src="art/portrait-monkeyking.webp" alt="Monkey King Wukong">
               <span>Monkey King</span>
             </div>
           </div>

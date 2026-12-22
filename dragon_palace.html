@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a3945">
+<title>East Sea · Wukong’s Vow</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+<style>
+#veil{position:fixed;inset:0;z-index:12;background:radial-gradient(ellipse at top,#297e85,#092736 68%);display:grid;place-content:center;text-align:center;color:#ffe3a0;font:600 clamp(14px,4vw,23px) Georgia;letter-spacing:.1em}
+#field #dock{position:absolute;left:var(--safe);right:var(--safe);bottom:var(--bottom);display:flex;align-items:center;flex-direction:column;gap:6px;pointer-events:none}
+#field #dock button,#sheet button{position:static;transform:none;width:auto;min-width:82px;min-height:32px;height:32px;padding:0 14px;border:1px solid #edc580aa;border-radius:10px;color:#fff5dc;background:linear-gradient(#284e62,#101e30);box-shadow:0 2px 5px #052e3999;font:bold 12px system-ui;pointer-events:auto}
+#field #dock #attack{background:linear-gradient(#218477,#0b3a36)}
+#dock [hidden],#veil[hidden],#sheet [hidden]{display:none!important}
+#sheet{width:min(325px,90vw);max-height:84dvh;overflow:auto;padding:18px;text-align:center;background:linear-gradient(#123e47f7,#0d252ef7);border:1px solid #b99e60;color:#fff4db;border-radius:18px}
+#sheet::backdrop{background:#09263275}
+#sheet h2{font:21px Georgia;color:#ffe1a0;margin:0}
+#sheet p{font:13px/1.5 system-ui}
+#sheet #routes button{width:100%;display:flex;align-items:center;justify-content:space-between;margin:5px auto;background:#1e5555;border-color:#719993}
+#sheet small{color:#bae6dd}
+#sheet form{margin-top:12px}
+@media(orientation:landscape) and (max-height:500px){#field #dock{flex-direction:row;justify-content:space-between}#field #dock #mapBtn{margin-left:auto}}
+</style>
+<body class="playing">
+<main>
+ <div class="tabs"><a id="todayLink" href="./#today">Today</a><a class="active" aria-current="page">⚔ Game</a></div>
+ <div id="game"><div id="field">
+  <canvas aria-label="East Sea. Drag or use arrow keys to travel."></canvas>
+  <div id="crown">
+   <div id="staffRow"><div id="staff"><i></i><b></b></div><button id="quickPause" aria-label="Pause">❚❚</button></div>
+   <div id="place"><div id="location"><strong>East Sea</strong><span></span></div></div>
+  </div>
+  <div id="dock"><button id="attack" hidden>Surface / Return</button><button id="mapBtn">Map</button></div>
+ </div></div>
+</main>
+<dialog id="sheet">
+ <h2></h2><p></p><div id="routes"></div>
+ <form method="dialog"><button>Resume</button></form>
+</dialog>
+<div id="veil">EAST SEA · DRAGON PALACE</div>
+<script src="sea-memory.js"></script>
+<script src="wukong-forms.js"></script>
+<script src="sea-depth.js"></script>
+<script src="sea-floor.js"></script>
+<script src="palace-rooms.js"></script>
+<script src="dragon_palace.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ const Fighter=(()=>{
    drinks:Math.min((typeof brewLimit==='function'?brewLimit():2),Math.max(0,Math.floor(+f.drinks||0))),wait:Math.min(8,Math.max(0,+f.wait||0)),
    fighting:!!f.fighting,built:cleared===4&&!!f.built,
    locked:Array.isArray(f.locked)&&f.locked.length===5&&f.locked.some(k=>Number.isInteger(k)&&k>=0&&k<5)&&
-    f.locked.every(k=>k===null||(Number.isInteger(k)&&k>=0&&k<15))?f.locked:null}
+    f.locked.every(k=>k===null||(Number.isInteger(k)&&k>=0&&k<18))?f.locked:null}
  }
  const index=f=>f.cleared.filter(Boolean).length
  const ready=f=>camps.every(o=>f.cleared[o.id]&&f.materials.includes(o.item))
@@ -71,6 +71,8 @@ const Fighter=(()=>{
   }else{
    r.wave=Math.max(o.first-1,Math.min(o.last-1,r.wave))
    o.pack=waves[r.wave].map((k,j)=>enemy(k,o,j))
+   // Elite looks: a demon brute at stage 7 and the Warlord at stage 8, before the Chieftain himself.
+   for(const f of o.pack)f.skin=r.wave===6&&f.unit==='Brute'?'DemonBrute':r.wave===7&&f.unit==='Chieftain'?'Warlord':null
    r.fortPath=w.fortRoad.slice(0,w.fortRoad.indexOf(o)+1)
   }
  }
@@ -213,6 +215,7 @@ const Fighter=(()=>{
  }
  const sturdy=f=>f.unit==='Havoc'||f.unit==='PV_Commander'||((f.unit==='Brute'||f.unit==='PV_Brute')&&f.plan)
  function hit(r,f,raw,basic){
+  if(!HavocBoss.taken(f)){MobAnimator.hit(r,f,true,true);return 0}
   if(!r.roam&&r.fighter)FortArt.impact(r,f,basic?65:92)
   const critical=r.buff[3]>0
   const shield=f.unit==='Vanguard'&&!(f.broken>0)
@@ -251,6 +254,7 @@ const Fighter=(()=>{
   if(king.hp<king.max*.5)king.phase2=true
  }
  function tick(f,r,dt,hurt){
+  if(f.unit==='Havoc'&&!r.preview)return HavocBoss.tick(f,r,dt,hurt)
   const kind=f.unit,king=kind==='Havoc'||kind==='PV_Commander',ranged=kind==='Slinger'||kind==='Shaman'||kind==='PV_Slinger'
   const brute=kind==='Brute'||kind==='PV_Brute',raider=kind==='Raider'||kind==='PV_Raider',charger=kind==='Scout'||kind==='PV_Smuggler'
   const pv=String(kind).startsWith('PV_')
@@ -274,8 +278,8 @@ const Fighter=(()=>{
    if(p.lane){f.dash={...p,t:0};return}
    if(r.fighter&&(brute||kind==='Chieftain'||king))FortArt.impact(r,f,p.radius)
    if(!r.mobFX)r.bursts.push({...p,t:.32})
-   if(kind==='Shaman'||king)r.hazards.push({x:p.x,y:p.y,radius:king?26:49,life:king?2.2:3.5,effect:'ember'})
-   if((p.ground?dist(r,p):dist(r,f))<=p.radius&&(p.ground||Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-p.a)>=Math.cos(p.arc))){
+   if(kind==='Shaman'||king)r.hazards.push({x:p.x,y:p.y,radius:king?26:49,life:king?2.2:3.5,effect:'ember',blossom:king,flat:!king})
+   if((p.ground?Math.hypot(r.x-p.x,(r.y-p.y)/MobAnimator.GROUND_FLAT):dist(r,f))<=p.radius&&(p.ground||Math.cos(Math.atan2(r.y-f.y,r.x-f.x)-p.a)>=Math.cos(p.arc))){
     const hp=r.hp
     hurt(p.power*(king&&r.battleTime>=45?2.5:1),king&&f.phase2,king&&r.battleTime>=45)
     if(r.hp<hp)MobAnimator.contact(r,f)

@@ -1,7 +1,7 @@
 // World-space art for the four Fighter outposts. All sprite origins are at the feet.
 const FortArt=(()=>{
  const images=['forts','fort-details','foes-foothills','peach-valley-foes'].map(name=>{
-  const img=new Image()
+  const img=SeaMemory.image()
   img.src='art/'+name+'.png'
   return img
  })
@@ -34,7 +34,7 @@ const FortArt=(()=>{
   if(bodies.has(unit))return bodies.get(unit)
   const a=atlas[unit]
   if(!a?.img.naturalWidth)return
-  const tile=document.createElement('canvas')
+  const tile=SeaMemory.canvas()
   tile.width=tile.height=240
   const g=tile.getContext('2d'),s=224/Math.max(a.w,a.h)
   g.imageSmoothingQuality='high'
@@ -163,7 +163,7 @@ const FortArt=(()=>{
   let panel=stockades.get(o)
   if(!panel){
    const [dx,dy]=o.side,h=o.size,rx=Math.ceil(Math.abs(dx)*.5+11),ry=Math.ceil(Math.abs(dy)*.5+1)
-   panel=document.createElement('canvas')
+   panel=SeaMemory.canvas()
    panel.width=4*rx;panel.height=2*(h+2*ry)
    const g=panel.getContext('2d')
    g.scale(2,2)
@@ -260,7 +260,7 @@ const FortArt=(()=>{
     // The low southern face follows the palisade and tapers off at each trail.
     // Tint a single offscreen sprite once, without filtering whole terrain tiles.
     if(!ridge&&props2.naturalWidth){
-     ridge=document.createElement('canvas')
+     ridge=SeaMemory.canvas()
      const [, ,rw,rh]=props2Rects.rock
      ridge.width=rw;ridge.height=rh
      const c=ridge.getContext('2d')
@@ -339,5 +339,10 @@ const FortArt=(()=>{
    g.restore()
   }
  }
- return {place,blocks,draw,body,cutout:unit=>atlas[unit],sizes,ground,images,impact}
+ // One stand-alone piece, for places that are not one of the four camps.
+ function piece(key,x,y,size,flip=false){
+  const a=atlas[key]
+  return a&&{kind:'fort-'+key,key,fort:true,x,y,size,width:size*a.w/a.h,flip,angle:0,site:-1}
+ }
+ return {piece,place,blocks,draw,body,cutout:unit=>atlas[unit],sizes,ground,images,impact}
 })()

@@ -8,7 +8,10 @@ const gameHUD=(()=>{
 
  field.insertAdjacentHTML('beforeend',`<div id="crown">
   <div id="staffRow"><div id="staff"><i></i><b></b></div></div>
-  <div id="focusPips" aria-label="Focus"><i></i><i></i><i></i></div>
+  <div id="energyRow">
+   <div id="qiBar" role="meter" aria-label="Combat Qi" aria-valuemin="0"><i></i><b></b></div>
+   <div id="focusPips" aria-label="Focus"><i></i><i></i><i></i></div>
+  </div>
   <div id="place"><div id="location"><strong></strong><span></span></div></div>
   <small id="damage"></small>
   <div id="campBanner" hidden><strong></strong><span></span></div>
@@ -26,6 +29,20 @@ const gameHUD=(()=>{
  <div id="jadeRow"></div><div id="choices" hidden></div>`)
 
  const row=el('jadeRow'),picker=el('choices'),staff=el('staff'),place=el('location'),task=el('taskToggle')
+ const qiBar=el('qiBar')
+ let lastQi=-1,lastCap=-1
+ function showQi(r){
+  const cap=HabitQi.max(r)
+  const value=Math.max(0,Math.min(cap,r.qi??cap))
+  if(lastQi===value&&lastCap===cap)return
+  lastQi=value;lastCap=cap
+  qiBar.firstChild.style.transform='scaleX('+(cap?value/cap:0)+')'
+  qiBar.setAttribute('aria-valuemax',cap||100)
+  qiBar.setAttribute('aria-valuenow',value)
+  const label=cap?'Qi  '+value+' / '+cap:'Qi 0 · Log a habit'
+  qiBar.setAttribute('aria-valuetext',label)
+  qiBar.lastChild.textContent=label
+ }
  const focusPips=el('focusPips'),campBanner=el('campBanner')
  const dStone=el('dStone'),dSkill0=el('dSkill0'),dSkill1=el('dSkill1'),dBrew=el('dBrew')
  const text=(node,s)=>{if(node&&node.textContent!==s)node.textContent=s}
@@ -75,22 +92,31 @@ const gameHUD=(()=>{
   if(e.key==='Escape'){expand(false);task.focus({preventScroll:true})}
  })
 
- // Save-compatible loadout storage: keeps 2 active skill diamonds (left/right, indices 5..13)
+ // Qi skills share the two diamonds with arts and forms, as ids 15 to 17. HabitQi owns
+ // their costs and cooldowns. Fighter.normalize must accept these ids.
+ const QI=[
+  ['sunder','Sunder Slam','Q','M3 20l7-6 4 5 5-4 10 6-7 6H9z M12 5l4 9 4-12M4 10l6 3m12-1 6-4'],
+  ['pillar','Jade Pillar','E','M9 25V7l6-5 7 5v18l-7 4z M9 7l6 4 7-4 M15 11v18M4 27l4-5m16 0 4 5'],
+  ['decoy','Stone Decoy','R','M4 18Q0 9 7 12Q15 1 24 12Q31 9 27 18Q26 26 16 28Q6 26 4 18ZM9 14q4-2 7 2 3-4 7-2l-1 6-6 4-6-4z M11 17l2 1m7-1-2 1']
+ ].map(([key,name,shortcut,path],i)=>({id:15+i,key,name,shortcut,get cost(){return HabitQi.SKILLS[key].cost},
+  icon:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+path+'"/></svg>'}))
+ const qiSkill=k=>QI.find(q=>q.id===k)
+ // Loadout storage keeps the 2 active skill diamonds (left/right, ids 5..13 and 15..17)
  // plus Basic(0) & Stone(14) in the 5-slot array so Fighter.normalize never rejects saved loadouts!
  const storage='wukong25_loadout_v1'
  let skillPair=[null,null],stamp='',lastAnimal,hold
  try{
   const saved=JSON.parse(localStorage.getItem(storage))
   if(Array.isArray(saved)){
-   const actives=saved.filter(k=>Number.isInteger(k)&&k>=5&&k<14)
+   const actives=saved.filter(k=>Number.isInteger(k)&&k>=5&&k<18&&k!==14)
    skillPair=[actives[0]??null,actives[1]??null]
   }
  }catch{}
 
- const namesForSlots=()=>[...moves,...arts.map(a=>a[1]),...forms72.map(f=>f[0]),'Stone']
+ const namesForSlots=()=>[...moves,...arts.map(a=>a[1]),...forms72.map(f=>f[0]),'Stone',...QI.map(q=>q.name)]
  function requirement(k){
   if(k<5)return retiredMove(k)?'Retired':formStage>=2&&k?'Early forms only':stats.n<cost[k]?cost[k]+' habits':''
-  return k<11?lockReason(k-5):k<14?formLock(k-11):''
+  return k<11?lockReason(k-5):k<14?formLock(k-11):''   // Stone and Qi skills are always open
  }
  function current(){
   const clean=skillPair.map(k=>k!==null&&!requirement(k)?k:null)
@@ -103,20 +129,24 @@ const gameHUD=(()=>{
 
  // Ability picker for Left (slotIdx 0) or Right (slotIdx 1) Diamond
  function pickSkill(slotIdx){
-  if(!active||!run||run.fighter?.locked||run.animal)return
+  // In a camp fight an empty slot can still be filled. A filled one stays until the fight ends.
+  const lockedIn=()=>run.fighter?.locked&&skillPair[slotIdx]!==null&&!requirement(skillPair[slotIdx])
+  if(!active||!run||lockedIn()||run.animal)return
   picker.replaceChildren()
-  const header=document.createElement('strong')
-  header.textContent='Equip Diamond Slot '+(slotIdx+1)+' · Arts & Forms'
-  picker.append(header)
   const labels=namesForSlots()
-  const choices=[5,6,7,8,9,10,11,12,13]
+  const heading=t=>{const h=document.createElement('strong');h.textContent=t;picker.append(h)}
+  const later=[],choices=[...QI.map(q=>q.id),5,6,7,8,9,10,11,12,13]
   choices.forEach(k=>{
+   if(k===15)heading('Slot '+(slotIdx+1)+' · Choose a skill')
    const b=document.createElement('button')
-   const why=requirement(k),cur=skillPair[slotIdx]===k,other=skillPair[1-slotIdx]===k
-   b.disabled=!!why
-   b.textContent=labels[k]+(why?' · '+why:cur?' ✓':other?' ⇄':'')
+   const why=requirement(k)
+   if(why){later.push(labels[k]+' ('+why+')');return}
+   const cur=skillPair[slotIdx]===k,other=skillPair[1-slotIdx]===k
+   const qi=qiSkill(k),stuck=other&&!!run.fighter?.locked
+   b.disabled=stuck
+   b.textContent=labels[k]+(cur?' ✓':stuck?' · In use':other?' ⇄':qi?' · '+qi.cost+' Qi':'')
    b.onclick=()=>{
-    if(run.fighter?.locked)return
+    if(lockedIn())return
     if(other)skillPair[1-slotIdx]=skillPair[slotIdx]
     skillPair[slotIdx]=cur?null:k
     savePair();close();stamp=''
@@ -124,14 +154,19 @@ const gameHUD=(()=>{
    }
    picker.append(b)
   })
-  if(skillPair[slotIdx]!==null){
+  if(later.length){
+   const note=document.createElement('small')
+   note.textContent='Unlocks later: '+later.join(', ')
+   picker.append(note)
+  }
+  if(skillPair[slotIdx]!==null&&!run.fighter?.locked){
    const clr=document.createElement('button')
    clr.textContent='Unequip'
    clr.onclick=()=>{skillPair[slotIdx]=null;savePair();close();stamp='';combat(run)}
    picker.append(clr)
   }
   const done=document.createElement('button')
-  done.textContent='Close';done.onclick=close;picker.append(done)
+  done.className='pickClose';done.textContent='Close';done.onclick=close;picker.append(done)
   picker.hidden=false;done.focus({preventScroll:true})
  }
 
@@ -162,6 +197,7 @@ const gameHUD=(()=>{
    }
    const k=skillPair[idx]
    if(k===null||requirement(k)){pickSkill(idx);return}
+   if(qiSkill(k)){fireQi(k);return}
    const src=el('skills').children[k-5]
    if(src&&!src.disabled)src.click()
   }
@@ -173,6 +209,32 @@ const gameHUD=(()=>{
   slot.innerHTML='<button class="use"><b>+</b><span>Equip</span><small></small></button>'
   slot.firstChild.onclick=()=>pickSkill(i)
   row.append(slot)
+ }
+
+ function fireQi(k){
+  if(!active||!run||run.travel||run.dying||run.qiCast||!picker.hidden||field.classList.contains('special'))return
+  if(HabitQi.cast(run,qiSkill(k).key)){showQi(run);combat(run)}
+ }
+ document.addEventListener('keydown',e=>{
+  if(!active||!run||run.travel||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return
+  const q=QI.find(q=>q.shortcut===e.key.toUpperCase())
+  if(q&&skillPair.includes(q.id)){e.preventDefault();fireQi(q.id)}
+ })
+ // What a Qi diamond shows now. A low bar stays tappable, so the game can say NEED 25 QI.
+ function qiView(r,q){
+  const wait=Math.ceil(Math.max(0,r.qiCd?.[q.key]||0))
+  return {wait,low:lastQi<q.cost,off:wait>0||!!(r.stone||r.dying||r.cloudTarget||r.animal||r.qiCast)}
+ }
+ function glyph(node,q,icon){
+  const want=q?q.key:icon
+  if(node.dataset.icon===want)return
+  node.dataset.icon=want
+  if(q)node.innerHTML=q.icon
+  else node.textContent=icon
+ }
+ function qiSurge(){
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   qiBar.animate?.([{boxShadow:'0 0 10px #64ffd6'},{boxShadow:'0 1px 3px #132421ba'}],{duration:360})
  }
 
  function combat(r){
@@ -189,7 +251,7 @@ const gameHUD=(()=>{
   // Update 3 golden Focus Diamonds right below Staff Health Bar
   for(let i=0;i<3;i++)focusPips.children[i].classList.toggle('lit',i<focus)
 
-  const signature=[!!r.fighter?.locked,animal,formStage,stats.n,r.hp,stats.hp,leftBrews,brewWait,stoneLeft,stoneWait,...skillPair,...sources.map(b=>b.textContent+b.disabled)].join('|')
+  const signature=[!!r.fighter?.locked,animal,formStage,stats.n,r.hp,stats.hp,leftBrews,brewWait,stoneLeft,stoneWait,...skillPair,...skillPair.map(k=>{const q=qiSkill(k);return q?Object.values(qiView(r,q)).join():''}),...sources.map(b=>b.textContent+b.disabled)].join('|')
   if(signature===stamp)return
   stamp=signature
 
@@ -210,22 +272,26 @@ const gameHUD=(()=>{
    if(animal){
     const src=el('skills').children[i]
     const move=forms72[r.animal.i]?.[4+i]?.[0]||'Skill'
-    text(glyphEl,src?.firstChild?.textContent||'✦')
+    glyph(glyphEl,null,src?.firstChild?.textContent||'✦')
     text(lblEl,move)
+    btn.classList.remove('qiLow')
     btn.disabled=!!src?.disabled
     btn.dataset.ability=move
    }else{
     const k=skillPair[i]
     const empty=k===null||!!requirement(k)
-    const src=!empty?el('skills').children[k-5]:null
-    text(glyphEl,empty?'+':(src?.firstChild?.textContent||'✦'))
-    text(lblEl,empty?'Equip':labels[k])
-    btn.disabled=empty?!!r.fighter?.locked:!!src?.disabled
+    const q=empty?null:qiSkill(k),view=q&&qiView(r,q)
+    const src=!empty&&!q?el('skills').children[k-5]:null
+    glyph(glyphEl,q,empty?'+':(src?.firstChild?.textContent||'✦'))
+    text(lblEl,empty?'Equip':q?(view.wait?view.wait+'s':q.cost+' Qi'):labels[k])
+    btn.disabled=q?view.off:!!src?.disabled
+    btn.classList.toggle('qiLow',!!view?.low)
+    btn.setAttribute('aria-label',empty?'Ability slot '+(i+1)+', empty':labels[k]+(q?', '+q.cost+' Qi':''))
     btn.dataset.ability=empty?'empty':labels[k]
     // Sync Bird's-Eye Map quick-equip buttons
     const mapBtn=row.children[i]?.firstChild
     if(mapBtn){
-     text(mapBtn.firstChild,empty?'+':(src?.firstChild?.textContent||'✦'))
+     glyph(mapBtn.firstChild,q,empty?'+':(src?.firstChild?.textContent||'✦'))
      text(mapBtn.children[1],empty?'Slot '+(i+1):labels[k])
      text(mapBtn.lastChild,empty?'Tap to equip':'Tap to swap')
     }
@@ -234,7 +300,9 @@ const gameHUD=(()=>{
  }
 
  return {
-  loadout:current,live:false,wing:0,height:470,width:400,scale:2,banner,
+  loadout:current,qiSkills:QI,live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,
+  // The fight waits while you choose a skill.
+  get picking(){return !picker.hidden&&!!run&&!run.travel},
   center(){return this.live?Math.round(this.height/2)+(run.travel?0:16):260},
   layout(on,r){
    document.body.classList.toggle('playing',!!on)
@@ -244,7 +312,7 @@ const gameHUD=(()=>{
    return this.measure(r)
   },
   measure(r){
-   const dpr=window.devicePixelRatio||1
+   const dpr=Math.min(window.devicePixelRatio||1,autoSharp.limit())
    const box=field.getBoundingClientRect()
    const px=Math.max(1,Math.round(box.width*dpr)),py=Math.max(1,Math.round(box.height*dpr))
    const ratio=px/py
@@ -267,6 +335,7 @@ const gameHUD=(()=>{
    if(editor)combat(r)
    if(special)return
    const stage=r.wave+(r.travel?1:0)
+   showQi(r)
    text(staff.lastChild,r.hp+' / '+stats.hp)
    const pct=Math.min(100,Math.max(0,100*r.hp/stats.hp))+'%'
    if(staff.firstChild.style.width!==pct)staff.firstChild.style.width=pct
@@ -276,7 +345,7 @@ const gameHUD=(()=>{
     const area=r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'
     text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+stage+'/10 · '+area)
     if(place.title!==area)place.title=area
-    const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=45?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(45-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
+    const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
     text(el('damage'),timer+'Damage  '+(r.damage||0))
     combat(r)
    }else if(!campBanner.hidden){
@@ -303,7 +372,7 @@ const gameHUD=(()=>{
    if(materials){
     detailBody=q?.type==='fight'?body.split(' · ')[0]:body.split('Raft Materials:')[0]
    }
-   kit=f?(f.locked?'Loadout locked':'Tap + Equip to swap skills'):''
+   kit=f?(f.locked?'Equipped skills are locked in':'Tap + Equip to add skills'):''
    if(!details.hidden)refreshDetails()
   }
  }

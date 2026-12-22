@@ -1,13 +1,17 @@
-// Level 1 Fighter route only. These north-up surveys are baked from mapBuild(0,true).
+// Level 1 Fighter route only. One north-up painting covers the whole mountain and lines up
+// with the world (u,v = x/edge, y/edge). The camps tab shows a crop of the same painting.
 // Keep text, navigation and all changing state out of the background images.
 const BirdMap=(()=>{
- const area={x:1536,y:19456,w:11776,h:6656,src:'art/foothills-map.jpg'}
- const mountain={x:0,y:0,src:'art/mountain-map.jpg'}
+ const area={x:1536,y:19456,w:11776,h:6656}
+ const mountain={x:0,y:0}
+ // 2048 px square, so iPhone Safari can draw it in one piece. Loaded on first open only.
+ const PAINTING='art/foothills-map.jpg?v=56'
+ let painting=null
  const root=document.createElement('div')
  root.id='birdAtlas';root.hidden=true
  root.innerHTML=`<div class="surveyHead"><div><strong>Flower-Fruit Mountain</strong><span></span></div>
  <button id="birdJournal">Trail journal</button></div>
- <div class="surveyTabs"><button id="birdCamps">Foothill camps</button><button id="birdMountain">Whole mountain</button><button id="birdTrack"></button></div>
+ <div class="surveyTabs"><button id="birdCamps">Foothill camps</button><button id="birdMountain">Whole mountain</button><button id="birdJourney">Journey atlas</button><button id="birdTrack"></button></div>
  <div class="surveyBody"><div id="birdView" role="img" aria-label="North-up map of Flower-Fruit Mountain"></div>
  <div class="surveyKey"><div class="surveyLegend"><span>● You</span><span>◆ Goal</span><span>◇ Shrine</span></div>
  <div class="surveyList"></div><div class="surveyHint"></div></div></div>`
@@ -18,10 +22,12 @@ const BirdMap=(()=>{
  const resize=new ResizeObserver(()=>{dirty=true})
  for(const node of [view,hud,root])resize.observe(node)
  function load(map){
-  if(map.img)return
-  const img=map.img=new Image()
-  img.onload=img.onerror=()=>{dirty=true}
-  img.src=map.src
+  if(!painting){
+   painting=SeaMemory.image()
+   painting.onload=painting.onerror=()=>{dirty=true}
+   painting.src=PAINTING
+  }
+  map.img=painting
  }
  function inside(o,b){
   return o.x>=b.x&&o.x<=b.x+b.w&&o.y>=b.y&&o.y<=b.y+b.h
@@ -33,6 +39,7 @@ const BirdMap=(()=>{
   el('#birdMountain').setAttribute('aria-pressed',map===mountain)
  }
  el('#birdTrack').onclick=()=>Fighter.track(current)
+ el('#birdJourney').onclick=()=>window.AtlasMap?.open()
  el('#birdJournal').onclick=()=>trailJournal()
  el('#birdCamps').onclick=()=>select(area)
  el('#birdMountain').onclick=()=>select(mountain)
@@ -112,7 +119,9 @@ const BirdMap=(()=>{
    label(left+side/2,top+height/2,img.complete?'Map unavailable · Try reconnecting':'Loading terrain…')
    c.restore();return
   }
-  c.imageSmoothingQuality='high';c.drawImage(img,left,top,side,height)
+  c.imageSmoothingQuality='high';
+  const k=img.naturalWidth/edge
+  c.drawImage(img,scope.x*k,scope.y*k,scope.w*k,scope.h*k,left,top,side,height)
   c.lineCap='round';c.lineJoin='round'
   const road=ready?[...w.fortRoad,...r.fortPath.slice(1)]:w.fortRoad
   const route=road.map(project)
@@ -125,7 +134,7 @@ const BirdMap=(()=>{
    const tip=[[-3,-4],[3,0],[-3,4]]
    path(tip,5,'#392816');path(tip,2.5,'#fff1b7');c.restore()
   }
-  if(whole)for(const [p,name] of [[w.falls,'Falls'],[w.village,'Village']]){
+  if(whole)for(const [p,name] of [[w.falls,'Falls · Jade Seal'],[w.village,'Village']]){
    const [x,y]=project(p);label(x,y-16,name);circle(x,y,4,ink);circle(x,y,2,gold)
   }
   else{
