@@ -87,7 +87,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  await p.evaluate(()=>{startFight();pauseFight()})
  assert(await kit.getByText(/Berries/).isDisabled())
  await p.evaluate(()=>{run.hp=0;step(.01)})
- assert.match(await p.locator('#defeatAdvice').innerText(),/Rusty[\s\S]*Forest Ambush[\s\S]*Stone knuckles/)
+ assert.match(await p.locator('#defeatAdvice').innerText(),/loosen your headband[\s\S]*Forest Ambush[\s\S]*Stone knuckles/)
  await shot('defeat','#field')
  console.log('PASS shared healing allowance, pause/resume, inventory costs and defeat advice')
  const rm=await p.evaluate(()=>{
@@ -100,7 +100,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   magicHit(f,20)
   return [f.max,f.hp,r.combat.aura.id,r.combat.playerDmgTakenMult]
  })
- assert.deepEqual(rm,[48,30,'rusty',1.3])
+ assert.deepEqual(rm,[48,28,'neutral',1])
  assert.deepEqual(await p.evaluate(()=>{
   run=null;db=freshSave();db.wins=1
   db.checkpoint??={level:0,world:4,wave:0,collected:[99]};for(let i=0;i<10;i++)db.days[key(i)]={...day,done:db.tasks.slice()}
@@ -108,7 +108,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   const n=goal(run),hp=n.pack[0].max
   engage(run,n,false);magicHit(n.pack[0],20)
   return [run.combat,hp-n.pack[0].hp,equipped(0)[0],equipped(1)[0],$('cultivation').hidden]
- }),[null,20,'Ruyi Jingu Bang','Golden chain mail',true])
+ }),[null,25,'Bare fists','Plain cloth',true])
  assert.deepEqual(await p.evaluate(()=>{
   run=null;db=freshSave();db.days[key(1)]={...day,done:db.tasks.slice()}
   draw()
@@ -129,7 +129,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    return [freeMode,!!mountainReplay,run.combat,f.max-old,old-f.hp]
   }),[true,true,null,0,20])
  }
- console.log('PASS roaming pack, Rusty, Steady, Level 2, practice challenge and four replay links')
+ console.log('PASS roaming pack, headband, Level 2, practice challenge and four replay links')
  assert.deepEqual(errors,[])
  if(engine===chromium){
   await p.evaluate(()=>navigator.serviceWorker.ready)

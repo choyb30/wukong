@@ -740,3 +740,9 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
   - Streams are found by plain distance (`onStream` in map-match.js) and trees near new ground are laid out ahead of time (`warm`).
   - `SHARPNESS` at the top of app.js: the canvas is drawn at 2 pixels per point at most (it was 3 on newer iPhones) and drops to 1.6, then 1.25, if the game can't keep up (`autoSharp`). Off in automated tests unless the address has `?autosharp`.
 - Removed: every old Wukong picture and wukong-sprites.js. They are still in the v65 zip.
+
+## Headband on the Today card (v67, 2026-12-22)
+- Replaces the Cultivated / Steady / Rusty aura. The ids `cultivated`, `neutral`, `rusty` stay; `band` is loose, rest, snug, easing or tight. No save changes: missed days are counted from `db.days`.
+- A vow today = loose (+25% attack, 15% less damage). 1 missed day = snug, no penalty. 2, 3-4, 5+ missed = +30, +40, +50% damage taken. After a tight band the first vow ends the penalty (easing) and finishing the day brings the bonus back. Grace and rest days are skipped. New players start at rest.
+- Before v67 `Fighter.rank` replaced the daily aura in camp fights, so missed days did nothing there. It now uses the headband; 100 Habit XP still pierces armour and staggers. `headband()` covers level 2 onwards.
+- Only Awakening has home poses. Vows moved right under Wukong and the Morning Vow banner was removed (Hayden approved both).

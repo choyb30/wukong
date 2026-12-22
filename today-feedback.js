@@ -6,7 +6,6 @@
 (() => {
   if (window.WukongTodayFeedback) return;
 
-  const BANNER_KEY = 'wukong25_vow_banner_v1';
   const FRET_GOLD = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='none' stroke='%23edc575' stroke-opacity='.7' d='M1 28V8h13V1H8v13H1V8h7V1h20'/%3E%3C/svg%3E\")";
   const FRET_INK = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='none' stroke='%23a67f48' stroke-opacity='.58' d='M1 28V8h13V1H8v13H1V8h7V1h20'/%3E%3C/svg%3E\")";
 
@@ -26,98 +25,6 @@
   ];
 
   const STYLES = `
-/* 1. Morning Vow / Evening Recap Banner */
-#vowBanner{
-  position:relative;
-  display:flex;
-  align-items:flex-start;
-  gap:11px;
-  margin:0 0 12px;
-  padding:12px 36px 12px 13px;
-  border-radius:16px;
-  background:linear-gradient(125deg,rgba(25,58,52,.90),rgba(12,30,31,.93) 68%,rgba(19,35,30,.92));
-  border:1px solid rgba(214,164,64,.58);
-  box-shadow:inset 0 1px 0 rgba(255,242,190,.2),0 8px 20px rgba(4,14,13,.42);
-  -webkit-backdrop-filter:blur(8px);
-  backdrop-filter:blur(8px);
-  color:#faf3e5;
-  overflow:hidden;
-  transition:opacity .26s ease,transform .26s ease,max-height .3s ease,margin .3s ease,padding .3s ease;
-  max-height:180px;
-}
-#vowBanner.evening{
-  background:linear-gradient(125deg,rgba(21,42,52,.92),rgba(11,24,31,.94) 68%,rgba(17,32,36,.92));
-  border-color:rgba(164,205,190,.48);
-}
-#vowBanner.out{
-  opacity:0;
-  transform:translateY(-8px) scale(.98);
-  max-height:0;
-  margin:0;
-  padding-top:0;
-  padding-bottom:0;
-  border-width:0;
-  pointer-events:none;
-}
-#vowBanner::before,#vowBanner::after{
-  content:"";
-  position:absolute;
-  top:6px;left:6px;
-  width:15px;height:15px;
-  pointer-events:none;
-  background:${FRET_GOLD} center/contain no-repeat;
-}
-#vowBanner::after{
-  inset:auto 6px 6px auto;
-  transform:rotate(180deg);
-}
-#vowBanner .vbIcon{
-  flex:none;
-  width:38px;height:38px;
-  border-radius:11px;
-  display:grid;place-items:center;
-  background:radial-gradient(circle at 35% 30%,rgba(255,214,112,.32),rgba(19,49,44,.9));
-  border:1px solid rgba(235,193,97,.48);
-  font-size:19px;
-  box-shadow:0 3px 10px rgba(0,0,0,.32);
-}
-#vowBanner .vbBody{min-width:0;flex:1}
-#vowBanner .vbTitle{
-  display:flex;align-items:center;gap:6px;
-  font:700 11px/1.2 system-ui;
-  letter-spacing:.16em;
-  text-transform:uppercase;
-  color:#ffdb82;
-  margin-bottom:3px;
-}
-#vowBanner .vbBuff{
-  font-size:13.5px;
-  font-weight:650;
-  color:#fff6df;
-  line-height:1.32;
-}
-#vowBanner .vbNext{
-  font-size:12px;
-  color:#b6dfd0;
-  margin-top:3px;
-  line-height:1.3;
-}
-#vowBanner .vbClose{
-  position:absolute;
-  top:8px;right:8px;
-  width:26px;height:26px;
-  padding:0;
-  border-radius:8px;
-  border:1px solid rgba(235,205,140,.24);
-  background:rgba(10,24,23,.55);
-  color:#d9cfb9;
-  font-size:13px;
-  line-height:1;
-  display:grid;place-items:center;
-  cursor:pointer;
-}
-#vowBanner .vbClose:hover{color:#ffdf91;border-color:rgba(255,203,112,.6)}
-
 /* 2. Cinnabar Seal Trigger Pill on Date/Streak Row */
 #vowScrollTrigger{
   display:inline-flex;
@@ -424,7 +331,7 @@
 
 @media (prefers-reduced-motion:reduce){
   #habits .row.vow-juiced label::after,#habits .row.vow-juiced,.tabs a.vow-game-hit{animation:none}
-  #vowScrollOverlay,#vowScrollSheet,#vowBanner{transition:none}
+  #vowScrollOverlay,#vowScrollSheet{transition:none}
 }
 `;
 
@@ -501,47 +408,12 @@
     const streak = getActiveStreak(save);
     const pStreak = getPerfectStreak(save);
     const days = save.days || {};
-    const todayRec = days[dateKey(0)] || { done: [], copper: 0 };
-    let totalTasks = (save.tasks || []).length || 5;
-    if (typeof dueVows === 'function') { try { totalTasks = dueVows().length; } catch {} }
-    const doneToday = todayRec.done?.length || 0;
-
-    let aura = { id: 'neutral', label: 'Steady' };
+    let aura = { id: 'neutral', label: 'Headband at rest' };
     if (typeof WukongHabitProgression !== 'undefined') {
       aura = WukongHabitProgression.getDailyAura(days, dateKey);
     }
 
-    let isKing = false;
-    let habitXp = 0;
-    let nextCampLine = 'Next: Enter Flower-Fruit Mountain';
-    if (typeof Fighter !== 'undefined') {
-      try {
-        habitXp = typeof Fighter.habitXP === 'function' ? Fighter.habitXP() : 0;
-        isKing = typeof Fighter.rank === 'function' ? !!Fighter.rank().king : false;
-        const f = Fighter.normalize(save.fighter || {});
-        if (Fighter.ready(f)) {
-          nextCampLine = 'All 4 Foothill Camps cleared · Build the Raft at South Bank';
-        } else {
-          const idx = Fighter.index(f);
-          const camp = Fighter.camps[Math.min(3, idx)];
-          const armorNote = idx >= 2 && !isKing ? ` · ${Math.max(0, 100 - habitXp)} Habit XP to Armor Piercing` : ` · Drops ${camp.short}`;
-          nextCampLine = `Next Camp: ${camp.name} (Stages ${camp.first}–${camp.last})${armorNote}`;
-        }
-      } catch {}
-    }
-
-    let buffText = 'Steady Aura · Standard combat stats';
-    if (aura.id === 'cultivated') {
-      buffText = isKing
-        ? 'Cultivated + Monkey King · +25% ATK, −15% Dmg, Armor Piercing'
-        : 'Cultivated Aura · +25% ATK, −15% Dmg Taken';
-    } else if (aura.id === 'rusty') {
-      buffText = 'Rusty Aura (−10% ATK, +30% Dmg) · Check 1 habit to restore';
-    } else if (doneToday === 0) {
-      buffText = 'Steady Aura · Check 1 habit today for +25% ATK';
-    }
-
-    return { streak, pStreak, doneToday, totalTasks, todayCopper: todayRec.copper || 0, aura, isKing, habitXp, buffText, nextCampLine };
+    return { streak, pStreak, aura };
   }
 
   // --- 1. Crisp Pentatonic Jade Chime (Web Audio API, zero external assets) ---
@@ -696,73 +568,6 @@
 
     playChime(isFull);
     launchParticles(ox, oy, label);
-    refreshBanner();
-  }
-
-  // --- 3. Morning Vow / Evening Recap Banner ---
-  function isBannerDismissedToday() {
-    const q = new URLSearchParams(location.search);
-    if (q.has('showbanner')) return false;
-    try { return localStorage.getItem(BANNER_KEY) === dateKey(0); }
-    catch { return false; }
-  }
-
-  function dismissBannerToday() {
-    try { localStorage.setItem(BANNER_KEY, dateKey(0)); }
-    catch {}
-  }
-
-  function refreshBanner() {
-    const todayEl = document.getElementById('today');
-    if (!todayEl) return;
-    if (isBannerDismissedToday()) {
-      const old = document.getElementById('vowBanner');
-      if (old) old.remove();
-      return;
-    }
-
-    const save = readSave();
-    const st = getLiveStatus(save);
-    const hour = new Date().getHours();
-    // Always greet as "Morning Vow" when starting a fresh day (0 habits logged yet) or before 6 PM;
-    // switch to "Evening Recap" at/after 6 PM once habits have been logged.
-    const evening = (hour >= 18 || hour < 5) && st.doneToday > 0;
-
-    let banner = document.getElementById('vowBanner');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'vowBanner';
-      banner.setAttribute('role', 'region');
-      banner.setAttribute('aria-label', evening ? 'Evening recap' : 'Morning vow');
-      const hero = document.getElementById('hero');
-      todayEl.insertBefore(banner, hero || todayEl.firstChild);
-    }
-    banner.classList.toggle('evening', evening);
-
-    const streakLabel = st.streak > 0 ? `${st.streak}-Day Streak` : 'Day 1 Vow';
-    const headline = evening
-      ? `${st.doneToday}/${st.totalTasks} Habits Today · +${st.todayCopper} Copper`
-      : `${streakLabel} · ${st.buffText}`;
-    const subline = evening
-      ? `${st.buffText} · ${st.nextCampLine}`
-      : st.nextCampLine;
-
-    banner.innerHTML = `
-      <div class="vbIcon" aria-hidden="true">${evening ? '🏮' : '☀'}</div>
-      <div class="vbBody">
-        <div class="vbTitle">${evening ? 'Evening Recap' : 'Morning Vow'}</div>
-        <div class="vbBuff">${headline}</div>
-        <div class="vbNext">${subline}</div>
-      </div>
-      <button type="button" class="vbClose" aria-label="Dismiss daily vow banner">✕</button>
-    `;
-
-    banner.querySelector('.vbClose').addEventListener('click', (e) => {
-      e.stopPropagation();
-      dismissBannerToday();
-      banner.classList.add('out');
-      setTimeout(() => banner.remove(), 320);
-    });
   }
 
   // --- 4. Cinnabar Seal 30-Day Vow Scroll ---
@@ -843,11 +648,7 @@
     const save = readSave();
     const st = getLiveStatus(save);
     const nextMile = MILESTONES.find(m => m.day > st.pStreak) || MILESTONES[MILESTONES.length - 1];
-    const buffShort = st.aura.id === 'cultivated'
-      ? 'ACTIVE BUFF: +25% ATK · −15% DMG'
-      : st.aura.id === 'rusty'
-        ? 'AURA RUSTY · CHECK 1 HABIT TODAY'
-        : 'STEADY AURA · CHECK 1 HABIT FOR +25% ATK';
+    const buffShort = (st.aura.label + (st.aura.id === 'cultivated' ? ` · +${Math.round((st.aura.atkMult - 1) * 100)}% ATK` : st.aura.id === 'rusty' ? ' · KEEP 1 VOW TODAY' : '')).toUpperCase();
 
     const overlay = document.createElement('div');
     overlay.id = 'vowScrollOverlay';
@@ -896,7 +697,6 @@
   function init() {
     ensureStyles();
     injectScrollTrigger();
-    refreshBanner();
 
     const habitsEl = document.getElementById('habits');
     if (habitsEl) {
@@ -923,7 +723,6 @@
         } else {
           setTimeout(() => {
             lastCheckedCount = readSave().days?.[dateKey(0)]?.done?.length || 0;
-            refreshBanner();
           }, 20);
         }
       });
@@ -942,34 +741,28 @@
       }
     }
 
-    // Re-sync Morning Vow banner on tab switch, iOS PWA resume, focus, and calendar day rollover
+    // Re-check the date row on tab switch, iOS PWA resume, focus, and calendar day rollover
     let lastDaySeen = dateKey(0);
-    const syncDailyBanner = () => {
+    const syncDay = () => {
       const todayNow = dateKey(0);
       if (todayNow !== lastDaySeen) lastDaySeen = todayNow;
       if ((location.hash || '#today') === '#today') {
         injectScrollTrigger();
-        refreshBanner();
       }
     };
-    window.addEventListener('hashchange', syncDailyBanner);
-    window.addEventListener('focus', syncDailyBanner);
-    window.addEventListener('pageshow', syncDailyBanner);
+    window.addEventListener('hashchange', syncDay);
+    window.addEventListener('focus', syncDay);
+    window.addEventListener('pageshow', syncDay);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) syncDailyBanner();
+      if (!document.hidden) syncDay();
     });
     setInterval(() => {
-      if (dateKey(0) !== lastDaySeen) syncDailyBanner();
+      if (dateKey(0) !== lastDaySeen) syncDay();
     }, 60000);
   }
 
   window.WukongTodayFeedback = {
-    openScroll,
-    refreshBanner,
-    resetBanner() {
-      try { localStorage.removeItem(BANNER_KEY); } catch {}
-      refreshBanner();
-    }
+    openScroll
   };
 
   if (document.readyState === 'loading') {

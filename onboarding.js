@@ -637,7 +637,7 @@
           </div>
           <div class="wgRow">
             <div class="wgBadge" aria-hidden="true">⚔</div>
-            <div class="wgRowText"><strong>Strength You Can Feel</strong>Discipline unlocks combat auras, weapons, armor, and healing brews.</div>
+            <div class="wgRowText"><strong>Strength You Can Feel</strong>Discipline unlocks combat bonuses, weapons, armor, and healing brews.</div>
           </div>
           <div class="wgRow">
             <div class="wgBadge" aria-hidden="true">⛰</div>
@@ -687,18 +687,18 @@
     </div>
 
     <!-- Slide 3: Cultivation Aura -->
-    <div class="wgSlide" role="tabpanel" aria-label="Page 3 of 5: Cultivation Aura">
+    <div class="wgSlide" role="tabpanel" aria-label="Page 3 of 5: The Headband">
       <div class="wgCard">
         <div class="wgVisual">
           <div class="wgAuraWrap" aria-hidden="true">
             <div class="wgAuraGrid">
               <div class="wgAuraBox good">
-                <b>✦ Cultivated Aura</b>
+                <b>✦ Headband loose</b>
                 <span>+25% ATK · −15% dmg taken · Faster guard</span>
               </div>
               <div class="wgAuraBox rust">
-                <b>⚠ Rusty Aura</b>
-                <span>−10% ATK · +30% dmg taken (2+ days missed)</span>
+                <b>⚠ Headband tight</b>
+                <span>+30% to +50% dmg taken (2+ days missed)</span>
               </div>
             </div>
             <div class="wgBarBox">
@@ -708,12 +708,12 @@
           </div>
         </div>
         <p class="wgKicker">Cultivation &amp; Combat Wall</p>
-        <h2>Keep Your Aura Sharp</h2>
+        <h2>Keep Your Headband Loose</h2>
         <p class="wgLead">Late Foothill enemies wear heavy armor that punishes uncultivated runs. One real habit changes the whole fight.</p>
         <div class="wgList">
           <div class="wgRow">
             <div class="wgBadge" aria-hidden="true">⚡</div>
-            <div class="wgRowText"><strong>1 Habit Today = Cultivated</strong>Activate +25% attack and −15% damage taken before entering Story battles.</div>
+            <div class="wgRowText"><strong>1 Vow Today = Loose headband</strong>Activate +25% attack and −15% damage taken before entering Story battles.</div>
           </div>
           <div class="wgRow">
             <div class="wgBadge" aria-hidden="true">🛡</div>
