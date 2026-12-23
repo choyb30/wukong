@@ -3,7 +3,7 @@
 // the save. The steps are cut from ElevenLabs recordings by tools/cut-footsteps.py into art/sfx/steps.m4a.
 const Footsteps=(()=>{
  // FOOTSTEP TUNING (0 = silent, 1 = full)
- const LOUD={walk:.34,run:.6}
+ const LOUD={walk:.11,run:.19}
  const GROUND_LOUD={grass:.8,snow:.95,dirt:.9,wood:1,stone:.85}
  const VARY={pitch:.07,loud:.18}        // no two steps sound quite the same
  const ROAD=[41,27]                     // half the width of the main road and of the side roads
