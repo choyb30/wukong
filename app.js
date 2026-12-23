@@ -5566,7 +5566,7 @@ function explore(r,dt,x,y){
  }
  const d=Math.hypot(x,y)
  if(!r.trial?.stone&&!r.charging&&!r.dodge&&d>(drag?6:0)){
-  const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:210)*Math.min(1,d/(drag?26:1)))
+  const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:window.NorthRoad?.speed(r,d,!!drag)||210*Math.min(1,d/(drag?26:1))))
   // Try the straight step, then slide along whatever is in the way.
   const base=Math.atan2(y,x)
   slideStep(r,base,step,a.auto?AUTO_TURNS:WALK_TURNS)
@@ -6496,7 +6496,12 @@ function travelHUD(r,m,n,h,cy,q){
   const byStone=m.wild&&Math.hypot(r.px-m.wild.stone.x,r.py-m.wild.stone.y)<245
   mapLabel(200,gameHUD.live?cy+58:byStone?Math.min(430,h-200):310,r.message)
  }
- if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}
+ if(drag){
+  const ring=window.NorthRoad?.stick(r),loud=ring&&Math.hypot(drag.x-drag.a,drag.y-drag.b)>ring.walk
+  if(ring)circle(drag.a,drag.b,ring.max,'#14221b40')
+  circle(drag.a,drag.b,ring?.walk||30,'#14221b66');if(ring)circle(drag.a,drag.b,ring.walk,loud?'#ffb35ccc':'#cfeeffcc',true)
+  circle(drag.x,drag.y,14,loud?'#ffb35ccc':'#ffefc8aa')
+ }
  if(r.travel.full){
   c.fillStyle='#0a1514c9';c.fillRect(0,46,400,h)
   mapLabel(200,76,r.stops?'Open trail journal  ·  '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length+'  ›':atlas[m.id][0]+'   ·   5 km²',r.stops?'#a8ffe3':'#ffe69d')
@@ -9319,7 +9324,7 @@ canvas.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return
  const p=point(e),dx=p.x-drag.a,dy=p.y-drag.b
  // Let the stick follow a long swipe so a short reversal changes direction.
- const excess=Math.max(0,1-36/(Math.hypot(dx,dy)||1))
+ const excess=Math.max(0,1-(window.NorthRoad?.stick(run)?.max||36)/(Math.hypot(dx,dy)||1))
  drag.a+=dx*excess;drag.b+=dy*excess
  Object.assign(drag,p)
 }
@@ -9388,8 +9393,8 @@ $('hud').addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(b&&e.isTrusted&&e.detail&&performance.now()-Number(b.dataset.fired)<500)e.stopImmediatePropagation()
 },true)
-onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&!e.repeat){if(e.key===' '||e.key.toLowerCase()==='j'){e.preventDefault();triggerBasicTap(run);return}if(e.key.toLowerCase()==='k'){e.preventDefault();triggerHeavyRelease(run,1);return}if(e.key==='Shift'){e.preventDefault();dodgeNow();return}}if(e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
-onkeyup=e=>keys.delete(e.key)
+onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&!e.repeat){if(e.key===' '||e.key.toLowerCase()==='j'){e.preventDefault();triggerBasicTap(run);return}if(e.key.toLowerCase()==='k'){e.preventDefault();triggerHeavyRelease(run,1);return}if(e.key==='Shift'){e.preventDefault();dodgeNow();return}}if(e.key.toLowerCase()==='c')keys.add('creep');if(e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
+onkeyup=e=>keys.delete(e.key.toLowerCase()==='c'?'creep':e.key)
 onblur=()=>{if(active)pauseFight()}
 onhashchange=route
 // Watches the real frame rate in blocks of 90 frames. See SHARPNESS at the top.

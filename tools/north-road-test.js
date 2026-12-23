@@ -38,6 +38,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     const c=run.post.guards[1];at(335,310);Object.assign(c,{x:300,y:310,look:0,seen:0,wait:0,to:1});NorthRoad.tick(run,1/60);log.front=run.action
     // The attack button works from behind too, not only the action button.
     begin();freeze();const s=run.post.guards[2];at(300,310);Object.assign(s,{x:335,y:310,look:0,seen:0,wait:0,to:1});tickFor(.05);active=true;attackNow();tickFor(.3);log.swing=has9(185)
+    // Running up behind a guard turns him round; walking does not; far away nobody hears.
+    const chase=(push,from=170)=>{begin();freeze();const g=run.post.guards[2];at(620-from,560);Object.assign(g,{x:620,y:560,look:0,seen:0,wait:1e9,to:1,mood:'walk'});let heard=false,n=0
+     for(;n<200&&run.travel&&run.action!=='Knock him out'&&run.px-O.x<620-(from>200?150:0);n++){drag={a:0,b:0,x:push,y:0};active=true;step(1/60);heard||=g.mood==='heard'}drag=null;active=false;return [heard,run.action==='Knock him out',Math.round((run.px-O.x-620+from)/n*60)]}
+    log.quiet=chase(30);log.running=chase(48);log.far=chase(48,300)
+    begin();freeze();at(300,310);keys.add('ArrowRight');keys.add('creep');let k0=run.px;tickFor(1);const slow=run.px-k0;keys.delete('creep');k0=run.px;tickFor(.5);keys.clear();log.keys=[Math.round(slow),Math.round((run.px-k0)*2)]
     // A pebble turns the nearest guard away.
     begin();freeze();const t=run.post.guards[2];at(330,560);Object.assign(t,{x:480,y:560,look:Math.PI,seen:0,wait:1e9});NorthRoad.crew(run).grace=9;NorthRoad.tick(run,1/60);const act=run.action;NorthRoad.act(run);for(let i=0;i<60;i++)NorthRoad.tick(run,1/60);log.pebble=[act,Math.cos(t.look)>.8]
     // Seen: the bell rings. Won: the guards who came are out for good. Lost: outside the gate, nothing else changes.
@@ -58,6 +63,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    assert.deepEqual(out.leaks,['west']);assert(out.spots,'a hiding spot, pebble or cage is blocked');assert(out.walks,'a guard walks through something')
    assert.deepEqual(out.sees,[true,false]);assert.equal(out.fence,false);assert(/^Hidden/.test(out.hidden[0])&&out.hidden[1])
    assert.equal(out.offer,'Knock him out');assert(out.down&&out.swing);assert.notEqual(out.front,'Knock him out');assert.deepEqual(out.pebble,['Toss pebble',true])
+   assert.deepEqual(out.quiet.slice(0,2),[false,true]);assert.deepEqual(out.running.slice(0,2),[true,false]);assert.equal(out.far[0],false);assert(out.keys[0]<130&&out.keys[1]>170,'walk and run keys')
    assert(out.ring>.35&&out.ring<1.2);assert.deepEqual(out.pack,[3,2,9]);assert.deepEqual(out.won,[true,2,8,false,true])
    assert.deepEqual(out.lost,[-70,8,true,false]);assert(out.dead[2]===8&&out.dead[3]&&out.dead[4]&&out.shrineFree)
    assert.equal(out.old[1],8);assert.equal(out.inWall,false);assert.equal(out.past[0],9);assert.equal(out.past[2],false);assert.equal(out.past[3],false)

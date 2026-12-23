@@ -45,20 +45,20 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 5144–5464 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
 | 5465–5721 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
 | 5722–6087 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 6088–6508 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6509–6795 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 6796–6883 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 6884–6963 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 6964–7284 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7285–7375 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7376–7731 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7732–8075 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 8076–8139 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
-| 8140–8463 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8464–9196 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9197–9457 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9458–9814 | Southern Foothills camp and quests | `southCamp` |
-| 9815–10009 | Satchel, then service worker start-up | `satchel` |
+| 6088–6513 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6514–6800 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 6801–6888 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 6889–6968 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 6969–7289 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7290–7380 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7381–7736 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7737–8080 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 8081–8144 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
+| 8145–8468 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8469–9201 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9202–9462 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9463–9819 | Southern Foothills camp and quests | `southCamp` |
+| 9820–10014 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -71,7 +71,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | havoc-boss.js | 507 | Demon King of Havoc: moves, timings, phases, danger zones, Gale Slash (tuning at the top) |
 | snow-guards.js | 442 | Snow camp: the three bodyguards' fights, two phases each (tuning at the top) |
 | snow-camp.js | 335 | Snow camp: yards, walls, doors, cages, floor, throne, order of the fights (tuning at the top) |
-| north-road.js | 457 | Quest 9, The road north: guard post, patrols, takedowns, bell fight, two cages, hiding bushes (NORTH ROAD TUNING at the top: `SIGHT`, `NOTICE`, `GUARDS`, `HIDES`). Test: tools/north-road-test.js |
+| north-road.js | 485 | Quest 9, The road north: guard post, patrols, takedowns, bell fight, two cages, hiding bushes (NORTH ROAD TUNING at the top: `SIGHT`, `NOTICE`, `HEAR`, `GUARDS`, `HIDES`; inside the post `speed` and `stick` split walking, silent, from running, loud). Test: tools/north-road-test.js |
 | game-hud.js | 386 | Fight and travel HUD, Qi bar and Qi buttons (display only) |
 | loadout-sheet.js | 293 | Character Loadout sheet, Wukong's painting for his form (`drawBody`; gear does not show on it), Camp Shrines (`SHRINE_REACH`, `SHRINE_BY_FIRE`, `drawWorld`); tiers and unlocks are `LOADOUT` in habit-progression-addon.js; styles at the end of style.css; armour art from tools/build-loadout-art.py, paper from tools/build-loadout-paper.py, frames and buttons from tools/build-loadout-ui.js, staff pose and head size are `STAFF` and `HEAD`, swipe distances `SWIPE_CLOSE`, `WHEEL_CLOSE` |
 | hud-bars.js | 66 | Painted HP/Qi bars, portrait button, top-right pills (`LOW_HP`, `GHOST_DELAY`); layout at the end of style.css |

@@ -12,6 +12,11 @@ const NorthRoad=(()=>{
  const HIDE=37                             // size of a hiding spot
  const OPEN_TIME=1.3                       // time to break a lock; moving away stops it
  const PEBBLE_TIME=5,PEBBLE_REACH=330      // how long a pebble holds a guard's eye, and how far away he hears it
+ const HEAR=150,EAR=.1,SPIN=8            // how far running carries (walking is silent), how long until he reacts, how fast he spins round
+ const CATCH=70                            // once he stares at you, this close he keeps noticing even if you slip round him
+ const LISTEN=1.6,ALERT=.6                 // how long he keeps looking where the noise came from, and how long after it nobody can knock him out
+ const WALK=100,LOUD=150                   // walking speed inside the post, and the speed that counts as running (a full run is 210)
+ const STICK={walk:34,max:52}              // the thumb inside this ring walks, outside it runs
  const HELPERS=1                           // guards who come running when one rings his bell (an imp always comes)
  // Ids kept in the save's collected list
  const DOWN=[183,184,185,186,189],FREED=[187,188]
@@ -114,17 +119,18 @@ const NorthRoad=(()=>{
   if(d>=SIGHT||off>(d<34?BEHIND:HALF))return false
   return clearLine(g.x,g.y,a,d)>=d
  }
- const behind=(g,u,v)=>{const dx=u-g.x,dy=v-g.y;return Math.hypot(dx,dy)<REACH&&Math.abs(wrap(Math.atan2(dy,dx)-g.look))>BEHIND&&g.seen<.9}
+ const behind=(g,u,v)=>{const dx=u-g.x,dy=v-g.y;return Math.hypot(dx,dy)<REACH&&Math.abs(wrap(Math.atan2(dy,dx)-g.look))>BEHIND&&!(g.mood==='stare'&&g.seen>.3)&&!(g.mood==='heard'&&g.t>LISTEN-ALERT)}
  function turn(g,a,dt,speed=4.5){const d=wrap(a-g.look);g.look=wrap(g.look+Math.sign(d)*Math.min(Math.abs(d),speed*dt))}
  function guardTick(g,u,v,hidden,dt,grace){
-  const route=GUARDS[g.i],goal=route[g.to],seen=!grace&&!hidden&&sees(g,u,v)
+  const route=GUARDS[g.i],goal=route[g.to],close=g.mood==='stare'&&g.seen>.3&&Math.hypot(u-g.x,v-g.y)<CATCH   // no running past him once he is staring
+  const seen=!grace&&!hidden&&(close||sees(g,u,v))
   if(seen){
    const d=Math.hypot(u-g.x,v-g.y)/SIGHT
    g.seen+=dt/(NOTICE[0]+(NOTICE[1]-NOTICE[0])*d);g.last=[u,v];g.mood='stare';g.t=1.3
   }else g.seen=Math.max(0,g.seen-dt*.55)
   g.foe.moving=Math.max(0,g.foe.moving-8*dt)
-  if(g.mood==='stare'||g.mood==='pebble'){
-   turn(g,Math.atan2(g.last[1]-g.y,g.last[0]-g.x),dt)
+  if(g.mood==='stare'||g.mood==='pebble'||g.mood==='heard'){
+   turn(g,Math.atan2(g.last[1]-g.y,g.last[0]-g.x),dt,g.mood==='heard'?SPIN:4.5)
    if(!seen&&(g.t-=dt)<=0)g.mood='walk'
   }else if(g.wait>0){
    g.wait-=dt;const other=route[1-g.to]
@@ -191,6 +197,15 @@ const NorthRoad=(()=>{
   // A swing next to a guard counts too: from behind he drops, from the front he rings.
   const swing=r.punch&&r.punch!==p.swung||r.swing>.9&&!p.swung
   if(r.punch||r.swing>0)p.swung=r.punch||true;else p.swung=null
+  // Running feet and rolls are loud: guards close by spin round to look. Fences don't stop the sound.
+  const pace=p.step&&dt>0?Math.hypot(u-p.step[0],v-p.step[1])/dt:0,loud=inside&&!p.grace&&(!!r.dodge||pace>LOUD&&pace<900)
+  p.step=[u,v];p.loud=loud
+  for(const g of p.guards){
+   if(!standing(r,g)||g.mood==='stare')continue
+   if(loud&&Math.hypot(u-g.x,v-g.y)<HEAR){if((g.ear=(g.ear||0)+dt)>=EAR){g.last=[u,v];g.mood='heard';g.t=LISTEN}}
+   else g.ear=Math.max(0,(g.ear||0)-dt)
+  }
+  if(inside&&u>-20&&!p.told&&left(r)===2){p.told=1;r.message=matchMedia('(pointer:coarse)').matches?'Small push: walk · Big push: run · They hear you run':'Hold C to walk · They hear you run';r.notice=r.time+4.5}
   let mark=null
   for(const g of p.guards){
    if(!standing(r,g))continue
@@ -241,6 +256,11 @@ const NorthRoad=(()=>{
   return r.action.startsWith('Hidden')||r.action.startsWith('Breaking')
  }
 
+ // Walking and running inside the post. explore asks for the speed; the stick is drawn and held wider here.
+ const creeping=r=>on(r)&&!!r.travel&&!!O&&r.px>O.x-120&&r.px<O.x+W+60&&r.py>O.y&&r.py<O.y+H
+ const stick=r=>creeping(r)?STICK:null
+ const speed=(r,d,touch)=>creeping(r)?(touch?d<=STICK.walk:keys.has('creep'))?WALK:210:0
+
  // ---- Where to go ----
  const outside=()=>({x:O.x-85,y:O.y+WEST}),wayOut=()=>({x:O.x+W+92,y:O.y+EAST+6})
  function objective(r){
@@ -249,7 +269,7 @@ const NorthRoad=(()=>{
   if(!n)return {point:wayOut(),label:'Leave by the east gate',detail:'Both cages are open and so is the east gate. Go through it and find Elder Gibbon outside.'}
   if(n===2&&!(u>-135&&u<W+20&&v>0&&v<H))return {point:outside(),label:'Follow the drag marks',detail:'Cages were dragged up the north road. Follow the marks to the guard post.'}
   const i=freed(r,0)?1:0,q=CAGES[i]
-  return {point:{x:O.x+q.x,y:O.y+q.y+22},label:'Open the cages · '+(2-n)+'/2',detail:'Hide in the low pines and stay out of the guards’ light. Knock guards out from behind. If one sees you, he rings his bell and you fight.'}
+  return {point:{x:O.x+q.x,y:O.y+q.y+22},label:'Open the cages · '+(2-n)+'/2',detail:'Hide in the low pines and stay out of the guards’ light. Walk up behind them to knock them out: running makes noise and they turn round. If one sees you, he rings his bell and you fight.'}
  }
  // Distances to the goal over a grid, round every fence and tent, so the wind leads through the gates.
  const CELL=22,GX=-9,GY=-7,NX=62,NY=46
@@ -340,7 +360,13 @@ const NorthRoad=(()=>{
    for(const q of CAGES)blot(q.x+5,q.y+1,48,18,'#41566b60')
   }
   g.drawImage(floorArt,O.x-40,O.y-40,W+80,H+80)
-  if(on(r)&&r.travel)for(const n of crew(r).guards)if(standing(r,n))cone(g,n)
+  if(on(r)&&r.travel){
+   for(const n of crew(r).guards)if(standing(r,n))cone(g,n)
+   // The noise of his running, as far as it carries, when a guard is near enough for it to matter.
+   const p=r.post,u=r.px-O.x,v=r.py-O.y
+   p.noise=Math.max(0,Math.min(1,(p.noise||0)+(p.loud&&p.guards.some(n=>standing(r,n)&&Math.hypot(n.x-u,n.y-v)<HEAR*1.9)?.15:-.08)))
+   if(p.noise>0){g.save();g.strokeStyle='#5b7f9c';g.lineWidth=2;for(let i=0;i<3;i++){const q=((r.fxTime||r.time)*1.3+i/3)%1;g.globalAlpha=p.noise*(1-q)*.75;g.beginPath();g.ellipse(r.px,r.py+12,HEAR*q,HEAR*q*.8,0,0,7);g.stroke()}g.restore()}
+  }
  }
  // The part of the snow he can really see: it stops at fences and tents.
  function cone(g,n){
@@ -408,6 +434,8 @@ const NorthRoad=(()=>{
   if(n.seen>.03){
    g.save();g.translate(x,y-76);g.fillStyle='#1b1410d8';g.beginPath();g.arc(0,0,12,0,7);g.fill();g.lineWidth=3.5;g.strokeStyle=n.seen>.6?'#ff5136':'#ffc04a';g.beginPath();g.arc(0,0,12,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,n.seen));g.stroke()
    g.fillStyle='#fff4d0';g.font='bold 16px system-ui';g.textAlign='center';g.fillText('!',0,6);g.restore()
+  }else if(n.mood==='heard'){
+   g.save();g.translate(x,y-76);g.fillStyle='#1b1410d8';g.beginPath();g.arc(0,0,12,0,7);g.fill();g.strokeStyle='#9ec7e8';g.lineWidth=2.5;g.stroke();g.fillStyle='#e8f4ff';g.font='bold 16px system-ui';g.textAlign='center';g.fillText('?',0,6);g.restore()
   }else if(r.post.mark===n){g.save();g.strokeStyle='#9ef6ff';g.lineWidth=2;g.beginPath();g.ellipse(x,foot,26,8,0,0,7);g.stroke();g.restore()}
  }
  function drawOne(g,o,r,t){
@@ -451,7 +479,7 @@ const NorthRoad=(()=>{
  }
  const offer=nodes=>{const o=corner(nodes);return {x:o.x+W+112,y:o.y+EAST-46}}   // where Elder Gibbon waits with quest 10
  run?.land?.relayout?.()
- return {setup,solid,clear,floor,draw,tick,act,objective,offer,on,stands,crew,sees,hideAt,GUARDS,CAGES,HIDES,PEBBLES,DOWN,FREED,W,H,SHRINE,WEST,EAST,get at(){return O}}
+ return {setup,solid,clear,floor,draw,tick,act,objective,offer,on,stands,crew,sees,hideAt,stick,speed,HEAR,GUARDS,CAGES,HIDES,PEBBLES,DOWN,FREED,W,H,SHRINE,WEST,EAST,get at(){return O}}
 })()
 window.NorthRoad=NorthRoad
 if(run?.land?.route&&run.land.nodes?.[8]&&run.land.route.offers)run.land.route.offers[9]=NorthRoad.offer(run.land.nodes)

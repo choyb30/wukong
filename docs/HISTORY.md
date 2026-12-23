@@ -16,6 +16,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - New scene `camp`: a look along the snow camp before quest 10. New art from Hayden's Gemini (tools/cut-north-road.py).
 - Balance check: running blindly along the wind rang the bell in 22 of 25 tries; a simple careful player got through unseen in 14 of 25.
 - After Hayden's marked screenshot: a straight gate in line with the wall (also in the snow camp), and an eight-step walk for the guards, front and back, instead of two pictures.
+- Hayden's idea: guards hear running. Inside the post a small push (or holding C) walks silently, a big push runs; within `HEAR` a guard spins round and cannot be knocked out while he listens.
 
 ## v89: map fixes and new buildings (2026-12-23)
 - Hayden's Gemini buildings replace most of the copied red halls on Map 1, with snowy versions in the snow (`homeRects`, `SITES`).
