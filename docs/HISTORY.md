@@ -9,6 +9,13 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v84: painted cave imps and running frames (2026-12-23)
+- The small imps (region 0, slot 1) use `Imp` in mob-anim.js: art/mob-imp.webp, rows standing, running, claw, second claw, hurt (hit, stagger, dazed, down; "down" is not used yet), and the bell sentry running.
+- Running frames for the four foothills raiders (art/mob-foothill-run.webp), the bell sentry and the three Peach Valley raiders (art/mob-peach-run.webp): `run:[file,row,body]` on their line in `MOB_SHEETS`. Without the picture they bob as before.
+- `biome:'every'` in `FILES` keeps a sheet loaded in all areas. The imps and the bell sentry use it, so their old art no longer flashes up at the start of a fight.
+- Little Wukong (Awakening) runs in all directions: art/form-awakening-run.webp, `RUN_FROM`, `RUN_SIZE`, `running()` in wukong-forms.js. A gentle push of the stick still walks; in fights he always runs. His speed did not change. The other four forms keep their own running row.
+- Everything is cut by tools/cut-mobs.py from Flow sheets.
+
 ## v79: smoother walking on iPhone (2026-12-23)
 - `terrain` snaps the ground to the screen's own pixels, not whole map units (2 or 3 pixels), so it no longer jerks along under the trees.
 - Foothills ground: `glow` uses one saved soft spot per colour instead of a new gradient each time; `meadow`, `trails` and `slope` paint in steps. `TILE_STEPS` caps the steps in one frame, doubled when the tile is nearly in view.

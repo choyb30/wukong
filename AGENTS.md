@@ -67,7 +67,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 |---|---|---|
 | fighter.js | 321 | Foothills camps: camp list, enemy numbers, hits, ranks |
 | fort-art.js, mob-animator.js | 348, 584 | Camp buildings; enemy fight poses and effects |
-| mob-anim.js | 217 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
+| mob-anim.js | 223 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
 | havoc-boss.js | 503 | Demon King of Havoc: moves, timings, phases, danger zones, Gale Slash (tuning at the top) |
 | game-hud.js | 385 | Fight and travel HUD, Qi bar and Qi buttons (display only) |
 | loadout-sheet.js | 320 | Character Loadout sheet, paper doll, Camp Shrines (`SHRINE_REACH`, `SHRINE_BY_FIRE`, `drawWorld`); tiers and unlocks are `LOADOUT` in habit-progression-addon.js; styles at the end of style.css; armour art from tools/build-loadout-art.py, paper from tools/build-loadout-paper.py, frames and buttons from tools/build-loadout-ui.js, staff pose and head size are `STAFF` and `HEAD`, swipe distances `SWIPE_CLOSE`, `WHEEL_CLOSE` |
@@ -88,7 +88,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | dragon_palace.js, dragon_palace.html | 385, 48 | East Sea map (its own page, D1 to D6) |
 | sea-floor.js, sea-depth.js, palace-rooms.js | 303, 97, 176 | East Sea floors, gates, six palace rooms |
 | sea-memory.js | 25 | Makes images and canvases so they can be freed when changing map |
-| wukong-forms.js | 195 | All five painted Wukong forms: size and speed tuning at the top, frame choice, dash, defeat, stone statue, Dragon Palace drawing |
+| wukong-forms.js | 231 | All five painted Wukong forms: size and speed tuning at the top, frame choice, dash, defeat, stone statue, Dragon Palace drawing |
 | headband-home.js | 102 | Animated headband on the Today card: poses, glow, relief when a vow is kept (display only) |
 | habit-progression-addon.js | 357 | Habit-based difficulty and cultivation |
 | habits-first-w25-addon.js | 320 | Vow list and New Vow sheet |

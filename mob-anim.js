@@ -7,9 +7,9 @@ const MobAnim=(()=>{
  const STRIKE_HOLD=.16    // seconds the strike frame is held before the follow-through
  const KEEP_SECONDS=12    // unused art outside the current area is freed after this long
 
- // Cell grid, foot position inside a cell, and the area that preloads each file.
+ // Cell grid, foot position inside a cell, and the area that preloads each file ('every' = all areas).
  const FILES={
-  ravine:  {src:'art/mob-ravine.webp',biome:'ravine',rows:3,anchorX:.51,anchorY:.914},
+  ravine:  {src:'art/mob-ravine.webp',biome:'every',rows:3,anchorX:.51,anchorY:.914}, // holds the bell sentry, who walks with the imps
   crab:    {src:'art/mob-crab-general.webp',biome:'ravine',rows:4,anchorX:.506,anchorY:.914},
   raiders: {src:'art/mob-foothill-raiders.webp',biome:'foothills',rows:4,anchorX:.417,anchorY:.913},
   elites:  {src:'art/mob-foothill-elites.webp',biome:'foothills',rows:4,anchorX:.411,anchorY:.913},
@@ -22,6 +22,9 @@ const MobAnim=(()=>{
   havoc1:  {src:'art/mob-havoc-phase1.webp',biome:'ridge',rows:4,anchorX:.42,anchorY:.913},
   havoc2:  {src:'art/mob-havoc-phase2.webp',biome:'ridge',rows:4,anchorX:.409,anchorY:.915},
   havoc3:  {src:'art/mob-havoc-fall.webp',biome:'ridge',rows:4,anchorX:.378,anchorY:.914}, // throw, bare hands and catch, hurt, dying
+  imp:     {src:'art/mob-imp.webp',biome:'every',rows:6,anchorX:146/300,anchorY:236/256}, // imps turn up in every area; last row: the bell sentry running
+  foothillRun:{src:'art/mob-foothill-run.webp',biome:'foothills',rows:4,anchorX:146/300,anchorY:236/256},
+  peachRun:{src:'art/mob-peach-run.webp',biome:'peach',rows:3,anchorX:146/300,anchorY:236/256},
   props:   {src:'art/mob-props.webp',biome:'any',rows:1,cols:5,anchorX:.5,anchorY:.5},
   gale:    {src:'art/havoc-gale-slash.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5},
   blade:   {src:'art/havoc-blade.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5}
@@ -30,17 +33,19 @@ const MobAnim=(()=>{
  // sheet(): four rows; alt is a second attack row, charge is used for dashes.
  const strip=(file,row,body,tall,more)=>({file,row,body,tall,strip:true,idle:row,attack:row,hit:row,fps:0,...more})
  const sheet=(file,body,tall,more)=>({file,body,tall,strip:false,idle:0,attack:1,hit:3,fps:4,...more})
+ // run = [file, row, body] of four running frames, for sheets that have none of their own.
  // body = height of the standing figure in sheet pixels, tall = height in the game.
  const MOB_SHEETS={
-  Scout:strip('raiders',0,176,54),Raider:strip('raiders',1,167,54),Slinger:strip('raiders',2,178,52),Brute:strip('raiders',3,204,70),
+  Scout:strip('raiders',0,176,54,{run:['foothillRun',0,200]}),Raider:strip('raiders',1,167,54,{run:['foothillRun',1,200]}),Slinger:strip('raiders',2,178,52,{run:['foothillRun',2,206]}),Brute:strip('raiders',3,204,70,{run:['foothillRun',3,222]}),
   Vanguard:strip('elites',0,202,61),Warlord:strip('elites',1,229,76),Shaman:strip('elites',2,232,68),DemonBrute:strip('elites',3,238,80),
   Chieftain:sheet('chief',226,80,{alt:2}),
-  PV_Raider:strip('peach',0,192,59),PV_Slinger:strip('peach',1,178,54),PV_Smuggler:strip('peach',2,174,58),
+  PV_Raider:strip('peach',0,192,59,{run:['peachRun',0,212]}),PV_Slinger:strip('peach',1,178,54,{run:['peachRun',1,206]}),PV_Smuggler:strip('peach',2,174,58,{run:['peachRun',2,210]}),
   PV_Brute:strip('blossom',0,223,76),PV_Commander:strip('blossom',1,258,86,{rage:2}),
   BambooWarlord:sheet('boar',242,86,{charge:2}),
-  JadeLion:strip('ravine',0,212,100),RavineGatekeeper:strip('ravine',1,270,86),BellBearer:strip('ravine',2,190,56),
+  JadeLion:strip('ravine',0,212,100),RavineGatekeeper:strip('ravine',1,270,86),BellBearer:strip('ravine',2,190,56,{run:['imp',5,210]}),
   CrabGeneral:sheet('crab',248,84,{alt:2}),FrostSpirit:sheet('frost',234,82,{alt:2}),
   BriarStalker:sheet('briar',220,76,{move:1,attack:2,fps:5,stun:2}),
+  Imp:sheet('imp',222,54,{move:1,attack:2,alt:3,hit:4,stun:2}),
   Havoc:{file:'havoc1',body:291,tall:102,boss:true}
  }
  const HAVOC2=291 // both boss sheets were cut at the same scale
@@ -82,7 +87,7 @@ const MobAnim=(()=>{
   if(f.jade)return 'JadeLion'
   if(f.region!==0)return null
   if(f.featured&&f.boss)return 'Havoc'
-  return f.slot===2?'BellBearer':null
+  return f.slot===2?'BellBearer':f.slot===1?'Imp':null
  }
  const entry=f=>{const k=key(f);return k?MOB_SHEETS[k]:null}
 
@@ -95,12 +100,12 @@ const MobAnim=(()=>{
   checked=t
   const place=r?.land?.wild&&r.land.biomeOf?areas[r.land.biomeOf(r.px,r.py)?.name]:null
   area=r?.subzone?'lingtai':r?.hall?'ravine':place
-  for(const name in FILES)if(area&&FILES[name].biome===area)load(name)
-  for(const [name,s] of live)if(FILES[name].biome!==area&&t-s.used>KEEP_SECONDS)release(name)
+  for(const name in FILES)if(area&&(FILES[name].biome===area||FILES[name].biome==='every'))load(name)
+  for(const [name,s] of live)if(FILES[name].biome!==area&&FILES[name].biome!=='every'&&t-s.used>KEEP_SECONDS)release(name)
  }
 
  // Shared result of pose(), reused so drawing allocates nothing.
- const P={file:'',row:0,frame:0,face:1,lean:0,dx:0,flash:0,still:false}
+ const P={file:'',body:0,legs:false,row:0,frame:0,face:1,lean:0,dx:0,flash:0,still:false}
  function memory(f){return f.ma||(f.ma={plan:null,count:0,row:0,hp:f.hp,hitAt:-9,strikeAt:-9,struck:false})}
  function attackRow(m,f,p,n){
   if(m.charge!=null&&p.lane)return m.charge
@@ -115,7 +120,7 @@ const MobAnim=(()=>{
   ma.plan=p||null
   if(f.hp<ma.hp-.01)ma.hitAt=t
   ma.hp=f.hp
-  P.file=m.file;P.lean=P.dx=0;P.still=false
+  P.file=m.file;P.body=m.body;P.lean=P.dx=0;P.still=P.legs=false
   P.flash=anim?(anim.flash?1:0):f.flash>.04?1:0
   if(anim)anim.flash=false
   P.face=anim?anim.face||1:p?Math.sign(Math.cos(p.a))||1:f.dash?Math.sign(Math.cos(f.dash.a))||1:f.returning||!r.foes||r.travel?f.heading||1:Math.sign(r.x-f.x)||1
@@ -139,7 +144,8 @@ const MobAnim=(()=>{
   if(f.dash||since<STRIKE_HOLD){P.row=ma.row;P.frame=2;P.dx=f.dash?0:7*(1-since/STRIKE_HOLD);P.lean=.04;P.still=true;return}
   if(since<STRIKE_HOLD+.2){P.row=ma.row;P.frame=3;P.still=true;return}
   const moving=f.moving||0
-  if(m.move!=null&&moving>.25){P.row=m.move;P.frame=Math.floor((f.gait||0)*.7)%4;return}
+  if(m.move!=null&&moving>.25){P.legs=true;P.row=m.move;P.frame=Math.floor((f.gait||0)*.7)%4;return}
+  if(m.run&&moving>.25&&load(m.run[0]).ready){P.legs=true;[P.file,P.row,P.body]=m.run;P.frame=Math.floor((f.gait||0)*.7)%4;return}
   P.row=m.idle
   P.frame=m.fps?Math.floor((t+(f.seed||0)*.37)*m.fps)%4:0
  }
@@ -152,22 +158,22 @@ const MobAnim=(()=>{
   const m=entry(f)
   if(!m)return false
   P.alpha=1
-  if(m.boss){HavocBoss.pose(f,r,P);if(f.anim)f.anim.flash=false}
+  if(m.boss){P.body=m.body;P.legs=false;HavocBoss.pose(f,r,P);if(f.anim)f.anim.flash=false}
   else pose(m,f,r)
   const s=load(P.file)
   if(!s.ready){
    // The boss can stand in with his other sheet while one is loading.
    return false
   }
-  const foot=size*.4,scale=m.tall/m.body,t=r.fxTime||0
+  const foot=size*.4,scale=m.tall/P.body,t=r.fxTime||0
   const moving=P.still?0:f.moving||0,seed=f.seed||0
   const breath=P.still?0:Math.sin(t*2.6+seed)*.016
-  const bob=m.move==null&&!m.boss?Math.abs(Math.sin(f.gait||0))*moving*2.6:0
+  const bob=!P.legs&&m.move==null&&!m.boss?Math.abs(Math.sin(f.gait||0))*moving*2.6:0
   g.save();g.globalAlpha*=P.alpha
   shadow(g,foot,m.tall*.36)
   g.translate(P.face*P.dx,foot-bob)
   g.scale(P.face*scale*(1-breath*.6),scale*(1+breath))
-  g.rotate(P.lean+(m.move==null&&!m.boss?Math.sin(f.gait||0)*moving*.035:0))
+  g.rotate(P.lean+(!P.legs&&m.move==null&&!m.boss?Math.sin(f.gait||0)*moving*.035:0))
   const x=P.frame*s.frameW,y=P.row*s.frameH
   g.drawImage(s.tile,x,y,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH)
   if(P.flash){
