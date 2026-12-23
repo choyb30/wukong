@@ -1,11 +1,13 @@
 # Cuts the riverbank strip, the bridges and steps, and the two village folk for Map 1.
 # Usage: python3 -I tools/cut-river-art.py SRC_DIR GAME_DIR
-# SRC_DIR holds bank.jpg, bridges.jpg, elder.jpg and fisher.jpg (Flow art on flat magenta).
+# SRC_DIR holds bank.jpg, bridges.jpg, elder.jpg, fisher.jpg and dock.jpg (Flow art on flat magenta).
+# Add a third word (bank, bridges, folk or dock) to cut only that one.
 import sys,json
 from PIL import Image
 from scipy import ndimage
 import numpy as np
 S,G=sys.argv[1:3]
+only=sys.argv[3] if len(sys.argv)>3 else None
 def key(name):
   # Pink background to transparency, with the pink taken back out of the soft edges.
   p=np.asarray(Image.open(S+'/'+name+'.jpg').convert('RGB')).astype(np.float32);r,g,b=p[...,0],p[...,1],p[...,2]
@@ -20,30 +22,40 @@ def shrink(z,w,h):
   z[...,:3]=(z[...,:3]*255/np.maximum(z[...,3:],1)).clip(0,255)
   return Image.fromarray(z.astype('uint8'),'RGBA')
 # Bank: the last part fades into the start, which hides the line where it repeats.
-z=key('bank');rows=np.where(z[...,3].mean(1)>12)[0];z=z[rows[0]:rows[-1]-3];F=160;n=z.shape[1]-F
-t=np.linspace(0,1,F)[None,:,None];t=t*t*(3-2*t);z=np.concatenate([z[:,:F]*t+z[:,n:]*(1-t),z[:,F:n]],1)
-f=shrink(z,round(z.shape[1]*192/z.shape[0]),192);f.save(G+'/art/river-bank.webp',quality=88,method=6)
+if only in (None,'bank'):
+  z=key('bank');rows=np.where(z[...,3].mean(1)>12)[0];z=z[rows[0]:rows[-1]-3];F=160;n=z.shape[1]-F
+  t=np.linspace(0,1,F)[None,:,None];t=t*t*(3-2*t);z=np.concatenate([z[:,:F]*t+z[:,n:]*(1-t),z[:,F:n]],1)
+  f=shrink(z,round(z.shape[1]*192/z.shape[0]),192);f.save(G+'/art/river-bank.webp',quality=88,method=6)
 # Bridges and steps: three upright pieces, each stretched to the same 240 x 480 box.
-z=key('bridges');W=z.shape[1];out=Image.new('RGBA',(3*248,488))
-cols=z[...,3].max(0)>90;lab,n=ndimage.label(ndimage.binary_closing(np.pad(cols,40),iterations=20)[40:-40]);assert n==3,n
-for i,s in enumerate(ndimage.find_objects(lab)):
-  q=z[:,s[0]];y=np.where((q[...,3]>90).sum(1)>3)[0];out.paste(shrink(q[y[0]:y[-1]+1],240,480),(248*i+4,4))
-out.save(G+'/art/river-bridges.webp',quality=88,method=6)
+if only in (None,'bridges'):
+  z=key('bridges');W=z.shape[1];out=Image.new('RGBA',(3*248,488))
+  cols=z[...,3].max(0)>90;lab,n=ndimage.label(ndimage.binary_closing(np.pad(cols,40),iterations=20)[40:-40]);assert n==3,n
+  for i,s in enumerate(ndimage.find_objects(lab)):
+    q=z[:,s[0]];y=np.where((q[...,3]>90).sum(1)>3)[0];out.paste(shrink(q[y[0]:y[-1]+1],240,480),(248*i+4,4))
+  out.save(G+'/art/river-bridges.webp',quality=88,method=6)
 # Folk: four poses each (still, blink, talk, pleased), feet on one line and one spot.
-out=Image.new('RGBA',(4*260,2*320));info=[]
-for j,name in enumerate(['elder','fisher']):
-  z=key(name);lab,n=ndimage.label(z[...,3]>60);size=ndimage.sum(z[...,3]>60,lab,range(1,n+1))
-  big=sorted(np.argsort(size)[-4:]+1,key=lambda k:ndimage.center_of_mass(lab==k)[1]);boxes=ndimage.find_objects(lab)
-  mid=[(boxes[k-1][1].start+boxes[k-1][1].stop)/2 for k in big];owner=np.zeros(n+1,int)
-  for k in range(1,n+1):
-    c=(boxes[k-1][1].start+boxes[k-1][1].stop)/2;owner[k]=int(np.argmin([abs(c-m) for m in mid]))+1 if size[k-1]>25 else 0
-  own=owner[ndimage.grey_dilation(lab,9)];H=max(boxes[k-1][0].stop-boxes[k-1][0].start for k in big);k0=300/H
-  for i,k in enumerate(big):
-    q=z.copy();q[...,3]*=own==i+1;y=np.where((q[...,3]>60).sum(1)>2)[0];foot=y[-1]
-    # Stand on the middle of the body, not the staff: the body is wide just above the feet.
-    band=(lab==k)[int(foot-.30*H):int(foot-.2*H)].sum(0);x=np.arange(len(band));dense=band>.45*band.max();cx=int(x[dense].mean())
-    hw=int(130/k0);top=int(foot-316/k0);box=np.zeros((int(320/k0),2*hw,4),np.float32)
-    ys=max(0,top);src=q[ys:foot+4,max(0,cx-hw):cx+hw];box[ys-top:ys-top+src.shape[0],max(0,hw-cx):max(0,hw-cx)+src.shape[1]]=src
-    out.paste(shrink(box,260,320),(260*i,320*j))
-out.save(G+'/art/village-folk.webp',quality=90,method=6)
-print(f.size)
+if only in (None,'folk'):
+  out=Image.new('RGBA',(4*260,2*320));info=[]
+  for j,name in enumerate(['elder','fisher']):
+    z=key(name);lab,n=ndimage.label(z[...,3]>60);size=ndimage.sum(z[...,3]>60,lab,range(1,n+1))
+    big=sorted(np.argsort(size)[-4:]+1,key=lambda k:ndimage.center_of_mass(lab==k)[1]);boxes=ndimage.find_objects(lab)
+    mid=[(boxes[k-1][1].start+boxes[k-1][1].stop)/2 for k in big];owner=np.zeros(n+1,int)
+    for k in range(1,n+1):
+      c=(boxes[k-1][1].start+boxes[k-1][1].stop)/2;owner[k]=int(np.argmin([abs(c-m) for m in mid]))+1 if size[k-1]>25 else 0
+    own=owner[ndimage.grey_dilation(lab,9)];H=max(boxes[k-1][0].stop-boxes[k-1][0].start for k in big);k0=300/H
+    for i,k in enumerate(big):
+      q=z.copy();q[...,3]*=own==i+1;y=np.where((q[...,3]>60).sum(1)>2)[0];foot=y[-1]
+      # Stand on the middle of the body, not the staff: the body is wide just above the feet.
+      band=(lab==k)[int(foot-.30*H):int(foot-.2*H)].sum(0);x=np.arange(len(band));dense=band>.45*band.max();cx=int(x[dense].mean())
+      hw=int(130/k0);top=int(foot-316/k0);box=np.zeros((int(320/k0),2*hw,4),np.float32)
+      ys=max(0,top);src=q[ys:foot+4,max(0,cx-hw):cx+hw];box[ys-top:ys-top+src.shape[0],max(0,hw-cx):max(0,hw-cx)+src.shape[1]]=src
+      out.paste(shrink(box,260,320),(260*i,320*j))
+  out.save(G+'/art/village-folk.webp',quality=90,method=6)
+# Dock and boat, side by side, 300 px tall.
+if only in (None,'dock'):
+  z=key('dock');W=z.shape[1]//2;parts=[]
+  for q in (z[:,:W],z[:,W:]):
+    m=q[...,3]>90;y=np.where(m.sum(1)>3)[0];x=np.where(m.sum(0)>3)[0];q=q[y[0]:y[-1]+1,x[0]:x[-1]+1];parts.append(shrink(q,round(q.shape[1]*300/q.shape[0]),300))
+  out=Image.new('RGBA',(sum(p.width for p in parts)+12,308));x=4
+  for p in parts:out.paste(p,(x,4));print('dock.webp piece',x,4,*p.size);x+=p.width+4
+  out.save(G+'/art/river-dock.webp',quality=90,method=6)

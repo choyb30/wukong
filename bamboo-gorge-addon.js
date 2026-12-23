@@ -560,7 +560,7 @@ sprite=function(g,id,x,y,size,flip){
 // Open axes and walk-through thresholds have no center blocker.
 const plans=[
  // The river hamlet. Leave the incoming trail between the workshop and stall.
- [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',163,9,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['env_pier',-39,192,91],['b7',-98,118,73],['b7',32,98,68]],
+ [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',163,9,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['b7',-98,118,73],['b7',32,98,68]],
  // At the chimes the old through-trail crosses 54 units east of its guide pin.
  [['l1',54,-44,166],['t4',-37,9,54,9],['t4',142,6,54,9],['t3',-67,-55,74],['t3',175,-55,74],['t2',-113,-27,39],['t5',-42,104,58,7]],
  // Leave the original four training dummies and their interaction lane open.
@@ -578,7 +578,11 @@ const plans=[
  // Keep the arena, south threshold and mouth of the cave clear.
  [['c3',0,-91,207,55],['b8',gateX,gateY+2,150],['b1',-168,-45,102],['b1',168,-45,100],['store',-160,151,65,18],['brazier',92,-88,48,10],['brazier',-92,-88,48,10]]
 ]
+// The hamlet's dock runs straight on from the steps: middle, top edge, width, height.
+const DOCK={x:-33,y:122,w:114,h:142}
 function installSite(w,o){
+ // Wukong can walk out along the planks.
+ if(o===hamlet)w.dock={...pt(o,DOCK.x,DOCK.y+DOCK.h*.4),a:Math.PI/2,len:DOCK.h*.84,w:DOCK.w*.66}
  const at=(kind,x,y,size,rad=0,flip=false)=>{
   const key=heights[kind]||FortArt.cutout(kind)?'bg_'+kind:kind
   const prop={...pt(o,x,y),kind:key,size,walkable:true,gorge:true,flip}
@@ -767,8 +771,7 @@ function garden(g,o){
   }
  }else if(o===hamlet){
   paving(g,-33,90,42,7)
-  path(g,'M17 161Q39 169 70 141Q58 180 17 161','#98623c','#493729',2)
-  stroke(g,35,149,55,170,'#523825',3)
+  SunkWater.dock(g,DOCK.x,DOCK.y,DOCK.w,DOCK.h)
  }else if(o===dojo){seal(g,64,42);paving(g,0,92,37,5)}
  else if(o===glade){
   for(const [x,y] of [[-133,34],[130,93],[-113,109],[117,-94]]){
@@ -978,7 +981,7 @@ travelHUD=function(r,m,n,h,cy,q){
  if(!walking(r))return baseTravelHUD.apply(this,arguments)
  const goal=r.gorgeWalk?.site||(facingGate(r)?gate:null)
  if(nearby(r))r.zoneUntil=0
- if(goal)q={point:goal,title:goal.code+' · '+goal.action,label:goal.name,detail:r.gorgeWalk?'Following the gorge trail. Drag to take control.':'Walk north through the arch or tap Gorge to choose a trail.'}
+ if(goal)q={point:goal,title:goal.action,label:goal.name,detail:r.gorgeWalk?'Following the gorge trail. Drag to take control.':'Walk north through the arch or tap Gorge to choose a trail.'}
  return baseTravelHUD(r,m,n,h,cy,q)
 }
 const baseStops=drawTrailStops
@@ -1036,7 +1039,7 @@ drawTrailStops=function(r,cy,h){
   }
   c.restore()
   const ly=y+[249,-191,253,249,297,-185,247,255,gateY+34][o.i]
-  if((o!==cavern||ly<h-164*h/window.innerHeight)&&Math.abs(x-200)<gameHUD.width/2+30&&Math.abs(ly-cy)>66&&(Math.abs(ly-cy)>169||Math.abs(ly-cy)<100))mapLabel(x,ly,o.code+' · '+(o.pay&&completed(r,o)?'Secured':o.name),o.pay&&!completed(r,o)?'#ffae91':'#a1ffe1')
+  if((o!==cavern||ly<h-164*h/window.innerHeight)&&Math.abs(x-200)<gameHUD.width/2+30&&Math.abs(ly-cy)>66&&(Math.abs(ly-cy)>169||Math.abs(ly-cy)<100))mapLabel(x,ly,(o.pay&&completed(r,o)?'Secured':o.name),o.pay&&!completed(r,o)?'#ffae91':'#a1ffe1')
  }
  c.restore()
 }
@@ -1098,7 +1101,7 @@ gameHUD.frame=function(r){
  if(o&&use.textContent!==o.action)use.textContent=o.action
  if(r?.gorgeBattle&&active){
   const z=r.gorgeBattle
-  $('location').lastChild.textContent=' · '+z.site.code+' · '+(z.root>0?'Snared':z.poison>0?'Poisoned':z.site.name)
+  $('location').lastChild.textContent=' · '+(z.root>0?'Snared':z.poison>0?'Poisoned':z.site.name)
  }
 }
 function card(title,line,buttons,list=false,icon=''){
@@ -1130,7 +1133,7 @@ function openGuide(r){
  const actions=sites.map(o=>{
   const d=Math.round(dist(o,pos(r))/unitsPerMetre)
   const flag=o.flag||[170,0,176,175,177][o.i]
-  return [o.code+'　'+o.name+' · '+d+' m'+(flag&&r.collected.includes(flag)?' ✓':''),()=>go(r,o)]
+  return [o.name+' · '+d+' m'+(flag&&r.collected.includes(flag)?' ✓':''),()=>go(r,o)]
  })
  if(pocket(r).antidotes&&r.hp<stats.hp)actions.push(['Drink antidote · +40 HP',()=>{drink(r);openGuide(r)}])
  actions.push(['Return to trail',trailResume,true])
@@ -1327,7 +1330,7 @@ function battle(parent,o){
  MobAnimator.begin(run)
  if(typeof ArenaMist!=='undefined')ArenaMist.enter(run)
  startFight()
- if(typeof gameHUD!=='undefined'&&gameHUD.banner)gameHUD.banner(o.name,o.code+' · Bamboo Gorge')
+ if(typeof gameHUD!=='undefined'&&gameHUD.banner)gameHUD.banner(o.name,'Bamboo Gorge')
 }
 function resolve(r,won){
  if(run!==r)return

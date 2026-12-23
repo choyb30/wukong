@@ -11,9 +11,9 @@ const SunkWater=(()=>{
  const FORD=[60,170]                      // the wall sinks away between these distances from stepping stones
  // ===== end of the numbers =====
  const STEP=6,CELL=64,TOP=.2              // TOP: share of the bank picture that is grass above the edge
- let bank,wood,bodies=[],near=new Map(),rims=new Map(),lakePath=null
+ let bank,wood,pier,bodies=[],near=new Map(),rims=new Map(),lakePath=null
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t
- const art=()=>{bank||=asset('art/river-bank.webp');wood||=asset('art/river-bridges.webp')}
+ const art=()=>{bank||=asset('art/river-bank.webp');wood||=asset('art/river-bridges.webp');pier||=asset('art/river-dock.webp')}
 
  // Evenly spaced points along a line, each with its direction.
  function even(list,closed,soft=6){
@@ -205,8 +205,23 @@ const SunkWater=(()=>{
   if(col<2){g.save();g.translate(7,14);g.rotate(t);g.fillStyle='#06212c4d';g.beginPath();g.roundRect(-w/2+3,-len/2+30,w-6,len-60,6);g.fill();g.restore()}
   g.rotate(t);g.drawImage(cv,-w/2,-len/2,w,len);g.restore();return true
  }
+ // A straight dock with its top edge at x, y, and a boat moored beside it.
+ function dock(g,x,y,w,h){
+  art();if(!pier.naturalWidth)return
+  const ring=(cx,cy,r)=>{g.strokeStyle='#e4f8f58c';g.lineWidth=1.6;g.beginPath();g.ellipse(cx,cy,r,r*.38,0,0,7);g.stroke()}
+  const shade=(cx,cy,a,b)=>{g.fillStyle='#06212c55';g.beginPath();g.ellipse(cx,cy,a,b,0,0,7);g.fill()}
+  g.save();g.imageSmoothingQuality='high'
+  g.fillStyle='#06212c4d';g.beginPath();g.roundRect(x-w*.36+8,y+h*.56,w*.74,h*.42,8);g.fill()
+  for(const s of [-1,1])ring(x+s*w*.33,y+h*.965,11)
+  const bx=x+w*.5+34,by=y+h*.46,bh=h*.54,bw=bh*141/300
+  shade(bx+4,by+bh*.55,bw*.56,bh*.47);ring(bx,by+bh*.9,bw*.42)
+  g.drawImage(pier,214,4,141,300,bx-bw/2,by,bw,bh)
+  // Mooring rope from the dock's front post to the bow.
+  g.strokeStyle='#8d6f45';g.lineWidth=2;g.beginPath();g.moveTo(x+w*.42,y+h*.72);g.quadraticCurveTo(x+w*.6,y+h*.86,bx,by+bh*.04+4);g.stroke()
+  g.drawImage(pier,4,4,206,300,x-w/2,y,w,h);g.restore()
+ }
  // Is this point on the deck of a bridge? Keeps ripples off the planks.
- const onSpan=(w,x,y)=>[w.bridge,w.westBridge,...(w.footbridges||[])].some(b=>{if(!b)return false;const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),d=Math.sin(b.a);return Math.abs(dx*c+dy*d)<b.len/2+12&&Math.abs(dy*c-dx*d)<b.w/2+16})
- return {setup,paint,onSpan,northBank,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
+ const onSpan=(w,x,y)=>[w.bridge,w.westBridge,w.dock,...(w.footbridges||[])].some(b=>{if(!b)return false;const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),d=Math.sin(b.a);return Math.abs(dx*c+dy*d)<b.len/2+12&&Math.abs(dy*c-dx*d)<b.w/2+16})
+ return {setup,paint,dock,onSpan,northBank,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
 })()
 window.SunkWater=SunkWater

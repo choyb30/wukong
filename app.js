@@ -1330,7 +1330,7 @@ function openingPacks(m){
  const hill=m.shrines[0],court=m.wild.courts[0],fisher=m.route.fisher
  return [
   [hill,-127,-267,0,1,'Hill patrol'],
-  [court,114,183,0,1,'Courtyard patrol'],
+  [court,-360,-10,0,1,'Courtyard patrol'],   // on the grass west of the hamlet, clear of the river
   [fisher,-163,-79,.64,-.77,'Fisher’s trail']
  ].map(([o,x,y,ux,uy,name],i)=>({
   name,cx:o.x+x,cy:o.y+y,ux,uy,phase:i*2.1,foes:roamFoes(4,24),gone:false
@@ -2538,7 +2538,7 @@ function firstMapFeatures(nodes,path,shrines){
  }
  features.push(...terraceProps)
  const outletLine=[];for(let k=0;k<=80;k++){const t=k/80,s=1-t,[a,b,c]=outletPts;outletLine.push({x:s*s*a.x+2*s*t*b.x+t*t*c.x,y:s*s*a.y+2*s*t*b.y+t*t*c.y})}
- return {courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
+ return {dock:null,courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
 }
 // First-map ground in the style of Hayden's reference paintings: pale sage grass with
 // soft blotches, leaf flecks, tufts, petals and small flowers; a sandy trail with a
@@ -3379,7 +3379,7 @@ function mapBuild(level,forts=false){
  }
  function onFord(x,y){pen.lineWidth=70;const hit=wild.fords.some(f=>!f.bridged&&pen.isPointInStroke(f.path,x,y));pen.lineWidth=125;return hit}
  function onBridge(x,y){
-  for(const b of [wild?.bridge,wild?.westBridge,...(wild?.footbridges||[])]){
+  for(const b of [wild?.bridge,wild?.westBridge,wild?.dock,...(wild?.footbridges||[])]){
    if(!b)continue
    const dx=x-b.x,dy=y-b.y,u=dx*Math.cos(b.a)+dy*Math.sin(b.a),v=-dx*Math.sin(b.a)+dy*Math.cos(b.a)
    if(Math.abs(u)<b.len/2&&Math.abs(v)<b.w/2)return true

@@ -767,3 +767,7 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Raft landing, dock and reeds are measured from the river's middle, so they stay on the bank.
 - Elder Gibbon and Old Fisher have bodies (`folkBody` in app.js, art/village-folk.webp: still, blink, talk, pleased).
 - Google Flow art cut by tools/cut-river-art.py. New test: tools/bridge-test.js. Failing before and after this change alike: area, foothills, npc, camp, discovery, fighter, fort-art, mobile, mountain-render, replay and rescue tests.
+
+## Straight dock at the River Hamlet (v71, 2026-12-23)
+- Hayden: the old dock was slanted and cut off. A straight one now runs on from the steps over the water, with a moored boat (`SunkWater.dock`, `DOCK` in bamboo-gorge-addon.js, art/river-dock.webp). Wukong can walk out on it (`wild.dock`).
+- The Courtyard patrol stood in the river; it now walks the grass west of the hamlet.
