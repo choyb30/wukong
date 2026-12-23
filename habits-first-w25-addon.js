@@ -250,10 +250,10 @@ const WukongHabitsFirstW25 = (() => {
         if(sc.type==='week'){const left=typeof weekLeft==='function'?weekLeft(r):0;return sc.times+'× / week · '+(left?left+' left this week':'week done ✓')}
         const ds=(sc.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));return String(ds)==='1,2,3,4,5'?'Weekdays':ds.map(i=>DN[i]).join(' ')};
       const meta=r=>{const p=P[r.pillar],on=due(r)||r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0;
-        return '<div class=vowMeta>'+(p?'<span class="vowTag '+r.pillar+'">'+p.name.toUpperCase()+'</span>':'')+'<small>'+schedText(r)+(on||d.done.includes(r.title)?'':' · rest day')+'</small></div>'};
+        return '<div class=vowMeta>'+(p?'<span class="vowTag '+r.pillar+'">'+p.icon+p.name.toUpperCase()+'</span>':'')+'<small>'+schedText(r)+(on||d.done.includes(r.title)?'':' · rest day')+'</small></div>'};
       const counted=live.filter(r=>due(r)||d.done.includes(r.title)||(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0));
       const G=typeof db!=='undefined'?db.grace:null, scrolls=G?.scrolls??0, rested=!!d.grace;
-      box.innerHTML='<div class=row><h3>Daily vows</h3><span class=vowHead>'+(G?'<button type="button" data-hf="grace" class="graceChip'+(rested?' rested':'')+'" aria-label="Grace Scrolls: '+scrolls+'">📜 '+(rested?'Rested':scrolls)+'</button>':'')+'<b>'+counted.filter(r=>d.done.includes(r.title)).length+' / '+counted.length+'</b></span></div>'+
+      box.innerHTML='<div class=row><h3>Daily vows</h3><span class=vowHead>'+(G?'<button type="button" data-hf="grace" class="graceChip'+(rested?' rested':'')+'" aria-label="Grace Scrolls: '+scrolls+'">'+vowIcon('scroll')+' '+(rested?'Rested':scrolls)+'</button>':'')+'<b>'+counted.filter(r=>d.done.includes(r.title)).length+' / '+counted.length+'</b></span></div>'+
         live.map(r=>{
           const p=progress(r),done=d.done.includes(r.title);
           const name=safe(r.title), off=!due(r)&&!done&&!(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0);

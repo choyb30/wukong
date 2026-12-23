@@ -1,0 +1,57 @@
+// One short tip the first time each thing comes up, instead of explaining it all at the start (Hayden, 2026-12-23).
+// Each shows once per save and is remembered in db.tips. Moving and fighting are taught in the Misty Ravine,
+// and the bridge seal explains itself, so neither has a tip here. The opening screens are in onboarding.js.
+const FirstTips=(()=>{
+ // TIPS TUNING
+ const CHECK=500          // ms between looks at what is happening
+ const HURT=.6            // the healing tips wait until he is below this share of his health
+ const FIGHT_SECONDS=7    // in a fight a tip leaves by itself, so it never sits on the action
+ const walking=r=>!!r?.travel&&!r.subzone&&!r.hall&&!r.travel.full&&!r.vista&&!r.travel.auto
+ const hurt=r=>r.hp>0&&r.hp<stats.hp*HURT
+ // when: it is time to show it. used: the player has already done it, so the tip goes away.
+ const TIPS=[
+  {id:'brew',fight:true,text:'Hurt? Tap <b>Brew</b> to heal.',when:r=>!!r&&!r.travel&&!r.ravine&&hurt(r)&&!$('dBrew').disabled,used:r=>(r.fighter?.drinks||r.healsUsed||0)>0},
+  {id:'satchel',text:'Hurt? Open your <b>Satchel</b> and eat something.',when:r=>walking(r)&&hurt(r)&&db.satchel.berries+db.satchel.lingzhi+db.satchel.ginseng+db.satchel.tonic>0},
+  {id:'loadout',text:'New gear is ready. Tap <b>his portrait</b> to put it on.',when:r=>walking(r)&&LoadoutSheet.canUpgrade()&&LoadoutSheet.atShrine(),used:()=>LoadoutSheet.shown},
+  {id:'wind',text:'Not sure where to go? Tap <b>Guiding wind</b>.',when:r=>walking(r)&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
+  {id:'grace',today:true,text:'You earned a <b>Grace Scroll</b>. Use it on a day you need to rest, and your streak is safe.',when:()=>!$('today').hidden&&db.grace.scrolls>0}
+ ]
+ // Automated tests drive the game directly, so tips only start there with ?tips.
+ const quiet=navigator.webdriver&&!/[?&]tips\b/.test(location.search)
+ const card=document.createElement('div')
+ card.id='firstTip';card.hidden=true;card.setAttribute('role','status')
+ card.innerHTML='<p></p><button type="button">Got it</button>'
+ document.body.append(card)
+ for(const t of ['pointerdown','touchstart'])card.addEventListener(t,e=>e.stopPropagation(),{passive:true})
+ card.querySelector('button').onclick=e=>{e.stopPropagation();finish()}
+ let now=null,since=0
+
+ const seen=id=>db.tips.includes(id)
+ function finish(){
+  if(!now)return
+  if(!seen(now.id)){db.tips=db.tips.concat(now.id);persist()}
+  now=null;card.hidden=true
+ }
+ const covered=()=>!!document.querySelector('dialog[open],#vowSheet,#wukongGuide,#wukongSplash,#loadScreen')||StoryScenes.busy||StoryScenes.filming
+ function look(){
+  if(freeMode||mountainReplay||document.hidden)return
+  const r=active?run:null,ok=t=>t.today?t.when():!!r&&!$('game').hidden&&t.when(r)
+  if(now){
+   if(now.used?.(r||run||{})||now.fight&&performance.now()-since>FIGHT_SECONDS*1000)return finish()
+   // Something else came up: put it away and offer it again later.
+   if(covered()||!ok(now)){now=null;card.hidden=true}
+   return
+  }
+  if(covered())return
+  now=TIPS.find(t=>!seen(t.id)&&ok(t))||null
+  if(!now)return
+  if(now.used?.(r||{}))return finish()
+  since=performance.now()
+  card.firstChild.innerHTML=now.text
+  card.className=now.fight?'fight':now.today?'today':''
+  card.hidden=false
+ }
+ if(!quiet)setInterval(look,CHECK)
+ return {look,TIPS}
+})()
+window.FirstTips=FirstTips

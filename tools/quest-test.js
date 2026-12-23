@@ -34,7 +34,7 @@ function take(){
 function fight(i){take();follow();check(!r.travel&&r.wave===i,'fight '+i);r.foes=[];waveDone(r);active=false}
 fight(1)
 for(const action of ['Reassure','Lift branch']){
-  follow();check(r.action==='Guide closer','search area');follow();check(r.action===action,action);missionAction(r)
+  follow();check(r.action===''&&inReach(r,mission(r).point,236),'search area');follow();check(r.action===action,action);missionAction(r)
 }
 check(r.wave===1,'both children safe');startFight();active=false
 take()
@@ -50,14 +50,14 @@ go(w.secrets[0]);check(r.action==='Enter stone hall','cave hall');missionAction(
 check(r.hall,'interior')
 for(let idx=0;idx<2;idx++){
  hallAction(r)
- for(let j=0;j<140&&r.hall.auto;j++)step(.033)
+ r.hall.auto=true;for(let j=0;j<140&&r.hall.auto;j++)step(.033)
  hallAction(r)
 }
 check(r.foes[0]?.jade,'expected guardian')
 r.foes[0].hp=0;step(.033)
 check(has(119)&&r.travel,'duel won')
 hallAction(r)
-for(let j=0;j<140&&r.hall.auto;j++)step(.033)
+r.hall.auto=true;for(let j=0;j<140&&r.hall.auto;j++)step(.033)
 hallAction(r)
 check(!r.hall&&r.wave===4&&has(114),'cave')
 startFight();active=false

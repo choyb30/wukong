@@ -41,7 +41,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
    }
    if(!enterHall(r))throw Error('walk to entrance '+JSON.stringify([r.px,r.py,r.action,r.collected]))
    function interact(){
-    hallAction(r)
+    if(hallNearby(r))hallAction(r);else r.hall.auto=true
     for(let j=0;j<180&&r.hall.auto;j++)step(.033)
     hallAction(r)
    }
@@ -64,7 +64,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
    startFight();active=false
    const r=run
    if(!enterHall(r)||hallGoal().id!==118)throw Error('interrupted fight')
-   hallAction(r);for(let j=0;j<180&&r.hall.auto;j++)step(.033)
+   r.hall.auto=true;for(let j=0;j<180&&r.hall.auto;j++)step(.033)
    hallAction(r)
    if(!r.foes[0]?.jade)throw Error('guardian after reload')
    // Use the v46 tap combo, including the normal recovery delay and chase.
@@ -87,7 +87,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000'
    const r=run
    r.py=r.land.wild.falls.y-40
    if(!enterHall(r)||hallGoal().id!==114)throw Error('win persistence')
-   hallAction(r);for(let j=0;j<180&&r.hall.auto;j++)step(.033)
+   r.hall.auto=true;for(let j=0;j<180&&r.hall.auto;j++)step(.033)
    hallAction(r)
    if(!has(114)||r.hall||db.checkpoint.wave!==4||r.wave!==4)throw Error('handoff')
   })

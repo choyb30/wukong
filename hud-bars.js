@@ -61,6 +61,6 @@
   if(!r.travel&&!r.qiCast)for(const q of gameHUD.qiSkills)if(gameHUD.loadout().includes(q.id)&&(r.qi??cap)>=q.cost&&!(r.qiCd?.[q.key]>0))can=true
   if(can!==ready)qiBar.classList.toggle('ready',ready=can)
   if(!!r.travel!==travel){travel=!!r.travel;expand(travel)}   // folded away during fights
-  if(form!==formStage){form=formStage;medal.firstChild.src=art[formStage]}
+  if(form!==formStage){form=formStage;medal.firstChild.src=WukongForms.face(formStage)}
  }
 })()

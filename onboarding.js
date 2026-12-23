@@ -1,1121 +1,264 @@
-// Wukong's Vow — Main Home Screen Onboarding Tutorial (Standalone Zero-Conflict Drop-In)
-// Full-screen swipeable 5-page walkthrough for new users on #today.
-// Leaves app.js, style.css, and localStorage.wukong1 completely untouched.
+// Wukong's Vow: the opening for new players. Three screens, played once, before the first visit to Today.
+//   1 the hook, 2 pick three habits, 3 tick one and watch the headband loosen, then straight into the game.
+// Replay it from Settings > View tutorial. A replay is only a demo: it never changes habits or ticks.
+// The short tips that come up later, during play, are in first-tips.js.
 (() => {
-  if (window.WukongOnboarding) return;
+  if (window.WukongOnboarding) return
 
-  const STORAGE_KEY = 'wukong25_onboarding_v1';
-  const TOTAL_SLIDES = 5;
+  // OPENING TUNING · the habits on offer, how many to pick, and seconds each form is shown.
+  const PICK = 3
+  const FORM_SECONDS = 1.5
+  const HABITS = [['Drink water', 'body'], ['Exercise', 'body'], ['Read 10 pages', 'mind'], ['Plan my day', 'mind'], ['Meditate', 'spirit'], ['Sleep on time', 'spirit']] // [name, pillar]
+  const PORTRAITS = ['awakening', 'infant', 'disciple', 'warrior', 'monkeyking']
 
-  const FRET_SVG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='none' stroke='%23edc575' stroke-opacity='.68' d='M1 28V8h13V1H8v13H1V8h7V1h20'/%3E%3C/svg%3E\")";
+  const STORAGE_KEY = 'wukong25_onboarding_v1'
+  const PAGES = 3
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
 
-  const CROWN_SVG = `<svg class="wgCrown" viewBox="0 0 120 52" aria-hidden="true">
-    <defs>
-      <linearGradient id="wgGold" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fff0b5"/>
-        <stop offset="45%" stop-color="#f2be57"/>
-        <stop offset="100%" stop-color="#b57722"/>
-      </linearGradient>
-    </defs>
-    <path d="M12 36 C16 14, 42 10, 56 26 C60 30, 60 30, 64 26 C78 10, 104 14, 108 36 C100 32, 90 30, 78 33 C69 35, 64 40, 60 40 C56 40, 51 35, 42 33 C30 30, 20 32, 12 36 Z" fill="none" stroke="url(#wgGold)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M46 21 C41 11, 26 11, 22 21 C20 27, 27 30, 31 25" fill="none" stroke="url(#wgGold)" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M74 21 C79 11, 94 11, 98 21 C100 27, 93 30, 89 25" fill="none" stroke="url(#wgGold)" stroke-width="3.2" stroke-linecap="round"/>
-    <circle cx="60" cy="29" r="3.4" fill="#fff0b5"/>
-  </svg>`;
-
+  // Kept plain on purpose: polished jade, one picture, one line, one button.
   const CSS = `
-#wukongGuide{
-  position:fixed;
-  inset:0;
-  z-index:99990;
-  display:flex;
-  flex-direction:column;
-  background-color:#0b1817;
-  color:#faf3e5;
-  font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
-  padding:max(12px,env(safe-area-inset-top,12px)) max(14px,env(safe-area-inset-right,14px)) max(14px,env(safe-area-inset-bottom,14px)) max(14px,env(safe-area-inset-left,14px));
-  overflow:hidden;
-  isolation:isolate;
-  opacity:0;
-  transform:scale(1.02);
-  transition:opacity .34s cubic-bezier(.16,1,.3,1),transform .38s cubic-bezier(.16,1,.3,1);
-  overscroll-behavior:contain;
-  -webkit-tap-highlight-color:transparent;
-}
-#wukongGuide.open{opacity:1;transform:scale(1)}
-#wukongGuide.closing{opacity:0;transform:scale(1.03);pointer-events:none}
-
-#wukongGuide::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-2;
-  background:
-    radial-gradient(ellipse 85% 55% at 50% 18%,rgba(235,184,78,.16),transparent 65%),
-    linear-gradient(180deg,rgba(7,23,23,.86) 0%,rgba(11,29,28,.80) 45%,rgba(7,20,19,.94) 100%),
-    url("art/today-bg.webp") center/cover no-repeat;
-}
-#wukongGuide::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  background:radial-gradient(circle at 50% 100%,rgba(34,92,76,.22),transparent 58%);
-}
-
+#wukongGuide{position:fixed;inset:0;z-index:99990;overflow-y:auto;overscroll-behavior:contain;background:url("art/opening-jade.webp") center top/auto 116% no-repeat #164f40;color:#f5f3e4;font:16px/1.4 system-ui,-apple-system,sans-serif;opacity:0;transition:opacity .34s;-webkit-tap-highlight-color:transparent}
+#wukongGuide.open{opacity:1}
+#wukongGuide.closing{pointer-events:none}
 #wukongGuide *{box-sizing:border-box}
+#wukongGuide .wgPage{min-height:100%;width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top,0px)) 24px max(22px,env(safe-area-inset-bottom,0px))}
+#wukongGuide .wgTop{display:flex;align-items:center;justify-content:space-between;min-height:44px;flex:none}
+#wukongGuide .wgStep{display:flex;gap:7px}
+#wukongGuide .wgStep i{width:6px;height:6px;border-radius:50%;background:#ffffff45}
+#wukongGuide .wgStep i.on{background:#f3d98f}
+#wukongGuide button{margin:0;border:0;box-shadow:none;font:inherit;cursor:pointer}
+#wukongGuide button:focus-visible{outline:3px solid #f3d98f;outline-offset:2px}
+#wukongGuide .wgLink{min-height:44px;padding:0;background:none;color:#d3e6d8;font-size:16px}
+#wukongGuide h2,#wukongGuide .wgGain{margin:0;font:400 clamp(30px,8.8vw,38px)/1.16 'Wukong Wei',Georgia,serif;color:#fbf8ea;text-align:center;text-shadow:none;text-wrap:balance;outline:0}
+#wukongGuide .wgGain{color:#f7dc92}
+#wukongGuide .wgSub{margin:8px auto 0;max-width:320px;text-wrap:balance;color:#d3e6d8;text-align:center}
+#wukongGuide .wgFoot{margin-top:auto;padding-top:22px;text-align:center}
+#wukongGuide .wgMain{width:100%;min-height:54px;border-radius:6px;background:#e3f0df;color:#123f34;font:400 23px/1 'Wukong Wei',Georgia,serif;padding:3px 0 0}
+#wukongGuide .wgMain:disabled{background:#ffffff1f;color:#d3e6d8;opacity:1;cursor:default}
 
-/* Top bar */
-#wukongGuide .wgTop{
-  width:100%;
-  max-width:440px;
-  margin:0 auto 10px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex:none;
-  min-height:36px;
-}
-#wukongGuide .wgStep{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:.18em;
-  text-transform:uppercase;
-  color:#f2cb77;
-  padding:5px 11px;
-  border-radius:999px;
-  background:rgba(19,43,40,.78);
-  border:1px solid rgba(214,164,64,.42);
-}
-#wukongGuide .wgSkip{
-  background:transparent;
-  border:1px solid rgba(235,207,140,.28);
-  color:#d9cfb9;
-  font-size:13px;
-  font-weight:600;
-  padding:6px 13px;
-  border-radius:999px;
-  cursor:pointer;
-  transition:border-color .2s,color .2s,background .2s;
-}
-#wukongGuide .wgSkip:hover,#wukongGuide .wgSkip:active{
-  color:#ffdf94;
-  border-color:rgba(255,203,112,.68);
-  background:rgba(255,203,112,.09);
-}
+#wukongGuide .wgForms,#wukongGuide .wgHero{position:relative;flex:1;min-height:170px;display:grid;place-items:center}
+#wukongGuide .wgForms{max-height:400px;margin:22px 0 0}
+#wukongGuide .wgHero{max-height:270px;margin-bottom:14px}
+#wukongGuide .wgForms img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
+#wukongGuide .wgForms img.on{opacity:1}
+#wukongGuide .wgForm{margin:8px 0 0;text-align:center;color:#d3e6d8;font:400 21px/1.2 'Wukong Wei',Georgia,serif}
+#wukongGuide .wgPose{height:100%;aspect-ratio:1;background:url("art/home-awakening.webp") 0 0/400% 400% no-repeat}
 
-/* Viewport & swipe track */
-#wukongGuide .wgViewport{
-  position:relative;
-  flex:1;
-  min-height:0;
-  width:100%;
-  max-width:440px;
-  margin:0 auto;
-  overflow:hidden;
-  touch-action:pan-y;
-}
-#wukongGuide .wgTrack{
-  display:flex;
-  height:100%;
-  will-change:transform;
-  transition:transform .38s cubic-bezier(.22,1,.36,1);
-}
-#wukongGuide .wgTrack.dragging{transition:none}
+#wukongGuide .wgList{display:grid;margin-top:22px}
+#wukongGuide .wgRow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 2px;border-bottom:1px solid #ffffff2e;border-radius:0;background:none;color:#f5f3e4;font-size:18px;text-align:left}
+#wukongGuide .wgRow:last-child{border-bottom:0}
+#wukongGuide .wgRow:after{content:"";flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #b9d8c5;display:grid;place-items:center;color:#123f34;font-size:15px;font-weight:800;line-height:1}
+#wukongGuide .wgRow[aria-pressed=true]:after{content:"✓";background:#e3f0df;border-color:#e3f0df}
+#wukongGuide .wgRow:disabled{color:#a3c6b3;opacity:1}
+#wukongGuide .wgRow:disabled:after{border-color:#ffffff40}
 
-#wukongGuide .wgSlide{
-  flex:0 0 100%;
-  width:100%;
-  height:100%;
-  padding:2px 2px 6px;
-  display:flex;
-  flex-direction:column;
-  text-align:left;
-}
+@media (max-height:700px){#wukongGuide{background-size:auto 142%}#wukongGuide .wgRow{min-height:50px}#wukongGuide .wgList{margin-top:14px}#wukongGuide .wgForm{margin-bottom:18px}}
+@media (orientation:landscape) and (max-height:500px){#wukongGuide .wgPage{max-width:560px}#wukongGuide .wgForms,#wukongGuide .wgHero{flex:none;height:150px;min-height:0}#wukongGuide .wgForm{margin:4px 0 8px}}
+@media (min-aspect-ratio:3/5){#wukongGuide{background-size:100% auto;background-position:center 35%}}
+@media (prefers-reduced-motion:reduce){#wukongGuide,#wukongGuide *{transition:none!important}}
+`
 
-/* Main jade-glass card */
-#wukongGuide .wgCard{
-  position:relative;
-  flex:1;
-  min-height:0;
-  display:flex;
-  flex-direction:column;
-  background:linear-gradient(148deg,rgba(32,68,61,.84),rgba(12,30,31,.90) 64%,rgba(9,23,24,.94));
-  border:1px solid rgba(214,164,64,.55);
-  border-radius:22px;
-  padding:20px 18px 18px;
-  box-shadow:inset 0 1px 0 rgba(255,243,196,.18),0 14px 34px rgba(3,10,9,.52);
-  -webkit-backdrop-filter:blur(10px);
-  backdrop-filter:blur(10px);
-  overflow-y:auto;
-  scrollbar-width:thin;
-  scrollbar-color:rgba(214,164,64,.4) transparent;
-}
-#wukongGuide .wgCard::before,
-#wukongGuide .wgCard::after{
-  content:"";
-  position:absolute;
-  top:9px;
-  left:9px;
-  width:24px;
-  height:24px;
-  pointer-events:none;
-  background:${FRET_SVG} center/contain no-repeat;
-}
-#wukongGuide .wgCard::after{
-  inset:auto 9px 9px auto;
-  transform:rotate(180deg);
-}
+  let root = null, page = 0, demo = false, picks = [], ticked = [], timers = [], prevOverflow = ''
 
-/* Hero visual area per slide */
-#wukongGuide .wgVisual{
-  position:relative;
-  flex:none;
-  min-height:158px;
-  margin-bottom:14px;
-  border-radius:16px;
-  background:radial-gradient(ellipse at 50% 42%,rgba(244,193,86,.16),rgba(11,28,27,.68) 72%);
-  border:1px solid rgba(214,164,64,.26);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-  padding:12px;
-}
-
-/* Typography */
-#wukongGuide .wgKicker{
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:.18em;
-  text-transform:uppercase;
-  color:#9ce3be;
-  margin:0 0 5px;
-}
-#wukongGuide h2{
-  font:400 clamp(22px,6vw,27px)/1.18 Georgia,serif;
-  color:#fff2cc;
-  margin:0 0 8px;
-  text-shadow:0 2px 8px rgba(4,12,11,.6);
-}
-#wukongGuide .wgLead{
-  font-size:14px;
-  line-height:1.45;
-  color:#dcd3c3;
-  margin:0 0 14px;
-}
-
-/* List items inside cards */
-#wukongGuide .wgList{
-  display:grid;
-  gap:8px;
-  margin-top:auto;
-}
-#wukongGuide .wgRow{
-  display:flex;
-  align-items:flex-start;
-  gap:10px;
-  padding:9px 11px;
-  border-radius:12px;
-  background:rgba(8,22,22,.62);
-  border:1px solid rgba(214,164,64,.22);
-}
-#wukongGuide .wgBadge{
-  flex:none;
-  width:28px;
-  height:28px;
-  border-radius:9px;
-  display:grid;
-  place-items:center;
-  font-size:14px;
-  font-weight:700;
-  color:#ffe29b;
-  background:linear-gradient(145deg,rgba(61,115,96,.55),rgba(20,49,44,.9));
-  border:1px solid rgba(235,193,97,.42);
-}
-#wukongGuide .wgRowText{
-  min-width:0;
-  font-size:13px;
-  line-height:1.35;
-  color:#cfc6b6;
-}
-#wukongGuide .wgRowText strong{
-  color:#ffdf93;
-  font-weight:700;
-}
-#wukongGuide .wgRowText>strong:first-child{
-  display:block;
-  font-size:13.5px;
-  letter-spacing:0;
-  margin-bottom:1px;
-}
-
-/* Slide 1 visual: Evolution arc */
-#wukongGuide .wgArc{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  width:100%;
-}
-#wukongGuide .wgSpriteBox{
-  position:relative;
-  width:102px;
-  height:112px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-}
-#wukongGuide .wgSpriteBox::before{
-  content:"";
-  position:absolute;
-  width:88px;
-  height:88px;
-  border-radius:50%;
-  border:1px solid rgba(236,175,71,.38);
-  background:radial-gradient(circle,rgba(255,196,86,.26),transparent 70%);
-}
-#wukongGuide .wgSpriteBox.king::before{
-  border-style:dashed;
-  border-color:rgba(255,213,115,.65);
-  background:radial-gradient(circle,rgba(255,199,79,.36),rgba(66,164,132,.14) 55%,transparent 75%);
-}
-#wukongGuide .wgSpriteBox img{
-  position:relative;
-  z-index:1;
-  width:86px;
-  height:86px;
-  object-fit:contain;
-  filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));
-}
-#wukongGuide .wgSpriteBox span{
-  position:relative;
-  z-index:1;
-  margin-top:4px;
-  font-size:10.5px;
-  font-weight:700;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  color:#e7d8b5;
-}
-#wukongGuide .wgArcMid{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  color:#ffcb70;
-}
-#wukongGuide .wgCrown{
-  width:52px;
-  height:24px;
-  filter:drop-shadow(0 0 8px rgba(255,204,92,.45));
-}
-#wukongGuide .wgArrow{
-  font-size:18px;
-  line-height:1;
-  color:#ffd87c;
-  opacity:.9;
-}
-
-/* Slide 2 visual: Mock Habit Cards */
-#wukongGuide .wgHabitDemo{
-  width:100%;
-  display:grid;
-  gap:7px;
-}
-#wukongGuide .wgHabitRow{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  padding:7px 10px;
-  border-radius:10px;
-  background:rgba(15,37,35,.88);
-  border:1px solid rgba(214,164,64,.3);
-  font-size:12.5px;
-  color:#f6eedc;
-}
-#wukongGuide .wgHabitRow.done{
-  border-color:rgba(116,217,171,.5);
-  background:rgba(20,56,48,.85);
-}
-#wukongGuide .wgHabitLeft{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  font-weight:600;
-}
-#wukongGuide .wgCheck{
-  width:18px;
-  height:18px;
-  border-radius:5px;
-  display:grid;
-  place-items:center;
-  font-size:11px;
-  font-weight:800;
-  background:#ffcb70;
-  color:#201406;
-}
-#wukongGuide .wgPill{
-  font-size:10.5px;
-  font-weight:700;
-  padding:2px 7px;
-  border-radius:6px;
-  background:rgba(255,203,112,.16);
-  color:#ffda85;
-  border:1px solid rgba(255,203,112,.32);
-  white-space:nowrap;
-}
-#wukongGuide .wgPill.jade{
-  background:rgba(93,210,166,.16);
-  color:#9ef2ce;
-  border-color:rgba(93,210,166,.38);
-}
-
-/* Slide 3 visual: Aura comparison */
-#wukongGuide .wgAuraWrap{
-  width:100%;
-  display:grid;
-  gap:8px;
-}
-#wukongGuide .wgAuraGrid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-}
-#wukongGuide .wgAuraBox{
-  padding:9px 10px;
-  border-radius:12px;
-  text-align:left;
-}
-#wukongGuide .wgAuraBox.good{
-  background:linear-gradient(145deg,rgba(25,78,63,.86),rgba(13,41,36,.92));
-  border:1px solid rgba(110,224,178,.58);
-}
-#wukongGuide .wgAuraBox.rust{
-  background:linear-gradient(145deg,rgba(78,34,24,.78),rgba(34,18,15,.92));
-  border:1px solid rgba(227,118,88,.48);
-}
-#wukongGuide .wgAuraBox b{
-  display:block;
-  font-size:12.5px;
-  margin-bottom:3px;
-}
-#wukongGuide .wgAuraBox.good b{color:#9ff4cf}
-#wukongGuide .wgAuraBox.rust b{color:#ffb499}
-#wukongGuide .wgAuraBox span{
-  display:block;
-  font-size:11.5px;
-  line-height:1.3;
-  color:#e4dccb;
-}
-#wukongGuide .wgBarBox{
-  padding:8px 10px;
-  border-radius:10px;
-  background:rgba(9,24,23,.82);
-  border:1px solid rgba(214,164,64,.35);
-}
-#wukongGuide .wgBarTop{
-  display:flex;
-  justify-content:space-between;
-  font-size:11px;
-  font-weight:700;
-  color:#ffdc88;
-  margin-bottom:5px;
-}
-#wukongGuide .wgBarTrack{
-  height:6px;
-  border-radius:999px;
-  background:rgba(255,255,255,.12);
-  overflow:hidden;
-}
-#wukongGuide .wgBarFill{
-  width:72%;
-  height:100%;
-  border-radius:inherit;
-  background:linear-gradient(90deg,#47aa91,#ffda82);
-}
-
-/* Slide 4 visual: Real satchel sprites + health icons */
-#wukongGuide .wgLootGrid{
-  width:100%;
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:8px;
-}
-#wukongGuide .wgLootTile{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:5px;
-  padding:9px 4px 8px;
-  border-radius:12px;
-  background:rgba(13,34,32,.84);
-  border:1px solid rgba(214,164,64,.32);
-}
-#wukongGuide .wgSprite{
-  width:42px;
-  height:42px;
-  background-image:url("art/satchel.webp");
-  background-size:400% 400%;
-  background-repeat:no-repeat;
-  filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));
-}
-#wukongGuide .wgLootTile span{
-  font-size:10.5px;
-  font-weight:700;
-  color:#f2dfae;
-  text-align:center;
-  line-height:1.15;
-}
-
-/* Slide 5 visual: Bird's-eye Foothills map preview */
-#wukongGuide .wgMapVisual{
-  padding:0;
-  min-height:152px;
-  background:#0f2421;
-}
-#wukongGuide .wgMapImg{
-  width:100%;
-  height:152px;
-  object-fit:cover;
-  object-position:28% 72%;
-  display:block;
-  filter:saturate(1.06) contrast(1.04);
-}
-#wukongGuide .wgMapShade{
-  position:absolute;
-  inset:0;
-  background:linear-gradient(180deg,rgba(8,22,20,.14) 0%,rgba(8,22,20,.72) 100%);
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  padding:10px 12px;
-}
-#wukongGuide .wgMapTag{
-  font-size:11.5px;
-  font-weight:700;
-  color:#ffeaad;
-  text-shadow:0 1px 4px #000;
-}
-#wukongGuide .wgCampPips{
-  display:flex;
-  gap:5px;
-}
-#wukongGuide .wgCampPips i{
-  font-style:normal;
-  width:21px;
-  height:21px;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  font-size:11px;
-  font-weight:800;
-  background:rgba(16,38,33,.92);
-  color:#ffdc82;
-  border:1px solid #f0c060;
-}
-#wukongGuide .wgCampPips i.boss{
-  background:linear-gradient(145deg,#c94a28,#7d2013);
-  color:#fff2cc;
-  border-color:#ffca72;
-}
-
-/* Bottom controls */
-#wukongGuide .wgBottom{
-  width:100%;
-  max-width:440px;
-  margin:10px auto 0;
-  flex:none;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-#wukongGuide .wgDots{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:7px;
-}
-#wukongGuide .wgDot{
-  width:8px;
-  height:8px;
-  padding:0;
-  border:0;
-  border-radius:999px;
-  background:rgba(255,235,186,.28);
-  cursor:pointer;
-  transition:width .26s cubic-bezier(.22,1,.36,1),background .26s;
-}
-#wukongGuide .wgDot[aria-selected="true"]{
-  width:26px;
-  background:linear-gradient(90deg,#e09f38,#ffe08a);
-  box-shadow:0 0 10px rgba(255,204,96,.48);
-}
-#wukongGuide .wgActions{
-  display:grid;
-  grid-template-columns:88px 1fr;
-  gap:9px;
-}
-#wukongGuide .wgActions.first{
-  grid-template-columns:1fr;
-}
-#wukongGuide .wgActions.first .wgPrev{
-  display:none;
-}
-#wukongGuide .wgPrev,
-#wukongGuide .wgNext{
-  height:46px;
-  border-radius:13px;
-  font-size:15px;
-  font-weight:700;
-  cursor:pointer;
-  transition:transform .14s,filter .18s,border-color .18s;
-  touch-action:manipulation;
-}
-#wukongGuide .wgPrev:active,
-#wukongGuide .wgNext:active{transform:scale(.98)}
-#wukongGuide .wgPrev{
-  background:rgba(19,43,40,.85);
-  color:#efe2c4;
-  border:1px solid rgba(214,164,64,.42);
-}
-#wukongGuide .wgNext{
-  background:linear-gradient(180deg,#ffda7e,#dfa23c);
-  color:#231507;
-  border:1px solid #ffeab0;
-  box-shadow:0 4px 16px rgba(224,162,60,.32),inset 0 1px 0 rgba(255,250,224,.7);
-}
-#wukongGuide .wgNext:hover{filter:brightness(1.06)}
-
-/* Short phone screens (iPhone SE / landscape) */
-@media (max-height:700px){
-  #wukongGuide .wgCard{padding:14px 15px 14px}
-  #wukongGuide .wgVisual{min-height:126px;margin-bottom:10px;padding:9px}
-  #wukongGuide .wgMapVisual,#wukongGuide .wgMapImg{min-height:118px;height:118px}
-  #wukongGuide .wgLead{margin-bottom:10px;font-size:13px}
-  #wukongGuide .wgRow{padding:7px 9px}
-  #wukongGuide .wgPrev,#wukongGuide .wgNext{height:42px}
-}
-@media (prefers-reduced-motion:reduce){
-  #wukongGuide,#wukongGuide .wgTrack,#wukongGuide .wgDot{transition:none}
-}
-`;
-
-  const SLIDES_HTML = `
-    <!-- Slide 1: The Vow -->
-    <div class="wgSlide" role="tabpanel" aria-label="Page 1 of 5: The Vow">
-      <div class="wgCard">
-        <div class="wgVisual">
-          <div class="wgArc">
-            <div class="wgSpriteBox">
-              <img src="art/portrait-awakening.webp" alt="Awakening Wukong">
-              <span>Awakening</span>
-            </div>
-            <div class="wgArcMid">
-              ${CROWN_SVG}
-              <span class="wgArrow" aria-hidden="true">→</span>
-            </div>
-            <div class="wgSpriteBox king">
-              <img src="art/portrait-monkeyking.webp" alt="Monkey King Wukong">
-              <span>Monkey King</span>
-            </div>
-          </div>
-        </div>
-        <p class="wgKicker">Welcome to Wukong’s Vow</p>
-        <h2>Your Habits Forge the Monkey King</h2>
-        <p class="wgLead">Every real-world habit you complete on this screen empowers Sun Wukong on Flower-Fruit Mountain.</p>
-        <div class="wgList">
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">✦</div>
-            <div class="wgRowText"><strong>Today Fuels the Journey</strong>Check off daily habits, sleep, and nutrition to earn XP &amp; copper.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">⚔</div>
-            <div class="wgRowText"><strong>Strength You Can Feel</strong>Discipline unlocks combat bonuses, weapons, armor, and healing brews.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">⛰</div>
-            <div class="wgRowText"><strong>Evolve Through Five Forms</strong>Grow from Awakening to Monkey King as your streak builds.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 2: Daily Habits -->
-    <div class="wgSlide" role="tabpanel" aria-label="Page 2 of 5: Daily Habits">
-      <div class="wgCard">
-        <div class="wgVisual">
-          <div class="wgHabitDemo" aria-hidden="true">
-            <div class="wgHabitRow done">
-              <span class="wgHabitLeft"><span class="wgCheck">✓</span>Drink water</span>
-              <span class="wgPill jade">+10 XP · +5c</span>
-            </div>
-            <div class="wgHabitRow">
-              <span class="wgHabitLeft">Read 10 pages</span>
-              <span class="wgPill">Counter · 6 / 10</span>
-            </div>
-            <div class="wgHabitRow">
-              <span class="wgHabitLeft">Meditate</span>
-              <span class="wgPill">Timer · 05:00</span>
-            </div>
-          </div>
-        </div>
-        <p class="wgKicker">Daily Habits</p>
-        <h2>Check-Offs, Counters &amp; Timers</h2>
-        <p class="wgLead">Tap <strong>+ New Vow</strong> or <strong>Edit</strong> to customize your routine with checkboxes, daily counters, or live timers.</p>
-        <div class="wgList">
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">10</div>
-            <div class="wgRowText"><strong>XP &amp; Copper Per Habit</strong>Each habit gives +10 XP. Your first 5 checks pay 5 copper each (2 copper after).</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">★</div>
-            <div class="wgRowText"><strong>Full-Day Completion Bonus</strong>Clear your entire daily list for an extra +25 XP and +20 copper.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">🔥</div>
-            <div class="wgRowText"><strong>Perfect-Day Milestones</strong>Hit 3, 7, 14, and 30 perfect days for massive bonus XP and copper drops.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 3: Cultivation Aura -->
-    <div class="wgSlide" role="tabpanel" aria-label="Page 3 of 5: The Headband">
-      <div class="wgCard">
-        <div class="wgVisual">
-          <div class="wgAuraWrap" aria-hidden="true">
-            <div class="wgAuraGrid">
-              <div class="wgAuraBox good">
-                <b>✦ Headband loose</b>
-                <span>+25% ATK · −15% dmg taken · Faster guard</span>
-              </div>
-              <div class="wgAuraBox rust">
-                <b>⚠ Headband tight</b>
-                <span>+30% to +50% dmg taken (2+ days missed)</span>
-              </div>
-            </div>
-            <div class="wgBarBox">
-              <div class="wgBarTop"><span>→ Handsome Monkey King</span><span>72 / 100 XP</span></div>
-              <div class="wgBarTrack"><div class="wgBarFill"></div></div>
-            </div>
-          </div>
-        </div>
-        <p class="wgKicker">Cultivation &amp; Combat Wall</p>
-        <h2>Keep Your Headband Loose</h2>
-        <p class="wgLead">Late Foothill enemies wear heavy armor that punishes uncultivated runs. One real habit changes the whole fight.</p>
-        <div class="wgList">
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">⚡</div>
-            <div class="wgRowText"><strong>1 Vow Today = Loose headband</strong>Activate +25% attack and −15% damage taken before entering Story battles.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">🛡</div>
-            <div class="wgRowText"><strong>Pierce Late-Camp Armor</strong>Reach 100 Habit XP for Handsome Monkey King to break through armored foes.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">☯</div>
-            <div class="wgRowText"><strong>Banked Qi Never Wastes</strong>Hit a story bottleneck? Up to 150 surplus XP banks until your breakthrough.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 4: Copper, Satchel, Gear & Health -->
-    <div class="wgSlide" role="tabpanel" aria-label="Page 4 of 5: Copper, Satchel and Health">
-      <div class="wgCard">
-        <div class="wgVisual">
-          <div class="wgLootGrid" aria-hidden="true">
-            <div class="wgLootTile">
-              <i class="wgSprite" style="background-position:66.6667% 100%"></i>
-              <span>Copper</span>
-            </div>
-            <div class="wgLootTile">
-              <i class="wgSprite" style="background-position:0% 100%"></i>
-              <span>Satchel</span>
-            </div>
-            <div class="wgLootTile">
-              <i class="wgSprite" style="background-position:100% 33.3333%"></i>
-              <span>Jujubes</span>
-            </div>
-            <div class="wgLootTile">
-              <i class="wgSprite" style="background-position:33.3333% 0%"></i>
-              <span>Lingzhi</span>
-            </div>
-          </div>
-        </div>
-        <p class="wgKicker">Supplies, Gear &amp; Recovery</p>
-        <h2>Stock Your Satchel &amp; Log Health</h2>
-        <p class="wgLead">Your wallet, Satchel, gear summary, and health cards work together to keep Wukong alive across multi-stage camps.</p>
-        <div class="wgList">
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">🍵</div>
-            <div class="wgRowText"><strong>Satchel &amp; Healing Brews</strong>Spend copper with Mei or gather herbs to brew Lin’s Tonic (+35 HP, 2 brews per camp run).</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">🥢</div>
-            <div class="wgRowText"><strong>Habit-Unlocked Gear</strong>Total habits unlock weapons &amp; armor up to Willow Staff and Bronze Armour on Mountain 1.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">🌙</div>
-            <div class="wgRowText"><strong>Sleep &amp; Nutrition XP</strong>Log Sleep (+20 XP at goal) and Nutrition macros (+5 XP each) to evolve faster.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 5: Adventure & Backup -->
-    <div class="wgSlide" role="tabpanel" aria-label="Page 5 of 5: Ready for Adventure">
-      <div class="wgCard">
-        <div class="wgVisual wgMapVisual">
-          <img class="wgMapImg" src="art/foothills-map.webp" alt="Flower-Fruit Mountain Foothills Map">
-          <div class="wgMapShade">
-            <span class="wgMapTag">Southwest Foothill Camps</span>
-            <div class="wgCampPips" aria-hidden="true">
-              <i>1</i><i>2</i><i>3</i><i class="boss">4</i>
-            </div>
-          </div>
-        </div>
-        <p class="wgKicker">Begin Your Journey</p>
-        <h2>Enter Flower-Fruit Mountain</h2>
-        <p class="wgLead">When you’ve warmed up with a habit, tap <strong>⚔ Adventure · Lv 1</strong> or the <strong>⚔ Game</strong> tab to step onto the mountain.</p>
-        <div class="wgList">
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">🗺</div>
-            <div class="wgRowText"><strong>Raid 4 Camps to Build the Raft</strong>HP carries across stages—gather all four camp drops and defeat the Demon King of Havoc.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">💾</div>
-            <div class="wgRowText"><strong>Keep Your Save Safe</strong>Progress lives in this browser. Use <strong>Settings → Export progress</strong> to back up anytime.</div>
-          </div>
-          <div class="wgRow">
-            <div class="wgBadge" aria-hidden="true">?</div>
-            <div class="wgRowText"><strong>Revisit Anytime</strong>Open <strong>Settings → View tutorial</strong> whenever you want a refresher.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-
-  let styleEl = null;
-  let rootEl = null;
-  let trackEl = null;
-  let stepEl = null;
-  let skipEl = null;
-  let actionsEl = null;
-  let nextEl = null;
-  let dots = [];
-  let index = 0;
-  let isOpen = false;
-  let prevOverflow = '';
-
-  function ensureStyles() {
-    if (styleEl && document.head.contains(styleEl)) return;
-    styleEl = document.createElement('style');
-    styleEl.id = 'wukongGuideCSS';
-    styleEl.textContent = CSS;
-    document.head.appendChild(styleEl);
-  }
-
-  function hasSeen() {
-    try { return localStorage.getItem(STORAGE_KEY) === 'done'; }
-    catch { return false; }
-  }
-
-  function markSeen() {
-    try { localStorage.setItem(STORAGE_KEY, 'done'); }
-    catch {}
-  }
+  const stop = () => { timers.forEach(clearTimeout); timers = [] }
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms))
+  const store = (fn, fallback) => { try { return fn() } catch { return fallback } }
+  const hasSeen = () => store(() => localStorage.getItem(STORAGE_KEY) === 'done', false)
+  const markSeen = () => store(() => localStorage.setItem(STORAGE_KEY, 'done'))
 
   function hasExistingProgress() {
-    try {
-      const raw = localStorage.getItem('wukong1');
-      if (!raw) return false;
-      const save = JSON.parse(raw);
-      if (!save || typeof save !== 'object') return false;
-      if ((save.wins || 0) > 0) return true;
-      if (save.checkpoint && (save.checkpoint.wave > 0 || save.checkpoint.level > 0)) return true;
-      if (save.days && typeof save.days === 'object') {
-        for (const d of Object.values(save.days)) {
-          if (Array.isArray(d?.done) && d.done.length > 0) return true;
-          if (Array.isArray(d?.log) && d.log.some(v => Number(v) > 0)) return true;
-        }
-      }
-      return false;
-    } catch {
-      return false;
-    }
+    if (db.wins > 0 || db.fighter || db.ravine?.step || db.ravine?.done) return true
+    if (db.checkpoint && (db.checkpoint.wave > 0 || db.checkpoint.level > 0)) return true
+    return Object.values(db.days).some(d => d.done.length || d.log.some(v => v > 0))
   }
-
-  function isTodayRoute() {
-    const h = (location.hash || '').toLowerCase();
-    return h === '' || h === '#today';
-  }
+  // Only a player who still has the starter habits, untouched, gets their list replaced.
+  const mayWrite = () => !hasExistingProgress() && String(db.tasks) === String(freshSave().tasks)
 
   function shouldAutoOpen() {
-    const q = new URLSearchParams(location.search);
-    if (q.has('notutorial')) return false;
-    if (q.has('tutorial') || q.has('onboarding')) return true;
-    if (navigator.webdriver) return false;
-    if (!isTodayRoute()) return false;
-    if (hasSeen()) return false;
-    if (hasExistingProgress()) return false;
-    return true;
+    const q = new URLSearchParams(location.search)
+    if (q.has('notutorial')) return false
+    if (q.has('tutorial') || q.has('onboarding')) return true
+    if (navigator.webdriver) return false
+    return ['', '#today'].includes(location.hash.toLowerCase()) && !hasSeen() && !hasExistingProgress()
   }
 
-  function updateUI(animate = true) {
-    if (!trackEl) return;
-    if (!animate) trackEl.classList.add('dragging');
-    trackEl.style.transform = `translate3d(${-index * 100}%,0,0)`;
-    if (!animate) {
-      void trackEl.offsetWidth;
-      trackEl.classList.remove('dragging');
+  // ----- Screens -----
+  const row = (kind, title, extra = '') => `<button type="button" class="wgRow" data-${kind}="${title}"${extra}>${title}</button>`
+
+  const hook = () => `
+    <h2 tabindex="-1">Your habits make Wukong stronger</h2>
+    <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/portrait-${n}.webp" alt="">`).join('')}</div>
+    <div class="wgForm" aria-hidden="true"></div>
+    <div class="wgFoot"><button type="button" class="wgMain" data-act="next">Start</button></div>`
+
+  const choose = () => `
+    <h2 tabindex="-1">Pick ${PICK} habits</h2>
+    <p class="wgSub">You can change them later.</p>
+    <div class="wgList">${HABITS.map(([t, pillar]) => row('pick', t, ` data-pillar="${pillar}"`)).join('')}</div>
+    <div class="wgFoot"><button type="button" class="wgMain" data-act="next"></button></div>`
+
+  const tick = () => `
+    <div class="wgHero" aria-hidden="true"><div class="wgPose"></div></div>
+    <div class="wgSay" aria-live="polite"></div>
+    <div class="wgList">${picks.map(p => row('tick', p.title)).join('')}</div>
+    <div class="wgFoot"></div>`
+
+  function show(n) {
+    stop()
+    page = Math.max(0, Math.min(PAGES - 1, Number(n) || 0))
+    if (page === 2 && picks.length < PICK) page = 1
+    root.innerHTML = `<div class="wgPage"><div class="wgTop"><span class="wgStep" role="img" aria-label="Screen ${page + 1} of ${PAGES}">${
+      Array.from({ length: PAGES }, (_, i) => `<i class="${i <= page ? 'on' : ''}"></i>`).join('')}</span>${
+      page === 2 ? '' : `<button type="button" class="wgLink" data-act="skip">${demo ? 'Close' : 'Skip'}</button>`}</div>${[hook, choose, tick][page]()}</div>`
+    root.scrollTop = 0
+    if (page === 0) playForms()
+    if (page === 1) paintPicks()
+    if (page === 2) { pose(1, 1); paintTicks() }
+    root.querySelector('h2')?.focus({ preventScroll: true })
+  }
+
+  function playForms() {
+    const imgs = [...root.querySelectorAll('.wgForms img')], label = root.querySelector('.wgForm')
+    const step = i => {
+      imgs.forEach((el, k) => el.classList.toggle('on', k === i))
+      label.textContent = names[i]
+      if (!still.matches) later(() => step((i + 1) % imgs.length), (i === imgs.length - 1 ? 2 : 1) * FORM_SECONDS * 1000)
     }
-    stepEl.textContent = `0${index + 1} / 0${TOTAL_SLIDES}`;
-    const last = index === TOTAL_SLIDES - 1;
-    actionsEl.classList.toggle('first', index === 0);
-    nextEl.textContent = last ? 'Begin Your Vow' : 'Next →';
-    skipEl.style.visibility = last ? 'hidden' : 'visible';
-    dots.forEach((d, i) => {
-      d.setAttribute('aria-selected', i === index ? 'true' : 'false');
-    });
+    step(still.matches ? imgs.length - 1 : 0)
   }
 
-  function goTo(n) {
-    index = Math.max(0, Math.min(TOTAL_SLIDES - 1, Number(n) || 0));
-    updateUI(true);
+  function paintPicks() {
+    const left = PICK - picks.length, next = root.querySelector('.wgMain')
+    for (const b of root.querySelectorAll('.wgRow')) {
+      const on = picks.some(p => p.title === b.dataset.pick)
+      b.setAttribute('aria-pressed', on)
+      b.disabled = !on && !left
+    }
+    next.disabled = left > 0
+    next.textContent = left ? `${left} to go` : 'Next'
+  }
+
+  // Painted headband poses, the same sheet the Today card uses: [row, column].
+  function pose(row, col) {
+    const el = root?.querySelector('.wgPose')
+    if (el) el.style.backgroundPosition = `${col * 100 / 3}% ${row * 100 / 3}%`
+  }
+  const isDone = t => demo ? ticked.includes(t) : day.done.includes(t)
+
+  function paintTicks() {
+    const won = picks.some(p => isDone(p.title)), pct = n => Math.round((n - 1) * 100)
+    root.querySelector('.wgSay').innerHTML = won
+      ? `<p class="wgGain">+${pct(WukongHabitProgression.HEADBAND.LOOSE_ATTACK)}% attack today</p><p class="wgSub">Loose headband: he hits harder and takes less damage. Miss two days and it squeezes tight.</p>`
+      : `<h2 tabindex="-1">Done one today?</h2><p class="wgSub">Tick it to loosen his headband. When it’s loose, he fights better.</p>`
+    for (const b of root.querySelectorAll('.wgRow')) b.setAttribute('aria-pressed', isDone(b.dataset.tick))
+    root.querySelector('.wgFoot').innerHTML = demo
+      ? '<button type="button" class="wgMain" data-act="skip">Close</button>'
+      : won ? '<button type="button" class="wgMain" data-act="play">Enter the game</button>'
+        : '<button type="button" class="wgLink" data-act="play">Not yet, start the game</button>'
+  }
+
+  function tickHabit(title) {
+    const before = picks.some(p => isDone(p.title))
+    if (demo) ticked = ticked.includes(title) ? ticked.filter(t => t !== title) : ticked.concat(title)
+    else { const i = db.tasks.indexOf(title); if (i >= 0) checkHabit(i) }
+    const now = picks.some(p => isDone(p.title))
+    paintTicks()
+    if (now === before) return
+    stop()
+    if (!now) return pose(1, 1)
+    pose(3, 1)
+    later(() => pose(3, 3), still.matches ? 0 : 500)
+    later(() => pose(0, 1), 2600)
+  }
+
+  function next() {
+    if (page === 1 && !demo) {
+      habitAdapter.setRecords(picks.map(p => ({ title: p.title, type: 'check', target: 1, pillar: p.pillar })))
+      draw()
+    }
+    show(page + 1)
+  }
+
+  function onClick(e) {
+    const b = e.target.closest('button')
+    if (!b || b.disabled) return
+    const { act, pick, tick } = b.dataset
+    if (pick) {
+      const on = picks.some(p => p.title === pick)
+      picks = on ? picks.filter(p => p.title !== pick) : picks.concat({ title: pick, pillar: b.dataset.pillar })
+      paintPicks()
+    } else if (tick) tickHabit(tick)
+    else if (act === 'next') next()
+    else if (act === 'skip') close()
+    else if (act === 'play') {
+      close()
+      addEventListener('hashchange', () => setTimeout(startFight), { once: true })
+      adventure()
+    }
+  }
+  const onKey = e => { if (e.key === 'Escape') close() }
+
+  // ----- Open and close -----
+  function open(startPage = 0, replay = true) {
+    if (!document.getElementById('wukongGuideCSS')) {
+      const s = document.createElement('style')
+      s.id = 'wukongGuideCSS'; s.textContent = CSS
+      document.head.append(s)
+    }
+    if (root) root.remove(); else { prevOverflow = document.body.style.overflow; addEventListener('keydown', onKey) }
+    demo = replay || !mayWrite()
+    picks = []; ticked = []
+    root = document.createElement('div')
+    root.id = 'wukongGuide'
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Welcome to Wukong’s Vow')
+    root.addEventListener('click', onClick)
+    document.body.append(root)
+    document.body.style.overflow = 'hidden'
+    show(startPage)
+    const el = root
+    requestAnimationFrame(() => el.classList.add('open'))
   }
 
   function close() {
-    if (!isOpen || !rootEl) return;
-    isOpen = false;
-    markSeen();
-    rootEl.classList.remove('open');
-    rootEl.classList.add('closing');
-    document.body.style.overflow = prevOverflow;
-    window.removeEventListener('keydown', onKey);
-    const el = rootEl;
-    setTimeout(() => {
-      if (el && el.parentNode && !isOpen) {
-        el.remove();
-        rootEl = null;
-        trackEl = null;
-      }
-    }, 340);
+    if (!root) return
+    const el = root
+    root = null
+    stop(); markSeen()
+    removeEventListener('keydown', onKey)
+    document.body.style.overflow = prevOverflow
+    el.classList.remove('open'); el.classList.add('closing')
+    setTimeout(() => el.remove(), 340)
   }
 
-  function onKey(e) {
-    if (!isOpen) return;
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowRight') {
-      if (index < TOTAL_SLIDES - 1) goTo(index + 1);
-      else close();
-    } else if (e.key === 'ArrowLeft' && index > 0) {
-      goTo(index - 1);
-    }
+  // Replay button at the bottom of the Settings dialog.
+  function addReplayButton() {
+    const body = document.getElementById('body')
+    new MutationObserver(() => {
+      if (body.querySelector('h2')?.textContent.trim() !== 'Settings' || body.querySelector('#wgSettingsBtn')) return
+      const wrap = document.createElement('div'), b = document.createElement('button')
+      wrap.style.cssText = 'margin-top:12px;padding-top:12px;border-top:var(--line)'
+      b.id = 'wgSettingsBtn'; b.type = 'button'; b.textContent = 'View tutorial'; b.style.width = '100%'
+      b.addEventListener('click', () => { body.closest('dialog')?.close(); open(0) })
+      wrap.append(b); body.append(wrap)
+    }).observe(body, { childList: true })
   }
 
-  function attachSwipe(viewport) {
-    let startX = 0, startY = 0, dx = 0, startTime = 0;
-    let tracking = false, locked = null; // 'h' or 'v'
-
-    const onStart = (x, y) => {
-      startX = x;
-      startY = y;
-      dx = 0;
-      startTime = Date.now();
-      tracking = true;
-      locked = null;
-    };
-
-    const onMove = (x, y, prevent) => {
-      if (!tracking) return;
-      const mx = x - startX;
-      const my = y - startY;
-      if (locked === null) {
-        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-        locked = Math.abs(mx) > Math.abs(my) * 1.1 ? 'h' : 'v';
-      }
-      if (locked !== 'h') return;
-      if (prevent) prevent();
-      trackEl.classList.add('dragging');
-      const atEdge = (index === 0 && mx > 0) || (index === TOTAL_SLIDES - 1 && mx < 0);
-      dx = atEdge ? mx * 0.28 : mx;
-      const width = viewport.clientWidth || 360;
-      const pct = (-index * 100) + (dx / width) * 100;
-      trackEl.style.transform = `translate3d(${pct}%,0,0)`;
-    };
-
-    const onEnd = () => {
-      if (!tracking) return;
-      tracking = false;
-      trackEl.classList.remove('dragging');
-      if (locked === 'h') {
-        const elapsed = Math.max(1, Date.now() - startTime);
-        const velocity = Math.abs(dx) / elapsed;
-        const threshold = Math.min(64, (viewport.clientWidth || 360) * 0.16);
-        if ((dx < -threshold || (dx < -22 && velocity > 0.32)) && index < TOTAL_SLIDES - 1) {
-          index++;
-        } else if ((dx > threshold || (dx > 22 && velocity > 0.32)) && index > 0) {
-          index--;
-        }
-      }
-      updateUI(true);
-      locked = null;
-      dx = 0;
-    };
-
-    viewport.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1) return;
-      onStart(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    viewport.addEventListener('touchmove', e => {
-      if (e.touches.length !== 1) return;
-      onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault());
-    }, { passive: false });
-    viewport.addEventListener('touchend', onEnd, { passive: true });
-    viewport.addEventListener('touchcancel', onEnd, { passive: true });
-
-    // Mouse drag support for desktop preview
-    viewport.addEventListener('mousedown', e => {
-      if (e.button !== 0) return;
-      onStart(e.clientX, e.clientY);
-    });
-    window.addEventListener('mousemove', e => {
-      if (!tracking) return;
-      onMove(e.clientX, e.clientY);
-    });
-    window.addEventListener('mouseup', onEnd);
+  function launch() {
+    addReplayButton()
+    if (!shouldAutoOpen()) return
+    // Plays only once, even if the app is closed halfway through.
+    markSeen()
+    if (!document.getElementById('wukongSplash')) return open(0, false)
+    const wait = new MutationObserver(() => {
+      if (document.getElementById('wukongSplash')) return
+      wait.disconnect()
+      setTimeout(() => open(0, false), 60)
+    })
+    wait.observe(document.documentElement, { childList: true, subtree: true })
   }
 
-  function open(startIndex = 0) {
-    ensureStyles();
-    if (rootEl) rootEl.remove();
-    index = Math.max(0, Math.min(TOTAL_SLIDES - 1, Number(startIndex) || 0));
+  window.WukongOnboarding = { open, close, goTo: n => root && show(n), reset: () => store(() => localStorage.removeItem(STORAGE_KEY)) }
 
-    rootEl = document.createElement('div');
-    rootEl.id = 'wukongGuide';
-    rootEl.setAttribute('role', 'dialog');
-    rootEl.setAttribute('aria-modal', 'true');
-    rootEl.setAttribute('aria-label', "Wukong's Vow New User Guide");
-    rootEl.innerHTML = `
-      <div class="wgTop">
-        <span class="wgStep" id="wgStep">01 / 05</span>
-        <button type="button" class="wgSkip" id="wgSkip">Skip</button>
-      </div>
-      <div class="wgViewport" id="wgViewport">
-        <div class="wgTrack" id="wgTrack">${SLIDES_HTML}</div>
-      </div>
-      <div class="wgBottom">
-        <div class="wgDots" role="tablist" aria-label="Guide pages">
-          ${Array.from({ length: TOTAL_SLIDES }, (_, i) =>
-            `<button type="button" class="wgDot" role="tab" aria-label="Go to page ${i + 1}" aria-selected="${i === 0}" data-slide="${i}"></button>`
-          ).join('')}
-        </div>
-        <div class="wgActions first" id="wgActions">
-          <button type="button" class="wgPrev" id="wgPrev">← Back</button>
-          <button type="button" class="wgNext" id="wgNext">Next →</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(rootEl);
-    prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    trackEl = rootEl.querySelector('#wgTrack');
-    stepEl = rootEl.querySelector('#wgStep');
-    skipEl = rootEl.querySelector('#wgSkip');
-    actionsEl = rootEl.querySelector('#wgActions');
-    nextEl = rootEl.querySelector('#wgNext');
-    dots = [...rootEl.querySelectorAll('.wgDot')];
-
-    skipEl.addEventListener('click', close);
-    rootEl.querySelector('#wgPrev').addEventListener('click', () => goTo(index - 1));
-    nextEl.addEventListener('click', () => {
-      if (index < TOTAL_SLIDES - 1) goTo(index + 1);
-      else close();
-    });
-    dots.forEach(d => d.addEventListener('click', () => goTo(Number(d.dataset.slide))));
-    attachSwipe(rootEl.querySelector('#wgViewport'));
-
-    updateUI(false);
-    isOpen = true;
-    window.addEventListener('keydown', onKey);
-    requestAnimationFrame(() => rootEl && rootEl.classList.add('open'));
-  }
-
-  function injectTriggers() {
-    // Replay lives only inside the Settings dialog (zero edits to app.js)
-    const body = document.getElementById('body');
-    if (body && !body.dataset.wgObserved) {
-      body.dataset.wgObserved = '1';
-      const mo = new MutationObserver(() => {
-        const h2 = body.querySelector('h2');
-        if (!h2 || h2.textContent.trim() !== 'Settings') return;
-        if (body.querySelector('#wgSettingsBtn')) return;
-        const wrap = document.createElement('div');
-        wrap.style.marginTop = '12px';
-        wrap.style.paddingTop = '12px';
-        wrap.style.borderTop = 'var(--line)';
-        const b = document.createElement('button');
-        b.id = 'wgSettingsBtn';
-        b.type = 'button';
-        b.textContent = 'View tutorial';
-        b.style.width = '100%';
-        b.addEventListener('click', () => {
-          const dlg = body.closest('dialog');
-          if (dlg && dlg.open) dlg.close();
-          open(0);
-        });
-        wrap.appendChild(b);
-        body.appendChild(wrap);
-      });
-      mo.observe(body, { childList: true });
-    }
-  }
-
-  function launchWhenReady() {
-    injectTriggers();
-    if (!shouldAutoOpen()) return;
-    // Plays only once: mark as seen the moment it auto-plays, so a reload,
-    // closed tab or app switch mid-tutorial never shows it again.
-    markSeen();
-
-    const startPage = Math.max(0, Math.min(TOTAL_SLIDES - 1, (Number(new URLSearchParams(location.search).get('page')) || 1) - 1));
-    const splash = document.getElementById('wukongSplash');
-    if (!splash) {
-      open(startPage);
-      return;
-    }
-    // Wait cleanly for splash-screen.js to dissolve & remove #wukongSplash
-    const obs = new MutationObserver(() => {
-      if (!document.getElementById('wukongSplash')) {
-        obs.disconnect();
-        setTimeout(() => open(startPage), 60);
-      }
-    });
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-  }
-
-  window.WukongOnboarding = {
-    open,
-    close,
-    goTo,
-    reset() {
-      try { localStorage.removeItem(STORAGE_KEY); } catch {}
-    }
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', launchWhenReady, { once: true });
-  } else {
-    launchWhenReady();
-  }
-})();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', launch, { once: true })
+  else launch()
+})()

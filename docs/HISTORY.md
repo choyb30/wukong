@@ -9,6 +9,15 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v85, part 2: pillar icons, still faces, our Wukong on the Loadout sheet (2026-12-23)
+- Body, Mind, Spirit and Grace Scroll emojis became painted icons: art/vow-*.webp, cut by tools/cut-vow-icons.py from a Flow sheet, printed by `vowIcon(name)` in app.js, sized by `.vowIcon` in style.css. Pop-up notes are plain text, so they carry no icon.
+- The portraits (art/portrait-*.webp) are moving pictures. The small round frames (profile button, profile page, fight HUD) use still ones, art/face-*.webp, `WukongForms.face`, made by tools/still-portraits.py.
+- The Loadout sheet shows the painting of his present form instead of the old body built from armour pieces. Gear shows in the slots only. The old body's pieces are still in art/loadout.webp because the slot icons share that file.
+- `heroSprite` draws only a shadow until the painted sheet has loaded (it used to flash the old drawn body).
+- Mouse clicks did nothing on some buttons in the Grace Scroll and New Vow sheets: `attachSwipeDown` held the pointer from the press. It now holds it only once the drag moves. Touch was fine.
+- Test: tools/icons-test.js.
+- The yellow arrow to the quest is gone (Hayden, 2026-12-23): the Guiding wind shows the way instead, also to a side job picked in the Foothills guide (`localGoal`). The Misty Ravine tutorial and Peach Valley's own picked places keep their arrows.
+
 ## v84: painted cave imps and running frames (2026-12-23)
 - The small imps (region 0, slot 1) use `Imp` in mob-anim.js: art/mob-imp.webp, rows standing, running, claw, second claw, hurt (hit, stagger, dazed, down; "down" is not used yet), and the bell sentry running.
 - Running frames for the four foothills raiders (art/mob-foothill-run.webp), the bell sentry and the three Peach Valley raiders (art/mob-peach-run.webp): `run:[file,row,body]` on their line in `MOB_SHEETS`. Without the picture they bob as before.
@@ -885,3 +894,14 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - New art from Hayden's Google Flow (approved 2026-12-23), art/mob-havoc-fall.webp: throw, bare hands and catch, hurt, dying. The green smoke in the last painted frame is not used.
 - He now has a defeat: about 1.6 s at Red Ridge (ends on one knee, because he returns) and 3.2 s in the north (falls flat, sword beside him). Nobody can hit or be hit by him then, and `waveDone` waits for it. The `freed` and `troop` scenes start from those same poses.
 - New painted faces from Hayden's Google Flow (2026-12-23): Little Monkey (`kid_happy`, `kid_scared`, `kid`), Monkey Scout (`scout`, `scout_sad`, `scout_urgent`) and Subhuti (`subhuti`, `subhuti_stern`, `subhuti_bye`) in art/story-faces.webp; boxes are in `FACES`. Name tags over village folk are hidden during a scene.
+## Guiding wind in place of Follow quest (2026-12-23, test copy, not live)
+- Hayden: Follow quest holds the player's hand too much. The button is now Guiding wind, beside Map: petals (flakes in the snow) blow along the way to the quest for 5 seconds. It never walks Wukong. The cave hall has it too, and Guide closer in the search for the children is gone.
+- `routeAim` and `slideStep` were moved out of `explore`, unchanged. An unseen scout uses them once per tap, so the wind takes stairs and bridges. A dead end that also trapped Follow quest beside the waterfall gets a search round it (`detour`).
+- `travel.auto` still exists for the Foothills guide, Peach Valley guide and the tests. The Misty Ravine still has Follow path.
+- Follow quest walked at 600, Wukong walks at 210, so quests now take about three times as long to reach.
+
+## New player opening, first-time tips and the Wukong Wei font (2026-12-23, on v84, goes with the Guiding wind)
+- onboarding.js rewritten: the five-page manual became three screens (the hook, pick 3 of 6 habits, tick one and see +25% attack), then straight into the game. The picks become the player's real habits, each with a pillar. Only a save with the untouched starter habits and no progress is written to; everyone else sees a demo.
+- first-tips.js: one tip each for the Guiding wind, Brew, Satchel, Loadout and Grace Scrolls, shown once and kept in the optional save field `db.tips`. Older saves only get the Guiding wind tip.
+- Hayden: "make it minimalist and clean", then "custom make the font like some northern chinese type shit" and "nah i want a jade theme" (after a rice paper version). Look: polished jade stone, ivory letters, pale jade buttons. Font: tools/build-wei-font.py, after Northern Wei stone carving. Background: a jade carving of northern peaks and the Great Wall from his Google Flow, picked by him, cut by tools/cut-opening-jade.py.
+- New players start with 3 habits instead of 5, so they earn XP more slowly until they add more.

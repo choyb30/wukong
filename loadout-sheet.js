@@ -1,4 +1,4 @@
-// Character Loadout: rice-paper sheet with 8 slots, 5 tiers and a live paper-doll.
+// Character Loadout: rice-paper sheet with 8 slots, 5 tiers, with Wukong in his present form in the middle.
 // Tier numbers and unlock rules: LOADOUT in habit-progression-addon.js. Styles: end of style.css.
 // Art: art/loadout.webp (armour, built by tools/build-loadout-art.py) and art/loadout-ui/ (paper from Hayden's painting,
 // frames and buttons, built by tools/build-loadout-paper.py and build-loadout-ui.js). Fonts: fonts/.
@@ -86,63 +86,28 @@ const LoadoutSheet=(()=>{
   c.drawImage(sheetArt,m[0],m[1],m[2],m[3],m[4]-px,m[5]-py,m[2],m[3]);c.restore()
  }
  function ready(){return sheetArt.complete&&sheetArt.naturalWidth>0}
- // Doll space is 400 x 620. Order: pants, shoes, belt, chest, gloves, shoulders, head, weapon.
- // Fit points inside each painted piece, per tier: [x,y].
- const NECK=[[153,78],[150,78],[150,78],[162,75],[165,72]]
- const WAIST=[[130,162],[132,151],[136,146],[143,157],[148,137]]
- const BAND=[118,121,124,128,134]
- const CUFF_L=[[86,63],[84,65],[90,55],[97,55],[101,55]],CUFF_R=[[162,86],[160,86],[160,74],[168,76],[168,71]]
- const FINGERS=[150,176,188,186,186]     // the staff passes behind everything below this line
- const ANKLE=[44,44,44,58,48],SOLE=243
- const BOOT_TOP=[0,535,530,520,515]  // the bare leg is slimmed and stops here, inside the boot; 0 = whole leg
- const MANTLE=[[84,34,.5],[96,42,.62],[88,30,.78],[92,34,.76],[78,34,.82]]
- const STAFF=[16,34],STAFF_LEAN=.74,STAFF_UP=92,HEAD=.55   // where the hand meets the staff, its slant, how much sits above the hand; head size
- function drawDoll(c,w,t,o={}){
-  const b=Math.sin(t*1.7)*1.6,sway=Math.sin(t*1.1)*.045
-  c.save();c.translate(-10,0)
+ // Wukong himself: the painting of his present form (wukong-forms.js), the same one the game uses.
+ // Space is 400 x 620. His armour is part of the painting, so gear shows in the slots beside him, not on his body.
+ const BODY=[1.16,1.18,1.06,1.1,1.1],MIDDLE=[.507,.511,.519,.523,.496],GROUND=592   // per form: size, and where his middle is in the painting; then where he stands
+ const bodyArt=SeaMemory.image();let bodyForm=-1
+ function loadBody(){if(bodyForm!==formStage){bodyForm=formStage;bodyArt.src=WukongForms.portrait(formStage)}}
+ function drawBody(c,t,o={}){
+  const breath=1+Math.sin(t*1.7)*.006
+  c.save()
   const shade=c.createRadialGradient(0,0,4,0,0,150)
   shade.addColorStop(0,'#2b1d1070');shade.addColorStop(1,'#2b1d1000')
-  c.save();c.translate(205,588);c.scale(1,.14);c.fillStyle=shade;c.fillRect(-150,-150,300,300);c.restore()
-  if(o.floor&&floorArt.naturalWidth){c.globalAlpha=.8+.2*Math.sin(t*2);c.drawImage(floorArt,20,505,370,370*floorArt.height/floorArt.width*.62);c.globalAlpha=1}
+  c.save();c.translate(200,GROUND-6);c.scale(1,.14);c.fillStyle=shade;c.fillRect(-150,-150,300,300);c.restore()
+  if(o.floor&&floorArt.naturalWidth){c.globalAlpha=.8+.2*Math.sin(t*2);c.drawImage(floorArt,15,505,370,370*floorArt.height/floorArt.width*.62);c.globalAlpha=1}
   if(o.burst>0&&ringArt.naturalWidth){   // golden rings bloom behind him when a tier is attuned
    const q=1-o.burst,k=.72+q*.42,W=420*k,H=W*ringArt.height/ringArt.width
-   c.globalAlpha=Math.min(1,o.burst*2.2);c.drawImage(ringArt,205-W/2,350-H/2,W,H);c.globalAlpha=1
+   c.globalAlpha=Math.min(1,o.burst*2.2);c.drawImage(ringArt,200-W/2,400-H/2,W,H);c.globalAlpha=1
   }
-  const gripY=302+b*.5
-  if(w.weapon>1){   // the staff runs behind him, over one shoulder and down past the other hand
-   const mid=[[216,278],[220,283],[226,281]][w.weapon-2]
-   c.save();c.translate(302+STAFF[0]-STAFF_UP*Math.sin(STAFF_LEAN),gripY+STAFF[1]-STAFF_UP*Math.cos(STAFF_LEAN))
-   if(o.aura){
-    c.save();c.rotate(1.571-STAFF_LEAN);c.scale(1,.13)
-    const g2=c.createRadialGradient(0,0,20,0,0,290);g2.addColorStop(0,'#7fe0a688');g2.addColorStop(.7,'#7fe0a640');g2.addColorStop(1,'#7fe0a600')
-    c.globalAlpha=.75+.25*Math.sin(t*2.2);c.fillStyle=g2;c.fillRect(-290,-290,580,580);c.restore()
-   }
-   c.rotate(-.56-STAFF_LEAN);part(c,'weapon'+w.weapon,0,0,1,0,...mid);c.restore()
+  if(o.aura){   // a strong day: soft jade light behind him
+   const g2=c.createRadialGradient(200,400,30,200,400,200);g2.addColorStop(0,'#7fe0a666');g2.addColorStop(1,'#7fe0a600')
+   c.globalAlpha=.75+.25*Math.sin(t*2.2);c.fillStyle=g2;c.fillRect(0,200,400,400);c.globalAlpha=1
   }
-  part(c,'tail',150,420,.6,.12+sway,236,196)
-  const L=.72,far=v=>[240-100*L,370,v,1],near=v=>[162+100*L,374,v,-1]
-  const leg=(n,low=0)=>{for(const [[x,y,v,f],mid] of [[far(n),240],[near(n),162]]){c.save();if(low){c.beginPath();c.rect(0,0,420,low);c.clip();c.translate(mid,0);c.scale(.6,1);c.translate(-mid,0)}part(c,v,x,y,L,0,0,0,f);c.restore()}}
-  const shoe=n=>{for(const [x,y,f] of [[240,592,1],[162,597,-1]])part(c,n,x,y,.74,0,ANKLE[w.shoes],SOLE,f)}
-  if(w.shoes===0)shoe('shoes0')   // a sandal needs the foot between its sole and straps
-  leg('shin',BOOT_TOP[w.shoes]);leg('pants'+w.pants);shoe(w.shoes?'shoes'+w.shoes:'strap0')
-  const wy=b*.5,staff=w.weapon>1,gr=[302,302+wy],a=staff?-.62:-.42
-  part(c,'upper',266,236+wy,.34,1.05,50,85)
-  part(c,'upper',124,240+wy,.36,1.86,52,82)
-  part(c,'chest'+w.chest,200,205+wy,.84,0,...NECK[w.chest])
-  part(c,'belt'+w.belt,199,386+wy,.77,0,...WAIST[w.belt])
-  const gl=c=>part(c,'gloveR'+w.gloves,gr[0],gr[1],.84,a,...CUFF_R[w.gloves])
-  part(c,'gloveL'+w.gloves,100,308+wy,.84,-.12,...CUFF_L[w.gloves]);gl(c)
-  if(w.weapon===1)for(const [x,y,r] of [[72,408,.5],[338,392,-.5]])part(c,'ring',x,y+wy,.62,r,99,84)
-  const [mx,my,mk]=MANTLE[w.shoulders]
-  part(c,'shoulders'+w.shoulders,276,222+wy,mk*.84,.1,mx,my,-1)
-  part(c,'shoulders'+w.shoulders,126,222+wy,mk,-.06,mx,my)
-  const tilt=Math.sin(t*.9)*.012
-  part(c,'headbase',196,216+b,HEAD,tilt,150,250)
-  c.save();c.translate(196,216+b);c.rotate(tilt-.07);c.scale(HEAD,HEAD)
-  c.translate(34,-154);c.scale(.9,.66);part(c,'head'+w.head,0,0,1,0,BAND[w.head],145);c.restore()
-  if(staff){   // fingers close over the shaft
-   c.save();c.translate(...gr);c.rotate(a);c.beginPath();c.rect(-200,(FINGERS[w.gloves]-CUFF_R[w.gloves][1])*.84,400,200);c.rotate(-a);c.translate(-gr[0],-gr[1]);c.clip();gl(c);c.restore()
-  }
+  const size=400*BODY[formStage]
+  if(bodyArt.naturalWidth)c.drawImage(bodyArt,200-size*MIDDLE[formStage],GROUND-size*breath,size,size*breath)
   c.restore()
  }
  const floorArt=SeaMemory.image(),ringArt=SeaMemory.image(),shrineArt=SeaMemory.image()
@@ -152,7 +117,7 @@ const LoadoutSheet=(()=>{
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,size,size)
   if(!ready())return
   c.imageSmoothingQuality='high'
-  if(k==='pants'){   // both legs, as the doll wears them
+  if(k==='pants'){   // both legs side by side
    const q=size/222;c.setTransform(q,0,0,q,-90*q,-334*q);for(const [x,y,f] of [[168,370,1],[234,374,-1]])part(c,'pants'+worn(k),x,y,.72,0,0,0,f);return
   }
   const m=A[k==='shoulders'?k+worn(k):'i_'+k+worn(k)],q=size*.96/Math.max(m[2],m[3]);c.drawImage(sheetArt,m[0],m[1],m[2],m[3],(size-m[2]*q)/2,(size-m[3]*q)/2,m[2]*q,m[3]*q)
@@ -168,9 +133,9 @@ const LoadoutSheet=(()=>{
   const k=Math.min(w/400,h/620)
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h)
   g.imageSmoothingQuality='high';g.setTransform(k,0,0,k,(w-400*k)/2,h-620*k)
-  drawDoll(g,look(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:now/1000,{aura:pill.dataset.aura==='cultivated',floor:shrineHere,burst:Math.max(0,1-(now-bloomAt)/1100)})
+  drawBody(g,matchMedia('(prefers-reduced-motion: reduce)').matches?0:now/1000,{aura:pill.dataset.aura==='cultivated',floor:shrineHere,burst:Math.max(0,1-(now-bloomAt)/1100)})
  }
- // What the doll wears: the real set, with an unlocked tier tried on.
+ // The gear the numbers are for: the real set, with an unlocked tier tried on.
  function look(){
   const w={};for(const k of SLOTS)w[k]=worn(k)
   if(tier<=cap(slot))w[slot]=tier
@@ -190,7 +155,7 @@ const LoadoutSheet=(()=>{
   const col=keys=>{const d=el('div','loCol');for(const k of keys){
    const b=tiles[k]=el('button','loTile','<span>'+k+'</span><canvas aria-hidden="true"></canvas><i aria-hidden="true"></i>')
    b.onclick=()=>pick(k);d.append(b)}return d}
-  doll=el('canvas','loDoll');doll.setAttribute('role','img');doll.setAttribute('aria-label','Wukong wearing the chosen gear');g=doll.getContext('2d')
+  doll=el('canvas','loDoll');doll.setAttribute('role','img');doll.setAttribute('aria-label','Wukong');g=doll.getContext('2d')
   numbers=el('p','loNumbers');mid.append(doll)
   body.append(col(LEFT),mid,col(RIGHT))
   const foot=el('div','loFoot'),strip=el('div','loStrip')
@@ -280,7 +245,7 @@ const LoadoutSheet=(()=>{
   if(window.LoadingScreen?.busy)return
   if(!root)build()
   if(modal.open)modal.close()
-  loadArt();back=document.activeElement
+  loadArt();loadBody();back=document.activeElement
   letGo();wasActive=active;active=false
   clearTimeout(slideTimer);tuck();shown=true;root.hidden=false
   inerted=[...document.body.children].filter(n=>n!==root&&!n.inert&&!/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName));inerted.forEach(n=>n.inert=true)
@@ -315,6 +280,6 @@ const LoadoutSheet=(()=>{
  addEventListener('hashchange',()=>{wasActive=false;close()})
  addEventListener('resize',()=>{if(shown)render()})
  addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(loadArt));pip()
- return {open,close,toggle(){shown?close():open()},attune,atShrine,canUpgrade,drawDoll,drawWorld,get shown(){return shown}}
+ return {open,close,toggle(){shown?close():open()},attune,atShrine,canUpgrade,drawBody,drawWorld,get shown(){return shown}}
 })()
 window.LoadoutSheet=LoadoutSheet

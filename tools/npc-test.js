@@ -34,11 +34,11 @@ for(let j=0;j<175;j++){
   break
  }
  if(panel.includes('STONE BIRTH')){await snap('together');await p.getByText('Find Old Fisher').tap()}
- else if(button==='Guide closer'){await snap(task.includes('Hill')?'hill':'court');await tap()}
+ else if(button==='Guiding wind')await p.evaluate(()=>{run.travel.auto=true})
  else if(button==='Reassure'||button==='Lift branch'){await snap(button.split(' ')[0]);await tap()}
  else if(button==='Build raft'){await snap('build');await tap()}
  else if(panel.includes('QUEST')){await p.getByText('Accept quest').tap()}
- else if(button.includes('Talk')||button.includes('Follow')||button.includes('Attack')||button.includes('Gather')){
+ else if(button.includes('Talk')||button.includes('Attack')||button.includes('Gather')){
  if(button.includes('Gather'))await snap('gather')
  await tap()
  }

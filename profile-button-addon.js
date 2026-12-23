@@ -111,7 +111,7 @@ const WukongProfile = (() => {
     return (typeof names !== 'undefined' && typeof stage === 'number' && names[stage]) || 'Stone Monkey'
    }
   })()
-  const avatarSrc = (typeof art !== 'undefined' && typeof stage === 'number' && art[stage]) || 'icons/icon-192.png'
+  const avatarSrc = (typeof WukongForms !== 'undefined' && typeof stage === 'number' && WukongForms.face(stage)) || 'icons/icon-192.png'
   const formName = (typeof names !== 'undefined' && typeof stage === 'number' && names[stage]) || 'Awakening'
   const streakText = ($('streak')?.textContent || '').replace(/^✦\s*/, '') || '0 day streak'
   return {
@@ -153,7 +153,7 @@ const WukongProfile = (() => {
     <button type="button" id="pfErase" class="pfDanger">Erase all progress</button>
    </div>
    <details class="pfLoreWrap" id="pfLore">
-    <summary>📜 Mountain Lore &amp; Codex</summary>
+    <summary><img class="vowIcon" src="art/vow-scroll.webp" alt=""> Mountain Lore &amp; Codex</summary>
     <div class="pfLoreBody">${typeof window.buildLoreArchiveHTML === 'function' ? window.buildLoreArchiveHTML() : ''}</div>
    </details>
   `)

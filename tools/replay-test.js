@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   if(name!==last){log.push([i,r.wave,name]);last=name;paint();manual=false}
   if(r.blessing){upgrade(0);continue}
   if(r.hall){
-   if(!r.travel||!r.hall.auto)attackNow()
+   if(r.travel&&!hallNearby(r))r.hall.auto=true;else if(!r.travel||!r.hall.auto)attackNow()
    if(!active)startFight()
    if(r.hall)step(.033)
    continue
@@ -51,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   }
   if(q.type==='cave'&&dist({x:r.px,y:r.py},r.land.wild.falls)<280)manual=true
   if(manual){r.travel.auto=false;explore(r,.033,q.point.x-r.px,q.point.y-r.py);continue}
-  if(!r.travel.auto)attackNow()
+  r.travel.auto=true
   step(.033)
  }
  active=false

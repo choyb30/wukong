@@ -226,6 +226,7 @@ const WukongForms=(()=>{
   return true
  }
  const portrait=form=>'art/portrait-'+names[form]+'.webp'
- return {pose,draw,drawSea,statue,sheet,portrait,HEIGHT}
+ const face=form=>'art/face-'+names[form]+'.webp'   // still picture for the small round frames
+ return {pose,draw,drawSea,statue,sheet,portrait,face,HEIGHT}
 })()
 window.WukongForms=WukongForms
