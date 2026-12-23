@@ -4,9 +4,9 @@
 const Footsteps=(()=>{
  // FOOTSTEP TUNING (0 = silent, 1 = full)
  // From research on real steps: measured on foot, grass is about 20 decibels quieter than a wooden deck and stone
- // about 8. That is halved here so that grass can still be heard. Notes: docs/HISTORY.md, v90.
+ // about 8. Hayden wanted grass and snow easier to hear, so they are raised here. Notes: docs/HISTORY.md, v90.
  const LOUD={walk:.08,run:.13}
- const GROUND_LOUD={grass:.4,snow:.7,dirt:.55,wood:1,stone:.63}
+ const GROUND_LOUD={grass:.66,snow:1,dirt:.55,wood:1,stone:.63}
  const OTHER_FOOT={walk:.7,run:.35}     // every second step is softer, so quick little legs don't rattle
  const VARY={pitch:.08,loud:.28}        // no two steps sound quite the same
  const ROAD=[41,27]                     // half the width of the main road and of the side roads
