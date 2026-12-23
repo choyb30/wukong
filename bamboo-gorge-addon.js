@@ -737,7 +737,7 @@ function seal(g,rx,ry){
 }
 // Soft packed earth for the hamlet yard and the mouths of its two paths, so nothing leaves a seam:
 // centre x and y from the survey marker, half width, half height.
-const YARD=[[0,-4,172,118],[135,38,100,56],[-34,-92,46,62],[78,100,112,34]]
+const YARD=[[0,-4,172,118],[135,38,100,56],[-34,-92,46,62]]
 function yardPatch(g,color){
  for(const [x,y,rx,ry] of YARD){
   g.save();g.translate(hamlet.x+x,hamlet.y+y);g.scale(rx,ry)
@@ -746,9 +746,10 @@ function yardPatch(g,color){
   g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
  }
 }
-function garden(g,o){
- if(o===hamlet)yardPatch(g,'#c3ac7ed0')
- g.save();g.translate(o.x,o.y)
+function garden(g,o,line){
+ g.save()
+ if(o===hamlet){SunkWater.ashore(g,o,line);yardPatch(g,'#c3ac7ed0')}
+ g.translate(o.x,o.y)
  fade(g,0,0,o.r,o.r*.84,'#70835246')
  if(o===hamlet||o===glade||o.i===5){
   // Dissolve the trail's round end into trampled earth at the meeting point.
@@ -782,6 +783,7 @@ function garden(g,o){
    g.restore()
   }
  }else if(o===hamlet){
+  g.restore();g.save();g.translate(o.x,o.y)
   SunkWater.dock(g,DOCK.x,DOCK.y,DOCK.w,DOCK.h)
  }else if(o===dojo){seal(g,64,42);paving(g,0,92,37,5)}
  else if(o===glade){
@@ -953,7 +955,7 @@ mapBuild=function(){
     oval(g,p.x+dx,p.y+dy,6+j%4,3+j%3,'#b4b194b3','#6b6b5866')
    }
   }
-  for(const o of sites)if(near(o,o.r))garden(g,o)
+  for(const o of sites)if(near(o,o.r))garden(g,o,w.riverLine)
   const b=w.westBridge
   if(near(b,220)){
    g.translate(b.x,b.y);g.rotate(b.a-Math.PI/2)

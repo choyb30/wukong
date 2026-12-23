@@ -47,6 +47,14 @@ const SunkWater=(()=>{
  }
  const soften=l=>{for(let k=0;k<3;k++)l=l.flatMap((p,i)=>{const q=l[i+1];return !i?[p]:!q?[p]:[{x:(l[i-1].x+3*p.x)/4,y:(l[i-1].y+3*p.y)/4},{x:(3*p.x+q.x)/4,y:(3*p.y+q.y)/4}]});return l}
  const pathOf=pts=>{const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));return p}
+ // From here on, draw only on o's side of the river, up to the edge of the bank. Keeps a yard's
+ // earth off the rocks. Call between g.save() and g.restore(). Yards far from the river are untouched.
+ function ashore(g,o,line){
+  if(!line||nearest(line,o.x,o.y).d>420)return
+  const run=line.filter(p=>Math.hypot(p.x-o.x,p.y-o.y)<700),m=nearest(run,o.x,o.y),s=Math.sign((o.x-m.x)*m.v-(o.y-m.y)*m.u)||1
+  const edge=k=>run.map(p=>[p.x+p.v*s*k,p.y-p.u*s*k])
+  g.beginPath();[...edge(RIVER.half+1),...edge(1400).reverse()].forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.clip()
+ }
  // Keep a side path on the north bank. It runs on into the middle of the yard.
  function northBank(sp,line,half){
   const clear=half+66,last=sp.pts.at(-1),end={x:last.x+40,y:last.y-56},out=[]
@@ -222,6 +230,6 @@ const SunkWater=(()=>{
  }
  // Is this point on the deck of a bridge? Keeps ripples off the planks.
  const onSpan=(w,x,y)=>[w.bridge,w.westBridge,w.dock,...(w.footbridges||[])].some(b=>{if(!b)return false;const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),d=Math.sin(b.a);return Math.abs(dx*c+dy*d)<b.len/2+12&&Math.abs(dy*c-dx*d)<b.w/2+16})
- return {setup,paint,dock,onSpan,northBank,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
+ return {setup,paint,dock,onSpan,northBank,ashore,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
 })()
 window.SunkWater=SunkWater

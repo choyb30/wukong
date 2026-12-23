@@ -774,3 +774,4 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Hayden: no floating place names or "Cleared" tags on the walking map (`PLACE_NAMES` at the top of app.js, `placeLabel`). People's names, action hints and the big map keep theirs.
 - The two dock lamps are a mirrored pair, level with each other, lanterns facing in over the planks.
 - The river path ran along the yard's edge and its round mossy end lay over the earth. It now comes in from the side and opens into the yard (`YARD`, `yardPatch` in bamboo-gorge-addon.js; `northBank`).
+- Yard earth no longer spills over the river rocks: `SunkWater.ashore` clips it at the edge of the bank.

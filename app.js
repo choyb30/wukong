@@ -3598,9 +3598,11 @@ function mapBuild(level,forts=false){
   for(const o of wild.courts){
    if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455)continue
    const pal=o.snow?[[218,158,'#dcebf588'],[202,143,'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
+   g.save();SunkWater.ashore(g,o,wild.riverLine)
    for(const [rx,ry,col] of pal){
     g.fillStyle=col;g.beginPath();g.ellipse(o.x,o.y,rx,ry,0,0,Math.PI*2);g.fill()
    }
+   g.restore()
    for(const [i,dy] of [-3,30,66,98].entries())sprite(g,'step'+(i+1),o.x+Math.sin(i*3.5)*9,o.y+dy,22)
   }
   const yard=wild.yard
