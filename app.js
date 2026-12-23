@@ -1767,22 +1767,38 @@ function talkPick(i){
  if(key)return talk(chat.who,key,note)
  chat=null;startFight()
 }
-// Villagers and the fisher's net, drawn as simple markers until they have artwork.
+// Elder Gibbon and Old Fisher, plus the fisher's net. Poses across: still, blink, talk, pleased.
+const FOLK_SIZE=96                       // drawn height of their picture
+const FOLK_ROW={elder:0,fisher:1}
+let folkArt=asset('art/village-folk.webp')
+function folkBody(who,x,y,time,done,flip){
+ const row=FOLK_ROW[who];if(row===undefined||!folkArt.naturalWidth)return false
+ const t=time+row*1.7,beat=t%4.6
+ const pose=chat?.who===who?(done?3:2):done&&t%11>9?3:beat>4.42?1:0
+ const h=FOLK_SIZE,w=h*260/320,breathe=1+Math.sin(t*1.9)*.008
+ c.save();c.translate(x,y+4);c.scale(flip?-1:1,breathe);c.imageSmoothingQuality='high'
+ c.drawImage(folkArt,pose*260,row*320,260,320,-w/2,-h*316/320,w,h);c.restore();return true
+}
 function folkView(m,r,cy){
  const f=m.folk,ox=200-r.px,oy=cy-r.py
  c.save();c.textAlign='center'
  for(const o of f.npcs){
-  const x=o.x+ox,y=o.y+oy;if(x<-60||x>460||y<-60||y>620)continue
+  const x=o.x+ox,y=o.y+oy;if(x<-60-gameHUD.wing||x>460+gameHUD.wing||y<-60||y>gameHUD.height+110)continue
+  const st=people[o.who].start(),ask=st==='ask'||st==='reward'
+  c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+1,25,8,0,0,7);c.fill()
+  // They turn towards Wukong when he is close.
+  const drawn=folkBody(o.who,x,y,r.time||0,st==='done',Math.abs(r.px-o.x)<220&&r.px<o.x-12),head=drawn?FOLK_SIZE+14:26
   // Do not leave a clipped end of a name when the speaker leaves the viewport.
   c.font='bold 11px system-ui'
   const tw=c.measureText(people[o.who].name).width+14
   if(x<tw/2+3||x>397-tw/2||y<94||y>gameHUD.height-17)continue
-  const st=people[o.who].start(),ask=st==='ask'||st==='reward'
-  c.fillStyle='#00000033';c.beginPath();c.ellipse(x,y,20,7,0,0,7);c.fill()
-  c.fillStyle='#16241beb';c.beginPath();c.arc(x,y-26,20,0,7);c.fill()
-  c.strokeStyle=ask?'#ffd35c':'#8fe9d6';c.lineWidth=2.5;c.stroke()
-  c.fillStyle=ask?'#ffd35c':'#8fe9d6';c.font='bold 18px system-ui';c.fillText(ask?'!':'…',x,y-20)
-  c.font='bold 11px system-ui';c.fillStyle='#16241bcc';c.beginPath();c.roundRect(x-tw/2,y-2,tw,17,7);c.fill();c.fillStyle='#ffe8b1';c.fillText(people[o.who].name,x,y+10)
+  if(ask||!drawn){
+   const R=drawn?13:20,by=y-head+(drawn?Math.sin((r.time||0)*3)*2:0)
+   c.fillStyle='#16241beb';c.beginPath();c.arc(x,by,R,0,7);c.fill()
+   c.strokeStyle=ask?'#ffd35c':'#8fe9d6';c.lineWidth=2.5;c.stroke()
+   c.fillStyle=ask?'#ffd35c':'#8fe9d6';c.font='bold '+(drawn?15:18)+'px system-ui';c.fillText(ask?'!':'…',x,by+(drawn?5.5:6))
+  }
+  c.font='bold 11px system-ui';c.fillStyle='#16241bcc';c.beginPath();c.roundRect(x-tw/2,y+8,tw,17,7);c.fill();c.fillStyle='#ffe8b1';c.fillText(people[o.who].name,x,y+20)
  }
  if(has(64)&&!has(65)){
   const x=f.net.x+ox,y=f.net.y+oy
@@ -2275,6 +2291,7 @@ function firstMapFeatures(nodes,path,shrines){
  river.lineTo(pts.at(-1).x,pts.at(-1).y)
  const water=document.createElement('canvas').getContext('2d')
  const inWater=(x,y,w=firstMap.riverWidth)=>{water.lineWidth=w;return water.isPointInStroke(river,x,y)}
+ const riverLine=SunkWater.riverLine(pts)
  // The bridge sits where the trail between camps 2 and 3 crosses the water.
  let bridge=null
  for(let i=0;i<nodes.length-1&&!bridge;i++){
@@ -2282,7 +2299,9 @@ function firstMapFeatures(nodes,path,shrines){
   for(let k=0;k<=400;k++){const t=k/400;if(inWater(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))hits.push(t)}
   if(hits.length){
    const t0=hits[0],t1=hits.at(-1),len=Math.hypot(b.x-a.x,b.y-a.y),tm=(t0+t1)/2
-   bridge={x:a.x+(b.x-a.x)*tm,y:a.y+(b.y-a.y)*tm,a:Math.atan2(b.y-a.y,b.x-a.x),len:len*(t1-t0)+150,w:118}
+   bridge={x:a.x+(b.x-a.x)*tm,y:a.y+(b.y-a.y)*tm,a:0,len:0,w:118}
+   SunkWater.square(bridge,riverLine,SunkWater.RIVER.half) // straight across the water
+   bridge.a-=Math.PI // points north, as the quest places expect
   }
  }
  const V=P(firstMap.village),F=P(firstMap.falls),S=P(firstMap.stone)
@@ -2359,7 +2378,8 @@ function firstMapFeatures(nodes,path,shrines){
  spurs.push({to:'shortcut',pts:curve({x:V.x+144,y:V.y+38},{x:V.x-120,y:edge*.56},{x:F.x+145,y:F.y+210})})
  // Western Bamboo-Grove Wooden Footbridge spanning the Jade River on the west side (matching the map).
  const wbC=P([18,62.8])
- const westBridge={x:wbC.x,y:wbC.y,a:Math.PI/2-.18,len:firstMap.riverWidth+140,w:92,wood:true}
+ const westBridge=SunkWater.square({x:wbC.x,y:wbC.y,w:92,wood:true},riverLine,SunkWater.RIVER.half,40)
+ wbC.x=westBridge.x;wbC.y=westBridge.y
  spurs.push({to:'bambooBridge',pts:curve(nodes[5],{x:wbC.x+140,y:nodes[5].y+260},{x:wbC.x,y:wbC.y+160})})
  // Map-matched Landmarks: towns, pavilions, temples & cliffside shrines placed logically across Flower-Fruit Mountain.
  const mapSites=[
@@ -2459,9 +2479,7 @@ function firstMapFeatures(nodes,path,shrines){
  if(bridge){const sx=-Math.sin(bridge.a),sy=Math.cos(bridge.a),ex=bridge.x+Math.cos(bridge.a)*(bridge.len/2+70),ey=bridge.y+Math.sin(bridge.a)*(bridge.len/2+70);npcs.push({who:'fisher',x:ex+sx*90,y:ey+sy*90})}
  const bend=P(firstMap.river[5]),net={x:bend.x+60,y:bend.y+firstMap.riverWidth/2+110}
  const raftKeep=bridge?[
-  {x:bridge.x-165,y:bridge.y+92,r:85},
-  {x:bridge.x-340,y:bridge.y+115,r:75},
-  {x:bridge.x+240,y:bridge.y+62,r:75},
+  ...[[-165,106,85],[-340,112,75],[240,112,75]].map(([dx,dy,r])=>({x:bridge.x+dx,y:SunkWater.nearest(riverLine,bridge.x+dx,bridge.y).y+dy,r})),
   {x:bridge.x-290,y:bridge.y+390,r:80}
  ]:[]
  const keep=[...npcs.map(o=>({...o,r:100})),{...net,r:110},...lanterns.map(o=>({...o,r:110})),{...tablet,r:110},...lost.map(o=>({...o,r:90})),{x:S.x,y:S.y+40,r:330},...raftKeep]
@@ -2519,7 +2537,8 @@ function firstMapFeatures(nodes,path,shrines){
   addBiomeProp(p.x+56,p.y+24,i%2?'snow_barricade':'snow_juniper',44)
  }
  features.push(...terraceProps)
- return {courts,yard,stairs,river,outlet,pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
+ const outletLine=[];for(let k=0;k<=80;k++){const t=k/80,s=1-t,[a,b,c]=outletPts;outletLine.push({x:s*s*a.x+2*s*t*b.x+t*t*c.x,y:s*s*a.y+2*s*t*b.y+t*t*c.y})}
+ return {courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
 }
 // First-map ground in the style of Hayden's reference paintings: pale sage grass with
 // soft blotches, leaf flecks, tufts, petals and small flowers; a sandy trail with a
@@ -2917,7 +2936,7 @@ function paintCarvedBanks(g,X,Y,routes,biomeOf,noise,wild,path,spurs,blendTile){
   for(let k=0;k<rt.smooth.length;k+=2){
    const p=rt.smooth[k]
    if(p.x<X-50||p.x>X+562||p.y<Y-50||p.y>Y+562)continue
-   if(wild.inWater(p.x,p.y,firstMap.riverWidth+30))continue
+   if(wild.inWater(p.x,p.y,firstMap.riverWidth+48))continue
    const bm=biomeOf(p.x,p.y);if(bm.snow>=.5)continue
    const gx=Math.floor(p.x/42),gy=Math.floor(p.y/42),rn=noise(gx,gy,719),rn2=noise(gx,gy,720)
    if(rn<.36){
@@ -3358,7 +3377,7 @@ function mapBuild(level,forts=false){
   if(blockers.size>40)blockers.delete(blockers.keys().next().value)
   blockers.set(key,list);return list
  }
- function onFord(x,y){pen.lineWidth=70;const hit=wild.fords.some(f=>pen.isPointInStroke(f.path,x,y));pen.lineWidth=125;return hit}
+ function onFord(x,y){pen.lineWidth=70;const hit=wild.fords.some(f=>!f.bridged&&pen.isPointInStroke(f.path,x,y));pen.lineWidth=125;return hit}
  function onBridge(x,y){
   for(const b of [wild?.bridge,wild?.westBridge,...(wild?.footbridges||[])]){
    if(!b)continue
@@ -3372,7 +3391,7 @@ function mapBuild(level,forts=false){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
-  if(wild.bridge&&(wild.inRiver(x,y,firstMap.riverWidth-40)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
+  if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const o of solids(a,b))if(Math.hypot(o.x-x,o.y-y)<o.r+12)return pathDist(x,y,22)>19
   return false
@@ -3562,18 +3581,8 @@ function mapBuild(level,forts=false){
   g.setLineDash([4,14]);g.lineWidth=9;g.strokeStyle='#ffdf99aa';g.stroke();g.setLineDash([])
  }
  if(wild){
-  const w=firstMap.riverWidth
-  // Stream with recessed bank shadow, grassy lip, dirt banks and a broken line of bank stones.
-  g.save();g.translate(0,5);g.strokeStyle='rgba(20,34,36,0.28)';g.lineWidth=w+40;g.stroke(wild.river);g.restore()
-  for(const [width,col] of [[w+56,'#8da16c66'],[w+30,'#8b7250']]){g.strokeStyle=col;g.lineWidth=width;g.stroke(wild.river)}
-  g.setLineDash([9,13]);g.lineWidth=w+24;g.strokeStyle='#9c9c8e';g.stroke(wild.river);g.lineWidth=w+18;g.strokeStyle='#c4c3b4';g.stroke(wild.river);g.setLineDash([])
   const water=tex(g,'water',.45)
-  // Central Water Curtain Falls outlet stream flowing south into the Jade River.
-  if(wild.outlet){
-   for(const [width,col] of [[68,'#6a7d5844'],[52,'#7b7056'],[44,water||'#4b9fb8'],[44,'#6ad4d828']]){g.strokeStyle=col;g.lineWidth=width;g.stroke(wild.outlet)}
-  }
-  MapMatch.paint(g,X,Y,water)
-  for(const [width,col] of water?[[w+8,'#7a6446'],[w,water],[w,'#5fb3c822']]:[[w+8,'#7a6446'],[w,'#4b9fb8'],[w*.74,'#5fb3c8'],[w*.42,'#80cad8'],[w*.14,'#d6f4f566']]){g.strokeStyle=col;g.lineWidth=width;g.stroke(wild.river)}
+  SunkWater.paint(g,X,Y,water)
   const V=wild.village
   g.fillStyle='#a7865a';g.beginPath();g.ellipse(V.x,V.y,368,258,0,0,7);g.fill()
   g.fillStyle='#d9bb84';g.beginPath();g.ellipse(V.x,V.y,360,250,0,0,7);g.fill()
@@ -3598,6 +3607,7 @@ function mapBuild(level,forts=false){
    g.fillStyle=color;g.beginPath();g.ellipse(yard.x,yard.y,rx,ry,0,0,Math.PI*2);g.fill()
   }
   for(const f of wild.fords){
+   if(f.bridged)continue
    let run=0
    for(let i=1;i<f.pts.length;i++){const p=f.pts[i-1],q=f.pts[i],l=Math.hypot(q.x-p.x,q.y-p.y);for(let t=(34-run%34)%34;t<l;t+=34){const x=p.x+(q.x-p.x)/l*t,y=p.y+(q.y-p.y)/l*t;if(wild.inWater(x,y,firstMap.riverWidth+40))sprite(g,'step'+(1+Math.floor((run+t)/34)%4),x,y+10,24)}run+=l}
   }
@@ -3610,6 +3620,7 @@ function mapBuild(level,forts=false){
   // Carved mountain stone staircases with granite terrace-ledge shoulders (Mount Tai / Taihang step-faults).
   for(const st of wild.stairs||[]){
    if(Math.abs(st.x-(X+256))>st.len+320||Math.abs(st.y-(Y+256))>st.len+320)continue
+   if(SunkWater.piece(g,2,st.x,st.y,st.a,st.len,st.w+34,biomeOf(st.x,st.y).snow||0))continue
    g.save();g.translate(st.x,st.y);g.rotate(st.a)
    // Layered granite cliff shoulders flaring out on both sides to mark the plateau drop.
    for(const side of [-1,1]){
@@ -3643,6 +3654,7 @@ function mapBuild(level,forts=false){
  for(const b of [wild?.bridge,wild?.westBridge,...(wild?.footbridges||[])]){
   if(!b)continue
   if(Math.abs(b.x-(X+256))>b.len+300||Math.abs(b.y-(Y+256))>b.len+300)continue
+  if(SunkWater.piece(g,b===wild?.westBridge?0:1,b.x,b.y,b.a,b.len,b.w+(b===wild?.bridge?14:6)))continue
   g.save();g.translate(b.x,b.y);g.rotate(b.a)
   if(b.wood){
    // Western Bamboo-Grove Wooden Footbridge.
@@ -4209,11 +4221,13 @@ function mountainRoute(m){
   [children[1],...court.slice().reverse(),fisher]
  ]
  // Quest 2: riverbank reeds, woods-edge fallen timber, and riverbank landing.
- const raftLanding={x:b.x-165,y:b.y+92}
- const raftDock={x:b.x-165,y:b.y+44}
+ // Measured from the river's middle, so they stay on the bank.
+ const bankY=x=>SunkWater.nearest(w.riverLine,x,b.y).y
+ const raftLanding={x:b.x-165,y:bankY(b.x-165)+106}
+ const raftDock={x:b.x-165,y:bankY(b.x-165)+48}
  const materials=[
-  {id:80,kind:'reeds',name:'west bank reeds',x:b.x-340,y:b.y+115},
-  {id:81,kind:'reeds',name:'east bank reeds',x:b.x+240,y:b.y+62},
+  {id:80,kind:'reeds',name:'west bank reeds',x:b.x-340,y:bankY(b.x-340)+112},
+  {id:81,kind:'reeds',name:'east bank reeds',x:b.x+240,y:bankY(b.x+240)+112},
   {id:82,kind:'timber',name:'fallen timber',x:b.x-290,y:b.y+390}
  ]
  const bankApproach={x:b.x-35,y:b.y+155}
@@ -5030,7 +5044,7 @@ function explore(r,dt,x,y){
   if(b&&!onTrail&&(!objective||objective.route!==r.land.route.eastern)){
    const ends=[-1,1].map(s=>({x:b.x+Math.cos(b.a)*s*(b.len/2+40),y:b.y+Math.sin(b.a)*s*(b.len/2+40)}))
    let wet=false
-   for(let k=1;k<24&&!wet;k++){const t=k/24;wet=w.inRiver(r.px+(u-r.px)*t,r.py+(v-r.py)*t,firstMap.riverWidth-40)}
+   for(let k=1;k<24&&!wet;k++){const t=k/24;wet=w.inRiver(r.px+(u-r.px)*t,r.py+(v-r.py)*t,SunkWater.block)}
    if(wet){
     const d=ends.map(e=>Math.hypot(e.x-r.px,e.y-r.py)),toCamp=ends.map(e=>Math.hypot(e.x-u,e.y-v))
     const onSpan=Math.min(...d)<45||Math.hypot(r.px-b.x,r.py-b.y)<b.len/2
@@ -5557,8 +5571,8 @@ function waterLife(w,r,cy,h){
    if(x<-20||x>420||y<30||y>h+20)continue
    const k=Math.sin(r.time*2.2+s*.07+i*3)
    for(const side of [-1,0,1]){
-    const px=x+side*Math.sin(i+s)*44,py=y+side*38+Math.sin(s+i)*12
-    if(!w.inWater(px-ox,py-oy,firstMap.riverWidth-60))continue
+    const px=x+side*Math.sin(i+s)*44,py=y+34+side*24+Math.sin(s+i)*9   // the far wall hides the upper half
+    if(!w.inRiver(px-ox,py-oy,firstMap.riverWidth+36)||SunkWater.onSpan(w,px-ox,py-oy))continue
     c.strokeStyle='rgba(235,252,255,'+(.15+.25*Math.max(0,k))+')';c.lineWidth=2
     c.beginPath();c.moveTo(px-9+k*5,py);c.lineTo(px+9+k*5,py);c.stroke()
    }

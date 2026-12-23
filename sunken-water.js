@@ -1,0 +1,212 @@
+// Map 1's river, streams and lake lie below the ground, with a lit rock wall on the far bank
+// (art/river-bank.webp) and grass hanging over the near one. Also the painted bridges and steps.
+// The same idea as the cliffs in Misty Ravine. Loaded before app.js; map-match.js calls setup().
+const SunkWater=(()=>{
+ // ===== WATER TUNING =====
+ const RIVER={half:74,wall:62,side:24}    // half: centre to the grass edge, wall: how deep it looks,
+ const STREAM={more:14,wall:32,side:14}   // side: how much rock shows on banks that run up and down
+ const LAKE={wall:60,side:24}
+ const LIP=26                             // height of the grass hanging over the near bank
+ const BLOCK=8                            // Wukong stops this far inside the river's grass edge
+ const FORD=[60,170]                      // the wall sinks away between these distances from stepping stones
+ // ===== end of the numbers =====
+ const STEP=6,CELL=64,TOP=.2              // TOP: share of the bank picture that is grass above the edge
+ let bank,wood,bodies=[],near=new Map(),rims=new Map(),lakePath=null
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t
+ const art=()=>{bank||=asset('art/river-bank.webp');wood||=asset('art/river-bridges.webp')}
+
+ // Evenly spaced points along a line, each with its direction.
+ function even(list,closed,soft=6){
+  const out=[];let left=0
+  for(let i=1;i<list.length;i++){
+   const a=list[i-1],b=list[i],d=Math.hypot(b.x-a.x,b.y-a.y);if(!d)continue
+   while(left<=d){out.push({x:a.x+(b.x-a.x)*left/d,y:a.y+(b.y-a.y)*left/d});left+=STEP}
+   left-=d
+  }
+  const n=out.length,at=i=>closed?out[(i+n)%n]:out[clamp(i,0,n-1)]
+  out.forEach((p,i)=>{const a=at(i-soft),b=at(i+soft),l=Math.hypot(b.x-a.x,b.y-a.y)||1;p.u=(b.x-a.x)/l;p.v=(b.y-a.y)/l})
+  return out
+ }
+ // The curve that app.js draws the river with.
+ function riverLine(p){
+  const out=[{...p[0]}];let a=p[0]
+  for(let i=1;i<p.length-1;i++){
+   const c=p[i],b={x:(c.x+p[i+1].x)/2,y:(c.y+p[i+1].y)/2}
+   for(let k=1;k<=60;k++){const t=k/60,s=1-t;out.push({x:s*s*a.x+2*s*t*c.x+t*t*b.x,y:s*s*a.y+2*s*t*c.y+t*t*b.y})}
+   a=b
+  }
+  out.push({...p.at(-1)});return even(out)
+ }
+ function nearest(line,x,y){let best=line[0],d=Infinity;for(const p of line){const e=(p.x-x)**2+(p.y-y)**2;if(e<d){d=e;best=p}}return {...best,d:Math.sqrt(d)}}
+ // Set a bridge straight across the water. Bridges within a few degrees of upright stand upright.
+ function square(b,line,half,over=34){
+  const q=nearest(line,b.x,b.y);let a=Math.atan2(q.u,-q.v)
+  if(a<0)a+=Math.PI
+  if(Math.abs(a-Math.PI/2)<.09)a=Math.PI/2
+  b.x=q.x;b.y=q.y;b.a=a;b.len=2*(half+over);return b
+ }
+ const soften=l=>{for(let k=0;k<3;k++)l=l.flatMap((p,i)=>{const q=l[i+1];return !i?[p]:!q?[p]:[{x:(l[i-1].x+3*p.x)/4,y:(l[i-1].y+3*p.y)/4},{x:(3*p.x+q.x)/4,y:(3*p.y+q.y)/4}]});return l}
+ const pathOf=pts=>{const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));return p}
+ // Keep a side path on the north bank. It stops at the right edge of the yard, short of the lamps.
+ function northBank(sp,line,half){
+  const clear=half+66,last=sp.pts.at(-1),end={x:last.x+120,y:last.y-30},out=[]
+  for(const p of sp.pts){
+   if(p.x<end.x+60)continue
+   const q=nearest(line,p.x,p.y),up=q.u<0?1:-1,n={x:q.v*-up,y:q.u*up},off=(p.x-q.x)*n.x+(p.y-q.y)*n.y
+   out.push(off>=clear||q.d>900?p:{x:q.x+n.x*clear,y:q.y+n.y*clear})
+  }
+  sp.pts=soften([...out,end]);sp.path=pathOf(sp.pts)
+ }
+ // A short path over a bridge that no other path uses: from the nearest path to the far bank.
+ function link(b,from){
+  const ux=Math.cos(b.a),uy=Math.sin(b.a),s=Math.sign((from.x-b.x)*ux+(from.y-b.y)*uy)||-1,end=(k,d)=>({x:b.x+ux*k*d,y:b.y+uy*k*d}),r=b.len/2
+  const d0=Math.hypot(from.x-b.x,from.y-b.y),near={x:from.x+(b.x-from.x)*18/d0,y:from.y+(b.y-from.y)*18/d0}
+  const pts=[...soften([near,end(s,r+50),end(s,r-10)]),end(-s,r-10),end(-s,r+190)]
+  return {to:'map-farbank',pts,path:pathOf(pts)}
+ }
+ // Lead a side path straight on to its bridge instead of across the bank at a slant.
+ function join(b,sp,line,half){
+  const P=sp.pts,ux=Math.cos(b.a),uy=Math.sin(b.a),side=p=>(p.x-b.x)*ux+(p.y-b.y)*uy
+  let at=-1,best=170
+  for(let i=1;i<P.length;i++){
+   const s=P[i-1],e=P[i],dx=e.x-s.x,dy=e.y-s.y,t=clamp(((b.x-s.x)*dx+(b.y-s.y)*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(s.x+dx*t-b.x,s.y+dy*t-b.y)
+   if(d<best){best=d;at=i}
+  }
+  if(at<0)return false
+  const reach=b.len/2+36,clear=half+70,pre=P.slice(0,at),post=P.slice(at)
+  const far=(l,f)=>{const o=f?l:[...l].reverse();return o.find(p=>Math.hypot(p.x-b.x,p.y-b.y)>reach+60)||o.at(-1)}
+  if(!pre.length||!post.length)return false
+  const s0=Math.sign(side(far(pre,false))),s1=Math.sign(side(far(post,true)))
+  if(!s0||s0===s1)return false
+  const tidy=(l,s)=>l.filter(p=>Math.hypot(p.x-b.x,p.y-b.y)>reach+40).map(p=>{
+   const q=nearest(line,p.x,p.y);if(q.d>=clear||Math.hypot(p.x-b.x,p.y-b.y)>900)return p
+   let nx=-q.v,ny=q.u;if((nx*ux+ny*uy)*s<0){nx=-nx;ny=-ny}
+   return {x:q.x+nx*clear,y:q.y+ny*clear}
+  })
+  const end=(s,d)=>({x:b.x+ux*s*d,y:b.y+uy*s*d})
+  // Corners are rounded off; the straight run over the deck is not.
+  const cut=(l,n)=>[l.slice(0,-n),l.slice(-n)]
+  const [h0,t0]=cut(tidy(pre,s0),4),[h1,t1]=cut(tidy(post,s1).reverse(),4)
+  sp.pts=[...h0,...soften([...t0,end(s0,reach+70),end(s0,b.len/2-10)]),...[...h1,...soften([...t1,end(s1,reach+70),end(s1,b.len/2-10)])].reverse()]
+  sp.path=pathOf(sp.pts);return true
+ }
+
+ const cellOf=(x,y)=>Math.floor(x/CELL)+','+Math.floor(y/CELL)
+ // Is this point inside any water other than the edge it sits on?
+ function covered(x,y,slack=2.5){
+  const i=Math.floor(x/CELL),j=Math.floor(y/CELL)
+  for(let a=i-2;a<=i+2;a++)for(let b=j-2;b<=j+2;b++)for(const p of near.get(a+','+b)||[])if((p.x-x)**2+(p.y-y)**2<(p.half-slack)**2)return true
+  return false
+ }
+ function setup(w,streams,lake){
+  art();near=new Map();rims=new Map();lakePath=lake.path
+  const at=(d,x,y)=>1-clamp((d-Math.hypot(w.falls.x-x,w.falls.y-y))/160,0,1)
+  bodies=[{line:w.riverLine,path:w.river,...RIVER},...[{w:44,path:w.outlet,line:w.outletLine},...streams.map(s=>({w:s.w,path:s.path,line:even(s.pts)}))].map(s=>({...s,half:s.w/2+STREAM.more,wall:STREAM.wall,side:STREAM.side}))]
+  for(const b of bodies)for(const p of b.line){const k=cellOf(p.x,p.y);if(!near.has(k))near.set(k,[]);near.get(k).push({x:p.x,y:p.y,half:b.half})}
+  const boxed=(l,m)=>[Math.min(...l.map(p=>p.x))-m,Math.min(...l.map(p=>p.y))-m,Math.max(...l.map(p=>p.x))+m,Math.max(...l.map(p=>p.y))+m]
+  for(const b of bodies)b.box=boxed(b.line,b.half)
+  LAKE.box=boxed(lake.pts,0)
+  const all=[w.bridge,w.westBridge,...w.footbridges]
+  for(const f of w.fords)f.bridged=all.some(b=>Math.hypot(b.x-f.crossing.x,b.y-f.crossing.y)<150)
+  const fords=w.fords.filter(f=>!f.bridged).map(f=>f.crossing)
+  // ix, iy: from the edge towards the water. D: how far the rock face reaches.
+  const lay=(pts,b,skip)=>{
+   let last=null,s=0
+   for(const p of pts){
+    if(skip(p)){last=null;continue}
+    let fade=at(330,p.x,p.y);for(const q of fords)fade=Math.min(fade,clamp((Math.hypot(q.x-p.x,q.y-p.y)-FORD[0])/(FORD[1]-FORD[0]),0,1))
+    const D=(p.iy>0?mix(b.side,b.wall,p.iy):b.side*clamp(1+p.iy/.4,0,1))*fade
+    const q={x:p.x,y:p.y,ix:p.ix,iy:p.iy,D,s,fade}
+    if(last){
+     last.next=q
+     const X0=Math.floor((q.x-110)/512),X1=Math.floor((q.x+110)/512),Y0=Math.floor((q.y-110)/512),Y1=Math.floor((q.y+110)/512)
+     for(let a=X0;a<=X1;a++)for(let c=Y0;c<=Y1;c++){const k=a+','+c;if(!rims.has(k))rims.set(k,[]);rims.get(k).push(last)}
+    }
+    s+=last?Math.hypot(q.x-last.x,q.y-last.y):0;q.s=s;last=q
+   }
+  }
+  for(const b of bodies)for(const e of [-1,1])lay(b.line.map(p=>({x:p.x-p.v*e*b.half,y:p.y+p.u*e*b.half,ix:p.v*e,iy:-p.u*e})),b,p=>covered(p.x,p.y)||w.inLake(p.x,p.y))
+  // Rounded ends where a stream rises from the ground.
+  for(const b of bodies.slice(1))for(const [p,f] of [[b.line[0],-1],[b.line.at(-1),1]]){
+   const arc=[],n=Math.ceil(Math.PI*b.half/STEP),a0=Math.atan2(p.v*f,p.u*f)
+   for(let i=0;i<=n;i++){const a=a0-Math.PI/2+Math.PI*i/n,c=Math.cos(a),d=Math.sin(a);arc.push({x:p.x+c*b.half,y:p.y+d*b.half,ix:-c,iy:-d})}
+   lay(arc,b,p=>covered(p.x,p.y)||w.inLake(p.x,p.y))
+  }
+  const shore=even(lake.pts,true,14);let turn=0;shore.forEach((p,i)=>{const q=shore[(i+1)%shore.length];turn+=p.x*q.y-q.x*p.y})
+  const e=turn>0?1:-1;lay([...shore,shore[0]].map(p=>({x:p.x,y:p.y,ix:-p.v*e,iy:p.u*e})),LAKE,p=>covered(p.x,p.y))
+  for(const l of rims.values())l.sort((a,b)=>a.y-b.y)
+ }
+
+ // Smaller copies of the bank picture: the whole face with a soft foot, and its grass alone.
+ let face,grass
+ function cut(){
+  const W=Math.round(bank.naturalWidth*.75),H=144
+  const copy=(h,from)=>{const cv=document.createElement('canvas');cv.width=W;cv.height=h;const c=cv.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(bank,0,0,W,H)
+   c.globalCompositeOperation='source-atop';c.fillStyle='#3f7a3022';c.fillRect(0,0,W,46)   // closer to the green of the ground
+   const v=c.createLinearGradient(0,from,0,h);v.addColorStop(0,'#0000');v.addColorStop(1,'#000');c.globalCompositeOperation='destination-out';c.fillStyle=v;c.fillRect(0,from,W,h-from);return cv}
+  face=copy(H,H-10);grass=copy(48,22)
+ }
+ // Ground tiles call this in place of the old flat water.
+ function paint(g,X,Y,water){
+  const list=(rims.get(X/512+','+Y/512)||[]).filter(p=>p.next)
+  // Speed: skip water that is nowhere near this tile.
+  const seen=b=>{const x=b.box;return x[0]<X+530&&x[2]>X-18&&x[1]<Y+530&&x[3]>Y-18},here=bodies.filter(b=>seen(b)),lake=seen(LAKE)
+  if(!here.length&&!lake)return
+  const strokes=(more,col)=>{g.strokeStyle=col;for(const b of here){g.lineWidth=2*(b.half+more);g.stroke(b.path)}g.lineWidth=2*more;if(more>0&&lake)g.stroke(lakePath)}
+  g.save();g.lineCap=g.lineJoin='round'
+  strokes(12,'#7f945a55');strokes(4,'#6d5a3c')
+  const wet=col=>{strokes(0,col);if(lake){g.fillStyle=col;g.fill(lakePath)}}
+  wet(water||'#4b9fb8');wet('#3f9db022')
+  if(list.length){
+   g.lineCap='round'
+   const run=(f,wide,col,ok)=>{g.beginPath();for(const p of list)if(ok(p)){const a=f(p),b=f(p.next);g.moveTo(...a);g.lineTo(...b)}g.lineWidth=wide;g.strokeStyle=col;g.stroke()}
+   const foot=k=>p=>[p.x+p.ix*(p.D+k),p.y+p.iy*(p.D+k)],deep=p=>p.D>7
+   // Shade where the walls meet the water, and under the near bank.
+   run(foot(9),30,'#0d3a4a28',deep);run(foot(4),16,'#0b303f3c',deep)
+   run(p=>[p.x+p.ix*6,p.y+p.iy*6],16,'#0b303f3a',p=>p.iy<=.1)
+   if(bank.naturalWidth){
+    if(!face)cut()
+    const W=face.width
+    for(const p of list){
+     if(!deep(p))continue
+     const q=p.next,wall=p.D/(1-TOP),k=face.height/(p.iy>0?mix(46,RIVER.wall,clamp(p.D/RIVER.wall,0,1)):46)*(1-TOP)*.8,up=wall*TOP
+     const ax=p.x-p.ix*up,ay=p.y-p.iy*up,bx=q.x-q.ix*up,by=q.y-q.iy*up,len=Math.hypot(q.x-p.x,q.y-p.y),sx=p.s*k%W,sw=Math.min(len*k+1.5,W-sx)
+     // On a bend the foot can be longer than the top, so each slice is as wide as the wider one.
+     const foot=Math.hypot(q.x+q.ix*q.D-p.x-p.ix*p.D,q.y+q.iy*q.D-p.y-p.iy*p.D),wide=Math.max(len,foot)+1.2
+     g.save();g.globalAlpha=clamp(p.D/18,0,1)
+     g.transform((bx-ax)/len,(by-ay)/len,p.ix,p.iy,ax,ay);g.drawImage(face,sx,0,sw,face.height,(len-wide)/2,0,wide,wall);g.restore()
+    }
+    // A thin line of foam at the foot.
+    run(foot(1),2.2,'#e4f8f552',deep)
+    // Grass on the near bank grows up over the water.
+    for(const p of list){
+     const a=clamp((-p.iy+.1)/.45,0,1)*clamp(p.fade*2,0,1);if(!a)continue
+     const q=p.next,len=Math.hypot(q.x-p.x,q.y-p.y),k=1.75,sx=p.s*k%W
+     g.save();g.globalAlpha=a;g.transform((q.x-p.x)/len,(q.y-p.y)/len,-p.ix,-p.iy,p.x+p.ix*9,p.y+p.iy*9)
+     g.drawImage(grass,sx,0,Math.min(len*k+1.5,W-sx),48,-.5,0,len+1.2,LIP);g.restore()
+    }
+   }
+  }
+  g.restore()
+ }
+ // Column 0 bamboo, 1 timber, 2 stone steps. Drawn lengthwise along angle "a", never upside down.
+ const cuts=new Map()
+ function piece(g,col,x,y,a,len,w,snow=0){
+  art();if(!wood.naturalWidth)return false
+  const key=col+'|'+(snow>=.4);let cv=cuts.get(key)
+  if(!cv){
+   cv=document.createElement('canvas');cv.width=240;cv.height=480;const c=cv.getContext('2d')
+   c.drawImage(wood,248*col+4,4,240,480,0,0,240,480)
+   if(snow>=.4){c.globalCompositeOperation='source-atop';c.fillStyle='#eaf4fb80';c.fillRect(0,0,240,480)}
+   cuts.set(key,cv)
+  }
+  let t=a-Math.PI/2;while(t>Math.PI/2)t-=Math.PI;while(t<=-Math.PI/2-.001)t+=Math.PI
+  g.save();g.translate(x,y);g.imageSmoothingQuality='high'
+  if(col<2){g.save();g.translate(7,14);g.rotate(t);g.fillStyle='#06212c4d';g.beginPath();g.roundRect(-w/2+3,-len/2+30,w-6,len-60,6);g.fill();g.restore()}
+  g.rotate(t);g.drawImage(cv,-w/2,-len/2,w,len);g.restore();return true
+ }
+ // Is this point on the deck of a bridge? Keeps ripples off the planks.
+ const onSpan=(w,x,y)=>[w.bridge,w.westBridge,...(w.footbridges||[])].some(b=>{if(!b)return false;const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),d=Math.sin(b.a);return Math.abs(dx*c+dy*d)<b.len/2+12&&Math.abs(dy*c-dx*d)<b.w/2+16})
+ return {setup,paint,onSpan,northBank,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
+})()
+window.SunkWater=SunkWater

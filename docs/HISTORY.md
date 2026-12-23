@@ -760,3 +760,10 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 ## Lit cliffs in Misty Ravine (v69, 2026-12-23)
 - The dark rock fill is gone. Painted cliffs stand along both sides of the path, with moss, trees and bushes on top (Google Flow art, cut by tools/cut-ravine-cliffs.py). `seatRock` and the jutting wall pieces are gone.
 - `findRim` traces the floor's edge once; `cliffs` lays the rock along it in thin slices. On the near side only the mossy lip shows. Walls drop away beside the river. The walkable area did not change.
+
+## Sunken water, straight bridges, village folk (v70, 2026-12-23)
+- River, falls stream, 5 streams and the lake lie below the ground (sunken-water.js): `lay` samples every bank once, `paint` puts art/river-bank.webp down the far side in thin slices and hangs grass over the near side. Numbers are at the top of the file. The river's edge now blocks Wukong at `SunkWater.block`; streams can still be waded. The wall sinks away at stepping stones and near the falls.
+- Every bridge is set square across its water (`square`) and side paths bend to meet it (`join`, `link`, `northBank`). Art: bamboo for the west bridge, timber for the rest, stone steps in place of the grey ramps (art/river-bridges.webp). The code-drawn bridges remain only until the picture loads.
+- Raft landing, dock and reeds are measured from the river's middle, so they stay on the bank.
+- Elder Gibbon and Old Fisher have bodies (`folkBody` in app.js, art/village-folk.webp: still, blink, talk, pleased).
+- Google Flow art cut by tools/cut-river-art.py. New test: tools/bridge-test.js. Failing before and after this change alike: area, foothills, npc, camp, discovery, fighter, fort-art, mobile, mountain-render, replay and rescue tests.

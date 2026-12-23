@@ -878,7 +878,7 @@ paintTrail=function(g,X,Y,path,pen,noise,biomeOf,blend,spurs,routes,wild){
  for(const spur of spurs)branches.addPath(spur.path)
  // Narrow moss lips dissolve both straight margins. Cut all travelled
  // centres out last so junctions stay clear even where several spurs meet.
- const passes=[[path,76],[branches,48],[wild.river,firstMap.riverWidth+18]]
+ const passes=[[path,76],[branches,48],[wild.river,SunkWater.RIVER.half*2+8]]
  for(const [line,width] of passes){
   r.lineWidth=width+9;r.strokeStyle='#fff';r.stroke(line)
  }
@@ -904,14 +904,7 @@ mapBuild=function(){
   ((x-pool.x)/111)**2+((y-pool.y)/69)**2<1||
   z.solids.some(p=>Math.abs(x-p.x)<p.r+7&&Math.hypot(x-p.x,y-p.y)<p.r+7))
  m.render=(X,Y)=>{
-  // Only skip the original wooden span during this synchronous paint.
-  // Collision and the trail network keep their original bridge data.
-  const span=w.westBridge
-  let tile
-  try{
-   if(sheets.l&&Math.abs(span.x-X-256)<500&&Math.abs(span.y-Y-256)<500)w.westBridge=null
-   tile=render(X,Y)
-  }finally{w.westBridge=span}
+  const tile=render(X,Y)
   if(!inGorge(X+256,Y+256))return tile
   const g=tile.getContext('2d')
   g.save();g.setTransform(1,0,0,1,-X,-Y)
@@ -948,15 +941,13 @@ mapBuild=function(){
   const b=w.westBridge
   if(near(b,220)){
    g.translate(b.x,b.y);g.rotate(b.a-Math.PI/2)
-   if(sheets.l){
-    for(const side of [-1,1]){
-     baseSprite(g,'env_mossboulder',side*67,-108+side*7,37,side>0)
-     baseSprite(g,'env_reeds',side*73,-92+side*7,34,side<0)
-     baseSprite(g,'env_waterfern',side*69,125,29,side>0)
-    }
-    g.scale(.82,1)
-    piece(g,'l8',0,120,288)
-   }else piece(g,'l8',0,63,218)
+   // The bridge itself is painted by SunkWater; these dress its ends.
+   SunkWater.piece(g,0,0,0,Math.PI/2,b.len,b.w+6)
+   if(sheets.l)for(const side of [-1,1]){
+    baseSprite(g,'env_mossboulder',side*67,-108+side*7,37,side>0)
+    baseSprite(g,'env_reeds',side*73,-92+side*7,34,side<0)
+    baseSprite(g,'env_waterfern',side*69,125,29,side>0)
+   }
   }
   g.restore();return tile
  }
