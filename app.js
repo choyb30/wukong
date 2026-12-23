@@ -1972,13 +1972,15 @@ function terrain(m,x,y,h){
  // Snap to the screen's own pixels, including camera shake. Whole map units are 2 or 3 pixels, and
  // snapping to those made the ground jerk along under trees that moved smoothly. Share a single pixel
  // at each boundary. Keep at least one viewport of 512-unit tiles resident.
- const pixel=c.getTransform().a||1,left=Math.round(x*pixel)/pixel,top=Math.round(y*pixel)/pixel,pad=m.wild?6:0
+ const pixel=c.getTransform().a||1,left=Math.round(x*pixel)/pixel,top=Math.round(y*pixel)/pixel,pad=m.wild?40:0
  const cam=run?.cam,cz=cam&&cam.zoom<.999?Math.max(.45,cam.zoom):1
  const padX=pad+(cz<1?Math.ceil((gameHUD.width/cz-gameHUD.width)/2)+Math.ceil(Math.abs((cam?.x??run?.px??0)-(run?.px??0)))+64:0)
  const padY=pad+(cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??run?.py??0)-(run?.py??0)))+64:0)
  const matrix=c.getTransform(),s=matrix.a
  let painted=false
  const shown=[]
+ // Pieces of ground still missing just past the edge of the screen are painted one a frame, never several at once.
+ const offscreen=(i,j)=>cz===1&&Math.max(left-gameHUD.wing-i*512-512,i*512-left-400-gameHUD.wing,top-j*512-512,j*512-top-h)>TILE_EDGE
  // tileBonus: extra tiles kept for the area loading screens (loading-screen.js).
  const ahead=(1+Math.ceil((gameHUD.width+2*TILE_AHEAD)/512))*(1+Math.ceil((h+2*TILE_AHEAD)/512))   // room for the tiles painted early, or they push each other out
  const cacheLimit=m.cacheLimit=8+Math.max(m.paintTile?ahead:12,(1+Math.ceil((gameHUD.width+padX*2)/512))*(1+Math.ceil((h+padY*2)/512)))+(m.tileBonus||0)
@@ -1988,6 +1990,7 @@ function terrain(m,x,y,h){
   const key=i+','+j
   let tile=m.tiles.get(key)
   if(!tile){
+   if(painted&&offscreen(i,j))continue
    if(m.job?.key===key){tile=finishTile(m)}else tile=m.render(i*512,j*512)
    painted=true
    if(m.tiles.size>=cacheLimit){
@@ -2007,21 +2010,23 @@ function terrain(m,x,y,h){
  const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y,wing=gameHUD.wing
  m.tileLook={x:left,y:top}
  if(painted||run?.subzone||Math.abs(vx)>200||Math.abs(vy)>200)return
- if(m.job){
-  // Hurry when the piece being painted is nearly in view, so it is never finished all at once.
-  const [i,j]=m.job.key.split(',').map(Number)
-  const away=Math.max(left-wing-pad-i*512-512,i*512-left-400-wing-pad,top-pad-j*512-512,j*512-top-h-pad)
-  tileStep(m,shown,cacheLimit,away<TILE_AHEAD/2?TILE_STEPS*2:TILE_STEPS);return
- }
- const cx=left+200+vx*40,cy=top+h/2+vy*40
- let best=null,bestD=Infinity
+ // What is still to paint around the view, and how many frames until the first of it is needed.
+ let best=null,soonest=Infinity,near=Infinity,missing=0
  for(let j=Math.floor((top-TILE_AHEAD)/512);j*512<top+h+TILE_AHEAD;j++)
  for(let i=Math.floor((left-wing-TILE_AHEAD)/512);i*512<left+400+wing+TILE_AHEAD;i++){
-  if(m.tiles.has(i+','+j))continue
-  const d=Math.hypot(i*512+256-cx,j*512+256-cy)
-  if(d<bestD){bestD=d;best=[i,j]}
+  const have=m.tiles.get(i+','+j);if(have&&!have.old)continue
+  missing++
+  const wait=(low,high,v)=>low>0?(v<-.01?low/-v:999):high>0?(v>.01?high/v:999):0   // gaps before and after the view
+  const frames=have?999:Math.max(wait(left-wing-pad-i*512-512,i*512-left-400-wing-pad,vx),wait(top-pad-j*512-512,j*512-top-h-pad,vy))
+  const d=Math.hypot(i*512+256-left-200,j*512+256-top-h/2)
+  if(frames<soonest||frames===soonest&&d<near){soonest=frames;near=d;best=[i,j]}
  }
  if(!best)return
+ if(m.job){
+  // Go faster when the missing pieces would not be ready in time, such as when walking diagonally or turning back.
+  const steps=Math.min(TILE_RUSH,Math.max(TILE_STEPS,Math.ceil(missing*TILE_WORK/Math.max(1,soonest))))
+  tileStep(m,shown,cacheLimit,steps);return
+ }
  const [i,j]=best,key=i+','+j
  // Work out where its trees stand first, one tile a frame, so no single frame does it all.
  if(m.warm&&!m.warm(i,j))return
@@ -2032,6 +2037,8 @@ function terrain(m,x,y,h){
 // Tiles ahead are painted a step at a time, for up to TILE_MS and TILE_STEPS in each frame, starting TILE_AHEAD units
 // before they are needed. One that is needed sooner is finished on the spot.
 const TILE_MS=5,TILE_STEPS=2,TILE_AHEAD=380
+// The most steps in one frame when in a hurry, about how many steps a piece takes, and how far past the screen's edge is out of sight.
+const TILE_RUSH=6,TILE_WORK=42,TILE_EDGE=6
 let dab=null
 // Makes the browser draw what a sheet has so far, instead of saving it all up for one frame.
 function touch(sheet){
@@ -2058,11 +2065,17 @@ function cutAhead(m,i,j){
  }
  return true
 }
+// Late pictures: ground already painted stays up and is painted again in steps, so nothing freezes. `where` picks the ground that uses them.
+function repaintGround(m,where){
+ for(const [k,t] of m.tiles){const [i,j]=k.split(',').map(Number);if(where(i*512+256,j*512+256))t.old=true}
+ if(m.job){const [i,j]=m.job.key.split(',').map(Number);if(where(i*512+256,j*512+256))m.job=null}
+}
 function finishTile(m){
  const it=m.job.it;m.job=null;let step;do step=it.next();while(!step.done)
  return step.value
 }
 function keepTile(m,key,tile,shown,limit){
+ const old=m.tiles.get(key);if(old){old.width=0;m.tiles.delete(key)}
  if(m.tiles.size>=limit){const first=m.tiles.keys().next().value;m.tiles.get(first).width=0;m.tiles.delete(first)}
  m.tiles.set(key,tile)
  // Keep the tiles on screen newest so the prefetched one is dropped before them.
@@ -6070,7 +6083,9 @@ function walkView(r){
   lingtai.view(r,q,cy,h)
   return travelHUD(r,m,n,h,cy,q)
  }
+ const began=performance.now()
  terrain(m,r.px-200,r.py-cy,h)
+ speedMeter.ground=performance.now()-began
  if(m.wild){
   MountainLedge.valley(c,r.px-200,r.py-cy,h,r.time)
   waterLife(m.wild,r,cy,h);puzzleView(m.wild,r,cy)
@@ -9153,12 +9168,13 @@ const autoSharp={
 }
 // Settings > Show frame rate: a small line of real numbers from this device, to find out why it stutters.
 const speedMeter={
- on:(()=>{try{return localStorage.wukongFps==='1'}catch{return false}})(),t:[],code:[],box:null,at:0,
- set(on){this.on=on;try{localStorage.wukongFps=on?'1':'0'}catch{};this.t=[];this.code=[];if(this.box)this.box.hidden=true},
+ on:(()=>{try{return localStorage.wukongFps==='1'}catch{return false}})(),t:[],code:[],land:[],ground:0,box:null,at:0,
+ set(on){this.on=on;try{localStorage.wukongFps=on?'1':'0'}catch{};this.t=[];this.code=[];this.land=[];if(this.box)this.box.hidden=true},
  tick(gap,code,now){
+  const ground=this.ground;this.ground=0
   if(!this.on)return
   if(!active){if(this.box)this.box.hidden=true;return}
-  if(gap>0&&gap<1000){this.t.push(gap);this.code.push(code);if(this.t.length>300){this.t.shift();this.code.shift()}}
+  if(gap>0&&gap<1000){this.t.push(gap);this.code.push(code);this.land.push(ground);if(this.t.length>300){this.t.shift();this.code.shift();this.land.shift()}}
   if(now-this.at<1000||this.t.length<30)return
   this.at=now
   if(!this.box){
@@ -9167,8 +9183,9 @@ const speedMeter={
    document.body.append(this.box)
   }
   const s=[...this.t].sort((a,b)=>a-b),mean=l=>l.reduce((a,b)=>a+b,0)/l.length,late=s.filter(v=>v>s[s.length>>1]*1.6).length
+  const top=this.code.indexOf(Math.max(...this.code))   // the slowest frame, and how much of it was painting ground
   this.box.hidden=false
-  this.box.textContent=Math.round(1000/mean(this.t))+' fps, usual frame '+s[s.length>>1].toFixed(0)+' ms\nlate frames '+late+' of '+s.length+', worst '+s.at(-1).toFixed(0)+' ms\ngame code '+mean(this.code).toFixed(1)+' ms, worst '+Math.max(...this.code).toFixed(0)+'\n'+c.canvas.width+'x'+c.canvas.height+', sharpness '+autoSharp.limit()+', x'+devicePixelRatio
+  this.box.textContent=Math.round(1000/mean(this.t))+' fps, usual frame '+s[s.length>>1].toFixed(0)+' ms\nlate frames '+late+' of '+s.length+', worst '+s.at(-1).toFixed(0)+' ms\ngame code '+mean(this.code).toFixed(1)+' ms, worst '+this.code[top].toFixed(0)+' (ground '+this.land[top].toFixed(0)+')\n'+c.canvas.width+'x'+c.canvas.height+', sharpness '+autoSharp.limit()+', x'+devicePixelRatio
  }
 }
 function frame(t){

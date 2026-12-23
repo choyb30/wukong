@@ -14,6 +14,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Foothills ground: `glow` uses one saved soft spot per colour instead of a new gradient each time; `meadow`, `trails` and `slope` paint in steps. `TILE_STEPS` caps the steps in one frame, doubled when the tile is nearly in view.
 - Settings > Show frame rate (`speedMeter`, saved as `localStorage.wukongFps`): real numbers from the player's device.
 
+## v80: no more freeze when pictures arrive late (2026-12-23)
+- Hayden's iPhone showed one 132 ms frame in the snow. Each Bamboo Gorge picture that finished loading wiped all painted ground, anywhere on the map. Now `repaintGround` marks only the gorge's ground and paints it again in steps while the old stays up.
+- `terrain` paints at most one missing piece a frame while the rest are still off screen, picks the piece needed soonest, and speeds up (`TILE_RUSH`) on quick turns and diagonals.
+- The frame rate readout also says how much of the slowest frame was ground painting.
+
 ## v75: Map 1 mistakes 8 to 15 (2026-12-23)
 From the scan of v73. The meadow now changes to the river basin along the first stream (`SEAM`, `weight`) instead of a straight cut. Two southern roads run off the map, the east glade road ends at its pavilion (`VISIT`), and the main road fades into trodden snow. Streams rise between rocks (`SPRING`) or run into the lake or off the map. Where water meets water the corners are rounded (`MOUTH`, `mouths` in sunken-water.js) and the tint is painted once. The village road goes round the hall beside camp 4 (`DETOUR`). Bare earth of the yards is painted over the round road ends (`earth` in `render`). Halls 7 and 8 have snow yards. Chests 124, 129 and 130 stood at the wrong halls since the painted sites were added in front of them in `w.courts`; they are back where their hints say. Stairs on flat ground (16) belong to the ledge work.
 

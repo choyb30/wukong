@@ -202,7 +202,7 @@ async function loadArt(){
     if(img.naturalWidth!==900||img.naturalHeight!==900)return
     sheets[k]=img
    }
-   if(run?.land?.wild?.gorge)run.land.tiles.clear()
+   if(run?.land?.wild?.gorge)repaintGround(run.land,inGorge)
   }catch{}
  }))
  bakeRing()
