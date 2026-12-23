@@ -11,9 +11,9 @@ const SunkWater=(()=>{
  const FORD=[60,170]                      // the wall sinks away between these distances from stepping stones
  // ===== end of the numbers =====
  const STEP=6,CELL=64,TOP=.2              // TOP: share of the bank picture that is grass above the edge
- let bank,wood,bodies=[],near=new Map(),rims=new Map(),lakePath=null
+ let bank,wood,pier,bodies=[],near=new Map(),rims=new Map(),lakePath=null,shoreLine=[]
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t
- const art=()=>{bank||=asset('art/river-bank.webp');wood||=asset('art/river-bridges.webp')}
+ const art=()=>{bank||=asset('art/river-bank.webp');wood||=asset('art/river-bridges.webp');pier||=asset('art/river-dock.webp')}
 
  // Evenly spaced points along a line, each with its direction.
  function even(list,closed,soft=6){
@@ -47,11 +47,19 @@ const SunkWater=(()=>{
  }
  const soften=l=>{for(let k=0;k<3;k++)l=l.flatMap((p,i)=>{const q=l[i+1];return !i?[p]:!q?[p]:[{x:(l[i-1].x+3*p.x)/4,y:(l[i-1].y+3*p.y)/4},{x:(3*p.x+q.x)/4,y:(3*p.y+q.y)/4}]});return l}
  const pathOf=pts=>{const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));return p}
- // Keep a side path on the north bank. It stops at the right edge of the yard, short of the lamps.
+ // From here on, draw only on o's side of the river, up to the edge of the bank. Keeps a yard's
+ // earth off the rocks. Call between g.save() and g.restore(). Yards far from the river are untouched.
+ function ashore(g,o,line){
+  if(!line||nearest(line,o.x,o.y).d>420)return
+  const run=line.filter(p=>Math.hypot(p.x-o.x,p.y-o.y)<700),m=nearest(run,o.x,o.y),s=Math.sign((o.x-m.x)*m.v-(o.y-m.y)*m.u)||1
+  const edge=k=>run.map(p=>[p.x+p.v*s*k,p.y-p.u*s*k])
+  g.beginPath();[...edge(RIVER.half+1),...edge(1400).reverse()].forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.clip()
+ }
+ // Keep a side path on the north bank. It runs on into the middle of the yard.
  function northBank(sp,line,half){
-  const clear=half+66,last=sp.pts.at(-1),end={x:last.x+120,y:last.y-30},out=[]
+  const clear=half+66,last=sp.pts.at(-1),end={x:last.x+40,y:last.y-56},out=[]
   for(const p of sp.pts){
-   if(p.x<end.x+60)continue
+   if(p.x<end.x+115)continue
    const q=nearest(line,p.x,p.y),up=q.u<0?1:-1,n={x:q.v*-up,y:q.u*up},off=(p.x-q.x)*n.x+(p.y-q.y)*n.y
    out.push(off>=clear||q.d>900?p:{x:q.x+n.x*clear,y:q.y+n.y*clear})
   }
@@ -91,6 +99,13 @@ const SunkWater=(()=>{
   sp.path=pathOf(sp.pts);return true
  }
 
+ // How far a point is from the nearest bank's edge (0 or less: in the water), and the way to dry land.
+ function bankGap(x,y,reach=220){
+  let d=reach,ux=0,uy=0;const i=Math.floor(x/CELL),j=Math.floor(y/CELL),n=Math.ceil((reach+RIVER.half)/CELL)
+  for(let a=i-n;a<=i+n;a++)for(let b=j-n;b<=j+n;b++)for(const p of near.get(a+','+b)||[]){const l=Math.hypot(x-p.x,y-p.y),g=l-p.half;if(g<d){d=g;ux=(x-p.x)/(l||1);uy=(y-p.y)/(l||1)}}
+  for(const p of shoreLine){const l=Math.hypot(x-p.x,y-p.y);if(l<d){d=l;ux=(x-p.x)/(l||1);uy=(y-p.y)/(l||1)}}
+  return {d,ux,uy}
+ }
  const cellOf=(x,y)=>Math.floor(x/CELL)+','+Math.floor(y/CELL)
  // Is this point inside any water other than the edge it sits on?
  function covered(x,y,slack=2.5){
@@ -132,7 +147,7 @@ const SunkWater=(()=>{
    for(let i=0;i<=n;i++){const a=a0-Math.PI/2+Math.PI*i/n,c=Math.cos(a),d=Math.sin(a);arc.push({x:p.x+c*b.half,y:p.y+d*b.half,ix:-c,iy:-d})}
    lay(arc,b,p=>covered(p.x,p.y)||w.inLake(p.x,p.y))
   }
-  const shore=even(lake.pts,true,14);let turn=0;shore.forEach((p,i)=>{const q=shore[(i+1)%shore.length];turn+=p.x*q.y-q.x*p.y})
+  const shore=even(lake.pts,true,14);shoreLine=shore;let turn=0;shore.forEach((p,i)=>{const q=shore[(i+1)%shore.length];turn+=p.x*q.y-q.x*p.y})
   const e=turn>0?1:-1;lay([...shore,shore[0]].map(p=>({x:p.x,y:p.y,ix:-p.v*e,iy:p.u*e})),LAKE,p=>covered(p.x,p.y))
   for(const l of rims.values())l.sort((a,b)=>a.y-b.y)
  }
@@ -205,8 +220,23 @@ const SunkWater=(()=>{
   if(col<2){g.save();g.translate(7,14);g.rotate(t);g.fillStyle='#06212c4d';g.beginPath();g.roundRect(-w/2+3,-len/2+30,w-6,len-60,6);g.fill();g.restore()}
   g.rotate(t);g.drawImage(cv,-w/2,-len/2,w,len);g.restore();return true
  }
+ // A straight dock with its top edge at x, y, and a boat moored beside it.
+ function dock(g,x,y,w,h){
+  art();if(!pier.naturalWidth)return
+  const ring=(cx,cy,r)=>{g.strokeStyle='#e4f8f58c';g.lineWidth=1.6;g.beginPath();g.ellipse(cx,cy,r,r*.38,0,0,7);g.stroke()}
+  const shade=(cx,cy,a,b)=>{g.fillStyle='#06212c55';g.beginPath();g.ellipse(cx,cy,a,b,0,0,7);g.fill()}
+  g.save();g.imageSmoothingQuality='high'
+  g.fillStyle='#06212c4d';g.beginPath();g.roundRect(x-w*.36+8,y+h*.56,w*.74,h*.42,8);g.fill()
+  for(const s of [-1,1])ring(x+s*w*.33,y+h*.965,11)
+  const bx=x+w*.5+34,by=y+h*.46,bh=h*.54,bw=bh*141/300
+  shade(bx+4,by+bh*.55,bw*.56,bh*.47);ring(bx,by+bh*.9,bw*.42)
+  g.drawImage(pier,214,4,141,300,bx-bw/2,by,bw,bh)
+  // Mooring rope from the dock's front post to the bow.
+  g.strokeStyle='#8d6f45';g.lineWidth=2;g.beginPath();g.moveTo(x+w*.42,y+h*.72);g.quadraticCurveTo(x+w*.6,y+h*.86,bx,by+bh*.04+4);g.stroke()
+  g.drawImage(pier,4,4,206,300,x-w/2,y,w,h);g.restore()
+ }
  // Is this point on the deck of a bridge? Keeps ripples off the planks.
- const onSpan=(w,x,y)=>[w.bridge,w.westBridge,...(w.footbridges||[])].some(b=>{if(!b)return false;const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),d=Math.sin(b.a);return Math.abs(dx*c+dy*d)<b.len/2+12&&Math.abs(dy*c-dx*d)<b.w/2+16})
- return {setup,paint,onSpan,northBank,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
+ const onSpan=(w,x,y)=>[w.bridge,w.westBridge,w.dock,...(w.footbridges||[])].some(b=>{if(!b)return false;const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),d=Math.sin(b.a);return Math.abs(dx*c+dy*d)<b.len/2+12&&Math.abs(dy*c-dx*d)<b.w/2+16})
+ return {setup,paint,bankGap,dock,onSpan,northBank,ashore,link,piece,square,join,riverLine,even,nearest,RIVER,STREAM,block:2*(RIVER.half-BLOCK)}
 })()
 window.SunkWater=SunkWater

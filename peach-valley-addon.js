@@ -712,7 +712,7 @@ const PeachValley = (() => {
     if (y - n.size - 10 >= safeTop) mapLabel(x, y - n.size - 10, n.name, '#ffe8b8')
    } else if (n.id === 'springAltar') {
     const sy = Math.max(safeTop, y - 118)
-    mapLabel(x, sy, has(156) ? '✦ Whispering Spring' : '◇ Whispering Spring', has(156) ? '#9effdf' : '#ffe6a8')
+    placeLabel(x, sy, has(156) ? '✦ Whispering Spring' : '◇ Whispering Spring', has(156) ? '#9effdf' : '#ffe6a8')
    }
   }
 
@@ -741,11 +741,11 @@ const PeachValley = (() => {
     const done = has(s.flag)
     const lift = s.id === 'C4' ? 208 : 138
     const ly = y - lift
-    if (ly >= safeTop) mapLabel(x, ly, (done ? '✓ ' : '⚔ ') + s.id + ' · ' + s.name, done ? '#9effc8' : '#ffb8a6')
+    if (ly >= safeTop) placeLabel(x, ly, (done ? '✓ ' : '⚔ ') + s.id + ' · ' + s.name, done ? '#9effc8' : '#ffb8a6')
    } else if (s.id === 'L2' || s.id === 'L3' || s.id === 'L4') {
     const lift = s.id === 'L4' ? 186 : s.id === 'L2' ? 168 : 158
     const ly = y - lift
-    if (ly >= safeTop) mapLabel(x, ly, '❀ ' + s.name, '#ffdce8')
+    if (ly >= safeTop) placeLabel(x, ly, '❀ ' + s.name, '#ffdce8')
    }
   }
 
@@ -859,7 +859,7 @@ const PeachValley = (() => {
   r.battleTime = 0
   if (typeof MobAnimator !== 'undefined') MobAnimator.begin(r)
   if (typeof gameHUD !== 'undefined' && gameHUD.banner) {
-   gameHUD.banner(camp.name, camp.id + ' · Peach Blossom Valley')
+   gameHUD.banner(camp.name, 'Peach Blossom Valley')
   }
  }
 

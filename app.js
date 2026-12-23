@@ -49,6 +49,8 @@ const QI_RING_SPIN=.035           // how fast the gold Qi ring turns in fights (
 const QI_RING_PULSE=1.6           // how fast it breathes (higher = quicker)
 const QI_RING_GLOW=[.5,.7]        // its faintest and brightest strength
 const QI_FLASH=.55                // strength of the gold flash when a fight starts
+const PROP_FADE=.45                     // how see-through a tree or rock gets while Wukong is behind it (1 = solid)
+const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
 function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[]}}
@@ -1330,7 +1332,7 @@ function openingPacks(m){
  const hill=m.shrines[0],court=m.wild.courts[0],fisher=m.route.fisher
  return [
   [hill,-127,-267,0,1,'Hill patrol'],
-  [court,114,183,0,1,'Courtyard patrol'],
+  [court,-360,-10,0,1,'Courtyard patrol'],   // on the grass west of the hamlet, clear of the river
   [fisher,-163,-79,.64,-.77,'Fisher’s trail']
  ].map(([o,x,y,ux,uy,name],i)=>({
   name,cx:o.x+x,cy:o.y+y,ux,uy,phase:i*2.1,foes:roamFoes(4,24),gone:false
@@ -1885,7 +1887,12 @@ function drawAtlas(m,r){
 // Hayden's painted first-map art (Gemini, cut from magenta sheets): props atlas and
 // three repeating ground textures. Props are named; size is the drawn height.
 let props2=asset('art/props2.webp'),texArt={grass:asset('art/tex-grass.webp'),sand:asset('art/tex-sand.webp'),water:asset('art/tex-water.webp'),foothills:asset('art/tex-foothills.webp'),river:asset('art/tex-river.webp'),bamboo:asset('art/tex-bamboo.webp'),pine:asset('art/tex-pine.webp'),ravine:asset('art/tex-ravine.webp'),snow:asset('art/tex-snow.webp')}
-let envArt=asset('art/biome-env-clean.png?v=43'),envRects={"env_peach":[4,4,180,176],"env_cherry":[188,4,172,180],"env_terracewall":[364,4,180,134],"env_jujube":[548,4,155,150],"env_silvergrass":[707,4,131,159],"env_wisteriarock":[842,4,159,163],"env_petals":[4,188,135,74],"env_willow":[143,188,178,180],"env_reeds":[325,188,147,180],"env_waterfern":[476,188,173,143],"env_mossboulder":[653,188,180,128],"env_fordstones":[837,188,180,109],"env_pier":[4,372,175,180],"env_bamboogrove":[183,372,180,179],"env_shoots":[367,372,155,180],"env_fungus":[526,372,156,180],"env_ginseng":[686,372,170,151],"env_cliffedge":[860,372,161,180],"env_bamboofence":[4,556,176,176],"env_redpine":[184,556,180,148],"env_cypress":[368,556,87,180],"env_lingzhi":[459,556,180,170],"env_rhododendron":[643,556,180,157],"env_stairriser":[827,556,180,133],"env_stonelantern":[4,740,118,180],"env_dwarfpine":[126,740,165,180],"env_juniper":[295,740,161,180],"env_graniterock":[460,740,151,180],"env_stele":[615,740,140,180],"env_barricade":[759,740,180,167],"snow_redpine":[4,924,180,148],"snow_cypress":[188,924,87,180],"snow_dwarfpine":[279,924,165,180],"snow_juniper":[448,924,161,180],"snow_graniterock":[613,924,151,180],"snow_stele":[768,924,140,180],"snow_stonelantern":[912,924,118,180],"snow_barricade":[4,1108,180,167]}
+let envArt=asset('art/biome-env-clean.png?v=44'),envRects={"env_peach":[4,4,180,176],"env_cherry":[188,4,172,180],"env_terracewall":[364,4,180,134],"env_jujube":[548,4,155,150],"env_silvergrass":[707,4,131,159],"env_wisteriarock":[842,4,159,163],"env_petals":[4,188,135,74],"env_willow":[143,188,178,180],"env_reeds":[325,188,147,180],"env_waterfern":[476,188,173,143],"env_mossboulder":[653,188,180,128],"env_fordstones":[837,188,180,109],"env_pier":[4,372,175,180],"env_bamboogrove":[183,372,180,179],"env_shoots":[367,372,155,180],"env_fungus":[526,372,156,180],"env_ginseng":[686,372,170,151],"env_cliffedge":[860,372,161,180],"env_bamboofence":[4,556,176,176],"env_redpine":[184,556,180,148],"env_cypress":[368,556,87,180],"env_lingzhi":[459,556,180,170],"env_rhododendron":[643,556,180,157],"env_stairriser":[827,556,180,133],"env_stonelantern":[4,740,118,180],"env_dwarfpine":[126,740,165,180],"env_juniper":[295,740,161,180],"env_graniterock":[460,740,151,180],"env_stele":[615,740,140,180],"env_barricade":[759,740,180,167],"snow_redpine":[4,924,180,148],"snow_cypress":[188,924,87,180],"snow_dwarfpine":[279,924,165,180],"snow_juniper":[448,924,161,180],"snow_graniterock":[613,924,151,180],"snow_stele":[768,924,140,180],"snow_stonelantern":[912,924,118,180],"snow_barricade":[4,1108,180,167]}
+// Hayden's painted rocks (Google Flow). They stand in for the older rock pictures everywhere;
+// on Map 1 each rock keeps one of several looks, picked from where it stands.
+const rockArt=asset('art/rocks.webp'),rockRects={"rock_round":[4,4,310,210],"rock_trio":[318,4,442,222],"rock_spike":[764,4,300,252],"rock_slab":[1068,4,384,168],"rock_lean":[1456,4,323,235],"rock_pile":[4,260,332,200],"rock_crag":[340,260,449,431],"rock_ledge":[793,260,516,345],"rock_spire":[1313,260,331,401]}
+const rockLooks={env_mossboulder:['rock_round','rock_pile','rock_trio'],env_graniterock:['rock_spike','rock_lean'],env_cliffedge:['rock_crag','rock_spire']}
+const rockLook=o=>{const l=rockLooks[o.kind];return l?l[Math.abs(Math.round(o.x)*7+Math.round(o.y)*3)%l.length]:o.kind}
 let biomeArt=asset('art/biome-flora.webp'),biomeRects={"jujube":[4,4,160,131],"silvergrass":[168,4,160,147],"persimmon":[332,4,160,132],"pheasant":[496,4,160,132],"hare":[660,4,160,138],"heron":[4,155,160,152],"peony":[168,155,160,136],"wisteria":[332,155,160,126],"duck":[496,155,160,142],"willow":[660,155,160,152],"reeds":[4,311,160,142],"waterfern":[168,311,160,127],"mossstone":[332,311,160,101],"kingfisher":[496,311,160,147],"rivercrab":[660,311,158,160],"shoots":[822,311,147,160],"fungus":[4,475,160,153],"ginseng":[168,475,160,145],"civet":[332,475,160,120],"cypress":[496,475,160,147],"lingzhi":[660,475,160,139],"rhododendron":[4,632,160,110],"deer":[168,632,144,160],"owl":[316,632,160,132],"dwarfpine":[480,632,160,153],"juniper":[644,632,160,130],"lichen":[808,632,160,132]}
 const props2Rects={"gate": [0, 0, 240, 308], "wall": [242, 0, 257, 253], "cherry": [501, 0, 240, 222], "bamboo": [743, 0, 198, 216], "pine": [0, 310, 208, 205], "peach": [210, 310, 212, 201], "bridge": [424, 310, 262, 193], "fence": [688, 310, 192, 187], "well": [0, 517, 153, 185], "dummy2": [155, 517, 142, 184], "lantern": [299, 517, 92, 180], "wallshort": [393, 517, 145, 170], "dummy": [540, 517, 100, 165], "shrine": [642, 517, 134, 160], "rack": [778, 517, 123, 147], "log": [0, 704, 184, 134], "signpost": [186, 704, 80, 129], "firewood": [268, 704, 149, 109], "table": [419, 704, 166, 102], "flowerrock": [587, 704, 106, 89], "gong": [695, 704, 52, 79], "pinkflowers": [749, 704, 100, 75], "bucket": [851, 704, 56, 69], "fernrock": [909, 704, 97, 69], "yellowflowers": [0, 840, 94, 66], "rock": [96, 840, 93, 60], "pebble": [191, 840, 75, 45], "step3": [268, 840, 72, 36], "step2": [342, 840, 69, 34], "step1": [413, 840, 60, 33], "step4": [475, 840, 51, 30]}
 const texCache={}
@@ -1917,7 +1924,8 @@ function sprite(g,i,x,y,size,flip){
  const mountain=run?.land?.wild&&!run.subzone
  if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
  if(typeof i==='string'){
-  const r=props2Rects[i]||biomeRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:envArt
+  if(rockLooks[i]&&rockArt.naturalWidth)i=rockLooks[i][0]
+  const r=props2Rects[i]||biomeRects[i]||rockRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:rockRects[i]?rockArt:envArt
   if(!r||!img.naturalWidth)return
   const w=size*r[2]/r[3]
   if(mountain&&!MountainRender.wildlife.has(i))return MountainRender.prop(g,img,i,r[0],r[1],r[2],r[3],x,y,w,size,flip)
@@ -2538,7 +2546,7 @@ function firstMapFeatures(nodes,path,shrines){
  }
  features.push(...terraceProps)
  const outletLine=[];for(let k=0;k<=80;k++){const t=k/80,s=1-t,[a,b,c]=outletPts;outletLine.push({x:s*s*a.x+2*s*t*b.x+t*t*c.x,y:s*s*a.y+2*s*t*b.y+t*t*c.y})}
- return {courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
+ return {dock:null,courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
 }
 // First-map ground in the style of Hayden's reference paintings: pale sage grass with
 // soft blotches, leaf flecks, tufts, petals and small flowers; a sandy trail with a
@@ -3062,7 +3070,7 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
  }
  pen.lineWidth=125
 }
-const propSolid={camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
+const propSolid={rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
 const solidSize={0:.16,1:.16,2:.16,3:.14,4:.32,6:.36,7:.1}
 function mapBuild(level,forts=false){
  let seed=(level+941)*48611
@@ -3210,7 +3218,20 @@ function mapBuild(level,forts=false){
    !wild.clearings.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+margin)&&
    !wild.keep.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+margin)
  }
+ // Trees and other scenery near water step back from the edge of the bank. Water plants, camps
+ // and bridge dressing keep their places.
+ const BANK_ROOM=68
  if(wild){
+  for(const o of wild.features){
+   const tree=treeSize[o.kind];if(!tree&&!/^(env_|snow_|signpost|lantern)/.test(o.kind)||/reeds|waterfern/.test(o.kind))continue
+   const room=tree?BANK_ROOM:26+o.size*.25,at=SunkWater.bankGap(o.x,o.y)
+   if(at.d<room){const push=room-at.d+4;o.x+=at.ux*push;o.y+=at.uy*push}
+   // Nothing stands against the rail of a stream bridge.
+   for(const b of wild.footbridges){
+    const dx=o.x-b.x,dy=o.y-b.y,ux=Math.cos(b.a),uy=Math.sin(b.a),side=dy*ux-dx*uy,clear=b.w/2+o.size*.5+22
+    if(Math.abs(dx*ux+dy*uy)<b.len/2+o.size&&Math.abs(side)<clear){const push=(side<0?-1:1)*clear-side;o.x-=uy*push;o.y+=ux*push;const g=SunkWater.bankGap(o.x,o.y);if(g.d<room){o.x+=g.ux*(room-g.d+4);o.y+=g.uy*(room-g.d+4)}}
+   }
+  }
   const placed=wild.features.filter(o=>!o.allow)
   for(const o of wild.features){
    if(!o.allow)continue
@@ -3230,7 +3251,7 @@ function mapBuild(level,forts=false){
   const x=(q+.08+noise(q,r,61)*.84)*84,y=(r+.08+noise(q,r,62)*.84)*84
   // The woods' edge wanders 0-420 units beyond the meadow line, leaving the meadow open.
   const cell=smooth(x,y,1100,71)>.33&&noise(q,r,73)>.1&&cellAt(x,y)
-  if(cell==='border'&&!nearPath(x,y,340+smooth(x,y,520,91)*240)){
+  if(cell==='border'&&!nearPath(x,y,340+smooth(x,y,520,91)*240)&&SunkWater.bankGap(x,y).d>BANK_ROOM){
    let kind=zoneOf(x,y,noise(q,r,74)),size=treeSize[kind]*(.9+noise(q,r,63)*.25)
    if(foothills.coverage(x,y)===1&&biomeOf(x,y)===firstMap.biomes[0]){
     const t=noise(q,r,82)+.2*Math.sin(x/390)+.28*Math.cos(y/480)
@@ -3270,6 +3291,7 @@ function mapBuild(level,forts=false){
    if(cellAt(x,y)!=='verge'||!roadside(x,y,18)||pathDist(x,y,220)>210)continue
    if(wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad))continue
    if(treeSize[type]&&!crownClear(x,y,size))continue
+   if(SunkWater.bankGap(x,y).d<(treeSize[type]?BANK_ROOM:26))continue
    const far=o=>Math.hypot(x-o.x,y-o.y)>.46*(o.size+size)+12
    if(!wild.features.every(far))continue
    const i=Math.floor(x/512),j=Math.floor(y/512),key=i+','+j
@@ -3379,7 +3401,7 @@ function mapBuild(level,forts=false){
  }
  function onFord(x,y){pen.lineWidth=70;const hit=wild.fords.some(f=>!f.bridged&&pen.isPointInStroke(f.path,x,y));pen.lineWidth=125;return hit}
  function onBridge(x,y){
-  for(const b of [wild?.bridge,wild?.westBridge,...(wild?.footbridges||[])]){
+  for(const b of [wild?.bridge,wild?.westBridge,wild?.dock,...(wild?.footbridges||[])]){
    if(!b)continue
    const dx=x-b.x,dy=y-b.y,u=dx*Math.cos(b.a)+dy*Math.sin(b.a),v=-dx*Math.sin(b.a)+dy*Math.cos(b.a)
    if(Math.abs(u)<b.len/2&&Math.abs(v)<b.w/2)return true
@@ -3597,9 +3619,11 @@ function mapBuild(level,forts=false){
   for(const o of wild.courts){
    if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455)continue
    const pal=o.snow?[[218,158,'#dcebf588'],[202,143,'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
+   g.save();SunkWater.ashore(g,o,wild.riverLine)
    for(const [rx,ry,col] of pal){
     g.fillStyle=col;g.beginPath();g.ellipse(o.x,o.y,rx,ry,0,0,Math.PI*2);g.fill()
    }
+   g.restore()
    for(const [i,dy] of [-3,30,66,98].entries())sprite(g,'step'+(i+1),o.x+Math.sin(i*3.5)*9,o.y+dy,22)
   }
   const yard=wild.yard
@@ -3968,7 +3992,7 @@ function trailStops(m){
  function add(id,base,dx,dy,kind,name,action,hint){
   spots.push({id,x:base.x+dx,y:base.y+dy,kind,name,action,hint})
  }
- add(120,peach,121,-55,'chest','Peach Court','Open chest','Take the first courtyard spur. Search beside the east wall.')
+ add(120,peach,196,-46,'chest','Peach Court','Open chest','Take the first courtyard spur. Search beside the east wall.')
  add(121,w.bridge,-132,153,'herb','South bank mint','Gather mint','Look for blue flowers on the southwest bank of the bridge.')
  add(122,w.bridge,-207,-108,'herb','North bank mint','Gather mint','Cross the bridge and follow the north bank west, below the cherry tree.')
  add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests just beyond the lantern on the south bank.')
@@ -5125,6 +5149,8 @@ function explore(r,dt,x,y){
 // World signs are collected during painting and composited above the weather.
 let signCount=0,collectSigns=false
 const worldSigns=[]
+// Floating place names and "Cleared" tags on the walking map. Hayden had them removed (PLACE_NAMES at the top).
+function placeLabel(...label){if(PLACE_NAMES)mapLabel(...label)}
 function mapLabel(x,y,text,color='#ffe69d'){
  if(collectSigns){
   const sign=worldSigns[signCount++]??={}
@@ -5132,10 +5158,20 @@ function mapLabel(x,y,text,color='#ffe69d'){
   return
  }
  c.save();c.font='bold 12px system-ui';c.textAlign='center'
- const w=c.measureText(text).width+20
+ const lines=labelLines(text,370),w=Math.max(...lines.map(l=>c.measureText(l).width))+20
  x=Math.min(395+gameHUD.wing-w/2,Math.max(5-gameHUD.wing+w/2,x))
- c.fillStyle='#16241beb';c.beginPath();c.roundRect(x-w/2,y-14,w,23,9);c.fill()
- c.fillStyle=color;c.fillText(text,x,y+2);c.restore()
+ c.fillStyle='#16241beb';c.beginPath();c.roundRect(x-w/2,y-14,w,7+16*lines.length,9);c.fill()
+ c.fillStyle=color;lines.forEach((l,i)=>c.fillText(l,x,y+2+16*i));c.restore()
+}
+// Break a label that is wider than the screen, at a dot if there is one, otherwise between words.
+function labelLines(text,max){
+ text=String(text??'');if(c.measureText(text).width<=max)return [text]
+ for(const gap of [' · ',' ']){
+  const parts=text.split(gap),out=[parts[0]]
+  for(const p of parts.slice(1)){const joined=out.at(-1)+gap+p;if(c.measureText(joined).width<=max)out[out.length-1]=joined;else out.push(p)}
+  if(out.every(l=>c.measureText(l).width<=max))return out
+ }
+ return [text]
 }
 // First-map puzzles. Solved steps are saved in r.collected; attempts in progress are not.
 function puzzles(r,w){
@@ -5708,7 +5744,13 @@ function propsView(m,r,cy,h,front){
   if(front!==undefined&&(o.y>r.py)!==front)continue
   const x=o.x-r.px+200,y=o.y-r.py+cy,extent=o.size*1.25+16
   if(x< -gameHUD.wing-extent-padX||x>400+gameHUD.wing+extent+padX||y< -extent-padY||y>h+2*extent+padY)continue
-  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.kind,x,y,o.size,o.flip)
+  // Scenery fades while it covers Wukong. The fade is kept on the prop, so it eases in and out.
+  // Camp, Peach Valley and Bamboo Gorge pieces already do this in their own files.
+  const hides=front&&!o.pv&&!o.fort&&!String(o.kind).startsWith('bg_')&&y-cy<o.size*.95&&Math.abs(x-200)<o.size*.42+10,goal=hides?PROP_FADE:1
+  if(hides||o.seen<1){o.seen=(o.seen??1)+(goal-(o.seen??1))*.16;if(o.seen>.99)o.seen=1}
+  const faded=o.seen<1;if(faded){c.save();c.globalAlpha=o.seen}
+  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??=rockLook(o),x,y,o.size,o.flip)
+  if(faded)c.restore()
  }
  window.LoadoutSheet?.drawWorld(r,cy,front)
 }
@@ -5762,7 +5804,7 @@ function walkView(r){
   c.fillStyle=glow;c.fillRect(x-14,y-180,28,180)
   }
   for(let j=0;j<14;j++)circle(x+Math.sin(j*5+r.time)*34,y-(j*9+r.time*30)%122,1.6,lit?'#acfff5':'#fff8ad')
-  if(!r.trial)mapLabel(x,y+22,(lit?'✦ ':'◇ ')+t.title,lit?'#70ffdc':'#ffe39d')
+  if(!r.trial)placeLabel(x,y+22,(lit?'✦ ':'◇ ')+t.title,lit?'#70ffdc':'#ffe39d')
  }
  if(!m.wild)for(let i=0;i<25;i++){
   const x=(i*129+r.time*13+Math.sin(i+r.time)*9-r.px*.35+12000)%430
@@ -5781,14 +5823,14 @@ function walkView(r){
  for(const [i,o] of (r.fighter?m.wild.forts:m.nodes).entries()){
   const x=o.x-r.px+200,y=o.y-r.py+cy
   if(i!==r.wave&&(x< -180||x>580||y< -120||y>h+150))continue
-  if(i<(r.fighter?Fighter.index(r.fighter):r.wave)){mapLabel(x,y,'✓ Cleared','#9cffa9');continue}
+  if(i<(r.fighter?Fighter.index(r.fighter):r.wave)){placeLabel(x,y,'✓ Cleared','#9cffa9');continue}
   if(i===(r.fighter?Fighter.index(r.fighter):r.wave)&&q&&q.type!=='fight')continue
   if(i===(r.fighter?Fighter.index(r.fighter):r.wave)){
    c.save();c.translate(200-r.px,cy-r.py)
    const viewer={x:r.px,fxTime:r.fxTime,buff:r.buff}
    for(const f of o.pack)if(Math.abs(f.x-r.px)<260&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
    c.restore()
-  }else mapLabel(x,y,'◇ '+(i+1),'#e4dcc1')
+  }else placeLabel(x,y,'◇ '+(i+1),'#e4dcc1')
  }
  if(r.roamers){
   c.save();c.translate(200-r.px,cy-r.py)
@@ -5956,7 +5998,7 @@ function travelHUD(r,m,n,h,cy,q){
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
  if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)
- if(r.zoneUntil>r.time&&!(r.notice>r.time))mapLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
+ if(r.zoneUntil>r.time&&!(r.notice>r.time))placeLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
  if(r.notice>r.time&&!(r.subzone&&r.trial)){
   const byStone=m.wild&&Math.hypot(r.px-m.wild.stone.x,r.py-m.wild.stone.y)<245
   mapLabel(200,gameHUD.live?cy+58:byStone?Math.min(430,h-200):310,r.message)
@@ -8951,7 +8993,7 @@ const southCamp=(()=>{
    c.restore()
    const top=y-(o.size||57)-13
    if(x>8&&x<392&&top>103&&top<h-92){
-    if(o.patch==null||r.localGoal===o||inReach(r,o,98))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
+    if((o.patch==null&&(PLACE_NAMES||o.id==='lin'||o.id==='mei'))||r.localGoal===o||inReach(r,o,98))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
     else circle(x,top,4,'#ffdf89')
    }
   }

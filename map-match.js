@@ -43,9 +43,9 @@ const MapMatch=(()=>{
  // Streams are shallow: Wukong can wade them, so no quest route is ever cut off.
  // The first one bends round camp 2, because the painting runs it through the camp.
  const STREAMS=[
-  {w:56,pts:[[52,58.6],[51.9,61.5],[51.8,64],[50.7,67.2],[51.3,68.5],[52.2,69.1],[53.4,69.7],[53.7,71.3],[53,73],[51.6,74.2],[53.2,76.2],[51.5,78.6],[53.1,80.8],[55.6,81.9],[57,83],[60.4,83.6],[62.2,85.2],[65.1,86.5],[66.8,87.8],[69.5,89.6],[73,91]]},
+  {w:56,pts:[[52,58.6],[51.9,61.5],[51.8,64],[50.7,67.2],[50.9,68.5],[51.5,68.97],[52.2,69.05],[53,69.2],[53.7,70],[53.7,71.3],[53,73],[51.6,74.2],[53.2,76.2],[51.5,78.6],[53.1,80.8],[55.6,81.9],[57,83],[60.4,83.6],[62.2,85.2],[65.1,86.5],[66.8,87.8],[69.5,89.6],[73,91]]},
   {w:56,pts:[[74.6,80.2],[76.1,80.4],[78.8,81.2],[78.3,82.5],[77,83.6],[79.2,85.5],[79,86.9],[76.8,88.4],[74,90.8]]},
-  {w:44,pts:[[79.2,85.5],[82.2,86.1],[84.6,88.2]]},
+  {w:44,pts:[[79.2,85.5],[80.6,87.2],[82.7,88.5],[84.6,90.2]]},   // south of the Blossom Pavilion road, so the road crosses once
   {w:52,pts:[[78.5,69.9],[81.7,72],[84.4,73.4],[87.5,74],[90.5,74.5],[93.2,76],[95.4,78.2],[93.6,80.8],[94.6,82.8],[92.7,84.7],[88.8,85]]},
   {w:48,pts:[[50.2,89.3],[51.5,90.8],[52.4,91.8],[54.9,91.9],[55.1,93.5],[57.6,94.2]]}
  ]
@@ -53,7 +53,7 @@ const MapMatch=(()=>{
  const LAKE=[[72.7,90.6],[73.6,90.4],[74.1,92],[75.8,93.5],[75.3,96.2],[73.9,99.2],[73.6,101],[64.2,101],[67.5,98.2],[70.6,96.6],[72.3,95.2],[72.7,93.4]]
  const PATHS=[
   ['glade',[[68.5,55],[74.1,54.6],[76.8,53],[77.5,51.8],[75.9,50.7],[73.9,49.8],[73.4,48.3],[75.1,46.9],[78.8,45.8]]],
-  ['southroad',[[41.6,86],[41.1,88.1],[44.4,90.2],[47.1,89.1],[50.2,89.3]]],
+  ['southroad',[[41.6,86],[41.1,88.1],[44.4,90.2],[47.1,89.1],[48.7,86.4],[47.8,83],[45.7,79.75]]],
   ['southexit',[[44.4,90.2],[41.9,92],[39.7,95],[38.8,97.5]]],
   ['westexit',[[21,89.6],[20.9,91.3],[20,93.7],[22.2,96.2],[24.6,98]]],
   ['terrace',[[19.5,76.5],[17.6,77.1],[15.6,77.4],[14.2,77.2]]],
@@ -61,8 +61,18 @@ const MapMatch=(()=>{
  ]
  // [across, down, 190 for a stream]. No third number: it spans the main river.
  // Angle and length come from the water itself (SunkWater.square).
- const BRIDGES=[[52.2,69.1,190],[75.6,80.3,190],[90.7,74.6,190],[94.3,83.2,190],[28.2,62.9],[43.2,59.9],[70,56.4]]
+ // Streams need no entry here: every place a road meets a stream gets its own bridge (crossings).
+ const BRIDGES=[[52.2,69.1,190],[28.2,62.9],[43.2,59.9],[70,56.4]]
+ const MERGE=[110,175]          // a road closer than this to another joins it; it eases apart up to the second number
+ const KEEP=/^(gorge|fighter|shrine|stone|court|yard|map-southbank)/   // roads that quests or other files rely on
+ const SOUTH_BANK=285           // the south bank road's distance from the middle of the river
  const HILLS=[[9.3,68.5],[18.3,70.6],[45.9,65.6],[37.5,73.5],[34.1,79.3],[27.6,83],[34.4,96.5],[13.4,95.6],[8.7,93],[35.6,56.4],[13.2,58.6]]
+ // Rock groups for the hills, used in turn and mirrored on every other hill.
+ const ROCKS=[
+  [[0,-110,'rock_crag',215],[-165,-60,'rock_ledge',150],[150,-50,'rock_spire',165],[-40,25,'rock_trio',84],[-225,45,'rock_lean',72],[215,40,'rock_round',70],[80,38,'rock_pile',46],[-105,-150,'env_redpine',118],[95,-148,'env_redpine',106]],
+  [[-60,-90,'rock_ledge',190],[120,-105,'rock_crag',165],[205,5,'rock_spike',96],[-205,10,'rock_round',72],[55,35,'rock_pile',52],[-95,60,'rock_slab',42],[-190,-130,'env_redpine',122],[30,-160,'env_redpine',100]],
+  [[60,-105,'rock_spire',205],[-85,-75,'rock_ledge',148],[-205,5,'rock_spike',104],[10,30,'rock_trio',76],[170,25,'rock_lean',92],[-110,58,'rock_slab',44],[150,-130,'env_redpine',124],[-150,-145,'env_redpine',100]]
+ ]
  const NAME_RANGE=330           // how close Wukong must be to see a placeholder's name
  // ===== end of the data =====
 
@@ -111,6 +121,105 @@ const MapMatch=(()=>{
   return false
  }
 
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ function dense(pts,step=24){
+  const out=[pts[0]]
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.ceil(gap(a,b)/step)||1;for(let k=1;k<=n;k++)out.push({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n})}
+  return out
+ }
+ function onto(p,l){
+  let best={d:1e9}
+  for(let i=1;i<l.length;i++){
+   const a=l[i-1],b=l[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),x=a.x+dx*t,y=a.y+dy*t,d=Math.hypot(x-p.x,y-p.y)
+   if(d<best.d)best={d,x,y}
+  }
+  return best
+ }
+ // The west bamboo bridge used to end in the grass. A road along the south bank now joins it,
+ // the net bridge and the hamlet's far bank to the main road.
+ function southBank(w,main){
+  const b=w.westBridge,sp=w.spurs.find(s=>s.to==='bambooBridge'),from=sp.pts.at(-1),pts=[from]
+  const run=w.riverLine.filter(p=>p.x>b.x+400).sort((p,q)=>p.x-q.x)
+  for(let i=0;i<run.length;i+=24){
+   const p=run[i],s=p.u<0?-1:1,off=SOUTH_BANK+Math.sin(i*.011)*8,q={x:p.x-p.v*s*off,y:p.y+p.u*s*off},m=onto(q,main)
+   if(m.d<200){pts.push({x:m.x,y:m.y});break}
+   pts.push(q)
+  }
+  // Leave the bridge straight on, then sweep round to the east.
+  const e=pts[1],foot={x:b.x,y:from.y+40},turn={x:b.x+6,y:e.y+26},sweep=[from]
+  for(let k=0;k<=20;k++){const t=k/20,m=1-t;sweep.push({x:m*m*foot.x+2*m*t*turn.x+t*t*e.x,y:m*m*foot.y+2*m*t*turn.y+t*t*e.y})}
+  const road=dense([...sweep,...pts.slice(2)]);for(let pass=0;pass<60;pass++)for(let k=1;k<Math.min(70,road.length-1);k++)road[k]={x:(road[k-1].x+road[k].x*2+road[k+1].x)/4,y:(road[k-1].y+road[k].y*2+road[k+1].y)/4}
+  w.spurs.push({to:'map-southbank',pts:road,path:line(road)})
+ }
+ // Two roads running side by side become one: the later road moves on to the earlier one.
+ function merge(w,main){
+  const done=[main]
+  for(const sp of w.spurs){
+   if(KEEP.test(sp.to)){done.push(sp.pts);continue}
+   const pts=dense(sp.pts),fixed=new Set([0,pts.length-1]),bend=new Set()
+   for(const road of done){
+    const near=pts.map(p=>onto(p,road))
+    for(let i=0;i<pts.length;i++){
+     if(near[i].d>=MERGE[1])continue
+     let j=i,run=0;while(j+1<pts.length&&near[j+1].d<MERGE[1]){run+=gap(pts[j],pts[j+1]);j++}
+     const crossing=i>0&&j<pts.length-1&&run<900   // roads that only cross stay as they are
+     if(run>400&&!crossing)for(let k=i;k<=j;k++){
+      if(k===0||k===pts.length-1)continue
+      const n=near[k],t=Math.max(0,Math.min(1,(MERGE[1]-n.d)/(MERGE[1]-MERGE[0]))),e=t*t*(3-2*t);if(e===1)fixed.add(k)
+      for(let q=k-14;q<=k+14;q++)bend.add(q)
+      pts[k]={x:pts[k].x+(n.x-pts[k].x)*e,y:pts[k].y+(n.y-pts[k].y)*e}
+     }
+     i=j
+    }
+   }
+   if(bend.size){
+    // Ease the places where the roads part, so there is no notch.
+    for(let pass=0;pass<60;pass++)for(const k of bend)if(k>0&&k<pts.length-1&&!fixed.has(k))pts[k]={x:(pts[k-1].x+pts[k].x*2+pts[k+1].x)/4,y:(pts[k-1].y+pts[k].y*2+pts[k+1].y)/4}
+    sp.pts=pts;sp.path=line(pts)
+   }
+   done.push(sp.pts)
+  }
+ }
+ // Bring a road on to its bridge dead straight and centred, easing back to its own line further out.
+ function align(b,sp){
+  const P=dense(sp.pts,12),ux=Math.cos(b.a),uy=Math.sin(b.a),r=b.len/2+70
+  let mid=0;P.forEach((p,i)=>{if(gap(p,b)<gap(P[mid],b))mid=i})
+  if(gap(P[mid],b)>30)return
+  for(const way of [1,-1])for(let i=way>0?mid:mid-1;P[i];i+=way){
+   const dx=P[i].x-b.x,dy=P[i].y-b.y,s=dx*ux+dy*uy,v=dy*ux-dx*uy
+   if(Math.abs(s)>r+260||Math.abs(v)>130)break
+   const t=Math.max(0,Math.min(1,(Math.abs(s)-r)/260)),k=v*t*t*(3-2*t)
+   P[i]={x:b.x+ux*s-uy*k,y:b.y+uy*s+ux*k}
+  }
+  // Round the corners beyond the straight run.
+  for(let pass=0;pass<160;pass++)for(let i=Math.max(1,mid-60);i<Math.min(P.length-1,mid+60);i++){
+   if(Math.abs((P[i].x-b.x)*ux+(P[i].y-b.y)*uy)<r-10)continue
+   P[i]={x:(P[i-1].x+P[i].x*2+P[i+1].x)/4,y:(P[i-1].y+P[i].y*2+P[i+1].y)/4}
+  }
+  sp.pts=P;sp.path=line(P)
+ }
+ // The main road is a set of straight runs that quests rely on, so there the bridge moves on to the road.
+ function seat(b,main){
+  for(let i=1;i<main.length;i++){
+   const a=main[i-1],c=main[i],on=onto(b,[a,c]);if(on.d>40)continue
+   let t=Math.atan2(c.y-a.y,c.x-a.x)-b.a;while(t>Math.PI/2)t-=Math.PI;while(t<-Math.PI/2)t+=Math.PI
+   if(Math.abs(t)<.095){b.a+=t;b.x=on.x;b.y=on.y}
+   return
+  }
+ }
+ // Every place a road meets a stream, as BRIDGES entries. One bridge serves roads that share a crossing.
+ function crossings(w,main){
+  const found=[]
+  for(const l of [main,...w.spurs.map(s=>s.pts)]){
+   let wet=[]
+   for(const p of dense(l,12)){
+    if(!w.inRiver(p.x,p.y,firstMap.riverWidth)&&!w.inLake(p.x,p.y)&&streams.some(s=>inside(s.box,p.x,p.y)&&onStream(s.pts,p.x,p.y,s.w/2))){wet.push(p);continue}
+    if(wet.length){const m=wet[wet.length>>1];wet=[];if([...found,at(BRIDGES[0])].every(q=>gap(q,m)>190))found.push(m)}
+   }
+  }
+  return found.map(p=>[p.x/edge*100,p.y/edge*100,190])
+ }
+
  function setup(w,nodes){
   const main=[...nodes]
   const lines=()=>[main,...w.spurs.map(s=>s.pts)]
@@ -139,6 +248,8 @@ const MapMatch=(()=>{
    return false
   }
   for(const [to,list] of PATHS){const pts=smoothLine(list);w.spurs.push({to:'map-'+to,pts,path:line(pts)})}
+   southBank(w,main)
+  merge(w,main)
   // Stepping stones wherever a path meets a stream.
   for(const sp of w.spurs){
    if(w.fords.includes(sp))continue
@@ -151,7 +262,7 @@ const MapMatch=(()=>{
   }
   // The hamlet stands on the north bank, so its path stays there.
   for(const sp of w.spurs)if(sp.to==='riverHamlet')SunkWater.northBank(sp,w.riverLine,SunkWater.RIVER.half)
-  w.footbridges=BRIDGES.map(([u,v,len])=>{
+  w.footbridges=[...BRIDGES,...crossings(w,main)].map(([u,v,len])=>{
    const p=at([u,v]);let best=1e9,a=0
    for(const l of lines())for(let i=1;i<l.length;i++){
     const q=l[i-1],n=l[i],dx=n.x-q.x,dy=n.y-q.y,t=Math.max(0,Math.min(1,((p.x-q.x)*dx+(p.y-q.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(q.x+dx*t-p.x,q.y+dy*t-p.y)
@@ -168,6 +279,8 @@ const MapMatch=(()=>{
    if(!used&&!len&&p.on.x!==undefined){const l=w.spurs.flatMap(sp=>sp.pts).reduce((m,q)=>Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(m.x-b.x,m.y-b.y)?q:m);w.spurs.push(SunkWater.link(b,l))}
    return b
   })
+  for(const b of [w.bridge,w.footbridges[0]])seat(b,main)
+  for(const b of [w.bridge,w.westBridge,...w.footbridges])for(const sp of w.spurs)if(!KEEP.test(sp.to)||sp.to==='map-southbank')align(b,sp)
   SunkWater.setup(w,streams,lake)
   for(const b of w.footbridges)w.clearings.push({x:b.x,y:b.y,r:110})
 
@@ -208,7 +321,8 @@ const MapMatch=(()=>{
   for(const h of HILLS){
    const p=settle(at(h),300);if(!p)continue
    w.hills.push(p);w.reserved.push({...p,r:300})
-   for(const [dx,dy,kind,size] of [[0,-110,'env_cliffedge',210],[-140,-50,'env_cliffedge',165],[145,-45,'env_cliffedge',170],[-30,20,'env_mossboulder',110],[-215,35,'env_graniterock',92],[210,45,'env_mossboulder',88],[-90,-150,'env_redpine',112],[95,-140,'env_redpine',104]])w.features.push({...prop(kind,size),x:Math.round(p.x+dx),y:Math.round(p.y+dy)})
+   const n=w.hills.length,side=n%2?1:-1
+   for(const [dx,dy,kind,size] of ROCKS[n%ROCKS.length])w.features.push({...prop(kind,size),x:Math.round(p.x+dx*side),y:Math.round(p.y+dy)})
   }
  }
  function boxOf(pts,pad){const x=pts.map(p=>p.x),y=pts.map(p=>p.y);return [Math.min(...x)-pad,Math.min(...y)-pad,Math.max(...x)+pad,Math.max(...y)+pad]}
@@ -217,7 +331,7 @@ const MapMatch=(()=>{
 
  // Names help match each placeholder to the numbered list while the art is being refined.
  function names(r,cy){
-  for(const o of r.land.wild?.placeholders||[])if(Math.hypot(o.x-r.px,o.y-r.py)<NAME_RANGE)mapLabel(200+o.x-r.px,cy+o.y-r.py+30,o.name)
+  for(const o of r.land.wild?.placeholders||[])if(Math.hypot(o.x-r.px,o.y-r.py)<NAME_RANGE)placeLabel(200+o.x-r.px,cy+o.y-r.py+30,o.name)
  }
  return {setup,names,SITES}
 })()
