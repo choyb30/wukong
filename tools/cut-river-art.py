@@ -1,8 +1,8 @@
 # Cuts the riverbank strip, the bridges and steps, and the two village folk for Map 1.
 # Usage: python3 -I tools/cut-river-art.py SRC_DIR GAME_DIR
 # SRC_DIR holds bank.jpg, bridges.jpg, elder.jpg, fisher.jpg dock.jpg, rocks.jpg, cliffs.jpg, pines.jpg,
-# snowpines.jpg, willows.jpg and undergrowth.jpg (Flow art on flat magenta).
-# Add a third word (bank, bridges, folk, dock, rocks or woods) to cut only that one.
+# snowpines.jpg, willows.jpg, undergrowth.jpg, ledge.jpg, lookout.jpg and valley.jpg (Flow art on flat magenta).
+# Add a third word (bank, bridges, folk, dock, rocks, woods or ledge) to cut only that one.
 import sys,json
 from PIL import Image
 from scipy import ndimage
@@ -93,3 +93,25 @@ if only in (None,'rocks'):
 if only in (None,'woods'):
   sheet('woods.webp','',[('pines',['pine_twist','pine_tall','pine_wide'],400,0,1),('snowpines',['snow_pine_twist','snow_pine_tall','snow_pine_wide'],400,0,0),
     ('willows',['willow_old','willow_slim','willow_lean'],340,0,1),('undergrowth',['wood_log','wood_stump','wood_bush','wood_bloom','wood_grass','wood_gold','wood_fern','wood_sticks'],170,0,1)])
+# Ledge: the cliff face between two levels of the mountain. Repeats like the bank.
+if only in (None,'ledge'):
+  z=key('ledge');rows=np.where(z[...,3].mean(1)>12)[0];z=z[rows[0]:rows[-1]-3];F=170;n=z.shape[1]-F
+  t=np.linspace(0,1,F)[None,:,None];t=t*t*(3-2*t);z=np.concatenate([z[:,:F]*t+z[:,n:]*(1-t),z[:,F:n]],1)
+  f=shrink(z,round(z.shape[1]*300/z.shape[0]),300);f.save(G+'/art/ledge.webp',quality=88,method=6)
+  z=key('lookout');m=z[...,3]>90;y=np.where(m.sum(1)>3)[0];x=np.where(m.sum(0)>3)[0];z=z[y[0]:y[-1]+1,x[0]:x[-1]+1]
+  z=np.asarray(shrink(z,640,round(z.shape[0]*640/z.shape[1]))).astype(np.float32);H,W=z.shape[:2]
+  # The painting's paving is skewed: its back edge slopes to the right. Fill the missing corner with paving
+  # from the middle, then give the back one even curve, the same on both sides. Rail and lanterns stay.
+  RAILX=[44,60,100,170,270,372,470,545,594];RAILY=[108,130,148,184,204,204,184,148,110]
+  yy,xx=np.mgrid[0:H,0:W].astype(np.float32);floor=z.copy()
+  for dx,dy,x0 in ((150,38,330),(265,58,452)):
+    src=np.roll(z,(dy,dx),(0,1));t=(np.clip((xx-x0)/26,0,1)*np.clip((150-yy-(xx-x0)*.05)/22,0,1)*(src[...,3]>250))[...,None]
+    floor=src*t+floor*(1-t)
+  u=(xx-W/2)/(W/2-42);wave=5*np.sin(xx/17)+3*np.sin(xx/7.3+1)
+  back=34+66*np.abs(u)**2.6+wave;soft=np.clip((yy-back)/15,0,1);floor[...,3]*=soft
+  # Lanterns and the rail come from the untouched painting.
+  front=np.interp(xx[0],RAILX,RAILY)[None,:]
+  keep=np.clip((yy-front)/5,0,1);side=(xx<44)|(xx>W-46);keep=np.where(side,1,keep)[...,None]
+  z=z*keep+floor*(1-keep);z[...,3]=np.where(side,z[...,3],np.where(yy<back,z[...,3]*soft,z[...,3]))
+  Image.fromarray(z.clip(0,255).astype('uint8'),'RGBA').save(G+'/art/lookout.webp',quality=90,method=6)
+  Image.open(S+'/valley.jpg').convert('RGB').save(G+'/art/valley.webp',quality=82,method=6)

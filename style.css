@@ -971,3 +971,5 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
  .playing #field.special #hud.editKit #jadeRow .use small{display:none}
  .playing #field.special #hud.editKit #mapBtn{min-width:62px}
 }
+
+.settingsModal label.setSwitch:has(input:checked),.settingsModal label.setSwitch{text-decoration:none!important;opacity:1}

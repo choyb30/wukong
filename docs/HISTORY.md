@@ -804,3 +804,13 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - `scene` puts small groups (bush, log, stump, rocks, a lone tree) on open ground (`SCENE_CELL`, `SCENE_CHANCE`). Near roads they never block the way. Areas of 400 x 600 with nothing standing in them went from 14.5% of the map to 1.5%, mostly the lake and falls.
 - `paintMountainTerraces` draws soft, broken folds instead of beaded green and white strings.
 - `linesNear` looks up roads by map square: laying out new ground takes about half the time it did in v73.
+
+## Mountain ledge and lookout, one preview spot (2026-12-23)
+- Hayden asked how else to show that the road climbs a mountain, and said yes to one ledge plus one lookout as a preview, between the river footbridge and Bamboo Gorge (x 6560 to 9170, y about 15600).
+- mountain-ledges.js: cliff face from art/ledge.webp (tools/cut-river-art.py ledge), stairs where the road crosses it, a side path to a stone lookout, and a valley whose floor moves slower than the ground (`PARALLAX`). Hooks in app.js: after `MapMatch.setup`, in `solid`, `layoutTile`, `render` and `walkView`.
+- Lookout and valley floor are painted: art/lookout.webp and art/valley.webp (Flow at 1K; 2K was capped).
+- `paintMountainTerraces`: folds now thin out at every end instead of stopping square at roads, the snow line or a tile edge.
+
+## Music and breeze (2026-12-23)
+- Two recordings from Hayden (originals in the project files, wukong/music/), raised about 20 dB because they were very quiet, and cut into gapless loops of 23.5 and 20.5 seconds with tools/cut-music.py.
+- music.js plays them on the first map only: quieter in fights, off when paused or in the background, breeze stronger near the lookout. Starts after the first tap (phone rule). `localStorage.wukongMusic`, not in the save.

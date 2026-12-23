@@ -444,7 +444,7 @@ popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition',
 document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
-function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
+function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
 function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(habitAdapter.attachToBackup(db))],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
 // Reminds players to export progress, since browser storage can be cleared.
 function showNotice(){
@@ -3171,6 +3171,7 @@ function mapBuild(level,forts=false){
  const wild=id===0&&level===0?firstMapFeatures(nodes,path,shrines):null
  if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0]);if(window.PeachValley)PeachValley.setup(wild,nodes)};if(wild&&forts)Fighter.install(wild,nodes)
  if(wild)MapMatch.setup(wild,nodes)   // streams, paths, bridges and placeholders from the painting
+ if(wild)MountainLedge.setup(wild)     // cliff ledge, stairs and lookout below Bamboo Gorge
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
   let v=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(level+1,83492791)^Math.imul(k,2654435761)
@@ -3462,6 +3463,7 @@ function mapBuild(level,forts=false){
     if(basin||cliffSolid(x,y,false)||cliffSolid(x,y-o.size*.68,false)||cliffSolid(x+o.size*.4,y,false)||cliffSolid(x-o.size*.4,y,false))out.splice(n,1)
    }
   }
+  MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3527,6 +3529,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
+  if(MountainLedge.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -3566,7 +3569,7 @@ function mapBuild(level,forts=false){
    const baseY=bIdx*bandStep+90
    let span=[]
    const flush=()=>{
-    if(span.length<4){span=[];return}
+    if(span.length<2){span=[];return}
     const mid=span[Math.floor(span.length/2)]
     const bm=biomeOf(mid.x,mid.y),pal=bankPalette(bm)
     // A soft fold in the ground: shade below, light above, thinning to nothing at both ends.
@@ -3588,16 +3591,23 @@ function mapBuild(level,forts=false){
     }
     span=[]
    }
-   for(let x=Math.floor((X-80)/12)*12;x<=X+592;x+=12){
-    const wy=baseY+Math.sin(x*.0048+bIdx*1.7)*54+Math.cos(x*.0115-bIdx*2.3)*22
-    if(wy<Y-60||wy>Y+572){flush();continue}
-    const cell=cellAt(x,wy)
-    // Keep terraces strictly off roads, spurs, clearings, set-pieces & water; fade ends cleanly.
-    const ok=(cell==='open'||cell==='border')&&!nearPath(x,wy,155)
+   // Look a little past the tile, so both tiles that share a fold draw the same end.
+   const row=[]
+   for(let x=Math.floor((X-200)/12)*12;x<=X+712;x+=12){
+    const wy=baseY+Math.sin(x*.0048+bIdx*1.7)*54+Math.cos(x*.0115-bIdx*2.3)*22,cell=cellAt(x,wy)
     // Only here and there, so the hillside never looks ruled with lines.
     const t=Math.min(1,Math.max(0,(smooth(x,bIdx*911,330,85)-.52)*5))
-    if(!ok||!t){flush();continue}
-    span.push({x,y:wy,t})
+    // Keep terraces strictly off roads, spurs, clearings, set-pieces & water.
+    const ok=t>0&&(cell==='open'||cell==='border')&&!nearPath(x,wy,155)&&!MountainLedge.beside(x,wy)
+    row.push({x,y:wy,t,ok,snow:ok&&!!bankPalette(biomeOf(x,wy)).snow})
+   }
+   // Thin out towards every end, also where a road or the snow line cuts the fold short.
+   const RAMP=8
+   for(let i=RAMP;i<row.length-RAMP;i++){
+    const p=row[i];let near=p.ok?RAMP:0
+    for(let k=1;k<RAMP&&k<near;k++)if([row[i-k],row[i+k]].some(q=>!q.ok||q.snow!==p.snow))near=k
+    if(!near||span.length&&span.at(-1).snow!==p.snow)flush()
+    if(near)span.push({x:p.x,y:p.y,t:Math.min(p.t,near/RAMP),snow:p.snow})
    }
    flush()
   }
@@ -3772,6 +3782,7 @@ function mapBuild(level,forts=false){
   // The main road ends at the last camp: trodden snow instead of a cut-off strip.
   {const o=nodes.at(-1);if(yardNear(o,230,160)){const a=g.createRadialGradient(0,0,.2,0,0,1);a.addColorStop(0,'#f7fbffff');a.addColorStop(.45,'#f1f7fce6');a.addColorStop(1,'#edf5fc00')
    g.save();g.translate(o.x,o.y);g.scale(230,160);g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore()}}
+  MountainLedge.paint(g,X,Y)
   // Carved mountain stone staircases with granite terrace-ledge shoulders (Mount Tai / Taihang step-faults).
   for(const st of wild.stairs||[]){
    if(Math.abs(st.x-(X+256))>st.len+320||Math.abs(st.y-(Y+256))>st.len+320)continue
@@ -5923,6 +5934,7 @@ function walkView(r){
  }
  terrain(m,r.px-200,r.py-cy,h)
  if(m.wild){
+  MountainLedge.valley(c,r.px-200,r.py-cy,h,r.time)
   waterLife(m.wild,r,cy,h);puzzleView(m.wild,r,cy)
   if(m.route&&has(112))drawRaft(r,m.route.raftDock,cy,true)
  }
