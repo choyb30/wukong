@@ -17,6 +17,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Balance check: running blindly along the wind rang the bell in 22 of 25 tries; a simple careful player got through unseen in 14 of 25.
 - After Hayden's marked screenshot: a straight gate in line with the wall (also in the snow camp), and an eight-step walk for the guards, front and back, instead of two pictures.
 - Hayden's idea: guards hear running. Inside the post a small push (or holding C) walks silently, a big push runs; within `HEAR` a guard spins round and cannot be knocked out while he listens.
+- Running is 300 instead of 210 on the open map, a small push walks at 125, C walks everywhere on a keyboard (`mapSpeed`). Footsteps (footsteps.js) on grass, snow, dirt, wood and stone, made in Hayden's ElevenLabs.
 
 ## v89: map fixes and new buildings (2026-12-23)
 - Hayden's Gemini buildings replace most of the copied red halls on Map 1, with snowy versions in the snow (`homeRects`, `SITES`).

@@ -2,7 +2,7 @@
 #   python3 -I tools/cut-footsteps.py FOLDER_WITH_MP3S
 # Each recording (grass-walk.mp3, grass-run.mp3 ...) gives TAKES steps, evened out in loudness. They are laid out
 # in slots of SLOT seconds, in the order of SETS, so step n of set s starts at (s*TAKES+n)*SLOT.
-# A missing recording borrows its steps from the other pace on the same ground (made duller for a walk).
+# A missing recording borrows its steps from the other pace on the same ground (made duller for a walk; grass-walk is done that way, the recorded ones were only hiss).
 import os, subprocess, sys
 import numpy as np
 RATE, SLOT, TAKES, LEAD = 44100, .4, 5, .05
@@ -30,13 +30,13 @@ def steps(x, pace):
         start = p
         while start > 0 and p - start < RATE * .09 and e[start] > e[p] * .12: start -= 1
         n = int(RATE * LENGTH[pace])
-        if start < RATE * .03 or start + n > len(x): continue
+        if start < RATE * .12 or start + n > len(x): continue
         cut = x[start:start + n].copy()
         before = e[max(0, start - int(RATE * .05)):start].mean() + 1e-9
         found.append((e[p] / before, start / RATE, cut))
     found.sort(key=lambda f: -f[0])
     best = sorted(found[:TAKES], key=lambda f: f[1])
-    print('   ', len(found), 'steps, kept at', [round(f[1], 2) for f in best], 'clearness', [round(f[0], 1) for f in best])
+    print('   ', len(found), 'steps, kept at', [round(f[1], 2) for f in best], 'clearness', [round(float(f[0]), 1) for f in best])
     return [f[2] for f in best]
 
 def finish(cut):
@@ -53,7 +53,7 @@ for s, name in enumerate(SETS):
     path, extra = os.path.join(folder, name + '.mp3'), ''
     if not os.path.exists(path):
         path = os.path.join(folder, ground + ('-run' if pace == 'walk' else '-walk') + '.mp3')
-        extra = ',lowpass=f=3200' if pace == 'walk' else ''
+        extra = ',lowpass=f=4500' if pace == 'walk' else ''
         print(name, 'is missing, borrowed from', os.path.basename(path))
     else: print(name)
     cuts = steps(load(path, extra), pace)
