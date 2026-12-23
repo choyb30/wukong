@@ -217,7 +217,7 @@ const MapMatch=(()=>{
 
  // Names help match each placeholder to the numbered list while the art is being refined.
  function names(r,cy){
-  for(const o of r.land.wild?.placeholders||[])if(Math.hypot(o.x-r.px,o.y-r.py)<NAME_RANGE)mapLabel(200+o.x-r.px,cy+o.y-r.py+30,o.name)
+  for(const o of r.land.wild?.placeholders||[])if(Math.hypot(o.x-r.px,o.y-r.py)<NAME_RANGE)placeLabel(200+o.x-r.px,cy+o.y-r.py+30,o.name)
  }
  return {setup,names,SITES}
 })()

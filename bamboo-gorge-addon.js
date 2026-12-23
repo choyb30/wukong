@@ -349,7 +349,7 @@ function stroke(g,x,y,X,Y,color,w=1){
  g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=color;g.lineWidth=w;g.stroke()
 }
 const washes=new Map()
-for(const color of ['#2a4c39ad', '#30261c55', '#30261c75', '#32261a5a', '#405f2caa', '#453e2413', '#4b442a66', '#51452f66', '#70835246', '#73603322', '#a1ec4db3', '#a89e68ad', '#c5ad7add', '#e0c98e6b', '#e9c78fbd', '#efffff72', '#f3fffd20', '#fc372ab5', '#fcdfab42', '#fce4a820', '#ffa13566', '#ffab5c59', '#ffb33d55', '#fffce78a']){
+for(const color of ['#2a4c39ad', '#30261c55', '#30261c75', '#32261a5a', '#405f2caa', '#453e2413', '#4b442a66', '#51452f66', '#70835246', '#73603322', '#a1ec4db3', '#a89e68ad', '#c5ad7add', '#c9b27fb0', '#e0c98e6b', '#e9c78fbd', '#efffff72', '#f3fffd20', '#fc372ab5', '#fcdfab42', '#fce4a820', '#ffa13566', '#ffab5c59', '#ffb33d55', '#fffce78a']){
  const stamp=off(96,96),g=stamp.getContext('2d')
  const v=g.createRadialGradient(48,48,0,48,48,48)
  v.addColorStop(0,color);v.addColorStop(.55,color);v.addColorStop(1,'transparent')
@@ -578,8 +578,8 @@ const plans=[
  // Keep the arena, south threshold and mouth of the cave clear.
  [['c3',0,-91,207,55],['b8',gateX,gateY+2,150],['b1',-168,-45,102],['b1',168,-45,100],['store',-160,151,65,18],['brazier',92,-88,48,10],['brazier',-92,-88,48,10]]
 ]
-// The hamlet's dock runs straight on from the steps: middle, top edge, width, height.
-const DOCK={x:-33,y:122,w:114,h:142}
+// The hamlet's dock runs straight on from the yard: middle, top edge, width, height.
+const DOCK={x:-33,y:106,w:114,h:158}
 function installSite(w,o){
  // Wukong can walk out along the planks.
  if(o===hamlet)w.dock={...pt(o,DOCK.x,DOCK.y+DOCK.h*.4),a:Math.PI/2,len:DOCK.h*.84,w:DOCK.w*.66}
@@ -770,7 +770,8 @@ function garden(g,o){
    g.restore()
   }
  }else if(o===hamlet){
-  paving(g,-33,90,42,7)
+  // Trodden earth leads from the yard on to the planks (Hayden: no stone steps here).
+  fade(g,DOCK.x,84,92,44,'#c9b27fb0')
   SunkWater.dock(g,DOCK.x,DOCK.y,DOCK.w,DOCK.h)
  }else if(o===dojo){seal(g,64,42);paving(g,0,92,37,5)}
  else if(o===glade){
@@ -1039,7 +1040,7 @@ drawTrailStops=function(r,cy,h){
   }
   c.restore()
   const ly=y+[249,-191,253,249,297,-185,247,255,gateY+34][o.i]
-  if((o!==cavern||ly<h-164*h/window.innerHeight)&&Math.abs(x-200)<gameHUD.width/2+30&&Math.abs(ly-cy)>66&&(Math.abs(ly-cy)>169||Math.abs(ly-cy)<100))mapLabel(x,ly,(o.pay&&completed(r,o)?'Secured':o.name),o.pay&&!completed(r,o)?'#ffae91':'#a1ffe1')
+  if((o!==cavern||ly<h-164*h/window.innerHeight)&&Math.abs(x-200)<gameHUD.width/2+30&&Math.abs(ly-cy)>66&&(Math.abs(ly-cy)>169||Math.abs(ly-cy)<100))placeLabel(x,ly,(o.pay&&completed(r,o)?'Secured':o.name),o.pay&&!completed(r,o)?'#ffae91':'#a1ffe1')
  }
  c.restore()
 }

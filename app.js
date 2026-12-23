@@ -49,6 +49,7 @@ const QI_RING_SPIN=.035           // how fast the gold Qi ring turns in fights (
 const QI_RING_PULSE=1.6           // how fast it breathes (higher = quicker)
 const QI_RING_GLOW=[.5,.7]        // its faintest and brightest strength
 const QI_FLASH=.55                // strength of the gold flash when a fight starts
+const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
 function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[]}}
@@ -5125,6 +5126,8 @@ function explore(r,dt,x,y){
 // World signs are collected during painting and composited above the weather.
 let signCount=0,collectSigns=false
 const worldSigns=[]
+// Floating place names and "Cleared" tags on the walking map. Hayden had them removed (PLACE_NAMES at the top).
+function placeLabel(...label){if(PLACE_NAMES)mapLabel(...label)}
 function mapLabel(x,y,text,color='#ffe69d'){
  if(collectSigns){
   const sign=worldSigns[signCount++]??={}
@@ -5762,7 +5765,7 @@ function walkView(r){
   c.fillStyle=glow;c.fillRect(x-14,y-180,28,180)
   }
   for(let j=0;j<14;j++)circle(x+Math.sin(j*5+r.time)*34,y-(j*9+r.time*30)%122,1.6,lit?'#acfff5':'#fff8ad')
-  if(!r.trial)mapLabel(x,y+22,(lit?'✦ ':'◇ ')+t.title,lit?'#70ffdc':'#ffe39d')
+  if(!r.trial)placeLabel(x,y+22,(lit?'✦ ':'◇ ')+t.title,lit?'#70ffdc':'#ffe39d')
  }
  if(!m.wild)for(let i=0;i<25;i++){
   const x=(i*129+r.time*13+Math.sin(i+r.time)*9-r.px*.35+12000)%430
@@ -5781,14 +5784,14 @@ function walkView(r){
  for(const [i,o] of (r.fighter?m.wild.forts:m.nodes).entries()){
   const x=o.x-r.px+200,y=o.y-r.py+cy
   if(i!==r.wave&&(x< -180||x>580||y< -120||y>h+150))continue
-  if(i<(r.fighter?Fighter.index(r.fighter):r.wave)){mapLabel(x,y,'✓ Cleared','#9cffa9');continue}
+  if(i<(r.fighter?Fighter.index(r.fighter):r.wave)){placeLabel(x,y,'✓ Cleared','#9cffa9');continue}
   if(i===(r.fighter?Fighter.index(r.fighter):r.wave)&&q&&q.type!=='fight')continue
   if(i===(r.fighter?Fighter.index(r.fighter):r.wave)){
    c.save();c.translate(200-r.px,cy-r.py)
    const viewer={x:r.px,fxTime:r.fxTime,buff:r.buff}
    for(const f of o.pack)if(Math.abs(f.x-r.px)<260&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
    c.restore()
-  }else mapLabel(x,y,'◇ '+(i+1),'#e4dcc1')
+  }else placeLabel(x,y,'◇ '+(i+1),'#e4dcc1')
  }
  if(r.roamers){
   c.save();c.translate(200-r.px,cy-r.py)
@@ -5956,7 +5959,7 @@ function travelHUD(r,m,n,h,cy,q){
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
  if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)
- if(r.zoneUntil>r.time&&!(r.notice>r.time))mapLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
+ if(r.zoneUntil>r.time&&!(r.notice>r.time))placeLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
  if(r.notice>r.time&&!(r.subzone&&r.trial)){
   const byStone=m.wild&&Math.hypot(r.px-m.wild.stone.x,r.py-m.wild.stone.y)<245
   mapLabel(200,gameHUD.live?cy+58:byStone?Math.min(430,h-200):310,r.message)
@@ -8951,7 +8954,7 @@ const southCamp=(()=>{
    c.restore()
    const top=y-(o.size||57)-13
    if(x>8&&x<392&&top>103&&top<h-92){
-    if(o.patch==null||r.localGoal===o||inReach(r,o,98))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
+    if((o.patch==null&&(PLACE_NAMES||o.id==='lin'||o.id==='mei'))||r.localGoal===o||inReach(r,o,98))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
     else circle(x,top,4,'#ffdf89')
    }
   }
