@@ -2190,21 +2190,22 @@ function slope(g,X,Y,w,a){
 // An irregular transition south of the river, softened for 540 world units.
 // Covers Southern Foothills AND Peach Blossom Valley (south of the Jade River)
 // so dirt roads and meadow edges stay painterly and consistent across both biomes.
+// East of the old bed of the first stream the meadow reaches up to the river; west of it, it
+// starts further south. The change runs along that stream, so there is no straight cut.
+const SEAM={x:13760,soft:210}
 function weight(x,y){
- const valleyEast=x>13100
- const north=valleyEast
-  ?14900+260*Math.sin(x/1120)+140*Math.sin(x/460)
-  :18850+305*Math.sin(x/1070)+195*Math.sin(x/427)
- return Math.max(0,Math.min(1,(y-north)/540))
+ const east=14900+260*Math.sin(x/1120)+140*Math.sin(x/460),west=18850+305*Math.sin(x/1070)+195*Math.sin(x/427)
+ const fade=n=>Math.max(0,Math.min(1,(y-n)/540)),b=fade(west)
+ if(b===1)return 1
+ const a=fade(east);if(!a)return b
+ const bed=SEAM.x+150*Math.sin(y/390+.6)+46*Math.sin(y/118),t=Math.max(0,Math.min(1,(x-bed+SEAM.soft)/(2*SEAM.soft)))
+ return Math.max(b,a*t*t*(3-2*t))
 }
 function coverage(X,Y){
  if(Y+512<14400)return 0
- if(X+512<=13100){
-  if(Y+512<18350)return 0
-  if(Y>=19890)return 1
-  return .5
- }
- if(X>=13640&&Y>=15900)return 1
+ if(Y>=19890)return 1
+ if(X+512<=SEAM.x-SEAM.soft-200&&Y+512<18350)return 0
+ if(X>=SEAM.x+SEAM.soft+200&&Y>=15900)return 1
  return .5
 }
 let mixTile,paintTile
@@ -2383,8 +2384,8 @@ function firstMapFeatures(nodes,path,shrines){
  put(altar,'shrine',64)
  for(const dx of [-64,64])put({x:altar.x+dx,y:altar.y+24},'lantern',45)
  for(const n of nodes)clearings.push({x:n.x,y:n.y,r:250})
- // Central Water Curtain Falls approach from Camp 4 (curves smoothly west to the plunge pool front).
- spurs.push({to:'falls',pts:curve(nodes[3],{x:(nodes[3].x+F.x)/2,y:nodes[3].y+120},{x:F.x+68,y:F.y+175})})
+ // Central Water Curtain Falls approach from Camp 4. It passes north of the hall beside the main road.
+ spurs.push({to:'falls',pts:curve(nodes[3],{x:(nodes[3].x+F.x)/2-200,y:nodes[3].y-790},{x:F.x+68,y:F.y+175})})
  // West side path linking Camp 5 straight up to the central Water Curtain Falls basin.
  spurs.push({to:'fallsWest',pts:curve(nodes[4],{x:(nodes[4].x+F.x)/2,y:F.y+210},{x:F.x-42,y:F.y+175})})
  {const t=shrines[0];spurs.push({to:'stone',pts:curve(t,{x:S.x,y:t.y},{x:S.x+0,y:S.y+180})})}
@@ -2439,14 +2440,16 @@ function firstMapFeatures(nodes,path,shrines){
  for(const [index,distance,tree,side] of [[0,1760,'peach',-1],[3,1950,'bamboo',1],[6,2420,'pine',-1],[8,2850,'cherry',1]]){
   const junction=seg(index,distance,0),center={x:junction.x,y:junction.y-595}
   const at=(x,y)=>({x:center.x+x,y:center.y+y})
-  courts.push(center)
+  // The last two halls stand in the snow, so they get snowy trees and stones.
+  const cold=index>5
+  courts.push({...center,snow:cold})
   reserved.push({...center,r:282})
   spurs.push({to:'court',pts:curve(junction,at(50*side,340),at(0,112))})
   features.push({...at(0,-49),kind:6,size:154})
-  put(at(side*159,-12),tree,98)
-  put(at(-side*153,4),'fernrock',43)
-  put(at(side*142,46),side>0?'pinkflowers':'yellowflowers',31)
-  for(const dx of [-88,88])put(at(dx,63),'lantern',54)
+  put(at(side*159,-12),cold?'snow_redpine':tree,98)
+  put(at(-side*153,4),cold?'snow_graniterock':'fernrock',43)
+  put(at(side*142,46),cold?'snow_juniper':side>0?'pinkflowers':'yellowflowers',31)
+  for(const dx of [-88,88])put(at(dx,63),cold?'snow_stonelantern':'lantern',54)
  }
  const toPath=pts=>{const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));return p}
  for(const sp of spurs)sp.path=toPath(sp.pts)
@@ -3687,7 +3690,6 @@ function mapBuild(level,forts=false){
     g.fillStyle=col;g.beginPath();g.ellipse(o.x,o.y,rx,ry,0,0,Math.PI*2);g.fill()
    }
    g.restore()
-   for(const [i,dy] of [-3,30,66,98].entries())sprite(g,'step'+(i+1),o.x+Math.sin(i*3.5)*9,o.y+dy,22)
   }
   const yard=wild.yard
   for(const [rx,ry,color] of [[265,191,'#82915d99'],[254,182,'#ba975e'],[246,175,tex(g,'sand',.55)||'#e7c485']]){
@@ -3704,6 +3706,24 @@ function mapBuild(level,forts=false){
   if(south!==1)paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,wild.spurs,wild.bankRoutes,wild)
   if(south===1)foothills.trails(g,X,Y,wild,path)
   else if(south)foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,path))
+  // Yards again, over the round ends of their roads, so each road runs into the yard. Only the bare
+  // earth is repainted, softly at its edge. The camps and the hamlet dress their own yards.
+  const earth=(o,rx,ry,snow)=>{
+   const dirt=tex(g,snow?'snow':'sand',snow?.58:.5)||(snow?'#edf6fc':'#ecd39d')
+   g.save();SunkWater.ashore(g,o,wild.riverLine);g.fillStyle=dirt
+   for(const [k,a] of [[1,.3],[.965,.4],[.93,.5],[.89,1]]){g.globalAlpha=a;g.beginPath();g.ellipse(o.x,o.y,rx*k,ry*k,0,0,7);g.fill()}
+   g.restore()
+  }
+  const yardNear=(o,x,y)=>Math.abs(o.x-X-256)<x+262&&Math.abs(o.y-Y-256)<y+262
+  if(yardNear(wild.village,330,225))earth(wild.village,330,225)
+  for(const o of wild.courts){
+   if(!yardNear(o,218,158))continue
+   earth(o,196,137,o.snow)
+   for(const [i,dy] of [-3,30,66,98].entries())sprite(g,'step'+(i+1),o.x+Math.sin(i*3.5)*9,o.y+dy,22)
+  }
+  // The main road ends at the last camp: trodden snow instead of a cut-off strip.
+  {const o=nodes.at(-1);if(yardNear(o,230,160)){const a=g.createRadialGradient(0,0,.2,0,0,1);a.addColorStop(0,'#f7fbffff');a.addColorStop(.45,'#f1f7fce6');a.addColorStop(1,'#edf5fc00')
+   g.save();g.translate(o.x,o.y);g.scale(230,160);g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore()}}
   // Carved mountain stone staircases with granite terrace-ledge shoulders (Mount Tai / Taihang step-faults).
   for(const st of wild.stairs||[]){
    if(Math.abs(st.x-(X+256))>st.len+320||Math.abs(st.y-(Y+256))>st.len+320)continue
@@ -4048,14 +4068,14 @@ function trailLifeView(r,cy,h){
 // IDs 120–131 are independent of wave, NPC offers and the existing secrets.
 const jadeIds=[120,124,129,130]
 function trailStops(m){
- const w=m.wild,[peach,bamboo,pine,cherry]=w.courts
+ const w=m.wild,peach=w.courts[0],[bamboo,pine,cherry]=w.courts.slice(6,9)   // the halls beside the main road
  const altar=w.features.find(o=>o.kind==='shrine')
  const sign=w.features.find(o=>o.kind==='signpost'&&dist(o,m.nodes[4])<700)||{x:m.nodes[4].x-160,y:m.nodes[4].y+80}
  const spots=[]
  function add(id,base,dx,dy,kind,name,action,hint){
   spots.push({id,x:base.x+dx,y:base.y+dy,kind,name,action,hint})
  }
- add(120,peach,196,-46,'chest','Peach Court','Open chest','Take the first courtyard spur. Search beside the east wall.')
+ add(120,peach,196,-46,'chest','Peach Court','Open chest','At the River Hamlet, west of the main bridge. Search beside the hall.')
  add(121,w.bridge,-132,153,'herb','South bank mint','Gather mint','Look for blue flowers on the southwest bank of the bridge.')
  add(122,w.bridge,-207,-108,'herb','North bank mint','Gather mint','Cross the bridge and follow the north bank west, below the cherry tree.')
  add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests just beyond the lantern on the south bank.')
@@ -4065,7 +4085,7 @@ function trailStops(m){
  add(127,sign,-54,26,'bundle','The rustling pack','Inspect pack','A traveller dropped a pack by the ford sign west of camp five.')
  add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','Find the keeper walking the southern edge of the training yard.')
  add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside the hall between camps seven and eight.')
- add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','Explore the cherry courtyard on the final road to the Demon King.')
+ add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','Explore the snowy courtyard on the final road to the Demon King.')
  add(131,w.village,-199,5,'fruit','Village orchard','Pick peach','Look below the peach tree by the village well.')
  return spots
 }

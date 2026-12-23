@@ -35,30 +35,30 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 1599–1720 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
 | 1721–1891 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
 | 1892–2011 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
-| 2012–2300 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
-| 2301–2575 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
-| 2576–3081 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
-| 3082–3867 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
-| 3868–4263 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
-| 4264–4442 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 4443–4688 | Quest 4 hall and Jade Lion; quest 9 stealth | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView`, `sentry`, `inSight` |
-| 4689–5066 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5067–5301 | Walking, Follow quest, puzzles | `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 5302–5661 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 5662–6078 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6079–6365 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 6366–6453 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 6454–6525 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 6526–6846 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 6847–6937 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 6938–7293 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7294–7637 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 7638–7706 | Hero sprite (painted forms first, drawn body as stand-in) | `heroSprite` |
-| 7707–7993 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 7994–8724 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 8725–8957 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 8958–9314 | Southern Foothills camp and quests | `southCamp` |
-| 9315–9509 | Satchel, then service worker start-up | `satchel` |
+| 2012–2301 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
+| 2302–2578 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
+| 2579–3084 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
+| 3085–3887 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
+| 3888–4283 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
+| 4284–4462 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
+| 4463–4708 | Quest 4 hall and Jade Lion; quest 9 stealth | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView`, `sentry`, `inSight` |
+| 4709–5086 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5087–5321 | Walking, Follow quest, puzzles | `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 5322–5681 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 5682–6098 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6099–6385 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 6386–6473 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 6474–6545 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 6546–6866 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 6867–6957 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 6958–7313 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7314–7657 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 7658–7726 | Hero sprite (painted forms first, drawn body as stand-in) | `heroSprite` |
+| 7727–8013 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8014–8744 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 8745–8977 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 8978–9334 | Southern Foothills camp and quests | `southCamp` |
+| 9335–9529 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -73,8 +73,8 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | loadout-sheet.js | 320 | Character Loadout sheet, paper doll, Camp Shrines (`SHRINE_REACH`, `SHRINE_BY_FIRE`, `drawWorld`); tiers and unlocks are `LOADOUT` in habit-progression-addon.js; styles at the end of style.css; armour art from tools/build-loadout-art.py, paper from tools/build-loadout-paper.py, frames and buttons from tools/build-loadout-ui.js, staff pose and head size are `STAFF` and `HEAD`, swipe distances `SWIPE_CLOSE`, `WHEEL_CLOSE` |
 | hud-bars.js | 66 | Painted HP/Qi bars, portrait button, top-right pills (`LOW_HP`, `GHOST_DELAY`); layout at the end of style.css |
 | atlas-map.js | 149 | Journey scroll with 10 chapters: `PINS` (positions), entry card, swipe to close |
-| sunken-water.js | 242 | Map 1 water below ground level, rock banks, bridge angles, painted bridges and steps; tuning at the top |
-| map-match.js | 338 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
+| sunken-water.js | 279 | Map 1 water below ground level, rock banks, bridge angles, painted bridges and steps; tuning at the top |
+| map-match.js | 371 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
 | mountain-render.js, bird-map.js | 197, 254 | Map 1 prop drawing and light; story map |
 | peach-valley-addon.js | 1080 | Peach Blossom Valley: landmarks, camps, NPCs |
 | bamboo-gorge-addon.js | 1647 | Bamboo Gorge: camps, cavern, ground |

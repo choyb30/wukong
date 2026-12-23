@@ -9,6 +9,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v75: Map 1 mistakes 8 to 15 (2026-12-23)
+From the scan of v73. The meadow now changes to the river basin along the first stream (`SEAM`, `weight`) instead of a straight cut. Two southern roads run off the map, the east glade road ends at its pavilion (`VISIT`), and the main road fades into trodden snow. Streams rise between rocks (`SPRING`) or run into the lake or off the map. Where water meets water the corners are rounded (`MOUTH`, `mouths` in sunken-water.js) and the tint is painted once. The village road goes round the hall beside camp 4 (`DETOUR`). Bare earth of the yards is painted over the round road ends (`earth` in `render`). Halls 7 and 8 have snow yards. Chests 124, 129 and 130 stood at the wrong halls since the painted sites were added in front of them in `w.courts`; they are back where their hints say. Stairs on flat ground (16) belong to the ledge work.
+
 ## Continuous field combat
 Each area now uses a 5 km² square world at 12 coordinate units per metre, with 512-unit tiles and a 12-tile cache. Only the current quest pack is active. makePack creates enemies when the area loads. patrol moves them, engage switches controls within 106 units of a mob, and withdraw restores exploration beyond 268 units. World positions use px/py while exploring and x/y in battle. Keep Follow quest optional. Story checkpoints store surviving enemy HP at retreat. Pre-expansion saves resume near the current quest.
 

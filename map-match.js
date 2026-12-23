@@ -44,18 +44,18 @@ const MapMatch=(()=>{
  // The first one bends round camp 2, because the painting runs it through the camp.
  const STREAMS=[
   {w:56,pts:[[52,58.6],[51.9,61.5],[51.8,64],[50.7,67.2],[50.9,68.5],[51.5,68.97],[52.2,69.05],[53,69.2],[53.7,70],[53.7,71.3],[53,73],[51.6,74.2],[53.2,76.2],[51.5,78.6],[53.1,80.8],[55.6,81.9],[57,83],[60.4,83.6],[62.2,85.2],[65.1,86.5],[66.8,87.8],[69.5,89.6],[73,91]]},
-  {w:56,pts:[[74.6,80.2],[76.1,80.4],[78.8,81.2],[78.3,82.5],[77,83.6],[79.2,85.5],[79,86.9],[76.8,88.4],[74,90.8]]},
-  {w:44,pts:[[79.2,85.5],[80.6,87.2],[82.7,88.5],[84.6,90.2]]},   // south of the Blossom Pavilion road, so the road crosses once
-  {w:52,pts:[[78.5,69.9],[81.7,72],[84.4,73.4],[87.5,74],[90.5,74.5],[93.2,76],[95.4,78.2],[93.6,80.8],[94.6,82.8],[92.7,84.7],[88.8,85]]},
-  {w:48,pts:[[50.2,89.3],[51.5,90.8],[52.4,91.8],[54.9,91.9],[55.1,93.5],[57.6,94.2]]}
+  {w:56,pts:[[74.6,80.2],[76.1,80.4],[78.8,81.2],[78.3,82.5],[77,83.6],[79.2,85.5],[79,86.9],[76.8,88.4],[74.4,90.7],[73,92.4]]},
+  {w:44,pts:[[79.2,85.5],[80.6,87.2],[82.7,88.5],[84.6,90.2],[85.6,92.8],[85.2,96],[86.2,99],[86.6,102]]},   // south of the Blossom Pavilion road, so the road crosses once
+  {w:52,pts:[[78.5,69.9],[81.7,72],[84.4,73.4],[87.5,74],[90.5,74.5],[93.2,76],[95.4,78.2],[93.6,80.8],[94.6,82.8],[92.7,84.7],[88.8,85],[86.6,86.2],[85.4,88.3],[84.6,90.2]]},
+  {w:48,pts:[[50.2,89.3],[51.5,90.8],[52.4,91.8],[54.9,91.9],[55.1,93.5],[57.6,94.2],[60.2,95.2],[62.8,97.4],[65.2,98.9],[67.6,99.4]]}
  ]
  // The lake at the southern edge. Its west shore leaves room for Whispering Spring Shrine.
  const LAKE=[[72.7,90.6],[73.6,90.4],[74.1,92],[75.8,93.5],[75.3,96.2],[73.9,99.2],[73.6,101],[64.2,101],[67.5,98.2],[70.6,96.6],[72.3,95.2],[72.7,93.4]]
  const PATHS=[
-  ['glade',[[68.5,55],[74.1,54.6],[76.8,53],[77.5,51.8],[75.9,50.7],[73.9,49.8],[73.4,48.3],[75.1,46.9],[78.8,45.8]]],
+  ['glade',[[68.5,55],[74.1,54.6],[76.8,53],[77.5,51.8],[75.9,50.7],[73.9,49.8],[73.4,48.3],[75.1,46.9]]],
   ['southroad',[[41.6,86],[41.1,88.1],[44.4,90.2],[47.1,89.1],[48.7,86.4],[47.8,83],[45.7,79.75]]],
-  ['southexit',[[44.4,90.2],[41.9,92],[39.7,95],[38.8,97.5]]],
-  ['westexit',[[21,89.6],[20.9,91.3],[20,93.7],[22.2,96.2],[24.6,98]]],
+  ['southexit',[[44.4,90.2],[41.9,92],[39.7,95],[38.8,97.5],[38.2,99.5],[38,102]]],
+  ['westexit',[[21,89.6],[20.9,91.3],[20,93.7],[22.2,96.2],[23.6,98.2],[24.2,100],[24.4,102]]],
   ['terrace',[[19.5,76.5],[17.6,77.1],[15.6,77.4],[14.2,77.2]]],
   ['fallstair',[[49.6,18.6],[49.9,20.8],[49.2,22.6],[48.6,24.2]]]
  ]
@@ -73,6 +73,10 @@ const MapMatch=(()=>{
   [[-60,-90,'rock_ledge',190],[120,-105,'rock_crag',165],[205,5,'rock_spike',96],[-205,10,'rock_round',72],[55,35,'rock_pile',52],[-95,60,'rock_slab',42],[-190,-130,'env_redpine',122],[30,-160,'env_redpine',100]],
   [[60,-105,'rock_spire',205],[-85,-75,'rock_ledge',148],[-205,5,'rock_spike',104],[10,30,'rock_trio',76],[170,25,'rock_lean',92],[-110,58,'rock_slab',44],[150,-130,'env_redpine',124],[-150,-145,'env_redpine',100]]
  ]
+ const TRIM=/^(net|map-farbank)$/  // bridge roads that end on another road
+ const DETOUR=[['shortcut',6,300]] // a road that would cut through a yard goes round it: road, yard (w.courts), how wide
+ const SPRING=[[34,0,'rock_trio',92],[14,46,'rock_round',50],[10,-48,'rock_pile',46]]   // back from the water, to the side, rock, size
+ const VISIT=[['glade',6]]      // roads whose last stretch leads to a placeholder's front step, by its number
  const NAME_RANGE=330           // how close Wukong must be to see a placeholder's name
  // ===== end of the data =====
 
@@ -233,7 +237,7 @@ const MapMatch=(()=>{
   }
   // Water first, so props and trees keep off the new banks.
   streams=STREAMS.map(s=>{const pts=smoothLine(s.pts);return {w:s.w,pts,path:line(pts),line:SunkWater.even(pts),box:boxOf(pts,s.w)}})
-  const shore=smoothLine([...LAKE,LAKE[0]]).map((p,i)=>({x:p.x+Math.sin(i*1.9)*17,y:p.y+Math.cos(i*1.3)*13}));lake={pts:shore,path:line(shore),box:boxOf(shore,80)};lake.path.closePath()
+  let shore=smoothLine([...LAKE,LAKE[0]]).slice(0,-1).map((p,i)=>({x:p.x+Math.sin(i*1.9)*17,y:p.y+Math.cos(i*1.3)*13}));for(let k=0;k<14;k++)shore=shore.map((p,i)=>{const a=shore[(i+shore.length-1)%shore.length],b=shore[(i+1)%shore.length];return {x:(a.x+2*p.x+b.x)/4,y:(a.y+2*p.y+b.y)/4}});lake={pts:shore,path:line(shore),box:boxOf(shore,80)};lake.path.closePath()
   const pen=document.createElement('canvas').getContext('2d')
   w.inRiver=w.inWater
   w.inLake=(x,y)=>inside(lake.box,x,y)&&pen.isPointInPath(lake.path,x,y)
@@ -250,6 +254,11 @@ const MapMatch=(()=>{
   for(const [to,list] of PATHS){const pts=smoothLine(list);w.spurs.push({to:'map-'+to,pts,path:line(pts)})}
    southBank(w,main)
   merge(w,main)
+  for(const [to,n,R] of DETOUR){
+   const sp=w.spurs.find(q=>q.to===to),o=w.courts[n];let P=dense(sp.pts,12).map(p=>{const d=gap(p,o)||1;return d<R?{x:o.x+(p.x-o.x)*R/d,y:o.y+(p.y-o.y)*R/d}:p})
+   P=dense(P,12);for(let pass=0;pass<60;pass++)for(let k=1;k<P.length-1;k++)if(gap(P[k],o)<R+160)P[k]={x:(P[k-1].x+P[k].x*2+P[k+1].x)/4,y:(P[k-1].y+P[k].y*2+P[k+1].y)/4}
+   sp.pts=P;sp.path=line(P)
+  }
   // Stepping stones wherever a path meets a stream.
   for(const sp of w.spurs){
    if(w.fords.includes(sp))continue
@@ -281,8 +290,26 @@ const MapMatch=(()=>{
   })
   for(const b of [w.bridge,w.footbridges[0]])seat(b,main)
   for(const b of [w.bridge,w.westBridge,...w.footbridges])for(const sp of w.spurs)if(!KEEP.test(sp.to)||sp.to==='map-southbank')align(b,sp)
+  // A side road stops just inside the road it meets, so its round end does not poke out beyond it.
+  for(const sp of w.spurs)if(TRIM.test(sp.to)){
+   const P=dense(sp.pts,8),roads=lines().filter(l=>l!==sp.pts)
+   for(const end of [0,1]){
+    if(end)P.reverse()
+    const road=roads.find(l=>onto(P[0],l).d<50);if(!road)continue
+    let at=0;for(let i=0;i<14&&i<P.length-9;i++)if(onto(P[i],road).d<onto(P[at],road).d)at=i
+    while(at<P.length-4&&onto(P[at],road).d<14)at++
+    P.splice(0,at)
+   }
+   P.reverse();sp.pts=P;sp.path=line(P)
+  }
   SunkWater.setup(w,streams,lake)
   for(const b of w.footbridges)w.clearings.push({x:b.x,y:b.y,r:110})
+  // A stream that starts on dry land rises from between rocks.
+  for(const s of streams){
+   const p=s.line[0];if(w.inRiver(p.x,p.y)||streams.some(o=>o!==s&&onStream(o.pts,p.x,p.y,o.w)))continue
+   for(const [back,over,kind,size] of SPRING)w.features.push({...prop(kind,size),x:Math.round(p.x-p.u*back-p.v*over),y:Math.round(p.y-p.v*back+p.u*over)+14,spring:true})
+   w.clearings.push({x:p.x,y:p.y,r:90})
+  }
 
   const taken=[]
   const free=(x,y,r)=>x>500&&y>500&&x<edge-500&&y<edge-500&&toPath(x,y)>r*.55+70&&!w.inWater(x,y,firstMap.riverWidth+r*1.5)&&
@@ -315,6 +342,12 @@ const MapMatch=(()=>{
     if(it.fortKey){const f=FortArt.piece(it.fortKey,o.x,o.y,it.size,it.flip);if(f)w.features.push(f)}
     else w.features.push(o)
    }
+  }
+  for(const [to,id] of VISIT){
+   const sp=w.spurs.find(q=>q.to==='map-'+to),o=w.placeholders.find(q=>q.id===id);if(!o)continue
+   const a=sp.pts.at(-1),b=sp.pts.at(-4),l=gap(a,b)||1,far=gap(a,o)*.55,c={x:a.x+(a.x-b.x)/l*far,y:Math.max(o.y+150,a.y+(a.y-b.y)/l*far)}
+   for(let k=1;k<=24;k++){const t=k/24,m=1-t;sp.pts.push({x:m*m*a.x+2*m*t*c.x+t*t*o.x,y:m*m*a.y+2*m*t*c.y+t*t*(o.y+108)})}
+   sp.path=line(sp.pts)
   }
   // Hills: rock shoulders with pines, where the painting shows blue-green peaks.
   w.hills=[]
