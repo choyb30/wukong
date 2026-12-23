@@ -21,8 +21,10 @@ const MobAnim=(()=>{
   frost:   {src:'art/mob-frost-spirit.webp',biome:'ridge',rows:4,anchorX:.45,anchorY:.911},
   havoc1:  {src:'art/mob-havoc-phase1.webp',biome:'ridge',rows:4,anchorX:.42,anchorY:.913},
   havoc2:  {src:'art/mob-havoc-phase2.webp',biome:'ridge',rows:4,anchorX:.409,anchorY:.915},
+  havoc3:  {src:'art/mob-havoc-fall.webp',biome:'ridge',rows:4,anchorX:.378,anchorY:.914}, // throw, bare hands and catch, hurt, dying
   props:   {src:'art/mob-props.webp',biome:'any',rows:1,cols:5,anchorX:.5,anchorY:.5},
-  gale:    {src:'art/havoc-gale-slash.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5}
+  gale:    {src:'art/havoc-gale-slash.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5},
+  blade:   {src:'art/havoc-blade.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5}
  }
  // strip(): one row of 4 frames = idle, wind-up, strike, recover/hit.
  // sheet(): four rows; alt is a second attack row, charge is used for dashes.
@@ -149,6 +151,7 @@ const MobAnim=(()=>{
  function draw(g,f,r,size){
   const m=entry(f)
   if(!m)return false
+  P.alpha=1
   if(m.boss){HavocBoss.pose(f,r,P);if(f.anim)f.anim.flash=false}
   else pose(m,f,r)
   const s=load(P.file)
@@ -160,8 +163,8 @@ const MobAnim=(()=>{
   const moving=P.still?0:f.moving||0,seed=f.seed||0
   const breath=P.still?0:Math.sin(t*2.6+seed)*.016
   const bob=m.move==null&&!m.boss?Math.abs(Math.sin(f.gait||0))*moving*2.6:0
+  g.save();g.globalAlpha*=P.alpha
   shadow(g,foot,m.tall*.36)
-  g.save()
   g.translate(P.face*P.dx,foot-bob)
   g.scale(P.face*scale*(1-breath*.6),scale*(1+breath))
   g.rotate(P.lean+(m.move==null&&!m.boss?Math.sin(f.gait||0)*moving*.035:0))

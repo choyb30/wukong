@@ -22,60 +22,62 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | Lines | System | Names |
 |---|---|---|
 | 1–58 | Tuning numbers: vows, looks, attacks, dodge, arena, brew | `$`, `SAVE_VERSION`, `PILLAR_STEP`, `HEAVY_POWER`, `DODGE_DISTANCE`, `FOCUS_MAX`, `BREW_COOLDOWN` |
-| 59–123 | Saves | `freshSave`, `migrate`, `persist` |
-| 124–197 | Today page, daily streaks | `key`, `rewards`, `score`, `cultivationView`, `draw`, `migrateSatchel`, `fullStreak` |
-| 198–377 | Custom vows, Grace Scrolls, pillars | `PILLARS`, `vowDue`, `vowExcused`, `activeStreak`, `earnGrace`, `graceSheet`, `pillarBonus`, `brewLimit`, `mindStrike`, `vowSheet` |
-| 378–466 | Checking a habit, copper, history, settings, backup | `copperRate`, `toggle`, `checkHabit`, `walletView`, `evolution`, `historyView`, `settings`, `showNotice`, `restore` |
-| 467–586 | Practice, replay, story offers, gifts | `canvas`, `freeMode`, `startMountainReplay`, `storyOffers`, `offerStory`, `acceptStory`, `gift`, `bossGift`, `setFree` |
-| 587–793 | Start screen, stats, links, start a fight | `adventure`, `refreshStats`, `route`, `pauseFight`, `menu`, `startFight`, `makePack` |
-| 794–1318 | Enemy drawing: shape bodies, then painted bodies | `enemyRig`, `patrol`, `beastBody`, `paintedRigs`, `paintedPlans`, `rigPose`, `mountainPose`, `paintedBody` |
-| 1319–1460 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
-| 1461–1520 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
-| 1521–1600 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
-| 1601–1724 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
-| 1725–1895 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
-| 1896–2088 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
-| 2089–2398 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
-| 2399–2677 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
-| 2678–3258 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
-| 3259–4134 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
-| 4135–4530 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
-| 4531–4709 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 4710–4955 | Quest 4 hall and Jade Lion; quest 9 stealth | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView`, `sentry`, `inSight` |
-| 4956–5333 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5334–5571 | Walking, Follow quest, puzzles | `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 5572–5931 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 5932–6351 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6352–6638 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 6639–6726 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 6727–6798 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 6799–7119 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7120–7210 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7211–7566 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7567–7910 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 7911–7979 | Hero sprite (painted forms first, drawn body as stand-in) | `heroSprite` |
-| 7980–8266 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8267–8997 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 8998–9254 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9255–9611 | Southern Foothills camp and quests | `southCamp` |
-| 9612–9806 | Satchel, then service worker start-up | `satchel` |
+| 59–127 | Saves | `freshSave`, `migrate`, `persist` |
+| 128–201 | Today page, daily streaks | `key`, `rewards`, `score`, `cultivationView`, `draw`, `migrateSatchel`, `fullStreak` |
+| 202–381 | Custom vows, Grace Scrolls, pillars | `PILLARS`, `vowDue`, `vowExcused`, `activeStreak`, `earnGrace`, `graceSheet`, `pillarBonus`, `brewLimit`, `mindStrike`, `vowSheet` |
+| 382–470 | Checking a habit, copper, history, settings, backup | `copperRate`, `toggle`, `checkHabit`, `walletView`, `evolution`, `historyView`, `settings`, `showNotice`, `restore` |
+| 471–590 | Practice, replay, story offers, gifts | `canvas`, `freeMode`, `startMountainReplay`, `storyOffers`, `offerStory`, `acceptStory`, `gift`, `bossGift`, `setFree` |
+| 591–797 | Start screen, stats, links, start a fight | `adventure`, `refreshStats`, `route`, `pauseFight`, `menu`, `startFight`, `makePack` |
+| 798–1322 | Enemy drawing: shape bodies, then painted bodies | `enemyRig`, `patrol`, `beastBody`, `paintedRigs`, `paintedPlans`, `rigPose`, `mountainPose`, `paintedBody` |
+| 1323–1464 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
+| 1465–1524 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
+| 1525–1604 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
+| 1605–1728 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
+| 1729–1900 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
+| 1901–2093 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
+| 2094–2403 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
+| 2404–2682 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
+| 2683–3263 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
+| 3264–4139 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
+| 4140–4535 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
+| 4536–4715 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
+| 4716–4961 | Quest 4 hall and Jade Lion; quest 9 stealth | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView`, `sentry`, `inSight` |
+| 4962–5339 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5340–5578 | Walking, Follow quest, puzzles | `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 5579–5938 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 5939–6359 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6360–6646 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 6647–6734 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 6735–6807 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 6808–7128 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7129–7219 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7220–7575 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7576–7919 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 7920–7988 | Hero sprite (painted forms first, drawn body as stand-in) | `heroSprite` |
+| 7989–8278 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8279–9011 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9012–9268 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9269–9625 | Southern Foothills camp and quests | `southCamp` |
+| 9626–9820 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
 <!-- files:start (line counts are written by tools/code-map.js) -->
 | File | Lines | What it does |
 |---|---|---|
-| fighter.js | 320 | Foothills camps: camp list, enemy numbers, hits, ranks |
+| fighter.js | 321 | Foothills camps: camp list, enemy numbers, hits, ranks |
 | fort-art.js, mob-animator.js | 348, 584 | Camp buildings; enemy fight poses and effects |
-| mob-anim.js | 214 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
-| havoc-boss.js | 258 | Demon King of Havoc: moves, timings, phases, danger zones, Gale Slash (tuning at the top) |
+| mob-anim.js | 217 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
+| havoc-boss.js | 503 | Demon King of Havoc: moves, timings, phases, danger zones, Gale Slash (tuning at the top) |
 | game-hud.js | 385 | Fight and travel HUD, Qi bar and Qi buttons (display only) |
 | loadout-sheet.js | 320 | Character Loadout sheet, paper doll, Camp Shrines (`SHRINE_REACH`, `SHRINE_BY_FIRE`, `drawWorld`); tiers and unlocks are `LOADOUT` in habit-progression-addon.js; styles at the end of style.css; armour art from tools/build-loadout-art.py, paper from tools/build-loadout-paper.py, frames and buttons from tools/build-loadout-ui.js, staff pose and head size are `STAFF` and `HEAD`, swipe distances `SWIPE_CLOSE`, `WHEEL_CLOSE` |
 | hud-bars.js | 66 | Painted HP/Qi bars, portrait button, top-right pills (`LOW_HP`, `GHOST_DELAY`); layout at the end of style.css |
 | atlas-map.js | 149 | Journey scroll with 10 chapters: `PINS` (positions), entry card, swipe to close |
 | sunken-water.js | 292 | Map 1 water below ground level, rock banks, bridge angles, painted bridges and steps; tuning at the top |
 | mountain-ledges.js | 317 | Cliff ledges across Map 1, stairs at every road, two lookouts with valley views: `LEDGES` list and LEDGE TUNING at the top. `setup`, `solid`, `clear`, `paint` (tiles), `valley` (every frame), `around` (auto-walk uses the stairs) |
+| bridge-seal.js | 110 | Havoc's spell on the five river bridges: tuning at the top, `closed`, `crossed`, `scene` for story scenes. `db.bridges` = open. Test: tools/seal-test.js |
 | mountain-borders.js | 64 | Where bamboo, pine and snow ground end on Map 1, along the cliffs: BORDER TUNING at the top, `region`, `mask`, `touches`. Loaded after mountain-ledges.js |
+| story-scenes.js | 636 | Story talks on the real map with pop-up portraits, and scroll films: `SCENES` (steps are `say` or `act`), `FILMS`, STORY TUNING at the top. A scene starts by its own `due`, or from the hooks near the end (`waveDone`, `completeStory`, `buildRaftComplete`, `Fighter.launch`). Seen ones are in `db.scenes`. Preview: #scene-seal, #scene-king and so on. |
 | music.js | 53 | Background music and breeze on the first map: MUSIC TUNING at the top (loudness, fades, lookout wind), switch in Settings. Loops are cut by tools/cut-music.py |
 | map-match.js | 371 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
 | mountain-render.js, bird-map.js | 219, 303 | Map 1 prop drawing and light; story map |
@@ -93,7 +95,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | today-feedback.js, profile-button-addon.js | 867, 252 | Check-off effects, 30-day scroll; profile button |
 | ravine-tutorial.js | 756 | Misty Ravine tutorial: map, steps, fights, art loading |
 | onboarding.js, splash-screen.js, loading-screen.js | 1121, 220, 185 | Tutorial; launch crown; area loading screens |
-| sw.js, style.css, index.html | 21, 975, 169 | Offline cache list; layout; page and script order |
+| sw.js, style.css, index.html | 23, 1007, 169 | Offline cache list; layout; page and script order |
 <!-- files:end -->
 
 ## Common jobs
@@ -109,7 +111,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 - Misty Ravine tutorial (plays before the Foothills, own map): ravine-tutorial.js, tuning at the top, steps in `LESSONS`. `run.ravine` marks it and it never writes `db.checkpoint`. Its art loads on entry and is freed on exit, so keep it out of sw.js. Re-cut art with tools/cut-ravine.py. River: tools/cut-ravine-walls.py (its wall pieces are no longer used). Cliffs, mossy tops and plants: tools/cut-ravine-cliffs.py; `findRim` finds the floor's edge, `cliffs` lays the rock along it, sizes are `WALL`, `CLIFF_LEAN`, `LIP`, `PLANT_GAP`. Hayden wants lit walls, never dark fill. Enemy rows are in art/ravine-mobs.webp: idle, wind-up, strike, hit.
 - Refine a Map 1 placeholder: change its row in `SITES` or its look in `LOOKS` (map-match.js). `settle` moves a building off roads and quest places.
 - Map paintings: art/atlas-scroll.webp and art/foothills-map.webp are for the map screens only and must stay out of sw.js FILES. The walking ground is drawn by `paintGround`.
-- Havoc boss: HAVOC TUNING and `MOVES` in havoc-boss.js. His old attack in fighter.js is only used by the debug preview.
+- Havoc boss: HAVOC TUNING and `MOVES` in havoc-boss.js. Two different fights: Red Ridge (`f.unit` is 'Havoc') uses `PLANS`; quest 10 (no `f.unit`) uses `NORTH_PLANS`, `CHAINS` and the NORTHERN FIGHT ONLY numbers (black wind, thrown blade, three gales). Blade art: tools/cut-havoc-blade.py. Throw, bare-handed, catch and defeat poses: `havoc3` (tools/cut-havoc-fall.py). When he dies `HavocBoss.fall` moves him to `r.fallen` and the battle ends only when `HavocBoss.falling` returns false; timings are `FALL` and `FALL_NORTH`. Test: `node tools/havoc-test.js`. His old attack in fighter.js is only used by the debug preview.
 - Attack feel: ATTACK and DODGE TUNING at the top of app.js, then `triggerBasicTap`, `triggerHeavyRelease`, `dodgeNow`.
 - Qi attacks: costs and cooldowns in `HabitQi` SKILLS, buttons in game-hud.js.
 - Stuck while walking or Follow quest: `explore`, `trailBearing`, `solids`.

@@ -45,7 +45,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  assert(await drink.isDisabled())
  const death=await p.evaluate(()=>{
   const fire=run.land.wild.local.pot
-  run.hp=0;step(.01)
+  run.hp=0;step(.01);Fighter.reset(run)   // what Retry Camp does once the defeat card is up
   const s=JSON.parse(localStorage.wukong1),cp=s.checkpoint
   return [s.version,cp.world,cp.wave,s.satchel.tonic,s.fighter.drinks,s.fighter.locked,Math.hypot(fire.x-cp.px,fire.y-cp.py)<110,panel.textContent]
  })
@@ -135,9 +135,10 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   }
   db.fighter.materials=stock
   const built=missionAction(r)
-  return [built,db.fighter.built,db.wins,!!db.checkpoint,JSON.parse(localStorage.wukong1).fighter.materials.length]
- }),[true,true,1,false,4])
- console.log('PASS reload, walk to landing, each missing material rejected, raft and level exit')
+  const cp=JSON.parse(localStorage.wukong1)
+  return [built,db.fighter.built,db.wins,run.wave,!!run.fighter,has(112),cp.checkpoint.wave,cp.fighter.materials.length]
+ }),[true,true,0,2,false,true,2,4])
+ console.log('PASS reload, walk to landing, each missing material rejected, raft launched and quest 3 next')
  // Test upgrading a legacy checkpoint without losing the previous story.
  await p.evaluate(()=>{
   const s=freshSave()
@@ -195,7 +196,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   const r=run,n=goal(r)
   r.px=n.x;r.py=n.y+90;step(.01)
   if(r.foes[0]?.unit!=='Havoc'||r.hp!==43)throw Error('Stage 10 reload')
-  r.hp=0;step(.01)
+  r.hp=0;step(.01);Fighter.reset(r)
   const s=JSON.parse(localStorage.wukong1)
   return [s.checkpoint.wave,s.fighter.materials.length,s.fighter.cleared,s.fighter.locked]
  }),[7,3,[true,true,true,false],null])

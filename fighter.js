@@ -137,6 +137,9 @@ const Fighter=(()=>{
  }
  function launch(r){
   if(!ready(r.fighter)||!inReach(r,r.land.route.raftLanding,68))return false
+  // A new story has only the camps so far. They stand in for quest 1 and gathering the raft's
+  // materials, so the mountain quests pick up at the raft and carry on with quest 3.
+  if(!questReturn()&&canTrack(r))db.alternateStory={world:4,level:0,wave:1,collected:[...new Set([...(db.alternateStory?.collected||[]),99,100,110,111,80,81,82,101])]}
   // A quest already in progress continues after the gauntlet at the landing.
   if(questReturn()){
    if(!canTrack(r)){
@@ -150,9 +153,7 @@ const Fighter=(()=>{
    run.message='All four camps cleared · Mountain quests resumed';run.notice=run.time+4
    return true
   }
-  r.fighter.built=true
-  if(!r.collected.includes(112))r.collected.push(112)
-  finish(true);return true
+  return false
  }
  function checkpoint(r){
   const f=r.fighter
@@ -166,7 +167,7 @@ const Fighter=(()=>{
   const f=r.fighter,w=r.land.wild,p=r.travel?{x:r.px,y:r.py}:r
   const village=w.village,fire=w.safeFire,home=dist(p,fire)<=dist(p,village)?fire:{x:village.x-160,y:village.y+58}
   Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
-  Object.assign(r,{wave:target(r).first-1,hp:stats.hp,travel:{},px:home.x,py:home.y,arenaFX:null,cam:null})
+  Object.assign(r,{wave:target(r).first-1,hp:stats.hp,travel:{},fallen:null,px:home.x,py:home.y,arenaFX:null,cam:null})
   if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
   checkpoint(r)
   active=false;drag=null;keys.clear();run=null;deck();paint()

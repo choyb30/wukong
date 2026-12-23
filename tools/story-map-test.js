@@ -26,6 +26,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   assert(await p.evaluate(()=>!run.travel.full&&run.px===run.land.shrines[2].x))
   console.log('PASS full mountain shrine travel on the actual touch target')
   await p.evaluate(()=>{
+   active=false   // stop the game first, so it cannot save over this one before the reload
    const s=freshSave()
    s.satchel.copper=37
    s.checkpoint={level:0,world:4,wave:1,hp:71,collected:[99,100,101,80,81,82,10,111],power:1.1}
@@ -74,6 +75,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   assert.deepEqual(result,[2,true,true,4,0,4,2])
   console.log('PASS Old Fisher to all ten camp stages, mid-route reload, landing and The crossing')
   await p.evaluate(()=>{
+   active=false   // stop the game first, so it cannot save over this one before the reload
    const s=freshSave()
    s.checkpoint={level:0,world:4,wave:0,hp:79,collected:[99]}
    localStorage.wukong1=JSON.stringify(s)

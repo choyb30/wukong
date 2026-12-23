@@ -1,0 +1,58 @@
+// Story scenes: each one starts by its own trigger, plays to the end once, and the quest goes on after it.
+// Needs the server on port 8000. SCENE=raft runs one. About a minute for all of them.
+const {chromium}=require('playwright'),assert=require('assert')
+const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
+// What must be true afterwards: [quest index, foothill camps?, in Lingtai?, chapters won]
+const after={ridge:[9,true,false,0],freed:[9,true,false,0],raft:[2,false,false,0],king:[4,false,false,0],mortal:[5,false,true,0],name:[5,false,true,0],farewell:[8,false,false,0],empty:[8,false,false,0],rematch:[9,false,false,0],troop:[null,false,false,1],ridgerage:[10,true,false,0],rage:[10,false,false,0],fall:[null,false,false,1]}
+async function one(b,id){
+ const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await c.newPage(),errors=[]
+ p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(60000)
+ await p.goto(base+'?nosplash&scenes#game');await p.waitForTimeout(900)
+ await p.evaluate(id=>{
+  const base={world:4,level:0,hp:100,power:1,speed:1},q=[99,100,101,110,111,112,80,81,82,83,84,113,102]
+  db.scenes=['birth','seal','peach','bamboo'];db.ravine={step:0,done:true}
+  const fight=n=>{db.fighter={cleared:[0,1,2,3].map(i=>i<n),materials:Fighter.camps.slice(0,n).map(o=>o.item),built:false}}
+  const go=cp=>{db.checkpoint=cp;run=null;startFight()}
+  const at=(x,y)=>{run.px=x;run.py=y}
+  if(id==='ridge'){fight(3);go({...base,fighter:true,wave:9,collected:[99]});const f=run.land.wild.forts[3];at(f.x,f.y+300)}
+  if(id==='freed'){fight(4);go({...base,fighter:true,wave:9,collected:[99]});const f=run.land.wild.forts[3];at(f.x,f.y+60)}
+  if(id==='raft'){fight(4);db.scenes.push('freed');go({...base,fighter:true,wave:9,collected:[99]});const f=run.land.route.raftLanding;at(f.x,f.y);window.R=buildRaftComplete(run)}
+  if(id==='king'){fight(4);db.fighter.built=true;go({...base,wave:4,collected:[...q,103,30,45,114,117,119]});const f=run.land.wild.falls;at(f.x,f.y+54)}
+  if(id==='mortal'){fight(4);db.scenes.push('king');db.fighter.built=true;go({...base,wave:4,collected:[...q,103,104,30,45]});const n=run.land.nodes[4];at(n.x,n.y);engage(run,n,false);run.buff.fill(0);run.collected.push(115);run.foes=[];waveDone(run)}
+  if(id==='name'){db.fighter=null;go({...base,wave:5,subzone:'lingtai',collected:q});at(500,600)}
+  if(id==='farewell'){go({...base,wave:7,subzone:'lingtai',collected:[...q,103,104,105,106,107,85]});at(1050,340);completeStory(run)}
+  if(id==='empty'){db.scenes.push('king');go({...base,wave:8,collected:[...q,103,104,105,106,107,85]})}
+  if(id==='rematch'){go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88]});const n=run.land.nodes[9];at(n.x,n.y+290)}
+  // In the middle of the two Havoc fights. The hero cannot die here, only the scene is tested.
+  if(['ridgerage','rage','fall'].includes(id)){
+   db.scenes.push('ridge','rematch','troop')
+   if(id==='ridgerage'){fight(3);go({...base,fighter:true,wave:9,collected:[99]});const f=run.land.wild.forts[3];at(f.x,f.y+100)}
+   else{go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88]});const n=run.land.nodes[9];at(n.x,n.y+90);engage(run,n,false)}
+   const wait=setInterval(()=>{
+    const K=!run.travel&&run.foes.find(f=>f.featured||f.unit==='Havoc');if(!K?.hv)return
+    clearInterval(wait);stats.hp=run.hp=1e6;window.K=K
+    if(id==='fall'){db.scenes.push('rage');K.hp=0}else K.hp=K.max/2-1
+    // His guards outlive him for a second: he must wait for them on his knees.
+    if(id==='fall')setTimeout(()=>{window.waited=run.fallen===K&&run.foes.length>0&&!StoryScenes.busy;run.foes=[]},2600)
+   },50)
+  }
+  if(id==='troop'){db.scenes.push('rematch');go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88]});const n=run.land.nodes[9];at(n.x,n.y);engage(run,n,false);run.buff.fill(0);run.foes=[];waveDone(run)}
+ },id)
+ await p.waitForFunction(()=>StoryScenes.phase==='play')
+ const said=await p.evaluate(async()=>{let n=0,at=-1;while(StoryScenes.phase==='play'){if(StoryScenes.step!==at){at=StoryScenes.step;n++}StoryScenes.next();await new Promise(r=>setTimeout(r,190))}return n})
+ assert(said>=3,id+' played')
+ await p.waitForFunction(()=>!StoryScenes.busy);await p.waitForTimeout(300)
+ if(id==='farewell'){assert(await p.evaluate(()=>StoryScenes.filming),'the raid film follows');await p.click('#storyFilm .ssSkip');await p.waitForTimeout(300)}
+ if(id==='fall'){assert(await p.evaluate(()=>window.waited),'he waits for his guards');await p.waitForFunction(()=>db.wins===1)}
+ if(id.endsWith('rage'))assert.deepEqual(await p.evaluate(()=>[active,K.hv.roared,K.phase2,!run.travel]),[true,true,true,true],'the fight goes on with his roar')
+ const got=await p.evaluate(id=>[[run?run.wave:null,!!run?.fighter,!!run?.subzone,db.wins],db.scenes.includes(id),JSON.parse(localStorage.wukong1).scenes.includes(id),document.body.classList.contains('storyOn')],id)
+ assert.deepEqual(got,[after[id],true,true,false],id)
+ if(id==='raft')assert.deepEqual(await p.evaluate(()=>[has(112),db.bridges,db.fighter.built,JSON.parse(localStorage.wukong1).checkpoint.wave]),[true,true,true,2],'the raft leads to quest 3')
+ if(run2.includes(id))assert(await p.evaluate(()=>{startFight();for(let i=0;i<5;i++)step(.03);return !StoryScenes.busy}),id+' must not play twice')
+ assert.deepEqual(errors,[]);await c.close();console.log('PASS scene',id)
+}
+const run2=['ridgerage','rage','ridge','freed','king','name','empty','rematch']
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME}),todo=process.env.SCENE?[process.env.SCENE]:Object.keys(after)
+ try{await Promise.all([0,1,2].map(async()=>{while(todo.length)await one(b,todo.shift())}))}finally{await b.close()}
+})().catch(e=>{console.error(e);process.exit(1)})
