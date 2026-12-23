@@ -853,3 +853,9 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - `paintTrail` is painted in steps too, and each step is really drawn (`touch`). The lookout build does the same.
 - Pictures unpack in the background (`unpack`), and new trees and props are cut out one a frame before they are needed (`cutAhead`). More tiles are kept on wide screens.
 - Computer without a graphics chip, Mac size: snow frame 66 to 51 ms, worst 121 to 69; gorge worst 102 to 68. Phone size: gorge hitches 11 to 3, snow about the same.
+
+## v82: smaller game, erase button (2026-12-23)
+- All PNG and JPG art is now WebP at the same pixel size (tools/shrink-art.py): 44 MB to 11.5 MB. Icons stay PNG.
+- Removed: previews/, tools/snaps/, overview.jpg and pictures no code loads (legacy-gorge, east-sea, palace-court, palace-wings, biome-env, ravine-walls, shrine-burner). They are still in the GitHub history. The offline list went from 71 MB to 42 MB.
+- Profile > Erase all progress (`askErase`, `confirmErase`, `eraseAll` in profile-button-addon.js): backup offer, second confirm, then a fresh start. Music and frame rate settings stay.
+- The gold camp road is no longer drawn on the whole mountain map, only on Foothill camps, where the arrows show the way.

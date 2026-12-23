@@ -58,7 +58,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   await p.locator('#satchelHost nav button').last().tap()
   const icons=await p.locator('#satchelHost .item[data-key^="fort"] .art').evaluateAll(els=>els.map(e=>[getComputedStyle(e).backgroundImage,getComputedStyle(e).backgroundPosition]))
   assert.equal(icons.length,4)
-  assert(icons.every(a=>a[0].includes('fort-details.png')))
+  assert(icons.every(a=>a[0].includes('fort-details.webp')))
   assert.equal(new Set(icons.map(a=>a[1])).size,4)
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/materials.png'})
   console.log('PASS four different raft icons in the Quest tab after reload')

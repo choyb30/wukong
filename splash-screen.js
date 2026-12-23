@@ -205,7 +205,7 @@
   img.onload = img.onerror = res
  })
  // Quietly decode heavy initial artwork behind the splash so #today paints with zero jank on iPhone
- for (const src of ['art/today-bg.png', 'art/faces.webp']) {
+ for (const src of ['art/today-bg.webp', 'art/faces.webp']) {
   const pre = new Image()
   pre.src = src
   pre.decode?.().catch(() => {})

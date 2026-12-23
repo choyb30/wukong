@@ -1,4 +1,4 @@
-// Map 1 details that come from Hayden's painting (art/foothills-map.jpg).
+// Map 1 details that come from Hayden's painting (art/foothills-map.webp).
 // Positions are percent of the painting, across then down, so they can be read straight off it.
 // The river, main road, camps and quests stay in firstMap (app.js); this file adds the rest.
 const MapMatch=(()=>{

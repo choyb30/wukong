@@ -60,7 +60,7 @@
   const img=SeaMemory.image();img.src=src;await img.decode();return img
  }
  try{
-  ;[bed,props,cast,hero,stone,stairs]=await Promise.all(['art/sea-bed.png','art/sea-depth.webp','art/sea-cast.png',sessionStorage.getItem(key+'.frames'),'art/jade-causeway.webp','art/jade-steps.webp'].map(image))
+  ;[bed,props,cast,hero,stone,stairs]=await Promise.all(['art/sea-bed.webp','art/sea-depth.webp','art/sea-cast.webp',sessionStorage.getItem(key+'.frames'),'art/jade-causeway.webp','art/jade-steps.webp'].map(image))
   const [first,reef]=await Promise.all([image('art/seabed-d1.webp').catch(()=>null),image('art/sea-reef.webp').catch(()=>null)])
   if(!closing)tide=SeaFloor(ctx,first,sites,image,props,reef)
  }catch(err){console.error('Dragon Palace asset load failed:',err);leave();return}

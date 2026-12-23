@@ -1894,7 +1894,7 @@ function drawAtlas(m,r){
 // Hayden's painted first-map art (Gemini, cut from magenta sheets): props atlas and
 // three repeating ground textures. Props are named; size is the drawn height.
 let props2=asset('art/props2.webp'),texArt={grass:asset('art/tex-grass.webp'),sand:asset('art/tex-sand.webp'),water:asset('art/tex-water.webp'),foothills:asset('art/tex-foothills.webp'),river:asset('art/tex-river.webp'),bamboo:asset('art/tex-bamboo.webp'),pine:asset('art/tex-pine.webp'),ravine:asset('art/tex-ravine.webp'),snow:asset('art/tex-snow.webp'),meadow:asset('art/tex-meadow.webp'),drift:asset('art/tex-drift.webp'),terrace:asset('art/tex-terrace.webp')}
-let envArt=asset('art/biome-env-clean.png?v=44'),envRects={"env_peach":[4,4,180,176],"env_cherry":[188,4,172,180],"env_terracewall":[364,4,180,134],"env_jujube":[548,4,155,150],"env_silvergrass":[707,4,131,159],"env_wisteriarock":[842,4,159,163],"env_petals":[4,188,135,74],"env_willow":[143,188,178,180],"env_reeds":[325,188,147,180],"env_waterfern":[476,188,173,143],"env_mossboulder":[653,188,180,128],"env_fordstones":[837,188,180,109],"env_pier":[4,372,175,180],"env_bamboogrove":[183,372,180,179],"env_shoots":[367,372,155,180],"env_fungus":[526,372,156,180],"env_ginseng":[686,372,170,151],"env_cliffedge":[860,372,161,180],"env_bamboofence":[4,556,176,176],"env_redpine":[184,556,180,148],"env_cypress":[368,556,87,180],"env_lingzhi":[459,556,180,170],"env_rhododendron":[643,556,180,157],"env_stairriser":[827,556,180,133],"env_stonelantern":[4,740,118,180],"env_dwarfpine":[126,740,165,180],"env_juniper":[295,740,161,180],"env_graniterock":[460,740,151,180],"env_stele":[615,740,140,180],"env_barricade":[759,740,180,167],"snow_redpine":[4,924,180,148],"snow_cypress":[188,924,87,180],"snow_dwarfpine":[279,924,165,180],"snow_juniper":[448,924,161,180],"snow_graniterock":[613,924,151,180],"snow_stele":[768,924,140,180],"snow_stonelantern":[912,924,118,180],"snow_barricade":[4,1108,180,167]}
+let envArt=asset('art/biome-env-clean.webp?v=44'),envRects={"env_peach":[4,4,180,176],"env_cherry":[188,4,172,180],"env_terracewall":[364,4,180,134],"env_jujube":[548,4,155,150],"env_silvergrass":[707,4,131,159],"env_wisteriarock":[842,4,159,163],"env_petals":[4,188,135,74],"env_willow":[143,188,178,180],"env_reeds":[325,188,147,180],"env_waterfern":[476,188,173,143],"env_mossboulder":[653,188,180,128],"env_fordstones":[837,188,180,109],"env_pier":[4,372,175,180],"env_bamboogrove":[183,372,180,179],"env_shoots":[367,372,155,180],"env_fungus":[526,372,156,180],"env_ginseng":[686,372,170,151],"env_cliffedge":[860,372,161,180],"env_bamboofence":[4,556,176,176],"env_redpine":[184,556,180,148],"env_cypress":[368,556,87,180],"env_lingzhi":[459,556,180,170],"env_rhododendron":[643,556,180,157],"env_stairriser":[827,556,180,133],"env_stonelantern":[4,740,118,180],"env_dwarfpine":[126,740,165,180],"env_juniper":[295,740,161,180],"env_graniterock":[460,740,151,180],"env_stele":[615,740,140,180],"env_barricade":[759,740,180,167],"snow_redpine":[4,924,180,148],"snow_cypress":[188,924,87,180],"snow_dwarfpine":[279,924,165,180],"snow_juniper":[448,924,161,180],"snow_graniterock":[613,924,151,180],"snow_stele":[768,924,140,180],"snow_stonelantern":[912,924,118,180],"snow_barricade":[4,1108,180,167]}
 // Hayden's painted rocks (Google Flow). They stand in for the older rock pictures everywhere;
 // on Map 1 each rock keeps one of several looks, picked from where it stands.
 const rockArt=asset('art/rocks.webp'),rockRects={"rock_round":[4,4,310,210],"rock_trio":[318,4,442,222],"rock_spike":[764,4,300,252],"rock_slab":[1068,4,384,168],"rock_lean":[1456,4,323,235],"rock_pile":[4,260,332,200],"rock_crag":[340,260,449,431],"rock_ledge":[793,260,516,345],"rock_spire":[1313,260,331,401]}
@@ -7561,7 +7561,7 @@ function knuckles(x,y,angle){
  for(const k of [-2.2,0,2.2]){const s=c.createRadialGradient(1,k-.3,.1,1.2,k,1);s.addColorStop(0,'#f1eee4');s.addColorStop(1,'#8d8a80');c.fillStyle=s;c.beginPath();c.arc(1.2,k,.95,0,7);c.fill()}
  c.restore()
 }
-const qiPropsArt=SeaMemory.image();qiPropsArt.src='art/qi-stone-props.png?v=47'
+const qiPropsArt=SeaMemory.image();qiPropsArt.src='art/qi-stone-props.webp?v=47'
 
 // ===== DAILY HABIT QI & 3 ANIMATED STONE ABILITIES (Sunder Slam · Jade Pillar · Stone Decoy) =====
 const HabitQi=(()=>{
@@ -9253,7 +9253,7 @@ grove.onload=()=>{if(run?.land)run.land.tiles.clear();paint()};valleys.onload=()
 // Southern Foothills. Fixed sites share the map's layout cache. Temporary quest
 // state lives on the run. Only story inventory and the checkpoint are written.
 const southCamp=(()=>{
- const sheet=asset('art/foothill-camp.png')
+ const sheet=asset('art/foothill-camp.webp')
  const names=['A Cure for the Climb','The Red Sash Bandits','The Cicada’s Secret']
  const flags=[141,146,148]
  const button=document.createElement('button')
@@ -9657,7 +9657,7 @@ const satchel=(()=>{
   return out
  }
  function art(i){
-  if(i>=25&&i<=28)return '<i class="art" aria-hidden="true" style="background-image:url(art/fort-details.png);background-size:400% 300%;background-position:'+(i-25)*100/3+'% 100%"></i>';if(i>=16)return '<i class="art" aria-hidden="true" style="background-image:url(art/foothill-camp.png);background-size:300% 300%;background-position:'+(i-16)%3*50+'% '+Math.floor((i-16)/3)*50+'%"></i>'
+  if(i>=25&&i<=28)return '<i class="art" aria-hidden="true" style="background-image:url(art/fort-details.webp);background-size:400% 300%;background-position:'+(i-25)*100/3+'% 100%"></i>';if(i>=16)return '<i class="art" aria-hidden="true" style="background-image:url(art/foothill-camp.webp);background-size:300% 300%;background-position:'+(i-16)%3*50+'% '+Math.floor((i-16)/3)*50+'%"></i>'
   return '<i class="art" aria-hidden="true" style="--x:'+(i%4)*100/3+'%;--y:'+Math.floor(i/4)*100/3+'%"></i>'}
  const empty='<div class="empty tile"><svg viewBox="-50 -50 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><circle r="45"/><circle r="40"/>'+Array.from({length:8},(_,i)=>'<path transform="rotate('+45*i+')" d="M0-7Q-18-22 0-36Q18-22 0-7Z"/>').join('')+'<circle r="6"/></svg></div>'
  function tile(o,qty=false){

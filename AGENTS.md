@@ -2,7 +2,7 @@
 Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS and JavaScript on one Canvas 2D: no framework, no build step. The owner, Hayden, is not a developer, so explain things plainly and briefly.
 
 ## Keep token use low
-1. This file is enough to start most jobs. Don't read all of app.js (about 145,000 tokens), docs/HISTORY.md (about 35,000), style.css, art/ or previews/.
+1. This file is enough to start most jobs. Don't read all of app.js (about 145,000 tokens), docs/HISTORY.md (about 35,000), style.css or art/.
 2. Find the row below, then read only that range: `sed -n '4545,4700p' app.js`, 50 to 150 lines at a time. Or `grep -n "function NAME" *.js`. Some lines are very long, so add `| cut -c1-400` to greps.
 3. Need the background of a feature? `grep -n "^## " docs/HISTORY.md`, then read that one section.
 4. Run only the test that covers your change, plus smoke-test before a release.
@@ -78,7 +78,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | mountain-borders.js | 64 | Where bamboo, pine and snow ground end on Map 1, along the cliffs: BORDER TUNING at the top, `region`, `mask`, `touches`. Loaded after mountain-ledges.js |
 | music.js | 53 | Background music and breeze on the first map: MUSIC TUNING at the top (loudness, fades, lookout wind), switch in Settings. Loops are cut by tools/cut-music.py |
 | map-match.js | 371 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
-| mountain-render.js, bird-map.js | 219, 302 | Map 1 prop drawing and light; story map |
+| mountain-render.js, bird-map.js | 219, 303 | Map 1 prop drawing and light; story map |
 | peach-valley-addon.js | 1080 | Peach Blossom Valley: landmarks, camps, NPCs |
 | bamboo-gorge-addon.js | 1636 | Bamboo Gorge: camps, cavern, ground |
 | lingtai.js, lingtai-interlude-spec.js | 420, 117 | Mount Lingtai lesson area |
@@ -90,13 +90,15 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | headband-home.js | 102 | Animated headband on the Today card: poses, glow, relief when a vow is kept (display only) |
 | habit-progression-addon.js | 357 | Habit-based difficulty and cultivation |
 | habits-first-w25-addon.js | 320 | Vow list and New Vow sheet |
-| today-feedback.js, profile-button-addon.js | 867, 196 | Check-off effects, 30-day scroll; profile button |
+| today-feedback.js, profile-button-addon.js | 867, 252 | Check-off effects, 30-day scroll; profile button |
 | ravine-tutorial.js | 756 | Misty Ravine tutorial: map, steps, fights, art loading |
 | onboarding.js, splash-screen.js, loading-screen.js | 1121, 220, 185 | Tutorial; launch crown; area loading screens |
 | sw.js, style.css, index.html | 21, 975, 169 | Offline cache list; layout; page and script order |
 <!-- files:end -->
 
 ## Common jobs
+- New art: save it as WebP. Run `python3 -I tools/shrink-art.py` if a PNG or JPG lands in art/ (it converts and fixes the names in the code). Screenshots and test captures never go in the game folder.
+- Erase all progress (profile): `askErase`, `eraseAll` in profile-button-addon.js. A new storage key must be added to its `SAVE_KEYS`. Test: `node tools/erase-test.js`.
 - Habit rewards or copper: `checkHabit`, `copperRate`; shop in `satchel`.
 - Headband (missed days): rules and numbers in `HEADBAND` and `getDailyAura` (habit-progression-addon.js); `Fighter.rank` and `headband()` feed fights. Art: tools/cut-home-awakening.py.
 - Camp or enemy strength: fighter.js, `scaleFoe`, `combatModifiers`; Peach and Bamboo camps in their own files.
@@ -106,7 +108,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 - HUD art: replace tools/art-src/wukong-hud-bars.webp and run tools/cut-hud.py (writes art/hud/). A character sheet only needs `window.LoadoutSheet={toggle(){}}`.
 - Misty Ravine tutorial (plays before the Foothills, own map): ravine-tutorial.js, tuning at the top, steps in `LESSONS`. `run.ravine` marks it and it never writes `db.checkpoint`. Its art loads on entry and is freed on exit, so keep it out of sw.js. Re-cut art with tools/cut-ravine.py. River: tools/cut-ravine-walls.py (its wall pieces are no longer used). Cliffs, mossy tops and plants: tools/cut-ravine-cliffs.py; `findRim` finds the floor's edge, `cliffs` lays the rock along it, sizes are `WALL`, `CLIFF_LEAN`, `LIP`, `PLANT_GAP`. Hayden wants lit walls, never dark fill. Enemy rows are in art/ravine-mobs.webp: idle, wind-up, strike, hit.
 - Refine a Map 1 placeholder: change its row in `SITES` or its look in `LOOKS` (map-match.js). `settle` moves a building off roads and quest places.
-- Map paintings: art/atlas-scroll.webp and art/foothills-map.jpg are for the map screens only and must stay out of sw.js FILES. The walking ground is drawn by `paintGround`.
+- Map paintings: art/atlas-scroll.webp and art/foothills-map.webp are for the map screens only and must stay out of sw.js FILES. The walking ground is drawn by `paintGround`.
 - Havoc boss: HAVOC TUNING and `MOVES` in havoc-boss.js. His old attack in fighter.js is only used by the debug preview.
 - Attack feel: ATTACK and DODGE TUNING at the top of app.js, then `triggerBasicTap`, `triggerHeavyRelease`, `dodgeNow`.
 - Qi attacks: costs and cooldowns in `HabitQi` SKILLS, buttons in game-hud.js.

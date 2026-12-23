@@ -53,7 +53,7 @@
   background:
     radial-gradient(ellipse 85% 55% at 50% 18%,rgba(235,184,78,.16),transparent 65%),
     linear-gradient(180deg,rgba(7,23,23,.86) 0%,rgba(11,29,28,.80) 45%,rgba(7,20,19,.94) 100%),
-    url("art/today-bg.png") center/cover no-repeat;
+    url("art/today-bg.webp") center/cover no-repeat;
 }
 #wukongGuide::after{
   content:"";
@@ -461,7 +461,7 @@
 #wukongGuide .wgSprite{
   width:42px;
   height:42px;
-  background-image:url("art/satchel.png");
+  background-image:url("art/satchel.webp");
   background-size:400% 400%;
   background-repeat:no-repeat;
   filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));
@@ -774,7 +774,7 @@
     <div class="wgSlide" role="tabpanel" aria-label="Page 5 of 5: Ready for Adventure">
       <div class="wgCard">
         <div class="wgVisual wgMapVisual">
-          <img class="wgMapImg" src="art/foothills-map.jpg" alt="Flower-Fruit Mountain Foothills Map">
+          <img class="wgMapImg" src="art/foothills-map.webp" alt="Flower-Fruit Mountain Foothills Map">
           <div class="wgMapShade">
             <span class="wgMapTag">Southwest Foothill Camps</span>
             <div class="wgCampPips" aria-hidden="true">

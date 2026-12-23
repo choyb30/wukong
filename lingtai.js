@@ -187,7 +187,7 @@ const lingtai=(()=>{
  // collision are in world units. Only the decorative distant layer sits below.
  const sheet=SeaMemory.image()
  sheet.onload=()=>{if(typeof run!=='undefined'&&run?.subzone){run.land.tiles.clear();paint()}}
- sheet.src='art/lingtai.png'
+ sheet.src='art/lingtai.webp'
  function art(g,i,x,y,w,h,flip=false){
   if(!sheet.naturalWidth)return
   g.save();g.translate(x,y);if(flip)g.scale(-1,1)
