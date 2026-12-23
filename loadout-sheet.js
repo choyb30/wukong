@@ -3,6 +3,7 @@
 // Art: art/loadout.webp (armour, built by tools/build-loadout-art.py) and art/loadout-ui/ (paper from Hayden's painting,
 // frames and buttons, built by tools/build-loadout-paper.py and build-loadout-ui.js). Fonts: fonts/.
 const LoadoutSheet=(()=>{
+ const FEET=19                // how far Wukong's feet are below his middle; the jade mist ring sits there
  const SHRINE_REACH=150       // how close to a Camp Shrine you must stand to attune
  const VILLAGE_REACH=240      // the whole village square counts as one
  const SWIPE_CLOSE=70         // pixels to drag the sheet down before it closes (a quick flick needs less)
@@ -51,7 +52,7 @@ const LoadoutSheet=(()=>{
   if(glow<.02&&!ringsLeft)return
   loadArt();c.save()
   if(floorArt.naturalWidth&&glow>=.02){   // jade floor lights up under his feet
-   const w=104,h=w*floorArt.height/floorArt.width;c.globalAlpha=glow*(.7+.2*Math.sin((r.time||0)*2.4));c.drawImage(floorArt,200-w/2,cy-h*.5,w,h)
+   const w=104,h=w*floorArt.height/floorArt.width;c.globalAlpha=glow*(.7+.2*Math.sin((r.time||0)*2.4));c.drawImage(floorArt,200-w/2,cy+FEET-h*.5,w,h)
   }
   if(ringsLeft&&ringArt.naturalWidth){    // golden rings once the sheet closes on a new tier
    const now=performance.now();ringsAt||=now;const q=(now-ringsAt)/1300

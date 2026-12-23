@@ -103,6 +103,7 @@ const gameHUD=(()=>{
  const qiSkill=k=>QI.find(q=>q.id===k)
  // Loadout storage keeps the 2 active skill diamonds (left/right, ids 5..13 and 15..17)
  // plus Basic(0) & Stone(14) in the 5-slot array so Fighter.normalize never rejects saved loadouts!
+ const CARD_GAP=16,CARD_MAX=1000 // start screen card: space left under it, tallest it may get
  const storage='wukong25_loadout_v1'
  let skillPair=[null,null],stamp='',lastAnimal,hold
  try{
@@ -308,7 +309,12 @@ const gameHUD=(()=>{
    document.body.classList.toggle('playing',!!on)
    expand(false);close();stamp=''
    this.live=!!on;this.wing=0
-   if(!on)return [400,r?600:470,2]
+   if(!on){
+    // The start and pause card reaches down to the bottom of the screen.
+    const box=field.getBoundingClientRect(),safe=parseFloat(getComputedStyle(document.body).paddingBottom)||0
+    const room=box.width?(innerHeight-box.top-scrollY-CARD_GAP-safe)*400/(box.width-3):0
+    return [400,Math.round(Math.max(r?600:470,Math.min(CARD_MAX,room))),2]
+   }
    return this.measure(r)
   },
   measure(r){

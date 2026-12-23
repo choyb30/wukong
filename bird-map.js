@@ -2,6 +2,10 @@
 // with the world (u,v = x/edge, y/edge). The camps tab shows a crop of the same painting.
 // Keep text, navigation and all changing state out of the background images.
 const BirdMap=(()=>{
+ // Other maps add their places here: functions that take the run and return [{x,y,name,camp,done}].
+ const places=[],at=p=>({x:p.x,y:p.y})
+ const SITE_NAMES={eastTemple:'Cliff Temple',westShrine:'Pine Hermitage',ridgePagoda:'Ridge Pagoda',snowTemple:'Summit Shrine'}
+ const NAME_SIZE=8.2   // smallest text size of the place names on the whole-mountain map
  const area={x:1536,y:19456,w:11776,h:6656}
  const mountain={x:0,y:0}
  // 2048 px square, so iPhone Safari can draw it in one piece. Loaded on first open only.
@@ -61,7 +65,7 @@ const BirdMap=(()=>{
    const done=f.cleared[o.id],next=!!r.fighter&&Fighter.index(f)===o.id
    const row=document.createElement('div')
    row.className=next?'next':done?'cleared':''
-   row.innerHTML='<b>'+(o.id+1)+'</b><strong>'+o.name+'<small>'+o.item+'</small></strong><span>'+(done?'✓ Cleared':'Stages '+o.first+'–'+o.last)+'</span>'
+   row.innerHTML='<b>'+(done?'✓':next?'◆':'·')+'</b><strong>'+o.name+'<small>'+o.item+'</small></strong><span>'+(done?'✓ Cleared':'Stages '+o.first+'–'+o.last)+'</span>'
    list.append(row)
   }
  }
@@ -93,7 +97,7 @@ const BirdMap=(()=>{
   const hint=el('.surveyHint')
   hint.textContent=!here||!onMap?'Open Whole mountain to see '+(!here?'your position.':'your goal.'):
    r.localGoal?'◆ '+r.localGoal.name:!r.fighter?'◆ '+q.label:ready?'◆ '+q.title+' · South bank':r.fighter.locked?'Camp in progress · Travel locked':
-   whole?'Tap a lit shrine to travel. Mint dots mark discoveries.':'Follow the gold arrows from the blue dot.'
+   whole?'Tap a lit shrine to travel. Red dots are enemy camps.':'Follow the gold arrows from the blue dot.'
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
@@ -134,29 +138,38 @@ const BirdMap=(()=>{
    const tip=[[-3,-4],[3,0],[-3,4]]
    path(tip,5,'#392816');path(tip,2.5,'#fff1b7');c.restore()
   }
-  if(whole)for(const [p,name] of [[w.falls,'Falls · Jade Seal'],[w.village,'Village']]){
-   const [x,y]=project(p);label(x,y-16,name);circle(x,y,4,ink);circle(x,y,2,gold)
-  }
-  else{
+  // Every place gets a dot now and its name at the end, once all the dots are known.
+  const names=[],busy=[]
+  const keep=(x,y,q)=>busy.push([x-q,y-q,x+q,y+q])
+  if(whole){
+   const sites=[{...at(w.falls),name:'Jade Falls',big:true},{...at(w.village),name:'Monkey Village',big:true},
+    ...(w.mapSites||[]).filter(t=>SITE_NAMES[t.id]).map(t=>({...at(t.pos),name:SITE_NAMES[t.id]})),...places.flatMap(f=>f(r))]
+   for(const o of sites){
+    const [x,y]=project(o)
+    circle(x,y,5,ink);circle(x,y,3.4,o.done?mint:o.camp?'#ff7f6b':gold)
+    keep(x,y,5);names.push({...o,x,y,col:o.done?mint:o.camp?'#ffc2b5':'#fff4da'})
+   }
+  }else{
    label(left+side-17,top+17,'↑ N',11,gold)
    const [x,y]=project(w.safeFire)
    label(x,y+19,'Campfire',side>490?13:11)
    circle(x,y,4,ink);circle(x,y,2.5,'#ff9b43')
   }
-  for(const t of w.mapSites||[])if(inside(t.pos,scope)){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
+  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
   for(const o of r.stops||[])if(!has(o.id)&&inside(o,scope)){
    const [x,y]=project(o)
    circle(x,y,4,ink);circle(x,y,2.5,mint)
    if(o===r.pin){c.lineWidth=2;circle(x,y,8,mint,true)}
+   keep(x,y,4)
   }
   for(const t of w.secrets)if(r.collected.includes(t.id)&&inside(t,scope))label(...project(t),'★',11,gold)
   for(const t of r.land.shrines)if(inside(t,scope)){
    const [x,y]=project(t)
-   shrines.push({x,y,t})
+   shrines.push({x,y,t});keep(x,y,11)
    circle(x,y,9,ink);c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
    c.fillStyle=mint;c.fillText(r.collected.includes(t.id)?'✦':'◇',x,y)
   }
-  const rad=Math.min(13,side/(whole?36:32))
+  const rad=whole?6:Math.min(10,side/38)
   const offset=o=>(o.id>1?-1:1)*Math.min(height*(o.id===1?.075:.087),rad+height*.062)
   for(const o of w.forts){
    const [x,fy]=project(o),next=!!r.fighter&&o.id===Fighter.index(f)
@@ -164,11 +177,11 @@ const BirdMap=(()=>{
    if(!whole)path([[x,fy],[x,y]],1.6,ink)
    const color=f.cleared[o.id]?mint:gold
    circle(x,y,rad+1.6,color);circle(x,y,rad,next?gold:ink)
-   c.textAlign='center';c.textBaseline='middle';c.font='800 '+Math.max(10,rad*1.22)+'px system-ui'
-   c.fillStyle=next?ink:color;c.fillText(String(o.id+1),x,y+.5)
-   if(!whole&&side>=550)label(x+91,y,o.name,12)
+   c.textAlign='center';c.textBaseline='middle';c.font='800 '+Math.round(rad*1.3)+'px system-ui'
+   c.fillStyle=next?ink:color;c.fillText(f.cleared[o.id]?'✓':next?'◆':'·',x,y+.5)
+   keep(x,y,rad+(next?7:2))
+   names.push({x,y,name:o.name.replace(/^The /,''),big:true,col:f.cleared[o.id]?mint:next?gold:'#fff4da'})
   }
-  if(whole&&window.PeachValley)PeachValley.drawBirdMap(c,r,project,inside,scope,label,circle)
   if(onMap){
    const [x,fy]=project(goal)
    const y=fy+(!whole&&w.forts.includes(goal)?offset(goal):0)
@@ -179,13 +192,63 @@ const BirdMap=(()=>{
   }
   if(here){
    const [x,y]=project(hero)
-   circle(x,y,8,ink);circle(x,y,6.5,'#fff');circle(x,y,5,'#1689ff')
+   circle(x,y,8,ink);circle(x,y,6.5,'#fff');circle(x,y,5,'#1689ff');keep(x,y,8)
   }
+  if(onMap)keep(...project(goal),rad+6)
+  if(!whole){const [x,y]=project(w.safeFire);keep(x,y+10,18);busy.push([left+side-36,top,left+side,top+28])}
+  // A small map (small phone, or held sideways) only has room for the main names.
+  const small=whole&&side<320
+  if(small)for(const [name,u,v] of [['Bamboo Gorge',.25,.53],['Peach Valley',.76,.78]]){const [x,y]=project({x:u*edge,y:v*edge});names.push({x,y,name,big:true,area:true,col:'#fff4da'})}
+  drawNames(small?names.filter(o=>o.big):names,busy,{left,top,side,height},whole?Math.max(NAME_SIZE,Math.min(11,side/46)):Math.max(9.5,Math.min(13,side/38)))
   c.restore()
  }
+ // Puts each name in the nearest free spot around its dot, on one line or two. A thin line
+ // joins them when the name had to move away. A few rounds let the names make room for each other.
+ function drawNames(names,busy,box,size){
+  const hit=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]))
+  const near=(v,a,b)=>Math.max(a,Math.min(b,v))
+  const has=(b,p)=>p[0]>b[0]-1&&p[0]<b[2]+1&&p[1]>b[1]-1&&p[1]<b[3]+1
+  const line=(o,b)=>{const x=near(o.x,b[0],b[2]),y=near(o.y,b[1],b[3]);return [.2,.4,.6,.8,1].map(u=>[o.x+(x-o.x)*u,o.y+(y-o.y)*u])}
+  names.sort((a,b)=>!!b.big-!!a.big)
+  for(const o of names){
+   o.px=o.big?size+.5:size;c.font='700 '+o.px+'px system-ui'
+   const cut=o.name.lastIndexOf(' ')
+   o.shapes=[[o.name],...(cut>0?[[o.name.slice(0,cut),o.name.slice(cut+1)]]:[])].map(rows=>({rows,w:Math.max(...rows.map(t=>c.measureText(t).width))+7,h:rows.length*(o.px+1)+4}))
+  }
+  for(let round=0;round<5;round++)for(const o of names){
+   let best=null
+   for(const s of o.shapes)for(let gap=0;gap<=54;gap+=4)for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,q=(o.big?8:5)+gap,dx=Math.cos(a),dy=Math.sin(a)
+    const x=o.x+dx*(s.w/2+q),y=o.y+dy*(s.h/2+q),b=[x-s.w/2,y-s.h/2,x+s.w/2,y+s.h/2]
+    if(b[0]<box.left+3||b[2]>box.left+box.side-3||b[1]<box.top+3||b[3]>box.top+box.height-3)continue
+    let cost=gap*8+(i%4?3:0)+(s.rows.length>1?4:0)
+    for(const p of busy)cost+=hit(b,p)*5
+    const path=gap>4&&line(o,b)
+    for(const p of names)if(p!==o&&p.b){
+     cost+=hit([b[0]-1.5,b[1]-1.5,b[2]+1.5,b[3]+1.5],p.b)*12
+     if(path&&path.some(t=>has(p.b,t)))cost+=90
+     if(p.gap>4&&line(p,p.b).some(t=>has(b,t)))cost+=90
+    }
+    if(!best||cost<best.cost)best={cost,b,gap,s}
+   }
+   if(best)Object.assign(o,{b:best.b,gap:best.gap,s:best.s})
+  }
+  for(const [w,col] of [[3,'#0a2524b0'],[1.2,'']])for(const o of names)if(o.gap>4){
+   c.lineWidth=w;c.strokeStyle=col||o.col;c.beginPath();c.moveTo(o.x,o.y);c.lineTo(near(o.x,o.b[0],o.b[2]),near(o.y,o.b[1],o.b[3]));c.stroke()
+  }
+  c.textAlign='center';c.textBaseline='middle'
+  for(const o of names)if(o.b){
+   const [x,y,u,v]=o.b
+   c.beginPath();c.roundRect(x,y,u-x,v-y,4);c.fillStyle='#0a2524dc';c.fill()
+   c.font='700 '+o.px+'px system-ui';c.fillStyle=o.col
+   o.s.rows.forEach((t,i)=>c.fillText(t,(x+u)/2,y+2.5+(i+.5)*(o.px+1)))
+  }
+  map.names=names
+ }
+ const map={frame,shrine,places,names:[]}
  // Use the same CSS pixel coordinates for fast travel and rendering.
  function shrine(e){
   return shrines.find(p=>Math.hypot(e.clientX-p.x,e.clientY-p.y)<18)?.t
  }
- return {frame,shrine}
+ return map
 })()

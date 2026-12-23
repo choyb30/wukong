@@ -1061,31 +1061,19 @@ const PeachValley = (() => {
   deck()
  }
 
- function drawBirdMap(ctx, r, project, inside, scope, label, circle) {
-  const pv = r.land?.wild?.peachValley
-  if (!pv) return
-  for (const s of pv.sites) {
-   if (!inside(s, scope)) continue
-   const [x, y] = project(s)
-   if (s.kind === 'camp') {
-    const done = has(s.flag)
-    circle(x, y, 8.5, done ? '#91ffe0' : '#ff8ca8')
-    circle(x, y, 6.8, done ? '#10342e' : '#581524')
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 9px system-ui'
-    ctx.fillStyle = done ? '#91ffe0' : '#ffe6eb'
-    ctx.fillText(done ? '✓' : s.id, x, y + 0.5)
-   } else {
-    circle(x, y, 6, '#3c1528')
-    circle(x, y, 4.2, '#ffb6ce')
-    if (s.id === 'L4' || s.id === 'L3') label(x, y - 14, s.id === 'L4' ? 'Pavilion' : 'Orchard', 10, '#ffdbe8')
-   }
-  }
+ // Short names for the mountain map. Monkey Village (L1) is the map's own Village label.
+ const MAP_NAMES = { L2:'Moon Gate', L3:'Peach Orchard', L4:'Blossom Pavilion', L5:'Spring Shrine',
+  C1:'Petal Gate', C2:'Withered Grove', C3:'Jade Landing', C4:'Crimson Arbor' }
+ function mapPlaces(r) {
+  return (r.land?.wild?.peachValley?.sites || []).filter(s => MAP_NAMES[s.id])
+   .map(s => ({ x:s.x, y:s.y, name:MAP_NAMES[s.id], camp:s.kind === 'camp', done:s.kind === 'camp' && has(s.flag) }))
  }
+ BirdMap.places.push(mapPlaces)
 
  return {
   setup, ground, blocks, drawProp, drawWorld,
   sync, checkEntry, prompt, action, steer, afterFight,
-  openGuide, walkTo, warp, startCampBattle, drawBirdMap,
+  openGuide, walkTo, warp, startCampBattle, mapPlaces,
   clearedCount
  }
 })()

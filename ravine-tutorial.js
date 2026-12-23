@@ -15,6 +15,7 @@ const Ravine=(()=>{
  const LORE_SECONDS=6       // how long the stone tablet's line stays up
  const RAIN=26              // raindrops on screen
  const FLOOR_LIGHT=.34      // how much lighter and warmer the floor is than the walls (0 to 1)
+ const EDGE=22             // how wide the soft blend between the path and the rock is
  const WALL=84             // height of the rock wall behind the floor
  const ROCK_GAP=300        // distance between the painted wall pieces that jut out
  const RIVER=230           // width of the painted river
@@ -126,6 +127,8 @@ const Ravine=(()=>{
  const R={cave:[0,0,719,560],arch:[725,0,716,564],stele:[0,570,648,538],lantern:[654,570,204,286],cliff:[864,570,706,578],barricade:[0,1154,869,501],bridge:[875,1154,875,509],shrine:[0,1669,523,564]}
  const propSheet=sheet
  // Wall pieces rise from bottom left to top right; flip them where the ravine leans the other way.
+ // The root wall is left out of ROCKS: its painting has two sawn-off tree trunks on top.
+ const ROCKS=['ledge','pinewall','stonewall'],FOOT=.36 // FOOT: how far a piece's base climbs, as part of its height
  const WALLS={ledge:[0,0,620,367],rootwall:[650,0,620,389],stonewall:[0,410,620,371],pinewall:[650,410,620,390]}
  function piece(g,k,x,y,w,flip){
   const sheet=WALLS[k]?walls:propSheet
@@ -172,6 +175,20 @@ const Ravine=(()=>{
  {
   // Keep tall rock from standing in front of the shrine and the tablet.
   const hides=(x,y)=>[shrine,stele,lantern,gate].some(o=>Math.abs(x-o.x)<190&&y>o.y-30&&y<o.y+230)
+  // A piece only stands where its whole foot meets the floor and rock rises behind it.
+  // Anywhere else it looks like a slab floating over the drop.
+  function seatRock(kind,x,y,size,flip){
+   const [,,p,q]=WALLS[kind],h=size*q/p
+   for(let lift=-40;lift<=70;lift+=6){
+    let foot=0,back=0
+    for(let u=0;u<=6;u++){
+     const px=x+(u/6-.5)*size*.86*(flip?-1:1),py=y+lift-u/6*h*FOOT
+     const d=clear(px,py);if(d>-34&&d<16)foot++
+     if(clear(px,py-h*.62)>4)back++
+    }
+    if(foot>=6&&back>=6)return {x,y:y+lift}
+   }
+  }
   let next=[230,400],count=0
   for(let i=1;i<S.length-1;i++){
    const p=S[i],a=S[i-1],b=S[i+1],len=Math.hypot(b.x-a.x,b.y-a.y)
@@ -181,12 +198,11 @@ const Ravine=(()=>{
     const k=side?1:-1,nx=-(b.y-a.y)/len*k,ny=(b.x-a.x)/len*k
     // The wall's own direction here decides which way the piece leans.
     const ex=b.x-a.x+nx*(b.w-a.w),ey=b.y-a.y+ny*(b.w-a.w),flip=ex*ey>0
-    const x=p.x+nx*(p.w+70),y=p.y+ny*(p.w+70)+44
-    if(clear(x,y-20)<24||riverGap(x,y-30)<190||hides(x,y))continue
-    next[side]=p.s+ROCK_GAP*(.75+rnd()*.5)
-    // Tall walls would hide Wukong from below, so the near side gets low ones.
-    const low=clear(x,y-150)<-20,kinds=low?['ledge','rootwall']:['ledge','pinewall','rootwall','stonewall']
-    put(kinds[count++%kinds.length],x,y,low?130+rnd()*20:210+rnd()*40,0,flip)
+    const kind=ROCKS[count%ROCKS.length],size=200+rnd()*40
+    const seat=seatRock(kind,p.x+nx*p.w,p.y+ny*p.w,size,flip)
+    if(!seat||riverGap(seat.x,seat.y-30)<190||hides(seat.x,seat.y))continue
+    next[side]=p.s+ROCK_GAP*(.75+rnd()*.5);count++
+    put(kind,seat.x,seat.y,size,0,flip)
    }
   }
   for(let i=0;i<S.length;i+=5){
@@ -260,10 +276,14 @@ const Ravine=(()=>{
    }
    g.globalAlpha=1
   }
-  // Walls: the floor's outline pulled upwards. First a pale lip along the top, then ink, then the rock face.
+  // Walls: the floor's outline pulled upwards. First a soft shadow round it, then the rock face.
   const H=512+REACH+ABOVE,shape=(more,colour)=>{const m=fresh(mask,X,Y-ABOVE,H);m.fillStyle=colour;floorShape(m,X,Y,more)}
   const lay=(g,k)=>g.drawImage(mask,X,Y-ABOVE-k,512,H)
-  for(const [more,colour] of [[6.5,'#6d8791'],[3,'#070d13']]){shape(more,colour);for(let k=0;k<=WALL;k+=6)lay(g,k)}
+  for(const more of [EDGE*1.5,EDGE,EDGE*.5]){
+   const v=fresh(face,X,Y);shape(more,'#070d13');for(let k=0;k<=WALL;k+=12)lay(v,k)
+   g.globalAlpha=.2;g.drawImage(face,X,Y,512,512)
+  }
+  g.globalAlpha=1
   shape(0,'#04090e')
   const f=fresh(face,X,Y)
   for(let k=0;k<=WALL;k+=6)lay(f,k)
@@ -272,7 +292,10 @@ const Ravine=(()=>{
   f.globalAlpha=.13;for(const k of [12,24,38,54])lay(f,k)
   g.drawImage(face,X,Y,512,512)
   // Floor, with the wall's shadow falling on its top edge.
-  const q=fresh(lit,X,Y);lay(q,0)
+  // Its rim fades out in steps, so the path melts into the rock with no line between them.
+  const q=fresh(lit,X,Y)
+  for(let i=0;i<8;i++){shape(EDGE*(.55-i/7*1.1),'rgba(0,0,0,.3)');lay(q,0)}
+  shape(-EDGE*.55,'#000');lay(q,0);shape(0,'#000')
   q.globalCompositeOperation='source-atop';rough(q,X,Y)
   q.globalAlpha=FLOOR_LIGHT;q.fillStyle='#d3b081';q.fillRect(X,Y,512,512);q.globalAlpha=1
   // Large patches of moss and wet earth hide the texture's repeat.

@@ -1061,17 +1061,11 @@ function pins(r,x,y,size){
  }
  c.restore()
 }
-const atlasBase=drawAtlas,birdBase=BirdMap.frame
+const atlasBase=drawAtlas
 drawAtlas=function(m,r){atlasBase.apply(this,arguments);if(onMap(r))pins(r,38,105,324)}
-BirdMap.frame=function(r){
- const visible=birdBase.apply(this,arguments)
- if(visible&&onMap(r)&&$('birdAtlas').classList.contains('entire')){
-  const b=$('birdView').getBoundingClientRect(),s=Math.min(b.width,b.height)
-  c.save();c.setTransform(canvas.width/canvas.clientWidth,0,0,canvas.height/canvas.clientHeight,0,0)
-  pins(r,b.x+(b.width-s)/2,b.y+(b.height-s)/2,s);c.restore()
- }
- return visible
-}
+// Short names for the mountain map, in the order of the sites above.
+const mapNames=['River Hamlet','Bridge Gate','Bamboo Dojo','Ginseng Glade','Cave Shrine','Ambush Hollow','Lumber Camp','Watch-Fort','Fang Cavern']
+BirdMap.places.push(r=>onMap(r)?sites.map((o,i)=>({x:o.x,y:o.y,name:mapNames[i],camp:!!o.pay,done:completed(r,o)})):[])
 
 const style=document.createElement('style')
 style.textContent=`
