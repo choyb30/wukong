@@ -89,7 +89,7 @@ const MountainLedge=(()=>{
    let up=0,end=0
    while(up<400&&at(-down*up).y>lip(at(-down*up).x)-STAIRS.more)up+=2
    while(end<400&&at(down*end).y<lip(at(down*end).x)+HEIGHT+STAIRS.more)end+=2
-   const p=at(down*(end-up)/2);return {...p,a:f.a,len:up+end,w:STAIRS.w}
+   const p=at(down*(end-up)/2);return {...p,a:f.a,len:up+end,w:STAIRS.w,main:f.sp.to==='main'}
   })
   if(!LEDGE.straight)found.forEach((f,i)=>{
    const pts=bend(f.sp.to==='main'?w.mainLine||nodes:f.sp.pts,stairs[i])

@@ -10,7 +10,50 @@ const BirdMap=(()=>{
  const mountain={x:0,y:0}
  // 2048 px square, so iPhone Safari can draw it in one piece. Loaded on first open only.
  const PAINTING='art/foothills-map.jpg?v=56'
- let painting=null
+ // Cloud over the parts not explored yet. The mountain is split into GRID x GRID squares; each row of
+ // db.seen is one number whose bits are the squares seen. Walking clears those within SEE units.
+ const GRID=30,SEE=1900,CLOUD=.93
+ let painting=null,clouds=null,square='',unsaved=false,saved=0
+ const isSeen=o=>freeMode||mountainReplay||!db.seen||!!(db.seen[Math.max(0,Math.min(GRID-1,Math.floor(o.y/edge*GRID)))]>>Math.max(0,Math.min(GRID-1,Math.floor(o.x/edge*GRID)))&1)
+ function reveal(x,y,far=SEE){
+  const size=edge/GRID
+  for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++){
+   if(Math.hypot((i+.5)*size-x,(j+.5)*size-y)>far||db.seen[j]>>i&1)continue
+   db.seen[j]|=1<<i;unsaved=true
+  }
+ }
+ function explored(r){
+  if(freeMode||mountainReplay||!r?.travel||r.land?.id!==0||!r.land.wild?.forts||r.subzone||r.hall||r.vista||r.ravine)return
+  if(!db.seen){
+   // A save from before the clouds: clear the places its progress shows it has been.
+   db.seen=Array(GRID).fill(0);unsaved=true
+   const w=r.land.wild,f=r.fighter||db.fighter,walk=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/500);for(let k=0;k<=n;k++)reveal(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n)}
+   for(let i=1;i<=r.wave&&i<r.land.nodes.length;i++)walk(r.land.nodes[i-1],r.land.nodes[i])
+   for(const o of [...r.land.shrines,...w.secrets,...(r.stops||[])])if(r.collected.includes(o.id))reveal(o.x,o.y)
+   for(const o of w.forts)if(f?.cleared?.[o.id])reveal(o.x,o.y)
+   for(const add of places)for(const o of add(r))if(o.done)reveal(o.x,o.y)
+  }
+  const at=Math.floor(r.px/300)+','+Math.floor(r.py/300)
+  if(at!==square){square=at;reveal(r.px,r.py);if(performance.now()-saved>15000)save()}
+ }
+ function save(){if(unsaved&&!freeMode){unsaved=false;saved=performance.now();persist()}}
+ const veil=document.createElement('canvas'),mask=document.createElement('canvas')
+ function drawClouds(left,top,side,height){
+  if(freeMode||mountainReplay||!db.seen)return
+  mask.width=mask.height=GRID
+  const m=mask.getContext('2d'),px=m.createImageData(GRID,GRID)
+  for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++)px.data[(j*GRID+i)*4+3]=db.seen[j]>>i&1?0:255
+  m.putImageData(px,0,0)
+  veil.width=veil.height=768
+  const g=veil.getContext('2d');g.imageSmoothingQuality='high'
+  // Stretching the small mask in stages turns its squares into soft, round edges.
+  g.drawImage(mask,0,0,GRID,GRID,0,0,120,120);g.drawImage(veil,0,0,120,120,0,0,768,768)
+  if(clouds?.naturalWidth){g.globalCompositeOperation='source-in';g.drawImage(clouds,0,0,768,768)}
+  else{g.globalCompositeOperation='source-in';g.fillStyle='#d5dfde';g.fillRect(0,0,768,768)}
+  g.globalCompositeOperation='source-over'
+  const q=768/edge
+  c.save();c.globalAlpha=CLOUD;c.drawImage(veil,scope.x*q,scope.y*q,scope.w*q,scope.h*q,left,top,side,height);c.restore()
+ }
  const root=document.createElement('div')
  root.id='birdAtlas';root.hidden=true
  root.innerHTML=`<div class="surveyHead"><div><strong>Flower-Fruit Mountain</strong><span></span></div>
@@ -30,6 +73,7 @@ const BirdMap=(()=>{
    painting=SeaMemory.image()
    painting.onload=painting.onerror=()=>{dirty=true}
    painting.src=PAINTING
+   clouds=SeaMemory.image();clouds.onload=()=>{dirty=true};clouds.src='art/map-clouds.webp'
   }
   map.img=painting
  }
@@ -48,7 +92,7 @@ const BirdMap=(()=>{
  el('#birdCamps').onclick=()=>select(area)
  el('#birdMountain').onclick=()=>select(mountain)
  function open(r){
-  current=r;root.hidden=false
+  current=r;root.hidden=false;save()
   mountain.w=mountain.h=edge
   const q=mission(r),goal=r.localGoal||q.point
   const switcher=el('#birdTrack')
@@ -70,6 +114,7 @@ const BirdMap=(()=>{
   }
  }
  function frame(r){
+  if(active)explored(r)
   if(!active||!r?.travel?.full||!r.land.wild?.forts||r.land.id!==0||r.subzone){
    if(current){current=null;root.hidden=true;shrines=[]}
    return false
@@ -97,7 +142,7 @@ const BirdMap=(()=>{
   const hint=el('.surveyHint')
   hint.textContent=!here||!onMap?'Open Whole mountain to see '+(!here?'your position.':'your goal.'):
    r.localGoal?'◆ '+r.localGoal.name:!r.fighter?'◆ '+q.label:ready?'◆ '+q.title+' · South bank':r.fighter.locked?'Camp in progress · Travel locked':
-   whole?'Tap a lit shrine to travel. Red dots are enemy camps.':'Follow the gold arrows from the blue dot.'
+   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine to travel. Red dots are enemy camps.':'Follow the gold arrows from the blue dot.'
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
@@ -126,6 +171,7 @@ const BirdMap=(()=>{
   c.imageSmoothingQuality='high';
   const k=img.naturalWidth/edge
   c.drawImage(img,scope.x*k,scope.y*k,scope.w*k,scope.h*k,left,top,side,height)
+  drawClouds(left,top,side,height)
   c.lineCap='round';c.lineJoin='round'
   const road=ready?[...w.fortRoad,...r.fortPath.slice(1)]:w.fortRoad
   const route=road.map(project)
@@ -144,7 +190,8 @@ const BirdMap=(()=>{
   if(whole){
    const sites=[{...at(w.falls),name:'Jade Falls',big:true},{...at(w.village),name:'Monkey Village',big:true},
     ...(w.mapSites||[]).filter(t=>SITE_NAMES[t.id]).map(t=>({...at(t.pos),name:SITE_NAMES[t.id]})),...places.flatMap(f=>f(r))]
-   for(const o of sites){
+    for(const o of sites){
+    if(!isSeen(o)&&!o.done)continue
     const [x,y]=project(o)
     circle(x,y,5,ink);circle(x,y,3.4,o.done?mint:o.camp?'#ff7f6b':gold)
     keep(x,y,5);names.push({...o,x,y,col:o.done?mint:o.camp?'#ffc2b5':'#fff4da'})
@@ -155,15 +202,15 @@ const BirdMap=(()=>{
    label(x,y+19,'Campfire',side>490?13:11)
    circle(x,y,4,ink);circle(x,y,2.5,'#ff9b43')
   }
-  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
-  for(const o of r.stops||[])if(!has(o.id)&&inside(o,scope)){
+  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
+  for(const o of r.stops||[])if(!has(o.id)&&inside(o,scope)&&(isSeen(o)||o===r.pin)){
    const [x,y]=project(o)
    circle(x,y,4,ink);circle(x,y,2.5,mint)
    if(o===r.pin){c.lineWidth=2;circle(x,y,8,mint,true)}
    keep(x,y,4)
   }
   for(const t of w.secrets)if(r.collected.includes(t.id)&&inside(t,scope))label(...project(t),'★',11,gold)
-  for(const t of r.land.shrines)if(inside(t,scope)){
+  for(const t of r.land.shrines)if(inside(t,scope)&&(isSeen(t)||r.collected.includes(t.id))){
    const [x,y]=project(t)
    shrines.push({x,y,t});keep(x,y,11)
    circle(x,y,9,ink);c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
@@ -173,6 +220,7 @@ const BirdMap=(()=>{
   const offset=o=>(o.id>1?-1:1)*Math.min(height*(o.id===1?.075:.087),rad+height*.062)
   for(const o of w.forts){
    const [x,fy]=project(o),next=!!r.fighter&&o.id===Fighter.index(f)
+   if(!next&&!f.cleared[o.id]&&!isSeen(o))continue
    const y=fy+(whole?0:offset(o))
    if(!whole)path([[x,fy],[x,y]],1.6,ink)
    const color=f.cleared[o.id]?mint:gold
@@ -198,7 +246,7 @@ const BirdMap=(()=>{
   if(!whole){const [x,y]=project(w.safeFire);keep(x,y+10,18);busy.push([left+side-36,top,left+side,top+28])}
   // A small map (small phone, or held sideways) only has room for the main names.
   const small=whole&&side<320
-  if(small)for(const [name,u,v] of [['Bamboo Gorge',.25,.53],['Peach Valley',.76,.78]]){const [x,y]=project({x:u*edge,y:v*edge});names.push({x,y,name,big:true,area:true,col:'#fff4da'})}
+  if(small)for(const [name,u,v] of [['Bamboo Gorge',.25,.53],['Peach Valley',.76,.78]]){const [x,y]=project({x:u*edge,y:v*edge});if(isSeen({x:u*edge,y:v*edge}))names.push({x,y,name,big:true,area:true,col:'#fff4da'})}
   drawNames(small?names.filter(o=>o.big):names,busy,{left,top,side,height},whole?Math.max(NAME_SIZE,Math.min(11,side/46)):Math.max(9.5,Math.min(13,side/38)))
   c.restore()
  }

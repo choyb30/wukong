@@ -19,6 +19,13 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - `terrain` paints at most one missing piece a frame while the rest are still off screen, picks the piece needed soonest, and speeds up (`TILE_RUSH`) on quick turns and diagonals.
 - The frame rate readout also says how much of the slowest frame was ground painting.
 
+## v81: Pine Terrace, clean plants, cloud over the map (2026-12-23)
+- New ground `art/tex-terrace.webp` (frosted grass, made from the meadow and snow paintings by tools/cut-terrace.py). Courts on the terrace are paved, not white. `art/tex-pine.webp` is now only its road and paving.
+- `stairLandings`: every road widens to the full width of its cliff stairs (`LANDING`).
+- Dark outline on the top of `art/ledge-snow.webp` removed. `art/biome-flora.webp` cleaned of labels and scraps (tools/clean-flora.py).
+- Mountain map: cloud over unexplored parts (bird-map.js, `GRID`, `SEE`, `CLOUD`), saved in `db.seen` (30 rows of 30 bits). Older saves start with the places their progress shows. Off in practice and replay.
+- tools/freeze-test.js: fails if ground is ever wiped or painted several pieces at a time while walking.
+
 ## v75: Map 1 mistakes 8 to 15 (2026-12-23)
 From the scan of v73. The meadow now changes to the river basin along the first stream (`SEAM`, `weight`) instead of a straight cut. Two southern roads run off the map, the east glade road ends at its pavilion (`VISIT`), and the main road fades into trodden snow. Streams rise between rocks (`SPRING`) or run into the lake or off the map. Where water meets water the corners are rounded (`MOUTH`, `mouths` in sunken-water.js) and the tint is painted once. The village road goes round the hall beside camp 4 (`DETOUR`). Bare earth of the yards is painted over the round road ends (`earth` in `render`). Halls 7 and 8 have snow yards. Chests 124, 129 and 130 stood at the wrong halls since the painted sites were added in front of them in `w.courts`; they are back where their hints say. Stairs on flat ground (16) belong to the ledge work.
 

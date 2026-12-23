@@ -41,6 +41,11 @@ const save={version:2,tasks:['Drink water','Read'],goals:[8,2200,140,250,70],win
   await p.evaluate(()=>startFight());await p.waitForTimeout(2500)
   await p.evaluate(()=>toggleMap());await p.waitForTimeout(1200)
   await p.evaluate(()=>document.querySelector('#birdMountain').click());await p.waitForTimeout(2500)
+  // Clouds hide places not reached yet, and seeing the whole mountain shows them all.
+  const few=await p.evaluate(()=>BirdMap.names.length);check('clouds hide unexplored places',few<8,few)
+  check('walking clears cloud and it is saved',await p.evaluate(()=>{const n=()=>db.seen.join().length+db.seen.filter(v=>v).length,a=n();const x=run.px,y=run.py;run.travel.full=false;run.px=20000;run.py=6000;BirdMap.frame(run);run.px=x;run.py=y;run.travel.full=true;BirdMap.frame(run);return n()>a&&JSON.parse(localStorage.wukong1).seen.join()===db.seen.join()}))
+  check('a damaged map record is dropped',await p.evaluate(()=>migrate({...JSON.parse(JSON.stringify(db)),seen:[1,2]}).seen===undefined))
+  await p.evaluate(()=>{db.seen=Array(30).fill(2**30-1);document.querySelector('#birdMountain').click()});await p.waitForTimeout(1200)
   const names=await p.evaluate(()=>BirdMap.names.filter(o=>o.b).map(o=>({name:o.name,b:o.b})))
   check('places have names, not codes',names.length>=8&&names.every(o=>/^[A-Z][a-z]/.test(o.name)&&!/\d/.test(o.name)),names.map(o=>o.name))
   const over=names.filter((a,i)=>names.some((b,j)=>j>i&&Math.min(a.b[2],b.b[2])-Math.max(a.b[0],b.b[0])>1&&Math.min(a.b[3],b.b[3])-Math.max(a.b[1],b.b[1])>1))
