@@ -9,6 +9,8 @@ const WukongForms=(()=>{
  const HEIGHT=[52,58,64,68,72]     // height on screen, feet to hair (plumes come on top)
  const IDLE_FPS=[1.4,3,3,3,2.6]    // breathing speed when standing still
  const RUN_SPEED=[1,.7,1,1,.5]     // leg speed (1 = matches walking pace)
+ const RUN_FROM=[165,135]          // little Wukong breaks into a run above the first speed and drops to a walk below the second (full stick is 210)
+ const RUN_SIZE=.97                // size of his running pictures next to the walking ones
  const TURN=[.38,.92]              // how steeply he moves (0-1) before he turns diagonal, then fully front or back
  const DEATH_FALL=[.25,.6]         // seconds: when he starts to fall, when he is flat on his back
 
@@ -45,6 +47,35 @@ const WukongForms=(()=>{
  function frame(ctx,form,key,size=1){
   const [x,y,w,h,fx,fy]=table[names[form]][key],k=HEIGHT[form]/packed[form]*size
   ctx.drawImage(sheets[form],x,y,w,h,-fx*k,-fy*k,w*k,h*k)
+ }
+ // Running pictures, Awakening only: rows are side, toward us, away, down-right, up-right.
+ const RUN_ART={src:'art/form-awakening-run.webp',w:256,h:240,x:140,y:226}
+ let runImg=null
+ const runSheet=()=>{
+  if(!runImg){runImg=typeof SeaMemory!=='undefined'?SeaMemory.image():new Image();runImg.src=RUN_ART.src}
+  return runImg.naturalWidth?runImg:null
+ }
+ function runFrame(ctx,row,col){
+  const a=RUN_ART,k=HEIGHT[0]/packed[0]*RUN_SIZE
+  ctx.drawImage(runImg,col*a.w,row*a.h,a.w,a.h,-a.x*k,-a.y*k,a.w*k,a.h*k)
+ }
+ // How fast he really moves on the map, smoothed, so a gentle push of the stick stays a walk.
+ // In a fight he always runs. The drawing code passes copies of the run, so this is kept per travel object.
+ const pace=new WeakMap()
+ function running(r){
+  if(!r.travel||typeof r.travel!=='object')return true
+  const x=r.px,y=r.py,t=r.time||0
+  let p=pace.get(r.travel)
+  if(!p)pace.set(r.travel,p={x,y,t,v:0,run:false})
+  const dt=t-p.t
+  if(dt<0||dt>.25){p.v=0;p.run=false}
+  else if(dt>0){
+   const v=Math.min(700,Math.hypot(x-p.x,y-p.y)/dt)
+   p.v+=(v-p.v)*Math.min(1,dt*14)
+   p.run=p.v>RUN_FROM[p.run?1:0]
+  }
+  if(dt){p.x=x;p.y=y;p.t=t}
+  return p.run
  }
  const shade=(ctx,y=-2,w=19)=>{ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,y,w,4.4,0,0,7);ctx.fill()}
  const clamp=v=>Math.max(0,Math.min(1,v))
@@ -87,6 +118,11 @@ const WukongForms=(()=>{
   if(r.hitAnim){
    const q=r.hitAnim.t/r.hitAnim.dur
    return {key:'hit'+(q<.3?0:q<.62?1:q<.85?2:3)}
+  }
+  if(form===0&&running(r)&&r.walk&&runSheet()){
+   const dy=Math.sin(r.heading||0),steep=Math.abs(dy),col=Math.floor(r.walk/(Math.PI/2))%4
+   const row=steep>TURN[1]?dy<0?2:1:steep>TURN[0]?dy<0?4:3:0
+   return {run:[row,col],y:col%2?-1:-3}   // off the ground on the long strides
   }
   if(r.walk)return {key:stepFrame(form,r.walk,Math.sin(r.heading||0),r.face),y:-1.6*Math.abs(Math.sin(r.walk*RUN_SPEED[form]))}
   if(r.qiSeconds!=null)return {key:'attack0'}
@@ -165,8 +201,8 @@ const WukongForms=(()=>{
    const p=pose(r,form,maxHp)
    if(r.charging>0)chargeGlow(ctx,r.charging,r.time||0)
    shade(ctx)
-   if(!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
-   const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);frame(ctx,form,p.key)}
+   if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
+   const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)}
    if(p.dash!=null)for(const k of [2,1]){ctx.save();ctx.globalAlpha=(1-p.dash)*.3/k;place(k*11);ctx.restore()}
    place(0)
    return true
@@ -190,6 +226,6 @@ const WukongForms=(()=>{
   return true
  }
  const portrait=form=>'art/portrait-'+names[form]+'.webp'
- return {draw,drawSea,statue,sheet,portrait,HEIGHT}
+ return {pose,draw,drawSea,statue,sheet,portrait,HEIGHT}
 })()
 window.WukongForms=WukongForms
