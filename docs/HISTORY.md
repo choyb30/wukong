@@ -9,6 +9,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v75: Map 1 mistakes 8 to 15 (2026-12-23)
+From the scan of v73. The meadow now changes to the river basin along the first stream (`SEAM`, `weight`) instead of a straight cut. Two southern roads run off the map, the east glade road ends at its pavilion (`VISIT`), and the main road fades into trodden snow. Streams rise between rocks (`SPRING`) or run into the lake or off the map. Where water meets water the corners are rounded (`MOUTH`, `mouths` in sunken-water.js) and the tint is painted once. The village road goes round the hall beside camp 4 (`DETOUR`). Bare earth of the yards is painted over the round road ends (`earth` in `render`). Halls 7 and 8 have snow yards. Chests 124, 129 and 130 stood at the wrong halls since the painted sites were added in front of them in `w.courts`; they are back where their hints say. Stairs on flat ground (16) belong to the ledge work.
+
+New ground: the Jade River Basin and the snowfield use painted tiles (art/tex-meadow.webp, art/tex-drift.webp, made by tools/build-ground.py from Google Flow paintings; drawing size is `GROUND` in app.js). With them loaded, the old code-drawn pebbles, ovals and ice pools are switched off (`paintedGround`). `groundEdges` lets the ground creep over road edges, tuning in `EDGE`; the bamboo gorge is unchanged.
+
 ## Continuous field combat
 Each area now uses a 5 km² square world at 12 coordinate units per metre, with 512-unit tiles and a 12-tile cache. Only the current quest pack is active. makePack creates enemies when the area loads. patrol moves them, engage switches controls within 106 units of a mob, and withdraw restores exploration beyond 268 units. World positions use px/py while exploring and x/y in battle. Keep Follow quest optional. Story checkpoints store surviving enemy HP at retreat. Pre-expansion saves resume near the current quest.
 
@@ -791,3 +796,36 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - New painted rocks: art/rocks.webp, cut by tools/cut-river-art.py rocks. `rockLooks` (app.js) swaps the old boulder, granite and cliff pictures for them everywhere; snow rocks are unchanged. `ROCKS` lists the hill groups.
 - Trees and rocks fade to `PROP_FADE` (top of app.js) while Wukong is behind them. Camp, Peach Valley and gorge pieces already had their own fade.
 - mountain-render and camp tests fail the same way as in v72.
+
+## Natural woods and open ground (v74, 2026-12-23)
+- Hayden asked for the tree rows and empty stretches (9 and 10 of the open-world review) and new art for the hill pines.
+- art/woods.webp: pines, snowy pines, willows, undergrowth, cut by tools/cut-river-art.py woods. `rockLooks` swaps old tree names for them; `WOOD_MIX` (app.js) mixes shapes and sizes in the woods. Snowy trees only grow on snowy ground.
+- `woodTree` gathers trees into clumps (`WOODS`, `CLUMP_SIZE` at the top of app.js): big in the middle, young at the edge.
+- `scene` puts small groups (bush, log, stump, rocks, a lone tree) on open ground (`SCENE_CELL`, `SCENE_CHANCE`). Near roads they never block the way. Areas of 400 x 600 with nothing standing in them went from 14.5% of the map to 1.5%, mostly the lake and falls.
+- `paintMountainTerraces` draws soft, broken folds instead of beaded green and white strings.
+- `linesNear` looks up roads by map square: laying out new ground takes about half the time it did in v73.
+
+## Mountain ledge and lookout, one preview spot (2026-12-23)
+- Hayden asked how else to show that the road climbs a mountain, and said yes to one ledge plus one lookout as a preview, between the river footbridge and Bamboo Gorge (x 6560 to 9170, y about 15600).
+- mountain-ledges.js: cliff face from art/ledge.webp (tools/cut-river-art.py ledge), stairs where the road crosses it, a side path to a stone lookout, and a valley whose floor moves slower than the ground (`PARALLAX`). Hooks in app.js: after `MapMatch.setup`, in `solid`, `layoutTile`, `render` and `walkView`.
+- Lookout and valley floor are painted: art/lookout.webp and art/valley.webp (Flow at 1K; 2K was capped).
+- `paintMountainTerraces`: folds now thin out at every end instead of stopping square at roads, the snow line or a tile edge.
+
+## Music and breeze (2026-12-23)
+- Two recordings from Hayden (originals in the project files, wukong/music/), raised about 20 dB because they were very quiet, and cut into gapless loops of 23.5 and 20.5 seconds with tools/cut-music.py.
+- music.js plays them on the first map only: quieter in fights, off when paused or in the background, breeze stronger near the lookout. Starts after the first tap (phone rule). `localStorage.wukongMusic`, not in the save.
+
+## Ledges at every climb (2026-12-23)
+- Hayden: "Good, build the other ledges". mountain-ledges.js now holds a list (`LEDGES`): gorge (unchanged), foothills, basin (two stairs), pine, ravine (snow) and summit (snow, second lookout). Cliffs bend to face the main road (`TURN`); four of the five old flat stairs (`w.stairs`) make way.
+- Snow art: ledge-snow, lookout-snow (made from the lookout in tools/cut-river-art.py) and valley-snow.
+- The upper cliff now melts into the lower one under a lookout (there was a hard line), and cliff feet thin out into the ground.
+- Hayden drew on the snow stairs: every staircase now sits square to its cliff and the drawn road curves into it (`bend`, `wild.mainLine`). Quests still use the straight main road.
+- Follow quest walks in straight lines, so `MountainLedge.around` sends it to the best stairs or round an end. The river check in `explore` looks every 40 units; it used 24 points however long the walk was and could miss the river.
+
+## One mountain in rings, and speed (2026-12-23)
+- Hayden drew rings round the waterfall, each one higher, with the snow as the summit. The cliffs in `LEDGES` now curve (`way`), and extra passes (`PASSES`) keep side roads joined.
+- mountain-borders.js: snow, pine and gorge floors end at those cliffs, or wander softly where there is none, in place of ovals.
+- Lake pattern broken up (`calm` in sunken-water.js). Rocks in the snow wear snow (art/rocks-snow.webp, `rockLook`), roadside ones too.
+- Speed: the lookouts froze the game for about 3 seconds on arrival (a canvas filter on every cliff slice). The lookout is now one picture, built a strip per frame from far away (`build`).
+- Speed: ground tiles only draw roads near them (`roadsHere`), and the next tile is painted in steps over several frames (`paintTile`, `tileStep`, TILE_MS, TILE_AHEAD). A tile needed sooner is finished on the spot. Bamboo Gorge uses the same terrain function now; it used to paint whole rows at once.
+- Same 2,300-frame walk, on a computer without a graphics chip: frames over 33 ms went from 75 to 17. Not measured on an iPhone.

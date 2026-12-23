@@ -10,14 +10,15 @@ const {chromium}=require('playwright')
   active=false
   const L=run.land,w=L.wild,out={count:w.placeholders.length,sites:MapMatch.SITES.length,blocked:[],unreachable:[],moved:[],places:[]}
   const walk=(a,b,name)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/25);for(let i=0;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(L.solid(x,y)){out.blocked.push([name,(x/edge*100).toFixed(1),(y/edge*100).toFixed(1)]);return}}}
-  for(let i=1;i<L.nodes.length;i++)walk(L.nodes[i-1],L.nodes[i],'road '+i)
+  const road=w.mainLine||L.nodes   // as drawn: it curves on to the stairs
+  for(let i=1;i<road.length;i++)walk(road[i-1],road[i],'main road')
   for(const s of w.spurs)for(let i=1;i<s.pts.length;i++)walk(s.pts[i-1],s.pts[i],s.to)
   const near=(q,d=60)=>{for(let k=0;k<24;k++)for(const e of [0,d/2,d])if(!L.solid(q.x+Math.cos(k*.262)*e,q.y+Math.sin(k*.262)*e))return true}
   const spots={...Object.fromEntries(w.lost.map(o=>['peach '+o.id,o])),...Object.fromEntries(w.npcs.map(o=>[o.who,o])),net:w.net,...Object.fromEntries(L.route.materials.map(o=>[o.name,o])),...Object.fromEntries(L.route.children.map((o,i)=>['child '+i,o])),
    ...Object.fromEntries(w.peachValley.sites.map(o=>[o.id,{x:o.x,y:o.y+60}])),scout:L.route.scout,brush:L.route.brush[0],landing:L.route.raftLanding}
   for(const [n,q] of Object.entries(spots))if(!near(q))out.places.push(n)
   // Flood out from each placeholder's front step until a path is reached.
-  const lines=[L.nodes,...w.spurs.map(s=>s.pts)].flatMap(l=>l.slice(1).map((q,i)=>[l[i],q]))
+  const lines=[road,...w.spurs.map(s=>s.pts)].flatMap(l=>l.slice(1).map((q,i)=>[l[i],q]))
   const onPath=(x,y)=>lines.some(([a,b])=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a.x+dx*t-x,a.y+dy*t-y)<45})
   for(const o of w.placeholders){
    if(o.moved>1)out.moved.push([o.id,o.name,Math.round(o.moved)])
