@@ -49,6 +49,9 @@ const QI_RING_SPIN=.035           // how fast the gold Qi ring turns in fights (
 const QI_RING_PULSE=1.6           // how fast it breathes (higher = quicker)
 const QI_RING_GLOW=[.5,.7]        // its faintest and brightest strength
 const QI_FLASH=.55                // strength of the gold flash when a fight starts
+const WOODS=.1                          // more or fewer trees on Map 1 (.2 = thick woods, 0 = sparse)
+const CLUMP_SIZE=620                    // how wide a clump of trees is
+const SCENE_CELL=215,SCENE_CHANCE=.85   // small scenes on open ground: spacing, and how many spots get one
 const PROP_FADE=.45                     // how see-through a tree or rock gets while Wukong is behind it (1 = solid)
 const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
@@ -1891,7 +1894,11 @@ let envArt=asset('art/biome-env-clean.png?v=44'),envRects={"env_peach":[4,4,180,
 // Hayden's painted rocks (Google Flow). They stand in for the older rock pictures everywhere;
 // on Map 1 each rock keeps one of several looks, picked from where it stands.
 const rockArt=asset('art/rocks.webp'),rockRects={"rock_round":[4,4,310,210],"rock_trio":[318,4,442,222],"rock_spike":[764,4,300,252],"rock_slab":[1068,4,384,168],"rock_lean":[1456,4,323,235],"rock_pile":[4,260,332,200],"rock_crag":[340,260,449,431],"rock_ledge":[793,260,516,345],"rock_spire":[1313,260,331,401]}
-const rockLooks={env_mossboulder:['rock_round','rock_pile','rock_trio'],env_graniterock:['rock_spike','rock_lean'],env_cliffedge:['rock_crag','rock_spire']}
+// Painted pines, snowy pines, willows and undergrowth (Google Flow).
+const woodArt=asset('art/woods.webp'),woodRects={"pine_twist":[4,4,286,290],"pine_tall":[294,4,242,394],"pine_wide":[540,4,334,221],"snow_pine_twist":[878,4,296,321],"snow_pine_tall":[1178,4,237,394],"snow_pine_wide":[1419,4,328,237],"willow_old":[4,402,321,333],"willow_slim":[329,402,226,303],"willow_lean":[559,402,296,305],"wood_log":[859,402,214,138],"wood_stump":[1077,402,213,149],"wood_bush":[1294,402,199,157],"wood_bloom":[1497,402,215,124],"wood_grass":[4,739,211,163],"wood_gold":[219,739,216,136],"wood_fern":[439,739,221,159],"wood_sticks":[664,739,211,122]}
+const rockLooks={env_mossboulder:['rock_round','rock_pile','rock_trio'],env_graniterock:['rock_spike','rock_lean'],env_cliffedge:['rock_crag','rock_spire'],
+ env_redpine:['pine_twist','pine_wide'],env_dwarfpine:['pine_wide','pine_twist'],env_cypress:['pine_tall'],env_willow:['willow_old','willow_lean','willow_slim'],
+ snow_redpine:['snow_pine_twist','snow_pine_wide'],snow_dwarfpine:['snow_pine_wide','snow_pine_twist'],snow_cypress:['snow_pine_tall']}
 const rockLook=o=>{const l=rockLooks[o.kind];return l?l[Math.abs(Math.round(o.x)*7+Math.round(o.y)*3)%l.length]:o.kind}
 let biomeArt=asset('art/biome-flora.webp'),biomeRects={"jujube":[4,4,160,131],"silvergrass":[168,4,160,147],"persimmon":[332,4,160,132],"pheasant":[496,4,160,132],"hare":[660,4,160,138],"heron":[4,155,160,152],"peony":[168,155,160,136],"wisteria":[332,155,160,126],"duck":[496,155,160,142],"willow":[660,155,160,152],"reeds":[4,311,160,142],"waterfern":[168,311,160,127],"mossstone":[332,311,160,101],"kingfisher":[496,311,160,147],"rivercrab":[660,311,158,160],"shoots":[822,311,147,160],"fungus":[4,475,160,153],"ginseng":[168,475,160,145],"civet":[332,475,160,120],"cypress":[496,475,160,147],"lingzhi":[660,475,160,139],"rhododendron":[4,632,160,110],"deer":[168,632,144,160],"owl":[316,632,160,132],"dwarfpine":[480,632,160,153],"juniper":[644,632,160,130],"lichen":[808,632,160,132]}
 const props2Rects={"gate": [0, 0, 240, 308], "wall": [242, 0, 257, 253], "cherry": [501, 0, 240, 222], "bamboo": [743, 0, 198, 216], "pine": [0, 310, 208, 205], "peach": [210, 310, 212, 201], "bridge": [424, 310, 262, 193], "fence": [688, 310, 192, 187], "well": [0, 517, 153, 185], "dummy2": [155, 517, 142, 184], "lantern": [299, 517, 92, 180], "wallshort": [393, 517, 145, 170], "dummy": [540, 517, 100, 165], "shrine": [642, 517, 134, 160], "rack": [778, 517, 123, 147], "log": [0, 704, 184, 134], "signpost": [186, 704, 80, 129], "firewood": [268, 704, 149, 109], "table": [419, 704, 166, 102], "flowerrock": [587, 704, 106, 89], "gong": [695, 704, 52, 79], "pinkflowers": [749, 704, 100, 75], "bucket": [851, 704, 56, 69], "fernrock": [909, 704, 97, 69], "yellowflowers": [0, 840, 94, 66], "rock": [96, 840, 93, 60], "pebble": [191, 840, 75, 45], "step3": [268, 840, 72, 36], "step2": [342, 840, 69, 34], "step1": [413, 840, 60, 33], "step4": [475, 840, 51, 30]}
@@ -1924,8 +1931,8 @@ function sprite(g,i,x,y,size,flip){
  const mountain=run?.land?.wild&&!run.subzone
  if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
  if(typeof i==='string'){
-  if(rockLooks[i]&&rockArt.naturalWidth)i=rockLooks[i][0]
-  const r=props2Rects[i]||biomeRects[i]||rockRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:rockRects[i]?rockArt:envArt
+  if(rockLooks[i]&&rockArt.naturalWidth&&woodArt.naturalWidth)i=rockLooks[i][0]
+  const r=props2Rects[i]||biomeRects[i]||rockRects[i]||woodRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:rockRects[i]?rockArt:woodRects[i]?woodArt:envArt
   if(!r||!img.naturalWidth)return
   const w=size*r[2]/r[3]
   if(mountain&&!MountainRender.wildlife.has(i))return MountainRender.prop(g,img,i,r[0],r[1],r[2],r[3],x,y,w,size,flip)
@@ -3070,7 +3077,7 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
  }
  pen.lineWidth=125
 }
-const propSolid={rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
+const propSolid={pine_twist:.12,pine_tall:.08,pine_wide:.16,snow_pine_twist:.12,snow_pine_tall:.08,snow_pine_wide:.16,willow_old:.12,willow_slim:.09,willow_lean:.12,wood_log:.5,wood_stump:.45,rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
 const solidSize={0:.16,1:.16,2:.16,3:.14,4:.32,6:.36,7:.1}
 function mapBuild(level,forts=false){
  let seed=(level+941)*48611
@@ -3172,13 +3179,20 @@ function mapBuild(level,forts=false){
   if(wild){
    const wx=x+(smooth(x,y,700,33)-.5)*900,wy=y+(smooth(x,y,700,34)-.5)*900
    const b=biomeOf(wx,wy)
-   return b.trees[(smooth(wx,wy,1400,31)+(mix-.5)*.28)<.58?0:1]
+   const t=b.trees[(smooth(wx,wy,1400,31)+(mix-.5)*.28)<.58?0:1],snowy=biomeOf(x,y).snow>=.4
+   // Snowy trees only on snowy ground.
+   if(t.startsWith('snow_')&&!snowy)return 'env_'+t.slice(5)
+   return snowy&&!t.startsWith('snow_')?'snow_redpine':t
   }
   const wx=x+(smooth(x,y,700,33)-.5)*1100,wy=y+(smooth(x,y,700,34)-.5)*1100
   const z=Math.min(5,Math.floor(smooth(wx,wy,2600,31)*6))
   return mix<.13?zoneList[(z+1+Math.floor(mix*40))%6]:zoneList[z]
  }
- const treeSize={cherry:100,pine:96,peach:88,bamboo:92,env_peach:102,env_cherry:104,env_willow:108,env_bamboogrove:110,env_redpine:108,env_cypress:96,env_dwarfpine:92,snow_redpine:108,snow_cypress:96,snow_dwarfpine:94}
+ // Size of each new tree next to the plain one it replaces.
+ const WOOD_MIX={env_redpine:[['pine_twist',1,.45],['pine_tall',1.32,.8],['pine_wide',.8,1]],snow_redpine:[['snow_pine_twist',1,.45],['snow_pine_tall',1.32,.85],['snow_pine_wide',.8,1]],
+  snow_dwarfpine:[['snow_pine_wide',.88,.5],['snow_pine_twist',1.05,.75],['snow_pine_tall',1.38,1]],snow_cypress:[['snow_pine_tall',1.35,.7],['snow_pine_twist',1.05,1]],
+  env_cypress:[['pine_tall',1.35,.7],['pine_twist',1.05,1]],env_dwarfpine:[['pine_wide',.88,1]],env_willow:[['willow_old',1.12,.4],['willow_lean',1,.72],['willow_slim',.9,1]]}
+ const treeSize={pine_twist:108,pine_tall:140,pine_wide:86,snow_pine_twist:108,snow_pine_tall:140,snow_pine_wide:86,willow_old:120,willow_slim:98,willow_lean:108,cherry:100,pine:96,peach:88,bamboo:92,env_peach:102,env_cherry:104,env_willow:108,env_bamboogrove:110,env_redpine:108,env_cypress:96,env_dwarfpine:92,snow_redpine:108,snow_cypress:96,snow_dwarfpine:94}
  // Distance to the trail and spurs, measured on line segments (fast enough to call for
  // every woods candidate; canvas stroke tests were too slow for streaming tiles).
  const lines=[]
@@ -3189,9 +3203,19 @@ function mapBuild(level,forts=false){
   wild.bankRoutes=[{pts:mainPts,spur:false},...wild.spurs.map(sp=>({pts:sp.pts,spur:true}))]
   for(const list of [mainPts,...wild.spurs.map(sp=>sp.pts)])for(let i=1;i<list.length;i++)lines.push([list[i-1],list[i]])
  }
+ // Road pieces by map square, so each question only looks at the roads close by.
+ const lineGrid=new Map(),LINE_REACH=640
+ function linesNear(x,y,limit){
+  if(limit>LINE_REACH)return lines
+  if(!lineGrid.size)for(const l of lines){
+   const [a,b]=l,i1=Math.floor((Math.max(a.x,b.x)+LINE_REACH)/256),j1=Math.floor((Math.max(a.y,b.y)+LINE_REACH)/256)
+   for(let i=Math.floor((Math.min(a.x,b.x)-LINE_REACH)/256);i<=i1;i++)for(let j=Math.floor((Math.min(a.y,b.y)-LINE_REACH)/256);j<=j1;j++){const k=i*4096+j;if(!lineGrid.has(k))lineGrid.set(k,[]);lineGrid.get(k).push(l)}
+  }
+  return lineGrid.get(Math.floor(x/256)*4096+Math.floor(y/256))||[]
+ }
  function pathDist(x,y,limit){
   let best=limit*limit
-  for(const [a,b] of lines){
+  for(const [a,b] of linesNear(x,y,limit)){
    if(x<Math.min(a.x,b.x)-limit||x>Math.max(a.x,b.x)+limit||y<Math.min(a.y,b.y)-limit||y>Math.max(a.y,b.y)+limit)continue
    const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),ex=a.x+dx*t-x,ey=a.y+dy*t-y,d=ex*ex+ey*ey
    if(d<best)best=d
@@ -3249,16 +3273,22 @@ function mapBuild(level,forts=false){
   if(woodMemo.has(key))return woodMemo.get(key)
   let o=null
   const x=(q+.08+noise(q,r,61)*.84)*84,y=(r+.08+noise(q,r,62)*.84)*84
+  // Trees gather in clumps: thick in the middle, thinning out to the edge, with open grass between.
+  const clump=(smooth(x,y,1100,71)-.33)*.7+(smooth(x,y,CLUMP_SIZE,75)-.5)*1.1+(smooth(x,y,CLUMP_SIZE*.42,76)-.5)*.5+WOODS
+  const cell=noise(q,r,73)<clump*3.2&&cellAt(x,y)
   // The woods' edge wanders 0-420 units beyond the meadow line, leaving the meadow open.
-  const cell=smooth(x,y,1100,71)>.33&&noise(q,r,73)>.1&&cellAt(x,y)
   if(cell==='border'&&!nearPath(x,y,340+smooth(x,y,520,91)*240)&&SunkWater.bankGap(x,y).d>BANK_ROOM){
-   let kind=zoneOf(x,y,noise(q,r,74)),size=treeSize[kind]*(.9+noise(q,r,63)*.25)
+   let kind=zoneOf(x,y,noise(q,r,74)),size=treeSize[kind]
    if(foothills.coverage(x,y)===1&&biomeOf(x,y)===firstMap.biomes[0]){
     const t=noise(q,r,82)+.2*Math.sin(x/390)+.28*Math.cos(y/480)
     kind=t<.2?0:t<.43?'env_redpine':t<.68?2:t<.78?'peach':t<.98?'env_peach':'env_cherry'
-    size*=1+noise(q,r,93)*.42
+    size*=1.12
    }
-   if(crownClear(x,y,size)&&!wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad+size*.5))o={x,y,kind,size,flip:noise(q,r,64)<.5,p:noise(q,r,79)}
+   if(WOOD_MIX[kind]){const t=noise(q,r,83),m=WOOD_MIX[kind].find(m=>t<=m[2]);kind=m[0];size*=m[1]}
+   // Old trees stand deep in the clump, young ones round its edge.
+   const old=Math.min(1,Math.max(0,clump*1.5))
+   size*=.62+.46*old+noise(q,r,63)*.34
+   if(crownClear(x,y,size)&&!wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad+size*.5))o={x,y,kind,size,flip:noise(q,r,64)<.5,p:size/200+noise(q,r,79)*.7}
   }
   if(woodMemo.size>30000)woodMemo.clear()
   woodMemo.set(key,o);return o
@@ -3317,6 +3347,40 @@ function mapBuild(level,forts=false){
    next-=len
   }
  }
+ // Small scenes for the open ground between the woods: one per cell, never on a road, yard, bank or
+ // quest place. Only the ones well away from roads can block the way.
+ const sceneNear=new Map()
+ // Set pieces near a spot, from a grid built once, so new ground loads without a hitch.
+ function setPieces(x,y){
+  if(!sceneNear.size)for(const o of wild.features){const i=Math.floor(o.x/256),j=Math.floor(o.y/256);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const k=a+','+b;if(!sceneNear.has(k))sceneNear.set(k,[]);sceneNear.get(k).push(o)}}
+  return sceneNear.get(Math.floor(x/256)+','+Math.floor(y/256))||[]
+ }
+ const sceneMemo=new Map(),SCENES={
+  green:[['wood_bush',48,['wood_grass',30],['wood_gold',26]],['wood_log',42,['wood_fern',32],['wood_grass',26]],['wood_stump',44,['wood_fern',28],['wood_sticks',24]],['rock_trio',52,['wood_grass',32],['wood_gold',26]],
+   ['wood_bloom',40,['wood_bush',38],['wood_grass',26]],['rock_round',50,['wood_fern',34],['wood_bloom',28]],['tree',1,['wood_grass',30],['rock_pile',26]],['tree',1,['wood_bush',38],['wood_gold',28]],['rock_lean',62,['wood_bush',36],['wood_grass',28]]],
+  snow:[['tree',1,['snow_graniterock',34],['snow_juniper',34]],['snow_graniterock',58,['snow_juniper',36],['snow_graniterock',28]],['snow_juniper',46,['snow_graniterock',30]],['tree',1,['tree',.7],['snow_juniper',34]]]}
+ function scene(q,r){
+  const key=q+','+r;if(sceneMemo.has(key))return sceneMemo.get(key)
+  const out=[],N=k=>noise(q,r,k),X=(q+.14+N(121)*.72)*SCENE_CELL,Y=(r+.14+N(122)*.72)*SCENE_CELL
+  if(N(123)<SCENE_CHANCE&&X>300&&Y>300&&X<edge-300&&Y<edge-300){
+   const snowy=biomeOf(X,Y).snow>=.4||foothills.coverage(X,Y)<0,list=SCENES[snowy?'snow':'green'],pick=list[Math.floor(N(124)*list.length)],turn=N(125)*Math.PI*2
+   const parts=[[pick[0],pick[1],0,0],...pick.slice(2).filter((_,i)=>N(126+i)<.82).map(([k,s],i)=>{const a=turn+i*(1.7+N(128)),d=pick[1]===1?52+N(129+i)*26:pick[1]*.62+s*.62+N(129+i)*16;return [k,s,Math.cos(a)*d,Math.sin(a)*d*.6]})]
+   for(const [n,[k,s,dx,dy]] of parts.entries()){
+    const x=X+dx,y=Y+dy,cell=cellAt(x,y);let kind=k,size=s*(.86+N(132+n)*.32)
+    if(cell!=='border'&&cell!=='open')continue
+    if(k==='tree'){if(cell!=='border')continue;kind=zoneOf(x,y,N(131));size*=treeSize[kind];if(WOOD_MIX[kind]){const t=N(134),m=WOOD_MIX[kind].find(m=>t<=m[2]);kind=m[0];size*=m[1]}if(!crownClear(x,y,size))continue}
+    if(!roadside(x,y,40)||SunkWater.bankGap(x,y).d<(treeSize[kind]?BANK_ROOM:36+size*.3)||wild.reserved.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+30)||wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad+40))continue
+    if(!setPieces(x,y).every(o=>Math.hypot(x-o.x,y-o.y)>.4*(o.size+size)+14))continue
+    // Leave the woods to the trees.
+    let free=true;const a=Math.floor(x/84),b=Math.floor(y/84)
+    for(let i=a-2;i<=a+2&&free;i++)for(let j=b-1;j<=b+2;j++){const t=woodTree(i,j);if(t&&Math.abs(t.x-x)<.36*(t.size+size)&&y-t.y<26&&t.y-y<.62*t.size){free=false;break}}
+    if(!free){if(!n)break;continue}
+    out.push({x,y,kind,size,flip:N(136+n)<.5,walkable:cell==='open'||undefined})
+   }
+  }
+  if(sceneMemo.size>6000)sceneMemo.clear()
+  sceneMemo.set(key,out);return out
+ }
  // Props whose foot lies in one 512 tile. Cached; shared by drawing, sorting and collision.
  function layoutTile(ti,tj){
   const key=ti+','+tj
@@ -3333,11 +3397,13 @@ function mapBuild(level,forts=false){
    for(let dr=-2;dr<=2&&ok2;dr++)for(let dq=-2;dq<=2;dq++){
     if(!dr&&!dq)continue
     const n=woodTree(q+dq,r+dr);if(!n||n.p<o.p)continue
-    const sum=o.size+n.size;if(((o.x-n.x)/(.42*sum))**2+((o.y-n.y)/(.24*sum))**2<1){ok2=false;break}
+    const sum=o.size+n.size,near=.7+.45*noise(q+dq+q,r+dr+r,84);if(((o.x-n.x)/(.42*sum*near))**2+((o.y-n.y)/(.24*sum*near))**2<1){ok2=false;break}
    }
    if(ok2)out.push(o)
   }
   if(groups.has(key))out.push(...groups.get(key))
+  for(let r=Math.floor(Y/SCENE_CELL)-1;r*SCENE_CELL<Y+640;r++)for(let q=Math.floor(X/SCENE_CELL)-1;q*SCENE_CELL<X+640;q++)
+   for(const o of scene(q,r))if(inTile(o.x,o.y)&&!(groups.get(key)||[]).some(n=>Math.hypot(n.x-o.x,n.y-o.y)<.4*(n.size+o.size)+10))out.push(o)
   for(const o of wild.features)if(inTile(o.x,o.y))out.push(o)
   // Remove the footprints and canopies from the same cached prop list used by collision.
   if(Math.abs(X-wild.falls.x)<2350&&Math.abs(Y-wild.falls.y)<2550){
@@ -3357,7 +3423,7 @@ function mapBuild(level,forts=false){
  }
  // Props that stand up from the ground are drawn every frame, sorted by their foot line with
  // the characters; flat ones (flowers, rocks, stones) stay painted into the ground tiles.
- const flat=new Set(['yellowflowers','pinkflowers','pebble','rock','flowerrock','fernrock','bucket','firewood','log','step1','step2','step3','step4','silvergrass','peony','reeds','waterfern','mossstone','fungus','ginseng','lingzhi','rhododendron','juniper','lichen','env_petals','env_silvergrass','env_reeds','env_waterfern','env_fordstones','env_shoots','env_fungus','env_ginseng','env_lingzhi','env_rhododendron','env_juniper','env_stairriser','env_jujube','snow_juniper'])
+ const flat=new Set(['wood_grass','wood_gold','wood_fern','wood_sticks','snow_juniper','yellowflowers','pinkflowers','pebble','rock','flowerrock','fernrock','bucket','firewood','log','step1','step2','step3','step4','silvergrass','peony','reeds','waterfern','mossstone','fungus','ginseng','lingzhi','rhododendron','juniper','lichen','env_petals','env_silvergrass','env_reeds','env_waterfern','env_fordstones','env_shoots','env_fungus','env_ginseng','env_lingzhi','env_rhododendron','env_juniper','env_stairriser','env_jujube','snow_juniper'])
  const isTall=o=>typeof o.kind==='string'?!flat.has(o.kind):o.kind===24||o.kind===6||o.kind===4||o.kind===1||o.size>=60
  let tallKey='',tallOut=[]
  function tall(x0,y0,x1,y1){
@@ -3453,38 +3519,35 @@ function mapBuild(level,forts=false){
     if(span.length<4){span=[];return}
     const mid=span[Math.floor(span.length/2)]
     const bm=biomeOf(mid.x,mid.y),pal=bankPalette(bm)
-    const wallH=pal.snow?11:13
-    // 1. Soft ground shadow cast south below the terrace ledge.
-    g.strokeStyle=pal.snow?'rgba(148,176,204,0.24)':'rgba(26,36,28,0.20)'
-    g.lineWidth=11;g.beginPath();span.forEach((p,i)=>i?g.lineTo(p.x,p.y+wallH+3):g.moveTo(p.x,p.y+wallH+3));g.stroke()
-    // 2. Shaded 2.5D vertical earth/rock/snow cliff face.
-    g.fillStyle=pal.wallDark
-    g.beginPath()
-    span.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y))
-    for(let k=span.length-1;k>=0;k--)g.lineTo(span[k].x,span[k].y+wallH)
-    g.closePath();g.fill()
-    // 3. Irregular scalloped overhanging grass/moss/snow lip & cliff cracks along the terrace ridge.
-    for(let k=0;k<span.length;k++){
-     const p=span[k],gx=Math.floor(p.x/24),gy=Math.floor(p.y/24)
-     const r1=noise(gx,gy,811),r2=noise(gx,gy,812),r3=noise(gx,gy,813)
-     const cw=11+r1*10,ch=4.5+r2*3.5
-     g.fillStyle=pal.lip;g.beginPath();g.ellipse(p.x,p.y-1,cw,ch,(r3-.5)*.4,0,7);g.fill()
-     g.fillStyle=pal.lipHi;g.beginPath();g.ellipse(p.x-1,p.y-2.5,cw*.6,ch*.45,(r3-.5)*.4,0,7);g.fill()
-     if(r2<.48){
-      g.strokeStyle=pal.snow?'rgba(116,148,176,0.26)':'rgba(32,22,14,0.28)';g.lineWidth=1.1
-      g.beginPath();g.moveTo(p.x+(r1-.5)*6,p.y+2);g.lineTo(p.x+(r3-.5)*8,p.y+wallH-1);g.stroke()
-     }
+    // A soft fold in the ground: shade below, light above, thinning to nothing at both ends.
+    const fold=(up,down,color)=>{
+     g.fillStyle=color;g.beginPath()
+     span.forEach((p,i)=>i?g.lineTo(p.x,p.y-up*p.t):g.moveTo(p.x,p.y-up*p.t))
+     for(let k=span.length-1;k>=0;k--)g.lineTo(span[k].x,span[k].y+down*span[k].t)
+     g.closePath();g.fill()
+    }
+    const shade=pal.snow?['rgba(124,154,186,0.10)','rgba(116,146,180,0.16)','rgba(255,255,255,0.55)']:['rgba(28,40,24,0.09)','rgba(32,38,22,0.16)','rgba(196,206,120,0.20)']
+    fold(0,26,shade[0]);fold(0,17,shade[0]);fold(0,9,shade[1]);fold(5,0,shade[2])
+    // Loose grass over the edge, in uneven tufts.
+    if(!pal.snow)for(const p of span){
+     const gx=Math.round(p.x/12),r1=noise(gx,bIdx,811),r2=noise(gx,bIdx,812)
+     if(r1>.62||p.t<.25)continue
+     const h=(5+r2*7)*p.t;g.strokeStyle=r2<.5?pal.tuft:pal.lipHi;g.lineWidth=1.3;g.beginPath()
+     for(let j=-1;j<=1;j++){g.moveTo(p.x+j*2.4,p.y+3);g.quadraticCurveTo(p.x+j*3,p.y-h*.4,p.x+j*4.4+(r1-.3)*5,p.y-h)}
+     g.stroke()
     }
     span=[]
    }
-   for(let x=X-80;x<=X+592;x+=24){
+   for(let x=Math.floor((X-80)/12)*12;x<=X+592;x+=12){
     const wy=baseY+Math.sin(x*.0048+bIdx*1.7)*54+Math.cos(x*.0115-bIdx*2.3)*22
     if(wy<Y-60||wy>Y+572){flush();continue}
     const cell=cellAt(x,wy)
     // Keep terraces strictly off roads, spurs, clearings, set-pieces & water; fade ends cleanly.
     const ok=(cell==='open'||cell==='border')&&!nearPath(x,wy,155)
-    if(!ok){flush();continue}
-    span.push({x,y:wy})
+    // Only here and there, so the hillside never looks ruled with lines.
+    const t=Math.min(1,Math.max(0,(smooth(x,bIdx*911,330,85)-.52)*5))
+    if(!ok||!t){flush();continue}
+    span.push({x,y:wy,t})
    }
    flush()
   }

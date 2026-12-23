@@ -1,7 +1,8 @@
 # Cuts the riverbank strip, the bridges and steps, and the two village folk for Map 1.
 # Usage: python3 -I tools/cut-river-art.py SRC_DIR GAME_DIR
-# SRC_DIR holds bank.jpg, bridges.jpg, elder.jpg, fisher.jpg dock.jpg, rocks.jpg and cliffs.jpg (Flow art on flat magenta).
-# Add a third word (bank, bridges, folk, dock or rocks) to cut only that one.
+# SRC_DIR holds bank.jpg, bridges.jpg, elder.jpg, fisher.jpg dock.jpg, rocks.jpg, cliffs.jpg, pines.jpg,
+# snowpines.jpg, willows.jpg and undergrowth.jpg (Flow art on flat magenta).
+# Add a third word (bank, bridges, folk, dock, rocks or woods) to cut only that one.
 import sys,json
 from PIL import Image
 from scipy import ndimage
@@ -59,13 +60,17 @@ if only in (None,'dock'):
   out=Image.new('RGBA',(sum(p.width for p in parts)+12,308));x=4
   for p in parts:out.paste(p,(x,4));print('dock.webp piece',x,4,*p.size);x+=p.width+4
   out.save(G+'/art/river-dock.webp',quality=90,method=6)
-# Rocks: six boulders 260 px tall and three cliffs 440 px tall, feet on the bottom edge of each cell.
-if only in (None,'rocks'):
-  names=[['round','trio','spike','slab','lean','pile'],['crag','ledge','spire']];cells=[]
-  for name,ids,H in (('rocks',names[0],260),('cliffs',names[1],440)):
+# A sheet of separate pieces: each is cut out, scaled so the tallest is H px, and packed into one picture.
+def sheet(out_name,prefix,jobs,W=1800):
+  cells=[]
+  for name,ids,H,dirt,leaves in jobs:
     z=key(name)
     # The soft dirt round the feet picks up pink from the background: turn it back to tan.
-    pink=(z[...,0]-z[...,1]>7)&(z[...,2]>z[...,1]*.93);z[...,1][pink]=(z[...,0]*.35+z[...,1]*.65)[pink];z[...,2][pink]=(z[...,1]*.8)[pink]
+    if dirt:
+      pink=(z[...,0]-z[...,1]>7)&(z[...,2]>z[...,1]*.93);z[...,1][pink]=(z[...,0]*.35+z[...,1]*.65)[pink];z[...,2][pink]=(z[...,1]*.8)[pink]
+    if leaves:
+      # Leaf tips pick up the same pink: turn it to olive.
+      r,g,b=z[...,0],z[...,1],z[...,2];pink=(r>g*1.03)&((b>g*.9)|(z[...,3]<225));m=(r*.25+g*.75)[pink];r[pink]=m;g[pink]=m;b[pink]=m*.62
     solid=z[...,3]>90;lab,n=ndimage.label(ndimage.binary_dilation(solid,iterations=9))
     size=ndimage.sum(solid,lab,range(1,n+1));big=np.argsort(size)[-len(ids):]+1;boxes=ndimage.find_objects(lab)
     mid=lambda k:((boxes[k-1][0].start+boxes[k-1][0].stop)/2,(boxes[k-1][1].start+boxes[k-1][1].stop)/2)
@@ -74,10 +79,17 @@ if only in (None,'rocks'):
     for id,k in zip(ids,sorted(big,key=lambda k:(row(k),mid(k)[1]))):
       q=z.copy();q[...,3]*=lab==k;m=q[...,3]>60;y=np.where(m.sum(1)>2)[0];x=np.where(m.sum(0)>2)[0]
       q=q[y[0]:y[-1]+1,x[0]:x[-1]+1];f=H/tall;cells.append((id,shrink(q,round(q.shape[1]*f),round(q.shape[0]*f))))
-  W=1800;x=y=4;h=0;place=[];rects={}
+  x=y=4;h=0;place=[];rects={}
   for id,p in cells:
     if x+p.width+4>W:x=4;y+=h+4;h=0
-    place.append((p,x,y));rects['rock_'+id]=[x,y,*p.size];x+=p.width+4;h=max(h,p.height)
+    place.append((p,x,y));rects[prefix+id]=[x,y,*p.size];x+=p.width+4;h=max(h,p.height)
   out=Image.new('RGBA',(W,y+h+4))
   for p,x,y in place:out.paste(p,(x,y))
-  out.save(G+'/art/rocks.webp',quality=90,method=6);print('rockRects',json.dumps(rects,separators=(',',':')))
+  out.save(G+'/art/'+out_name,quality=90,method=6);print(out_name,json.dumps(rects,separators=(',',':')))
+# Rocks: six boulders and three cliffs.
+if only in (None,'rocks'):
+  sheet('rocks.webp','rock_',[('rocks',['round','trio','spike','slab','lean','pile'],260,1,0),('cliffs',['crag','ledge','spire'],440,1,0)])
+# Woods: pines, snowy pines, willows and undergrowth.
+if only in (None,'woods'):
+  sheet('woods.webp','',[('pines',['pine_twist','pine_tall','pine_wide'],400,0,1),('snowpines',['snow_pine_twist','snow_pine_tall','snow_pine_wide'],400,0,0),
+    ('willows',['willow_old','willow_slim','willow_lean'],340,0,1),('undergrowth',['wood_log','wood_stump','wood_bush','wood_bloom','wood_grass','wood_gold','wood_fern','wood_sticks'],170,0,1)])

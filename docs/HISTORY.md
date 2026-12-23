@@ -791,3 +791,11 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - New painted rocks: art/rocks.webp, cut by tools/cut-river-art.py rocks. `rockLooks` (app.js) swaps the old boulder, granite and cliff pictures for them everywhere; snow rocks are unchanged. `ROCKS` lists the hill groups.
 - Trees and rocks fade to `PROP_FADE` (top of app.js) while Wukong is behind them. Camp, Peach Valley and gorge pieces already had their own fade.
 - mountain-render and camp tests fail the same way as in v72.
+
+## Natural woods and open ground (v74, 2026-12-23)
+- Hayden asked for the tree rows and empty stretches (9 and 10 of the open-world review) and new art for the hill pines.
+- art/woods.webp: pines, snowy pines, willows, undergrowth, cut by tools/cut-river-art.py woods. `rockLooks` swaps old tree names for them; `WOOD_MIX` (app.js) mixes shapes and sizes in the woods. Snowy trees only grow on snowy ground.
+- `woodTree` gathers trees into clumps (`WOODS`, `CLUMP_SIZE` at the top of app.js): big in the middle, young at the edge.
+- `scene` puts small groups (bush, log, stump, rocks, a lone tree) on open ground (`SCENE_CELL`, `SCENE_CHANCE`). Near roads they never block the way. Areas of 400 x 600 with nothing standing in them went from 14.5% of the map to 1.5%, mostly the lake and falls.
+- `paintMountainTerraces` draws soft, broken folds instead of beaded green and white strings.
+- `linesNear` looks up roads by map square: laying out new ground takes about half the time it did in v73.
