@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'}),errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   if(block)await p.route(/art\/(mob-|havoc-)/,r=>r.abort())
-  await p.goto(base+hash);await p.waitForTimeout(1000)
+  await p.goto(base+hash,{timeout:90000});await p.waitForTimeout(1000)
   return {p,errors}
  }
  const quest10=()=>{
@@ -20,7 +20,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    step(1/60);if(i%6===0)paint();seen[K.hv?.state]=1;if(K.hv?.shot.on)seen.gale=1
    if(r.foes.length>1)r.foes=[K]
   }
-  K.hp=0;step(1/60);active=false
+  // He falls for about three seconds before the battle ends.
+  K.hp=0;for(let i=0;i<300&&run===r&&!r.travel;i++)step(1/60)
+  active=false
   return {seen:Object.keys(seen),won:!!r.travel||!run}
  }
  async function missing(){

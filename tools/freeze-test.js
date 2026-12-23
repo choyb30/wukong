@@ -11,7 +11,7 @@ const FRAMES=450,MOST_AT_ONCE=1,MOST_LATE=6   // pieces painted whole in one fra
  const check=(name,ok,info='')=>{console.log((ok?'PASS ':'FAIL ')+name,info);if(!ok)failed++}
  await Promise.all([0,1].map(async n=>{for(const [x,y] of SPOTS.filter((_,i)=>i%2===n)){
   const p=await(await b.newContext({viewport:{width:402,height:812},deviceScaleFactor:2,serviceWorkers:'block'})).newPage()
-  await p.goto(BASE+'/?nosplash#game');await p.waitForTimeout(1500);await p.evaluate(()=>startFight());await p.waitForTimeout(700)
+  await p.goto(BASE+'/?nosplash#game');await p.waitForTimeout(1500);await p.evaluate(()=>{db.bridges=true;startFight()});await p.waitForTimeout(700)
   const r=await p.evaluate(async([x,y,frames])=>{
    active=false;run.foes=[];const m=run.land;let whole=0,wiped=0
    const render=m.render,finish=finishTile,clear=m.tiles.clear

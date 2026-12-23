@@ -99,6 +99,10 @@ function migrate(x){
  x.loreClues=[...new Set(words(x.loreClues))].filter(k=>/^[a-z]+-[2-5]$/.test(k))
  // Explored squares of the mountain map (2026-12-23): 30 rows of 30 bits. Older saves have none, and bird-map.js fills it from their progress.
  if(!(Array.isArray(x.seen)&&x.seen.length===30&&x.seen.every(v=>Number.isSafeInteger(v)&&v>=0&&v<2**30)))delete x.seen
+ // Story scenes already watched (story-scenes.js). Older saves have none.
+ x.scenes=[...new Set(words(x.scenes))].slice(0,60)
+ // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
+ if(x.bridges!==true)delete x.bridges
  x.version=SAVE_VERSION
  return x
 }
@@ -1413,7 +1417,7 @@ function engageRoam(r,p){
  const ax=p.arenaX??p.cx??r.px,ay=p.arenaY??p.cy??r.py,ar=Math.max(ARENA_MIN_R,p.arenaR||ARENA_LOCK_R)
  r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,pack:p}
  for(const f of p.foes){Object.assign(f,{homeX:f.x,homeY:f.y,plan:null,returning:false});leash(f,r.roam,ar*.88)}
- Object.assign(r,{site,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:false,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:p.foes,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
+ Object.assign(r,{site,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:false,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:p.foes,fallen:null,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
  leash(r,r.roam,ar*.88);r.px=r.x;r.py=r.y
  r.buff.fill(0);r.haste=r.bubble=0
  r.wave++ // fight code reads the stage as r.wave; restored in roamDone
@@ -1461,7 +1465,7 @@ function roamDone(r,won){
 function engage(r,n,follow){
  saveQuest(r)
  r.wave++
- Object.assign(r,{site:n.region,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:follow,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:n.pack,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
+ Object.assign(r,{site:n.region,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:follow,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:n.pack,fallen:null,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
  const arena=getCampArena(r)
  if(arena){leash(r,arena,arena.r*.88);r.px=r.x;r.py=r.y;for(const f of r.foes)leash(f,arena,arena.r*.88)}
  r.buff.fill(0);r.haste=r.bubble=0
@@ -1483,7 +1487,7 @@ function withdraw(r,n){
  ArenaMist.leave(r)
  n.pack=r.foes
  for(const f of n.pack)Object.assign(f,{plan:null,dash:null,trap:0,venom:0,t:1,flash:0,release:0,hop:0,returning:true})
- r.wave--;r.travel={};r.px=r.x;r.py=r.y;r.foes=[];r.animal=null;r.punch=null;r.swing=0;r.pending=false;r.buff.fill(0);r.stone=0
+ r.wave--;r.travel={};r.px=r.x;r.py=r.y;r.foes=[];r.fallen=null;r.animal=null;r.punch=null;r.swing=0;r.pending=false;r.buff.fill(0);r.stone=0
  r.message='Out of reach · Return to finish the fight';r.notice=r.time+2
  r.hazards=[];r.drum=0;r.haze=0;saveQuest(r);deck()
 }
@@ -1799,6 +1803,7 @@ function folkView(m,r,cy){
   const drawn=folkBody(o.who,x,y,r.time||0,st==='done',Math.abs(r.px-o.x)<220&&r.px<o.x-12),head=drawn?FOLK_SIZE+14:26
   // Do not leave a clipped end of a name when the speaker leaves the viewport.
   c.font='bold 11px system-ui'
+  if(typeof StoryScenes!=='undefined'&&StoryScenes.busy)continue   // no name tags or quest marks during a story scene
   const tw=c.measureText(people[o.who].name).width+14
   if(x<tw/2+3||x>397-tw/2||y<94||y>gameHUD.height-17)continue
   if(ask||!drawn){
@@ -3665,7 +3670,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -4566,7 +4571,8 @@ function mountainRoute(m){
  const road=(d,s)=>along(n[8],n[7],d,s)
  const shrine=w.spurs.filter(s=>s.to==='shrine')[2].pts
  // Reuse the two existing side trails. Keep rescues clear of the shrine and lanterns.
- const hill=spur('shrine'),court=spur('court'),tree=w.courts[0],altar=m.shrines[0]
+ // The second child waits at the hall the south path leads to. w.courts[0] is now the River Hamlet, over the river.
+ const hill=spur('shrine'),court=spur('court'),tree=w.courts[5],altar=m.shrines[0]
  const children=[{x:altar.x+112,y:altar.y+41},{x:tree.x-105,y:tree.y+7}]
  const fisher=along(n[0],n[1],2770,60)
  const openingPaths=[
@@ -5337,6 +5343,7 @@ function explore(r,dt,x,y){
  const a=r.travel
  r.time+=dt;r.fxTime+=dt
  ArenaMist.tick(r,dt)
+ window.BridgeSeal?.tick(r)
  if(r.cool>0)r.cool=Math.max(0,r.cool-dt)
  if(r.dodgeWait>0)r.dodgeWait=Math.max(0,r.dodgeWait-dt)
  if(r.swing>0)r.swing=Math.max(0,r.swing-dt/(r.swingDuration||.32))
@@ -6085,6 +6092,7 @@ function propsView(m,r,cy,h,front){
   if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
   if(faded)c.restore()
  }
+  if(front===false)window.BridgeSeal?.draw(c,r,cy)
  window.LoadoutSheet?.drawWorld(r,cy,front)
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -6733,6 +6741,7 @@ function chapter(){const [title,num,boss]=volume()
  }
  return [title,boss,'Ch. '+num+' · '+(arenaWins()>=10?'Epilogue trials':volume()[3+(freeMode?0:Math.min(9,Math.max(0,db.checkpoint?.wave|0)))].split('|')[0])]}
 function drawFoe(f,r,deferInfo=false){
+ if(HavocBoss.seen(f)<=.05)return
  const size=FortArt.sizes[f.unit]||(f.boss?88:58)
  c.save();c.translate(f.x,f.y);if(!MobAnim.draw(c,f,r,size))if(!f.unit||!r.mobFX||(r.roam&&!r.roam.pack?.pvCamp)||!MobAnimator.body(c,f,size)){if(f.unit)Fighter.cue(f)
  c.fillStyle='#21112855';c.beginPath();c.ellipse(0,size*.4,size*.36,6,0,0,7);c.fill()
@@ -8131,7 +8140,7 @@ function step(dt){
  if(r.travel)return r.travel.full?undefined:explore(r,dt,x,y)
  tickArts(r,dt)
  if(!r.foes.length){
- if(r.buff[5]>0||r.buff[0]>0)return
+ if(HavocBoss.falling(r,dt)||r.buff[5]>0||r.buff[0]>0)return
  return r.roam?roamDone(r,true):waveDone(r)
  }
  if(r.pop)r.pop.life-=dt
@@ -8241,7 +8250,10 @@ function step(dt){
  if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
  stride(f,f.x-ox,f.y-oy,dt)
  }
+ const beaten=r.foes.find(f=>f.hp<=0&&f.hv)
+ if(beaten)HavocBoss.fall(beaten,r)
  r.foes=r.foes.filter(f=>f.hp>0)
+ if(r.fallen&&r.foes.length)HavocBoss.falling(r,dt)
  if(!r.fighter&&!r.roam&&r.land.route&&r.wave===5&&!has(115)&&r.foes.length<=1){
   const c5=r.land.nodes[4],hp5=Math.ceil((40+8*arenaWins())*(1+.18*4+.016*16)*.75)
   for(const [j,[dx,dy]] of [[-95,-55],[95,-55]].entries()){
@@ -8262,7 +8274,7 @@ function step(dt){
   }
  }
  if(r.hp<=0&&!r.dying){r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:2.15,dx:-(r.face||1),dy:0,cardShown:false};return}
- if(!r.foes.length&&!r.buff[0]&&!r.buff[5]&&!r.dying)r.roam?roamDone(r,true):waveDone(r)
+ if(!r.foes.length&&!r.fallen&&!r.buff[0]&&!r.buff[5]&&!r.dying)r.roam?roamDone(r,true):waveDone(r)
 }
 function circle(x,y,r,color,outline=false){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=c.strokeStyle=color;outline?c.stroke():c.fill()}
 const courts=SeaMemory.image(),arms=SeaMemory.image()
@@ -8566,7 +8578,7 @@ const ArenaMist=(()=>{
   const arena=getCampArena(r)
   if(!arena)return
   veilRings.length=0
-  r.travel={};r.foes=[]
+  r.travel={};r.foes=[];r.fallen=null
   r.arenaFX={x:arena.x,y:arena.y,r:arena.r,wide:arena.wide,state:'out',t:.22,fromAlpha:1,alpha:.62,expand:1.14}
   spawnVeilDissolveRing(arena.x,arena.y,arena.r)
   veilRings[0].elapsed=.22
@@ -8939,6 +8951,7 @@ function paint(){
   }
   c.restore()
  }
+ if(r.fallen)drawFoe(r.fallen,r,true)
  for(const f of r.foes)drawFoe(f,r,!!r.land.wild)
  showArts(r)
  if(r.charging>0){
@@ -8960,6 +8973,7 @@ function paint(){
  MobAnimator.effects(c,r,true)
  HavocBoss.air(c,r)
  if(r.land.wild)for(const f of r.foes){
+  if(HavocBoss.seen(f)<.5)continue
   c.save();c.translate(f.x,f.y)
   foeInfo(f,FortArt.sizes[f.unit]||(f.boss?88:58))
   c.restore()

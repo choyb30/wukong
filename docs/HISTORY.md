@@ -859,3 +859,22 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Removed: previews/, tools/snaps/, overview.jpg and pictures no code loads (legacy-gorge, east-sea, palace-court, palace-wings, biome-env, ravine-walls, shrine-burner). They are still in the GitHub history. The offline list went from 71 MB to 42 MB.
 - Profile > Erase all progress (`askErase`, `confirmErase`, `eraseAll` in profile-button-addon.js): backup offer, second confirm, then a fresh start. Music and frame rate settings stay.
 - The gold camp road is no longer drawn on the whole mountain map, only on Foothill camps, where the arrows show the way.
+
+## v83: Havoc's spell on the bridges (2026-12-23)
+- Hayden's idea: the Demon King of Havoc seals the river, so everything north of it (Bamboo Gorge included) opens with the story. bridge-seal.js closes the five river bridges on a new save. All four foothill camps crack the seal (`Fighter.ready`), launching the raft breaks it (`db.fighter.built` or id 112). `db.bridges` is then saved as true.
+- Saves already past the raft, on the north bank, or with a lit northern shrine open at once. Practice, replay and test links are never sealed.
+- Art: art/bridge-seal.webp, made from the arena rings and the dragon seal by tools/cut-bridge-seal.py. Test: tools/seal-test.js.
+
+## v83: the story of Map 1 (2026-12-23)
+- Hayden asked for mini cutscenes in the style of a Game Boy Advance game. story-scenes.js plays nine talks on the real map with a pop-up portrait and a text box, and his four scroll films (birth, first visits to Peach Blossom Valley and Bamboo Gorge, and the raid when Wukong leaves Subhuti). Each plays once and is kept in `db.scenes`.
+- Three scenes play in the middle of a Havoc fight (`here:true` in `SCENES`): `ridgerage` and `rage` before his phase 2, `fall` when he is on both knees in the north. The fight freezes, nobody leaves the ring, and `backToFight` carries on from the same moment. havoc-boss.js calls `StoryScenes.fight(id,r,f)`; each plays once. See them alone with `#scene-rage` and `#scene-fall`.
+- Scenes that hold up a quest use `must`: the quest still goes on if the player leaves halfway.
+- Launching the raft no longer ends chapter 1 (Hayden: "Carry on to quest 3"). `Fighter.launch` gives a camps-only save a mountain save at quest 2 with the materials, then `buildRaftComplete` moves it to quest 3. Saves that already finished chapter 1 stay finished.
+- He is "Stone Monkey" in the text box until Subhuti names him in quest 6.
+## v83: the two Havoc fights play differently (2026-12-23)
+- Red Ridge is unchanged. Quest 10 has its own attacks in havoc-boss.js: black wind (vanishes, the smoke follows you, swings from behind), blade throw (out and back, +50% damage while his hands are empty), three gales, and chained attacks below half health with a longer rest after.
+- Hair Clones or a new Stone Decoy catch the thrown blade and send it back: 5% of his health and a stagger.
+- `HavocBoss.seen` hides him, his bar and his label while he is wind. New file art/havoc-blade.webp (fallback drawing if missing).
+- New art from Hayden's Google Flow (approved 2026-12-23), art/mob-havoc-fall.webp: throw, bare hands and catch, hurt, dying. The green smoke in the last painted frame is not used.
+- He now has a defeat: about 1.6 s at Red Ridge (ends on one knee, because he returns) and 3.2 s in the north (falls flat, sword beside him). Nobody can hit or be hit by him then, and `waveDone` waits for it. The `freed` and `troop` scenes start from those same poses.
+- New painted faces from Hayden's Google Flow (2026-12-23): Little Monkey (`kid_happy`, `kid_scared`, `kid`), Monkey Scout (`scout`, `scout_sad`, `scout_urgent`) and Subhuti (`subhuti`, `subhuti_stern`, `subhuti_bye`) in art/story-faces.webp; boxes are in `FACES`. Name tags over village folk are hidden during a scene.

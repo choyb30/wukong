@@ -5,7 +5,7 @@ const {chromium}=require('playwright')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'}),errors=[]
  const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});p.on('pageerror',e=>errors.push(e.message))
- await p.goto((process.env.URL||'http://127.0.0.1:8000/')+'?nosplash#game');await p.waitForTimeout(900);await p.evaluate(()=>startFight());await p.waitForTimeout(400)
+ await p.goto((process.env.URL||'http://127.0.0.1:8000/')+'?nosplash#game');await p.waitForTimeout(900);await p.evaluate(()=>{db.bridges=true;startFight()});await p.waitForTimeout(400)
  const out=await p.evaluate(()=>{
   const L=run.land,w=L.wild,far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),bad=[]
   const step=l=>l.flatMap((q,i)=>{const n=l[i+1];if(!n)return [q];const k=Math.ceil(far(q,n)/16)||1;return Array.from({length:k},(_,j)=>({x:q.x+(n.x-q.x)*j/k,y:q.y+(n.y-q.y)*j/k}))})
