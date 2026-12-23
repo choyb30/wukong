@@ -9,6 +9,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v79: smoother walking on iPhone (2026-12-23)
+- `terrain` snaps the ground to the screen's own pixels, not whole map units (2 or 3 pixels), so it no longer jerks along under the trees.
+- Foothills ground: `glow` uses one saved soft spot per colour instead of a new gradient each time; `meadow`, `trails` and `slope` paint in steps. `TILE_STEPS` caps the steps in one frame, doubled when the tile is nearly in view.
+- Settings > Show frame rate (`speedMeter`, saved as `localStorage.wukongFps`): real numbers from the player's device.
+
 ## v75: Map 1 mistakes 8 to 15 (2026-12-23)
 From the scan of v73. The meadow now changes to the river basin along the first stream (`SEAM`, `weight`) instead of a straight cut. Two southern roads run off the map, the east glade road ends at its pavilion (`VISIT`), and the main road fades into trodden snow. Streams rise between rocks (`SPRING`) or run into the lake or off the map. Where water meets water the corners are rounded (`MOUTH`, `mouths` in sunken-water.js) and the tint is painted once. The village road goes round the hall beside camp 4 (`DETOUR`). Bare earth of the yards is painted over the round road ends (`earth` in `render`). Halls 7 and 8 have snow yards. Chests 124, 129 and 130 stood at the wrong halls since the painted sites were added in front of them in `w.courts`; they are back where their hints say. Stairs on flat ground (16) belong to the ledge work.
 

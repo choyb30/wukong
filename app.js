@@ -444,7 +444,7 @@ popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition',
 document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
-function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
+function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
 function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(habitAdapter.attachToBackup(db))],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
 // Reminds players to export progress, since browser storage can be cleared.
 function showNotice(){
@@ -1969,9 +1969,10 @@ function sprite(g,i,x,y,size,flip){
 }
 const unitsPerMetre=12,edge=Math.sqrt(5000000)*unitsPerMetre
 function terrain(m,x,y,h){
- // Snap to backing pixels, including camera shake. Share a single pixel
+ // Snap to the screen's own pixels, including camera shake. Whole map units are 2 or 3 pixels, and
+ // snapping to those made the ground jerk along under trees that moved smoothly. Share a single pixel
  // at each boundary. Keep at least one viewport of 512-unit tiles resident.
- const left=Math.floor(x),top=Math.floor(y),pad=m.wild?6:0
+ const pixel=c.getTransform().a||1,left=Math.round(x*pixel)/pixel,top=Math.round(y*pixel)/pixel,pad=m.wild?6:0
  const cam=run?.cam,cz=cam&&cam.zoom<.999?Math.max(.45,cam.zoom):1
  const padX=pad+(cz<1?Math.ceil((gameHUD.width/cz-gameHUD.width)/2)+Math.ceil(Math.abs((cam?.x??run?.px??0)-(run?.px??0)))+64:0)
  const padY=pad+(cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??run?.py??0)-(run?.py??0)))+64:0)
@@ -2006,7 +2007,12 @@ function terrain(m,x,y,h){
  const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y,wing=gameHUD.wing
  m.tileLook={x:left,y:top}
  if(painted||run?.subzone||Math.abs(vx)>200||Math.abs(vy)>200)return
- if(m.job){tileStep(m,shown,cacheLimit);return}
+ if(m.job){
+  // Hurry when the piece being painted is nearly in view, so it is never finished all at once.
+  const [i,j]=m.job.key.split(',').map(Number)
+  const away=Math.max(left-wing-pad-i*512-512,i*512-left-400-wing-pad,top-pad-j*512-512,j*512-top-h-pad)
+  tileStep(m,shown,cacheLimit,away<TILE_AHEAD/2?TILE_STEPS*2:TILE_STEPS);return
+ }
  const cx=left+200+vx*40,cy=top+h/2+vy*40
  let best=null,bestD=Infinity
  for(let j=Math.floor((top-TILE_AHEAD)/512);j*512<top+h+TILE_AHEAD;j++)
@@ -2023,21 +2029,21 @@ function terrain(m,x,y,h){
  if(m.paintTile){m.job={key,it:m.paintTile(i*512,j*512)};return}
  keepTile(m,key,m.render(i*512,j*512),shown,cacheLimit)
 }
-// Tiles ahead are painted a step at a time, for up to TILE_MS in each frame, starting TILE_AHEAD units
+// Tiles ahead are painted a step at a time, for up to TILE_MS and TILE_STEPS in each frame, starting TILE_AHEAD units
 // before they are needed. One that is needed sooner is finished on the spot.
-const TILE_MS=5,TILE_AHEAD=300
+const TILE_MS=5,TILE_STEPS=2,TILE_AHEAD=380
 let dab=null
 // Makes the browser draw what a sheet has so far, instead of saving it all up for one frame.
 function touch(sheet){
  if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
  dab.getContext('2d').drawImage(sheet,0,0,1,1,0,0,1,1)
 }
-function tileStep(m,shown,limit){
- const from=performance.now();let step
+function tileStep(m,shown,limit,steps){
+ const from=performance.now();let step,n=0
  do{
   step=m.job.it.next()
   if(step.value)touch(step.value)
- }while(!step.done&&performance.now()-from<TILE_MS)
+ }while(!step.done&&++n<steps&&performance.now()-from<TILE_MS)
  if(step.done){const key=m.job.key;m.job=null;keepTile(m,key,step.value,shown,limit)}
 }
 // Cuts out the trees and props of a coming tile, at most one new kind a frame. True when there are none left.
@@ -2091,8 +2097,17 @@ const foothills=(()=>{
 function seed(x,y){let s=(Math.imul(x,113721)+Math.imul(y,71839))|0;return ()=>((s=Math.imul(1664525,s)+1013904223|0)>>>0)/4294967296}
 function glow(g,x,y,rx,ry,col,a=0){
  g.save();g.translate(x,y);g.rotate(a);g.scale(rx,ry)
- let l=g.createRadialGradient(0,0,0,0,0,1);l.addColorStop(0,col);l.addColorStop(1,col.slice(0,7)+'00')
- g.fillStyle=l;g.fillRect(-1,-1,2,2);g.restore()
+ g.drawImage(glowStamp(col),-1,-1,2,2);g.restore()
+}
+// Speed: one soft spot per colour. A new gradient for every spot meant hundreds for each piece of ground.
+const glowStamps=new Map()
+function glowStamp(col){
+ let s=glowStamps.get(col)
+ if(!s){
+  s=document.createElement('canvas');s.width=s.height=128;const g=s.getContext('2d'),l=g.createRadialGradient(64,64,0,64,64,64)
+  l.addColorStop(0,col);l.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=l;g.fillRect(0,0,128,128);glowStamps.set(col,s)
+ }
+ return s
 }
 function dot(g,x,y,r,h,col,angle=0){
  g.fillStyle=col;g.beginPath();g.ellipse(x,y,r,h,angle,0,7);g.fill()
@@ -2181,32 +2196,39 @@ function setup(w,n,a){
  ],[[-123,-187,138,92],[151,-182,143,89],[-171,156,104,49],[133,85,98,60]])
  w.south={zones,hares}
 }
-function slope(g,X,Y,w,a){
+// Paints in steps like the others, and skips planted patches that don't reach this tile.
+function* slope(g,X,Y,w,a){
  for(let {ref,low,items} of w.south.zones){
   if(Math.hypot(ref.x-X-256,ref.y-Y-256)>960)continue
   g.save();g.translate(ref.x,ref.y)
   for(let [x,y,rx,ry,b] of low){
+   const reach=Math.max(rx,ry)*1.25+80
+   if(Math.abs(ref.x+x-X-256)>256+reach||Math.abs(ref.y+y-Y-256)>256+reach)continue
+   yield
    glow(g,x-8,y-44,rx*1.1,ry*1.2,'#ffe585ad',b)
    glow(g,x,y,rx,ry,'#163c25a7',b)
    glow(g,x,y+8,rx*.83,ry*.6,'#16443085',b)
    let R=seed(x,y)
    for(let i=0;i<160;i++){
+    if(i%40===39)yield
     const px=x+(R()-.5)*rx*1.7,py=y+(R()-.5)*ry+(px-x)*(b||0)
     grass(g,px,py,R)
     if(i%6===0)dot(g,px,py,1.8,1,R()>.4?'#ffe069bd':'#ffffc1b2')
    }
   }
+  yield
   for(let o of items)if(o.size>80)glow(g,o.x-ref.x+22,o.y-ref.y,o.size*.96,o.size*.35,'#123b2e9d',.22)
   if(ref===w.village){
    glow(g,0,-84,251,189,'#ffefd789')
-   for(let row=0;row<11;row++)for(let col=-1;col<2;col++){
+   for(let row=0;row<11;row++){if(row%3===0)yield;for(let col=-1;col<2;col++){
     let x=col*35-16,y=-220+row*18
     g.fillStyle='#86654581';g.beginPath();g.roundRect(x,y,34,18,3);g.fill()
     g.fillStyle=(row+col)%2?'#c4ac90':'#d8c5a2';g.beginPath();g.roundRect(x,y,34,16,3);g.fill()
     g.fillStyle='#ffeac9aa';g.fillRect(x+2,y,29,1)
     let J=seed(col,row+6)
     for(let m=0;m<12;m++)dot(g,x+J()*33,y+J()*16,1.5*J(),1,J()<.5?'#7857374a':'#fff7ed7d',.3)
-   }
+   }}
+   yield
    for(let sign of [-1,1]){
     let R=seed(31,sign)
     for(let i=0;i<167;i++)dot(g,sign*(R()*147+62),-226+R()*290,1.2+R()*1.6,.65+R(),R()>.4?'#f998a0cd':'#fff2eaca',R()*5)
@@ -2264,7 +2286,8 @@ function coverage(X,Y){
  return .5
 }
 let mixTile,paintTile
-function mask(g,X,Y,draw){
+// `draw`, `meadow` and `trails` paint in steps (see paintTile in mapBuild).
+function* mask(g,X,Y,draw){
  if(!mixTile){
   mixTile=document.createElement('canvas');mixTile.width=mixTile.height=35
   paintTile=document.createElement('canvas');paintTile.width=paintTile.height=512
@@ -2276,9 +2299,10 @@ function mask(g,X,Y,draw){
   min=Math.min(v,min);max=Math.max(v,max);data.data[4*(j*35+i)+3]=Math.round(255*v*v*(3-2*v))
  }
  if(!max)return
- if(min===1){draw(g);return}
+ if(min===1){yield* draw(g);return}
  const p=paintTile.getContext('2d')
- p.save();p.clearRect(0,0,512,512);p.translate(-X,-Y);draw(p);p.restore()
+ p.setTransform(1,0,0,1,0,0);p.globalCompositeOperation='source-over';p.globalAlpha=1
+ p.clearRect(0,0,512,512);p.translate(-X,-Y);yield* draw(p);p.setTransform(1,0,0,1,0,0)
  m.putImageData(data,0,0)
  p.save();p.globalCompositeOperation='destination-in';p.drawImage(mixTile,-24,-24,560,560);p.restore()
  g.drawImage(paintTile,X,Y)
@@ -2298,19 +2322,20 @@ function patch(i){
  }
  return patches[i]=b
 }
-function meadow(g,X,Y){
+function* meadow(g,X,Y){
  g.fillStyle='#66823578';g.fillRect(X,Y,512,512)
- for(let i=X/128-2;i<X/128+6;i++)for(let j=Y/128-2;j<Y/128+6;j++){
+ for(let i=X/128-2;i<X/128+6;i++){if(i%2===0)yield;for(let j=Y/128-2;j<Y/128+6;j++){
   const R=seed(i,j),x=i*128+R()*128,y=j*128+R()*128
   if(x<X-224||x>X+736||y<Y-224||y>Y+736)continue
   const warm=Math.sin(x/137+y/138)+Math.cos(y/101)>.1
   glow(g,x,y,126+R()*94,70+R()*55,warm?'#f6c94998':'#2d692d95',R()-.5)
   g.drawImage(patch(Math.floor(R()*4)),x-160,y-119)
- }
+ }}
 }
 // Each sample has its own seed. Clipping a long segment to the tile cannot
 // shift the sequence at the next tile or depend on the direction of travel.
-function paths(X,Y,w,fn){
+function* paths(X,Y,w,fn){
+ let n=0
  for(let i=0;i<w.bankRoutes.length;i++){
   const q=w.bankRoutes[i],p=q.pts
   for(let k=1;k<p.length;k++){
@@ -2320,19 +2345,20 @@ function paths(X,Y,w,fn){
    for(let h=0;h<cnt;h++){
     const x=a.x+dx*h/cnt,y=a.y+dy*h/cnt
     if(x<X-92||x>X+604||y<Y-92||y>Y+604)continue
-    fn(x,y,-dy/L,dx/L,q.spur?21:33,seed(k*7151+h,i+80))
+    fn(x,y,-dy/L,dx/L,q.spur?21:33,seed(k*7151+h,i+80));if(++n%25===0)yield
    }
   }
  }
 }
-function trails(g,X,Y,w,path,spurs=w.spurs){
+function* trails(g,X,Y,w,path,spurs=w.spurs){
  g.save();g.lineCap='round';g.lineJoin='round'
  for(const [k,c] of [[44,'#60532616'],[31,'#5e4f241b'],[19,'#795a3030'],[11,'#7453335c'],[6,'#ce985e8c'],[0,'#ddb477'],[-8,'#ebc990'],[-17,'#f4d798']]){
   g.strokeStyle=c
   for(let q of spurs){g.lineWidth=42+k;g.stroke(q.path)}
   g.lineWidth=66+k;g.stroke(path)
  }
- paths(X,Y,w,(x,y,dx,dy,r,R)=>{
+ yield
+ yield* paths(X,Y,w,(x,y,dx,dy,r,R)=>{
   for(let dir of [-1,1]){
    const p=dir*(r+3+4*Math.sin(x/24+y/35)+2*Math.sin(y/8-x/7)),u=x+dx*p,v=y+dy*p
    glow(g,u,v,10+R()*11,7+R()*10,R()>.45?'#dcab61a5':'#a77b4699')
@@ -3760,8 +3786,7 @@ function mapBuild(level,forts=false){
   paintGround(g,X,Y,noise,biomeOf,cellAt)
   yield tile
   if(south!==1)paintMountainTerraces(g,X,Y)
-  if(south===1)foothills.meadow(g,X,Y)
-  else if(south)foothills.mask(g,X,Y,ctx=>foothills.meadow(ctx,X,Y))
+  if(south)for(const _ of south===1?foothills.meadow(g,X,Y):foothills.mask(g,X,Y,ctx=>foothills.meadow(ctx,X,Y)))yield tile
   // Northern China vertical elevation biome washes (elliptical, staying strictly inside each belt).
   for(const b of firstMap.biomes){
    const bx=b.u*edge/100,by=b.v*edge/100,rx=b.rx*edge/100*1.1,ry=b.ry*edge/100*1.1
@@ -3865,8 +3890,7 @@ function mapBuild(level,forts=false){
   const roads=roadsHere(X,Y)
   if(south!==1){for(const _ of paintTrail(g,X,Y,roads.path,pen,noise,biomeOf,blendTile,roads.spurs,wild.bankRoutes,wild,roads.any))yield tile;yield tile;groundEdges(g,X,Y,wild.bankRoutes,noise,wild,underTile,biomeOf)}
   yield tile
-  if(south===1)foothills.trails(g,X,Y,wild,roads.path,roads.spurs)
-  else if(south)foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,roads.path,roads.spurs))
+  if(south)for(const _ of south===1?foothills.trails(g,X,Y,wild,roads.path,roads.spurs):foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,roads.path,roads.spurs)))yield tile
   yield tile
   // Yards again, over the round ends of their roads, so each road runs into the yard. Only the bare
   // earth is repainted, softly at its edge. The camps and the hamlet dress their own yards.
@@ -3987,7 +4011,7 @@ function mapBuild(level,forts=false){
   g.restore()
  }
  yield tile
- if(wild){foothills.slope(g,X,Y,wild,shrines);southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y)}
+ if(wild){for(const _ of foothills.slope(g,X,Y,wild,shrines))yield tile;southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y)}
  yield tile
  if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y);let drawn=0
  yield tile
@@ -9127,7 +9151,28 @@ const autoSharp={
   if(slow&&this.level<SHARPNESS.length-1){this.before=mean;this.set(this.level+1)}
  }
 }
+// Settings > Show frame rate: a small line of real numbers from this device, to find out why it stutters.
+const speedMeter={
+ on:(()=>{try{return localStorage.wukongFps==='1'}catch{return false}})(),t:[],code:[],box:null,at:0,
+ set(on){this.on=on;try{localStorage.wukongFps=on?'1':'0'}catch{};this.t=[];this.code=[];if(this.box)this.box.hidden=true},
+ tick(gap,code,now){
+  if(!this.on)return
+  if(!active){if(this.box)this.box.hidden=true;return}
+  if(gap>0&&gap<1000){this.t.push(gap);this.code.push(code);if(this.t.length>300){this.t.shift();this.code.shift()}}
+  if(now-this.at<1000||this.t.length<30)return
+  this.at=now
+  if(!this.box){
+   this.box=document.createElement('div');this.box.id='speedMeter'
+   this.box.style.cssText='position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 100px);z-index:60;padding:6px 9px;border-radius:9px;background:#08150fd9;color:#ffeec2;font:600 11px/1.45 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre'
+   document.body.append(this.box)
+  }
+  const s=[...this.t].sort((a,b)=>a-b),mean=l=>l.reduce((a,b)=>a+b,0)/l.length,late=s.filter(v=>v>s[s.length>>1]*1.6).length
+  this.box.hidden=false
+  this.box.textContent=Math.round(1000/mean(this.t))+' fps, usual frame '+s[s.length>>1].toFixed(0)+' ms\nlate frames '+late+' of '+s.length+', worst '+s.at(-1).toFixed(0)+' ms\ngame code '+mean(this.code).toFixed(1)+' ms, worst '+Math.max(...this.code).toFixed(0)+'\n'+c.canvas.width+'x'+c.canvas.height+', sharpness '+autoSharp.limit()+', x'+devicePixelRatio
+ }
+}
 function frame(t){
+ const began=performance.now()
  if(window.JadeSeal?.leaving){requestAnimationFrame(frame);return}
  if(!active&&!run&&!$('game').hidden&&$('idleSpace')&&t-(frame.idle||0)>33){
  // The start screen has its own clock. Sharing `last` meant a fast phone never drew Wukong here.
@@ -9137,6 +9182,7 @@ function frame(t){
  try{if(active){if(modal.open)pauseFight();else{if(!gameHUD.picking)step(Math.max(0,Math.min(.04,(t-last)/1000)));paint()}}}
  catch(err){gameFault(err)}
  autoSharp.tick(t-last)
+ speedMeter.tick(t-last,performance.now()-began,t)
  last=t;requestAnimationFrame(frame)}
 // An unexpected error pauses the game instead of freezing it.
 function gameFault(err){
