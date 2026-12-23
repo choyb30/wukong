@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('assert')
  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/?nosplash#combat-tap',{waitUntil:'commit'});await p.waitForFunction(()=>!!window.FightSounds&&typeof run!=='undefined'&&run?.foes?.length>0,null,{timeout:60000})
  await p.keyboard.press('x');await p.waitForFunction(()=>FightSounds.state.ready,null,{timeout:45000,polling:300})
  const s=await p.evaluate(()=>FightSounds.state.starts.map((t,i)=>+(t-i*.9).toFixed(3)))
- console.log('every sound begins',Math.min(...s),'to',Math.max(...s),'s into its slot');assert(s.length===19&&Math.max(...s)<.2&&Math.min(...s)>.03)
+ console.log('every sound begins',Math.min(...s),'to',Math.max(...s),'s into its slot');assert(s.length===20&&Math.max(...s)<.2&&Math.min(...s)>.03)
  for(const form of [0,3]){
   const r=await p.evaluate(async form=>{
    const real=window.step;window.step=()=>{};active=true;window.formStage=form;try{formStage=form}catch{}

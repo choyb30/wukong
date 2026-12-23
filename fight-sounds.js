@@ -13,7 +13,7 @@ const FightSounds=(()=>{
  const WARN_GAP=.15,GRUNT_GAP=.45        // seconds before the next scrape, and before the same enemy is heard hurt again
  const BIG=.74                           // bosses sound this much deeper
  // Which sounds in the file belong to what; must match the list in tools/make-fight-sounds.py.
- const SLOT=.9,TAKES={swing:[0,1,2],hit:[3,4],heavy:[5],slam:[6],dodge:[7,8,9],hurt:[10,11,12,13],warn:[14],grunt:[15,16],fall:[17],perfect:[18]},COUNT=19
+ const SLOT=.9,TAKES={swing:[0,1,2],hit:[3,4,5],heavy:[6],slam:[7],dodge:[8,9,10],hurt:[11,12,13,14],warn:[15],grunt:[16,17],fall:[18],perfect:[19]},COUNT=20
  let ctx=null,buffer=null,loading=false,starts=[],who=null,punch=null,landed=false,swing=0,dodge=null,yelped=-9,foes=new Map(),clock=0,warned=-9
  const last={},counts={}
  const on=()=>{try{return localStorage.wukongFightSounds!=='off'}catch{return true}}

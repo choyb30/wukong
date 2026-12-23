@@ -1,6 +1,6 @@
 # Packs the fight sounds into art/sfx/fight.m4a for fight-sounds.js:
 #   python3 -I tools/make-fight-sounds.py FOLDER_WITH_MP3S
-# punch, slam, monkey, blade, breath and bodyfall (.mp3) are ElevenLabs recordings. The swings and the dodge are made here from
+# punch, smack, slam, monkey, blade, breath and bodyfall (.mp3) are ElevenLabs recordings. The swings and the dodge are made here from
 # filtered noise (the recorded swing was only a click), and so is the ring of a perfect dodge. Sound n starts at n*SLOT seconds, in the order of the list at the end.
 import os, subprocess, sys
 import numpy as np
@@ -51,11 +51,14 @@ def ring(length, pitch):
     t = np.arange(int(length * RATE)) / RATE
     return even(edges(sum(v * np.sin(2 * np.pi * pitch * k * t) * np.exp(-t / d) for k, v, d in ((1, 1, .2), (1.003, .6, .22), (2.76, .3, .09), (5.4, .1, .04))), .003, .15))
 
-punch, slam, monkey, blade, breath, bodyfall = (load(n) for n in ('punch', 'slam', 'monkey', 'blade', 'breath', 'bodyfall'))
-thud = lambda at: take(punch, at, .2, 140, 2600)
+punch, smack, slam, monkey, blade, breath, bodyfall = (load(n) for n in ('punch', 'smack', 'slam', 'monkey', 'blade', 'breath', 'bodyfall'))
+def blow(at, low_at, body=.55):
+    """A punch: the sharp smack on top, with the dull thud under it for weight. More `body` = more muffled."""
+    a, b = take(smack, at, .16, 250, 8000, .001, .08), take(punch, low_at, .2, 140, 2600); b = b * body; b[:len(a)] += a
+    return even(b)
 SOUNDS = [
     whoosh(.17, 420, 1500, .45), whoosh(.19, 380, 1300, .5), whoosh(.16, 480, 1750, .4),          # swing
-    thud(.47), thud(2.74),                                                                        # hit
+    blow(.55, 2.74), blow(2.43, .47), blow(3.22, 2.74),                                           # hit
     whoosh(.30, 240, 1000, .75),                                                                  # heavy: the wind-up
     take(slam, .225, .78, 95, 2800),                                                              # slam
     whoosh(.34, 260, 800, .35), whoosh(.38, 230, 720, .4), whoosh(.32, 290, 880, .35),            # dodge
