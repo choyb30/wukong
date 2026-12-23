@@ -1,0 +1,69 @@
+// Fight sounds: Wukong's swing, his blow landing, the heavy slam, the dodge, and a monkey yelp when he is hit.
+// Settings > Fight sounds turns them off; the choice is kept in localStorage.wukongFightSounds, outside the save.
+// All of them are in art/sfx/fight.m4a, made by tools/make-fight-sounds.py.
+const FightSounds=(()=>{
+ // FIGHT SOUND TUNING (0 = silent, 1 = full). Hayden wants every sound low, like background.
+ const LOUD={swing:.1,hit:.16,heavy:.1,slam:.2,dodge:.1,hurt:.18}
+ const VARY={pitch:.07,loud:.2}          // no two sound quite the same
+ const VOICE=[1.14,1.06,.94,.86,.78]     // pitch of his yelp: Awakening is high, the Monkey King is deep
+ const LAST_YELP=.72                     // his yelp when he falls is slower and deeper still
+ const YELP_GAP=.45                      // seconds before he can yelp again
+ // Which sounds in the file belong to what; must match the list in tools/make-fight-sounds.py.
+ const SLOT=.9,TAKES={swing:[0,1,2],hit:[3,4],heavy:[5],slam:[6],dodge:[7,8,9],hurt:[10,11,12,13]},COUNT=14
+ let ctx=null,buffer=null,loading=false,starts=[],who=null,punch=null,landed=false,swing=0,dodge=null,yelped=-9
+ const last={},counts={}
+ const on=()=>{try{return localStorage.wukongFightSounds!=='off'}catch{return true}}
+ async function load(){
+  if(loading||buffer)return;loading=true
+  try{
+   const res=await fetch('art/sfx/fight.m4a');if(!res.ok)throw 0
+   const data=await res.arrayBuffer(),b=await new Promise((ok,no)=>ctx.decodeAudioData(data,ok,no)),d=b.getChannelData(0)
+   // Phones add a little silence in front, so find where each sound really begins.
+   starts=Array.from({length:COUNT},(_,i)=>{
+    const from=Math.floor(i*SLOT*b.sampleRate),to=Math.min(d.length,from+Math.floor(SLOT*.5*b.sampleRate))
+    for(let k=from;k<to;k++)if(Math.abs(d[k])>.006)return Math.max(0,k/b.sampleRate-.004)
+    return i*SLOT+.05
+   })
+   buffer=b
+  }catch{setTimeout(()=>{loading=false},15000)}   // no signal: try again later
+ }
+ // Phones only allow sound after a tap.
+ function wake(){
+  if(!on())return
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ctx=new AC()}catch{return}}
+  if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{})
+  load()
+ }
+ for(const e of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(e,wake,{passive:true})
+ document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(on())ctx.resume().catch(()=>{})})
+ function play(kind,rate=1){
+  counts[kind]=(counts[kind]||0)+1
+  if(!on()||!ctx||ctx.state!=='running'||!buffer)return
+  const list=TAKES[kind];let k=Math.floor(Math.random()*list.length);if(list.length>1&&k===last[kind])k=(k+1)%list.length;last[kind]=k
+  const vary=v=>1+(Math.random()*2-1)*v,s=ctx.createBufferSource(),g=ctx.createGain()
+  s.buffer=buffer;s.playbackRate.value=rate*vary(VARY.pitch);g.gain.value=LOUD[kind]*vary(VARY.loud)
+  s.connect(g);g.connect(ctx.destination);s.start(0,starts[list[k]],SLOT-.08)
+ }
+ // From `hurt` in app.js, each time Wukong loses health.
+ function yelp(r){
+  const now=performance.now()/1000,fell=r.hp<=0
+  if(now-yelped<YELP_GAP&&!fell)return
+  yelped=now;play('hurt',(VOICE[formStage]||1)*(fell?LAST_YELP:1))
+ }
+ // Called once a frame: spots a new swing, slam or dodge.
+ function tick(r){
+  if(!r||!active){who=null;return}
+  if(who!==r){who=r;punch=r.punch;landed=!!r.punch?.hit;swing=r.swing||0;dodge=r.dodge;return}
+  const p=r.punch
+  if(p&&p!==punch){play(p.heavy?'heavy':'swing');landed=false}
+  if(p?.heavy&&p.hit&&!landed)play('slam')
+  punch=p;landed=!!p?.hit&&!!p.heavy
+  if((r.swing||0)>swing+.2)play('swing')          // the grown forms swing without a combo
+  swing=r.swing||0
+  if(r.dodge&&r.dodge!==dodge)play('dodge')
+  dodge=r.dodge
+ }
+ function set(value){try{localStorage.wukongFightSounds=value?'on':'off'}catch{};if(value)wake()}
+ return {on,set,tick,yelp,hit:()=>play('hit'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
+})()
+window.FightSounds=FightSounds

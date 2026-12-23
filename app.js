@@ -547,7 +547,7 @@ popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition',
 document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
-function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=steps type=checkbox '+(window.Footsteps?.on()?'checked':'')+' onchange="Footsteps.set(this.checked)">Footsteps</label><p>Grass, snow, dirt, wood and stone each sound different. Sounds made with elevenlabs.io.</p></div><div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
+function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=steps type=checkbox '+(window.Footsteps?.on()?'checked':'')+' onchange="Footsteps.set(this.checked)">Footsteps</label><p>Grass, snow, dirt, wood and stone each sound different.</p></div><div class="setGroup"><label class=setSwitch><input id=fightSounds type=checkbox '+(window.FightSounds?.on()?'checked':'')+' onchange="FightSounds.set(this.checked)">Fight sounds</label><p>Swings, hits, slams, dodges, and a yelp when Wukong is hurt. Sounds made with elevenlabs.io.</p></div><div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
 function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(habitAdapter.attachToBackup(db))],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
 // Reminds players to export progress, since browser storage can be cleared.
 function showNotice(){
@@ -7431,6 +7431,7 @@ function landPunch(r,dt){
    if(e.hp<=0&&stats.n>=5)r.hp=Math.min(stats.hp,r.hp+4)
   }
   if(p.heavy)r.slashFX={x:r.x,y:r.y,a:p.a,t:.30,heavy:true}
+  if(landed&&!p.heavy)window.FightSounds?.hit()
   if(landed&&!p.heavy)r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
  }
  if(p.t>(p.heavy?HEAVY_TIME:.21)){
@@ -8384,7 +8385,7 @@ function step(dt){
  function hurt(scale,unblockable=false,lethal=false){
  if(unlimited()||(!unblockable&&(r.stone||r.inv>0))||r.dying)return
  const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*damageKept()*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*(1-pillarBonus().armor))
- r.hp=Math.max(0,r.hp-damage);r.inv=.62;r.hurt=.28;r.charging=0
+ r.hp=Math.max(0,r.hp-damage);window.FightSounds?.yelp(r);r.inv=.62;r.hurt=.28;r.charging=0
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
  if(src)r.face=src.x>=r.x?1:-1
@@ -8430,6 +8431,7 @@ function step(dt){
  magicHit(f,stats.atk*r.power*strikePower(),true);hitAny=true
  if(formStage===2)break
  }
+ if(hitAny)window.FightSounds?.hit()
  if(hitAny)r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
  }
  }
@@ -9456,7 +9458,7 @@ function frame(t){
  frame.idle=t;paint();c.save();c.translate(200,85);c.scale(1.5,1.5)
  heroSprite({x:0,y:0,time:t/1000,face:1});c.restore()
  }
- try{if(active){if(modal.open)pauseFight();else{if(!gameHUD.picking){step(Math.max(0,Math.min(.04,(t-last)/1000)));window.Footsteps?.tick(run)}paint()}}}
+ try{if(active){if(modal.open)pauseFight();else{if(!gameHUD.picking){step(Math.max(0,Math.min(.04,(t-last)/1000)));window.Footsteps?.tick(run);window.FightSounds?.tick(run)}paint()}}}
  catch(err){gameFault(err)}
  autoSharp.tick(t-last)
  speedMeter.tick(t-last,performance.now()-began,t)
