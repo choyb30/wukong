@@ -349,7 +349,7 @@ function stroke(g,x,y,X,Y,color,w=1){
  g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=color;g.lineWidth=w;g.stroke()
 }
 const washes=new Map()
-for(const color of ['#2a4c39ad', '#30261c55', '#30261c75', '#32261a5a', '#405f2caa', '#453e2413', '#4b442a66', '#51452f66', '#70835246', '#73603322', '#a1ec4db3', '#a89e68ad', '#c5ad7add', '#c9b27fb0', '#e0c98e6b', '#e9c78fbd', '#efffff72', '#f3fffd20', '#fc372ab5', '#fcdfab42', '#fce4a820', '#ffa13566', '#ffab5c59', '#ffb33d55', '#fffce78a']){
+for(const color of ['#2a4c39ad', '#30261c55', '#30261c75', '#32261a5a', '#405f2caa', '#453e2413', '#4b442a66', '#51452f66', '#70835246', '#73603322', '#a1ec4db3', '#a89e68ad', '#c5ad7add', '#e0c98e6b', '#e9c78fbd', '#efffff72', '#f3fffd20', '#fc372ab5', '#fcdfab42', '#fce4a820', '#ffa13566', '#ffab5c59', '#ffb33d55', '#fffce78a']){
  const stamp=off(96,96),g=stamp.getContext('2d')
  const v=g.createRadialGradient(48,48,0,48,48,48)
  v.addColorStop(0,color);v.addColorStop(.55,color);v.addColorStop(1,'transparent')
@@ -560,7 +560,7 @@ sprite=function(g,id,x,y,size,flip){
 // Open axes and walk-through thresholds have no center blocker.
 const plans=[
  // The river hamlet. Leave the incoming trail between the workshop and stall.
- [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',163,9,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['b7',-98,118,73],['b7',32,98,68]],
+ [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',166,-12,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['b7',-98,108,73],['b7',32,108,73,0,true]],
  // At the chimes the old through-trail crosses 54 units east of its guide pin.
  [['l1',54,-44,166],['t4',-37,9,54,9],['t4',142,6,54,9],['t3',-67,-55,74],['t3',175,-55,74],['t2',-113,-27,39],['t5',-42,104,58,7]],
  // Leave the original four training dummies and their interaction lane open.
@@ -735,7 +735,19 @@ function seal(g,rx,ry){
  }
  g.restore()
 }
+// Soft packed earth for the hamlet yard and the mouths of its two paths, so nothing leaves a seam:
+// centre x and y from the survey marker, half width, half height.
+const YARD=[[0,-4,172,118],[135,38,100,56],[-34,-92,46,62],[78,100,112,34]]
+function yardPatch(g,color){
+ for(const [x,y,rx,ry] of YARD){
+  g.save();g.translate(hamlet.x+x,hamlet.y+y);g.scale(rx,ry)
+  const v=g.createRadialGradient(0,0,0,0,0,1)
+  v.addColorStop(0,color);v.addColorStop(.5,color);v.addColorStop(1,color.slice(0,7)+'00')
+  g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
+ }
+}
 function garden(g,o){
+ if(o===hamlet)yardPatch(g,'#c3ac7ed0')
  g.save();g.translate(o.x,o.y)
  fade(g,0,0,o.r,o.r*.84,'#70835246')
  if(o===hamlet||o===glade||o.i===5){
@@ -770,8 +782,6 @@ function garden(g,o){
    g.restore()
   }
  }else if(o===hamlet){
-  // Trodden earth leads from the yard on to the planks (Hayden: no stone steps here).
-  fade(g,DOCK.x,84,92,44,'#c9b27fb0')
   SunkWater.dock(g,DOCK.x,DOCK.y,DOCK.w,DOCK.h)
  }else if(o===dojo){seal(g,64,42);paving(g,0,92,37,5)}
  else if(o===glade){
@@ -892,7 +902,9 @@ paintTrail=function(g,X,Y,path,pen,noise,biomeOf,blend,spurs,routes,wild){
    r.lineWidth=width-inset;r.globalAlpha=opacity;r.stroke(line)
   }
  }
- r.globalAlpha=1;r.globalCompositeOperation='source-in'
+ // No moss lip inside the hamlet yard: its paths run straight into the open earth.
+ r.globalAlpha=1;yardPatch(r,'#ffffff')
+ r.globalCompositeOperation='source-in'
  r.drawImage(moss.layer,X,Y);r.restore()
  g.save();g.globalAlpha=.87;g.drawImage(moss.rim,X,Y);g.restore()
 }
@@ -1015,11 +1027,11 @@ drawTrailStops=function(r,cy,h){
    c.globalAlpha=1-k;fade(c,-120+Math.sin(k*6+t)*8,-119-k*55,8+k*12,12,'#fffce78a')
   }
   c.globalAlpha=1
-  for(const [id,a,b,size] of plans[o.i]){
+  for(const [id,a,b,size,,flip] of plans[o.i]){
    if(o===cavern&&id==='brazier'&&caveBack)continue
    if(['b7','brazier','b5','t4','env_stonelantern','lantern'].includes(id)){
     const v=b-size*(id==='b5'?.21:id==='b7'?.53:id==='t4'?.57:.72),d=20+4*Math.sin(t*7+a)
-    fade(c,a+(id==='b7'?size*.14:0),v,d,d,'#ffb33d55')
+    fade(c,a+(id==='b7'?size*(flip?-.14:.14):0),v,d,d,'#ffb33d55')
    }else if(id==='env_ginseng'||id==='l7')fade(c,a,b-19,19,16,'#ffab5c59')
   }
   if(o.i===8)for(const a of [-11,83])fade(c,a,gateY-46,31,38,'#ffa13566')

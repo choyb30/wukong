@@ -772,3 +772,5 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Hayden: the old dock was slanted and cut off. A straight one now runs on from the yard over the water (the stone steps are gone, Hayden), with a moored boat (`SunkWater.dock`, `DOCK` in bamboo-gorge-addon.js, art/river-dock.webp). Wukong can walk out on it (`wild.dock`).
 - The Courtyard patrol stood in the river; it now walks the grass west of the hamlet.
 - Hayden: no floating place names or "Cleared" tags on the walking map (`PLACE_NAMES` at the top of app.js, `placeLabel`). People's names, action hints and the big map keep theirs.
+- The two dock lamps are a mirrored pair, level with each other, lanterns facing in over the planks.
+- The river path ran along the yard's edge and its round mossy end lay over the earth. It now comes in from the side and opens into the yard (`YARD`, `yardPatch` in bamboo-gorge-addon.js; `northBank`).

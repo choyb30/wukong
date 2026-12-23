@@ -47,11 +47,11 @@ const SunkWater=(()=>{
  }
  const soften=l=>{for(let k=0;k<3;k++)l=l.flatMap((p,i)=>{const q=l[i+1];return !i?[p]:!q?[p]:[{x:(l[i-1].x+3*p.x)/4,y:(l[i-1].y+3*p.y)/4},{x:(3*p.x+q.x)/4,y:(3*p.y+q.y)/4}]});return l}
  const pathOf=pts=>{const p=new Path2D();pts.forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));return p}
- // Keep a side path on the north bank. It stops at the right edge of the yard, short of the lamps.
+ // Keep a side path on the north bank. It runs on into the middle of the yard.
  function northBank(sp,line,half){
-  const clear=half+66,last=sp.pts.at(-1),end={x:last.x+120,y:last.y-30},out=[]
+  const clear=half+66,last=sp.pts.at(-1),end={x:last.x+40,y:last.y-56},out=[]
   for(const p of sp.pts){
-   if(p.x<end.x+60)continue
+   if(p.x<end.x+115)continue
    const q=nearest(line,p.x,p.y),up=q.u<0?1:-1,n={x:q.v*-up,y:q.u*up},off=(p.x-q.x)*n.x+(p.y-q.y)*n.y
    out.push(off>=clear||q.d>900?p:{x:q.x+n.x*clear,y:q.y+n.y*clear})
   }
