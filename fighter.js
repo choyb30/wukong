@@ -1,5 +1,11 @@
 // Story level 1 only. Positions use the same top-left origin as the atlas.
 const Fighter=(()=>{
+ // BOSS PHASE TUNING · below half health (camp chiefs, the Peach Valley commander, the gorge warlord).
+ // The Demon King of Havoc has his own numbers in havoc-boss.js.
+ const STAGGER_REST=4      // seconds before the same mob can be staggered again
+ const PHASE2_SPEED=1.9     // how much faster they move, think and strike
+ const PHASE2_CHAIN=3       // blows in a row before they leave an opening
+ const PHASE2_WARNING=.62   // warning before each chained blow, in seconds before the speed-up
  const camps=[
   ['Smoldering Foothill',.295,.895,1,3,'Hemp Rope & Bindings','Hemp Rope'],
   ['The Hollow Grove',.130,.910,4,5,'Waterproof Pitch & Resin','Waterproof Pitch'],
@@ -164,14 +170,13 @@ const Fighter=(()=>{
   persist()
  }
  function reset(r){
-  const f=r.fighter,w=r.land.wild,p=r.travel?{x:r.px,y:r.py}:r
-  const village=w.village,fire=w.safeFire,home=dist(p,fire)<=dist(p,village)?fire:{x:village.x-160,y:village.y+58}
+  const f=r.fighter,home=nearestShrine(r)
   Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
-  Object.assign(r,{wave:target(r).first-1,hp:stats.hp,travel:{},fallen:null,px:home.x,py:home.y,arenaFX:null,cam:null})
+  Object.assign(r,{wave:target(r).first-1,hp:shaken()?Math.max(r.hp,Math.ceil(stats.hp*WAKE_HEALTH)):stats.hp,travel:{},fallen:null,px:home.x,py:home.y,arenaFX:null,cam:null})
   if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
   checkpoint(r)
   active=false;drag=null;keys.clear();run=null;deck();paint()
-  panel.innerHTML='<small>DEFEAT</small><h2>Fallen in the Foothills.</h2><p>Retreating to '+(home===fire?'Campfire':'Village')+'.</p><button class="gold" onclick="startFight()">Continue</button>'
+  panel.innerHTML='<small>DEFEAT</small><h2>Fallen in the Foothills.</h2><p>Awake at '+home.name+'.</p><button class="gold" onclick="startFight()">Continue</button>'
   const overlay=panel.lastChild
   setTimeout(()=>{if(!run&&overlay.isConnected&&!freeMode&&location.hash==='#game'&&!modal.open)startFight()},2400)
  }
@@ -234,7 +239,9 @@ const Fighter=(()=>{
   const dealt=Math.max(critical?2:1,raw-armor)
   if(!sturdy(f)&&!f.dash){
    f.stress=(f.stress||0)+(r.combat?.stagger||2)*(basic?1:2)
-   if(f.stress>=7){f.stress=0;f.plan=null;f.t=.75;f.stunned=.34}
+   // On the first map a mob that was just staggered shrugs off blows for a while, so mashing can't lock it down.
+   const firm=onFirstMap()&&(r.fxTime||0)-(f.staggerAt??-99)<STAGGER_REST
+   if(f.stress>=7&&!firm){f.stress=0;f.plan=null;f.t=onFirstMap()?.4:.75;f.stunned=.34;f.staggerAt=r.fxTime||0}
   }
   return chip?Math.min(2,dealt):dealt
  }
@@ -242,6 +249,7 @@ const Fighter=(()=>{
   const f=r.fighter
   if(f)f.wait=Math.max(0,f.wait-dt)
   if(r.travel)return
+  chiefs(r)
   r.battleTime=(r.battleTime||0)+dt
   const king=r.foes.find(e=>e.unit==='Havoc'||e.unit==='PV_Commander')
   if(!king||king.hp<=0)return
@@ -256,12 +264,20 @@ const Fighter=(()=>{
   }
   if(king.hp<king.max*.5)king.phase2=true
  }
+ // Camp chiefs have a second phase too: below half health they speed up and chain three blows.
+ function chiefs(r){
+  if(r.travel)return
+  for(const f of r.foes)if(!f.phase2&&f.hp>0&&f.hp<f.max*.5&&(f.unit==='Chieftain'||f.gorgeUnit&&f.boss)){
+   f.phase2=true;f.stunned=0;f.t=.7
+   r.callout={text:(f.name||titles[f.unit]).toUpperCase()+' ENRAGED!',col:'#ff7a5c',t:1.1,x:f.x,y:f.y-70}
+  }
+ }
  function tick(f,r,dt,hurt){
   if(f.unit==='Havoc'&&!r.preview)return HavocBoss.tick(f,r,dt,hurt)
   const kind=f.unit,king=kind==='Havoc'||kind==='PV_Commander',ranged=kind==='Slinger'||kind==='Shaman'||kind==='PV_Slinger'
   const brute=kind==='Brute'||kind==='PV_Brute',raider=kind==='Raider'||kind==='PV_Raider',charger=kind==='Scout'||kind==='PV_Smuggler'
   const pv=String(kind).startsWith('PV_')
-  const rate=f.phase2?(pv?1.68:1.75):kind==='Chieftain'&&r.battleTime>=25?1.5:1
+  const rate=f.phase2?PHASE2_SPEED:kind==='Chieftain'&&r.battleTime>=25?1.5:1
   f.broken=Math.max(0,(f.broken||0)-dt)
   if(f.stunned>0){f.stunned-=dt;return}
   dt*=rate
@@ -301,8 +317,9 @@ const Fighter=(()=>{
   }
   if((f.t-=dt)>0||d>reach)return
   const follow=f.combo
-  f.combo=!follow&&(raider||f.phase2)
-  const lane=charger,laneLen=pv?175:180,duration=lane?.6:follow?.38:king?(pv?.92:.94):brute?(pv?1.05:1.1):raider?(pv?.42:.39):.72
+  f.chain=follow?(f.chain||1)+1:1
+  f.combo=f.phase2?f.chain<PHASE2_CHAIN:!follow&&raider
+  const lane=charger,laneLen=pv?175:180,duration=lane?.6:follow?(f.phase2?PHASE2_WARNING:.38):king?(pv?.92:.94):brute?(pv?1.05:1.1):raider?(pv?.42:.39):.72
   const radius=ranged?(kind==='Shaman'?53:32):lane?laneLen:reach+14
   const power={Havoc:1.4,Brute:1.55,Chieftain:1.2,Scout:.84,Raider:.65,Shaman:.51,PV_Raider:.66,PV_Slinger:.58,PV_Smuggler:.82,PV_Brute:1.38,PV_Commander:1.35}[kind]||.78
   f.plan={a,duration,left:duration,follow:!!follow,lane,ground:ranged,radius,width:26,power,arc:king?(pv?1.95:1.98):brute?1.4:.94,

@@ -61,6 +61,14 @@ const LoadoutSheet=(()=>{
   }
   c.restore()
  }
+ // Every place Wukong can wake up after a defeat, with the name shown to the player.
+ function shrines(r){
+  const w=r.land.wild,spring=w?.peachValley?.byId?.L5
+  return [...(w?.village?[{x:w.village.x-160,y:w.village.y,name:'the Village Shrine'}]:[]),
+   ...camps(r).map((t,i)=>({x:t.x,y:t.y,name:t.name||(i||!w?.safeFire?'the Camp Shrine':'the Foothills Camp Shrine')})),
+   ...(spring?[{x:spring.x,y:spring.y,name:'Whispering Spring Shrine'}]:[]),
+   ...(r.land.shrines||[]).filter(t=>r.collected?.includes(t.id)).map(t=>({x:t.x,y:t.y,name:t.title||'the mountain shrine'}))]
+ }
  function atShrine(){
   const r=run
   if(!r?.travel||!r.land||r.hall||r.subzone)return false
@@ -280,6 +288,6 @@ const LoadoutSheet=(()=>{
  addEventListener('hashchange',()=>{wasActive=false;close()})
  addEventListener('resize',()=>{if(shown)render()})
  addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(loadArt));pip()
- return {open,close,toggle(){shown?close():open()},attune,atShrine,canUpgrade,drawBody,drawWorld,get shown(){return shown}}
+ return {open,close,toggle(){shown?close():open()},attune,atShrine,shrines,canUpgrade,drawBody,drawWorld,get shown(){return shown}}
 })()
 window.LoadoutSheet=LoadoutSheet

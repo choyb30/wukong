@@ -107,6 +107,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 - New art: save it as WebP. Run `python3 -I tools/shrink-art.py` if a PNG or JPG lands in art/ (it converts and fixes the names in the code). Screenshots and test captures never go in the game folder.
 - Erase all progress (profile): `askErase`, `eraseAll` in profile-button-addon.js. A new storage key must be added to its `SAVE_KEYS`. Test: `node tools/erase-test.js`.
 - Habit rewards or copper: `checkHabit`, `copperRate`; shop in `satchel`.
+- First map difficulty: DIFFICULTY TUNING in habit-progression-addon.js, BOSS PHASE TUNING in fighter.js, test tools/difficulty-test.js. Defeat and shrines: `riseAtShrine` in app.js.
 - Headband (missed days): rules and numbers in `HEADBAND` and `getDailyAura` (habit-progression-addon.js); `Fighter.rank` and `headband()` feed fights. Art: tools/cut-home-awakening.py.
 - Camp or enemy strength: fighter.js, `scaleFoe`, `combatModifiers`; Peach and Bamboo camps in their own files.
 - Enemy art: add the sheet to `FILES` and a line to `MOB_SHEETS` in mob-anim.js. `MobAnim.key` picks the sheet; `f.skin` overrides it. Missing art falls back to the old drawing. Don't add mob sheets to sw.js.

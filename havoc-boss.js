@@ -6,6 +6,9 @@ const HavocBoss=(()=>{
  // ===== HAVOC TUNING (seconds, game units, damage multipliers) =====
  const PAUSE=.6            // rest between attacks in phase 1
  const PHASE2_PAUSE=.8     // phase 2 rests are this fraction of phase 1 (20% shorter)
+ const RIDGE_PAUSE2=.5     // Red Ridge below half health: his rests are this fraction of phase 1
+ const RIDGE_TELL2=.82     // and his warnings this fraction of normal
+ const RIDGE_CHAIN=.45     // and this is the chance that one attack runs straight into the next
  const WALK_SPEED=112
  const CLOSE=118,MID=205   // distance bands for choosing an attack
  const FURY=60             // seconds before his damage rises to x2.5
@@ -58,7 +61,8 @@ const HavocBoss=(()=>{
  }
  // What an attack can run into when he chains.
  const CHAINS={WIND_STEP:['TEMPEST','WIND_STEP'],WIND_RUSH:['CLEAVE','WIND_STEP'],GALE_FAN:['WIND_RUSH','WIND_STEP'],CLEAVE:['WIND_STEP'],TEMPEST:['GALE_FAN']}
- const north=f=>!f.unit
+ const RIDGE_CHAINS={BACKHAND:['CLEAVE','TEMPEST'],CLEAVE:['BACKHAND','GALE_SLASH'],WIND_RUSH:['CLEAVE','TEMPEST'],TEMPEST:['GALE_SLASH','WIND_RUSH'],GALE_SLASH:['WIND_RUSH']}
+ const north=f=>!f.unit,chains=f=>north(f)?CHAINS:RIDGE_CHAINS
  const ROAR_TELL={label:'Roar'}
  function mind(f,r){
   if(!f.hv){
@@ -99,7 +103,7 @@ const HavocBoss=(()=>{
   const reach=m.reach?Math.min(m.reach,d):m.radius
   h.x=f.x+Math.cos(h.a)*reach;h.y=f.y+Math.sin(h.a)*reach
  }
- const rest=f=>(north(f)?NORTH_PAUSE:PAUSE)*(f.phase2?PHASE2_PAUSE:1)
+ const rest=f=>(north(f)?NORTH_PAUSE:PAUSE)*(f.phase2?north(f)?PHASE2_PAUSE:RIDGE_PAUSE2:1)
  function hurtHero(f,r,h,hurt,power){
   const fury=r.fighter&&(r.battleTime||0)>=FURY,hp=r.hp
   hurt(power*(fury?2.5:1),!!fury,!!fury)
@@ -200,7 +204,7 @@ const HavocBoss=(()=>{
    roar(h,f);return
   }
   if(h.stop>0){h.stop-=dt;return}
-  h.t+=dt
+  h.t+=h.state==='tell'&&f.phase2&&!north(f)?dt/RIDGE_TELL2:dt
   // The player's running speed, for aiming ahead. A dodge or a jump does not count.
   if(dt>0&&h.seenX!=null){
    const vx=(r.x-h.seenX)/dt,vy=(r.y-h.seenY)/dt
@@ -251,8 +255,8 @@ const HavocBoss=(()=>{
    // Hands empty until the blade is back: the player's opening.
    h.face=dx<0?-1:1
    if(!h.blade.on||h.t>=h.time)to(h,'rest',m.rest)
-  }else if(h.state==='rest'&&north(f)&&f.phase2&&CHAINS[h.name]&&!h.chained&&h.t>=CHAIN_GAP&&h.t-dt<CHAIN_GAP&&Math.random()<CHAIN_CHANCE){
-   const next=CHAINS[h.name][Math.random()*CHAINS[h.name].length|0]
+  }else if(h.state==='rest'&&f.phase2&&chains(f)[h.name]&&!h.chained&&h.t>=CHAIN_GAP&&h.t-dt<CHAIN_GAP&&Math.random()<(north(f)?CHAIN_CHANCE:RIDGE_CHAIN)){
+   const list=chains(f)[h.name],next=list[Math.random()*list.length|0]
    h.chained=true;begin(h,f,r,next)
   }else if(h.t>=h.time+(h.state==='rest'&&h.chained?CHAIN_REST:0))to(h,'idle',h.state==='stagger'?.35:rest(f))
  }
