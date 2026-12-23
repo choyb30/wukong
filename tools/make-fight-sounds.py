@@ -1,7 +1,7 @@
 # Packs the fight sounds into art/sfx/fight.m4a for fight-sounds.js:
 #   python3 -I tools/make-fight-sounds.py FOLDER_WITH_MP3S
-# punch.mp3, slam.mp3 and monkey.mp3 are ElevenLabs recordings. The swings and the dodge are made here from filtered
-# noise (the recorded swing was only a click). Sound n starts at n*SLOT seconds, in the order of the list at the end.
+# punch, slam, monkey, growl and grunt (.mp3) are ElevenLabs recordings. The swings and the dodge are made here from
+# filtered noise (the recorded swing was only a click), and so is the ring of a perfect dodge. Sound n starts at n*SLOT seconds, in the order of the list at the end.
 import os, subprocess, sys
 import numpy as np
 RATE, SLOT, LEAD = 44100, .9, .05
@@ -31,10 +31,10 @@ def edges(x, up=.004, down=.06):
     x[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) ** 2; x[-b:] *= np.cos(np.linspace(0, np.pi / 2, b)) ** 2
     return x
 
-def take(x, start, length, low, high):
+def take(x, start, length, low, high, up=.004, down=.06):
     """A piece of a recording without its rumble (phone speakers can't play it) and without its sharp top."""
     x = shape(x, lambda f: 1 / np.sqrt(1 + (low / f) ** 4) / np.sqrt(1 + (f / high) ** 4))
-    return even(edges(x[int(start * RATE):int((start + length) * RATE)]))
+    return even(edges(x[int(start * RATE):int((start + length) * RATE)], up, down))
 
 def whoosh(length, low, high, peak):
     """Air moving past: noise whose pitch rises to `high` and falls again, loudest at `peak` of its length."""
@@ -46,7 +46,12 @@ def whoosh(length, low, high, peak):
         out += band / band.std() * w; total += w
     return even(edges(out / total * np.sin(up * np.pi / 2) ** 2.4))
 
-punch, slam, monkey = load('punch'), load('slam'), load('monkey')
+def ring(length, pitch):
+    """A small struck bell: a few pitches that don't line up, the high ones dying first."""
+    t = np.arange(int(length * RATE)) / RATE
+    return even(edges(sum(v * np.sin(2 * np.pi * pitch * k * t) * np.exp(-t / d) for k, v, d in ((1, 1, .2), (1.003, .6, .22), (2.76, .3, .09), (5.4, .1, .04))), .003, .15))
+
+punch, slam, monkey, growl, grunt = (load(n) for n in ('punch', 'slam', 'monkey', 'growl', 'grunt'))
 thud = lambda at: take(punch, at, .2, 140, 2600)
 SOUNDS = [
     whoosh(.17, 420, 1500, .45), whoosh(.19, 380, 1300, .5), whoosh(.16, 480, 1750, .4),          # swing
@@ -55,6 +60,10 @@ SOUNDS = [
     take(slam, .225, .78, 95, 2800),                                                              # slam
     whoosh(.34, 260, 800, .35), whoosh(.38, 230, 720, .4), whoosh(.32, 290, 880, .35),            # dodge
     *[take(monkey, a, .3, 300, 5200) for a in (.30, 1.42, 2.35, 3.52)],                            # hurt
+    *[take(growl, a, .38, 220, 3800, .05, .12) for a in (1.45, 1.95, 2.45)],                       # warn
+    take(grunt, .62, .27, 200, 3600), take(grunt, 2.58, .30, 200, 3600), take(grunt, 3.86, .24, 200, 3600),  # grunt
+    take(grunt, 1.5, .74, 180, 3200, .02, .3),                                                    # fall
+    ring(.7, 1318.5),                                                                             # perfect
 ]
 sheet = np.zeros(int(RATE * SLOT) * len(SOUNDS))
 for i, x in enumerate(SOUNDS):

@@ -547,7 +547,7 @@ popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition',
 document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
-function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=steps type=checkbox '+(window.Footsteps?.on()?'checked':'')+' onchange="Footsteps.set(this.checked)">Footsteps</label><p>Grass, snow, dirt, wood and stone each sound different.</p></div><div class="setGroup"><label class=setSwitch><input id=fightSounds type=checkbox '+(window.FightSounds?.on()?'checked':'')+' onchange="FightSounds.set(this.checked)">Fight sounds</label><p>Swings, hits, slams, dodges, and a yelp when Wukong is hurt. Sounds made with elevenlabs.io.</p></div><div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
+function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Plays while you explore Flower-Fruit Mountain, quieter in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=steps type=checkbox '+(window.Footsteps?.on()?'checked':'')+' onchange="Footsteps.set(this.checked)">Footsteps</label><p>Grass, snow, dirt, wood and stone each sound different.</p></div><div class="setGroup"><label class=setSwitch><input id=fightSounds type=checkbox '+(window.FightSounds?.on()?'checked':'')+' onchange="FightSounds.set(this.checked)">Fight sounds and vow bell</label><p>Wukong and his enemies in fights. A growl means a blow is coming. Also the soft bell when you keep a vow. Sounds made with elevenlabs.io.</p></div><div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
 function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(habitAdapter.attachToBackup(db))],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
 // Reminds players to export progress, since browser storage can be cleared.
 function showNotice(){
@@ -8530,6 +8530,7 @@ const ArenaMist=(()=>{
  const painted=i=>i.complete&&i.naturalWidth>0
 
  // Low-latency WebAudio SFX extracted from Hayden's veil transition videos (iOS Safari unlock + HTMLAudio fallback)
+ const VEIL_LOUD=.12                     // the mist closing and opening around a fight (it was .75, far louder than everything else)
  const sfxSrc={enter:'art/sfx/veil-enter.m4a',exit:'art/sfx/veil-exit.m4a'}
  const sfxBuf={},sfxEl={}
  let actx=null,sfxLoading=false,activeSrc=null,activeEl=null
@@ -8546,7 +8547,7 @@ const ArenaMist=(()=>{
     fetch(url).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{
      if(ab&&actx)actx.decodeAudioData(ab.slice(0),buf=>{sfxBuf[k]=buf},()=>{})
     }).catch(()=>{})
-    const a=new Audio(url);a.preload='auto';a.volume=.72;sfxEl[k]=a
+    const a=new Audio(url);a.preload='auto';a.volume=VEIL_LOUD;sfxEl[k]=a
    }
   }
  }
@@ -8565,8 +8566,8 @@ const ArenaMist=(()=>{
     src.buffer=buf
     const now=actx.currentTime,dur=buf.duration||2.4
     gain.gain.setValueAtTime(0.001,now)
-    gain.gain.linearRampToValueAtTime(0.75,now+0.03)
-    gain.gain.setValueAtTime(0.75,Math.max(now+0.04,now+dur-0.25))
+    gain.gain.linearRampToValueAtTime(VEIL_LOUD,now+0.03)
+    gain.gain.setValueAtTime(VEIL_LOUD,Math.max(now+0.04,now+dur-0.25))
     gain.gain.linearRampToValueAtTime(0.001,now+dur)
     src.connect(gain);gain.connect(actx.destination)
     src.start(now);activeSrc=src
@@ -9291,6 +9292,7 @@ function dodgeNow(vx,vy){
  r.heading=Math.atan2(dy,dx)
  r.dodgeTrail={ox,oy,dx,dy,t:.42}
  if(perfect){
+  window.FightSounds?.perfect()
   r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
   if(typeof HabitQi!=='undefined')HabitQi.gain(r,8)
   if(skill)for(const f of threats)f.open=PERFECT_OPEN+(f.plan?.left||0)

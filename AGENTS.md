@@ -55,10 +55,10 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 7751–8094 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
 | 8095–8158 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
 | 8159–8483 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8484–9216 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9217–9477 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9478–9834 | Southern Foothills camp and quests | `southCamp` |
-| 9835–10029 | Satchel, then service worker start-up | `satchel` |
+| 8484–9217 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9218–9479 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9480–9836 | Southern Foothills camp and quests | `southCamp` |
+| 9837–10031 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -85,7 +85,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | story-scenes.js | 652 | Story talks on the real map with pop-up portraits, and scroll films: `SCENES` (steps are `say` or `act`), `FILMS`, STORY TUNING at the top. A scene starts by its own `due`, or from the hooks near the end (`waveDone`, `completeStory`, `buildRaftComplete`, `Fighter.launch`). Seen ones are in `db.scenes`. Preview: #scene-seal, #scene-king and so on. |
 | music.js | 53 | Background music and breeze on the first map: MUSIC TUNING at the top (loudness, fades, lookout wind), switch in Settings. Loops are cut by tools/cut-music.py |
 | footsteps.js | 85 | Footstep sounds by ground (grass, snow, dirt, wood, stone) and pace: FOOTSTEP TUNING at the top, `ground` decides what is under him, called from `frame`. One file art/sfx/steps.m4a, cut from ElevenLabs clips by tools/cut-footsteps.py (slot layout must match). Switch in Settings, kept in `wukongSteps`. Test: tools/footsteps-test.js |
-| fight-sounds.js | 69 | Fight sounds: swing, hit, heavy, slam, dodge and a monkey yelp when hurt. FIGHT SOUND TUNING at the top (`LOUD`, `VOICE` = pitch per form). `tick` (from `frame`) spots swings, slams and dodges; `hit` and `yelp` are called from `landPunch`, `step` and `hurt`. File art/sfx/fight.m4a, made by tools/make-fight-sounds.py (order must match). Switch in Settings, kept in `wukongFightSounds`. Test: tools/fight-sounds-test.js |
+| fight-sounds.js | 99 | Fight sounds: swing, hit, heavy, slam, dodge, a monkey yelp when hurt, perfect-dodge ring; enemies growl `WARN` seconds before a blow (`blow`), grunt and groan (`enemies`). FIGHT SOUND TUNING at the top (`LOUD`, `VOICE` = pitch per form). `tick` (from `frame`) spots swings, slams and dodges; `hit` and `yelp` are called from `landPunch`, `step` and `hurt`. File art/sfx/fight.m4a, made by tools/make-fight-sounds.py (order must match). Mist sound of a fight: `VEIL_LOUD` in app.js. Vow bell: `playChime` in today-feedback.js. All sound must stay low (Hayden's rule). Switch in Settings, kept in `wukongFightSounds`. Test: tools/fight-sounds-test.js |
 | map-match.js | 448 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
 | mountain-render.js, bird-map.js | 219, 303 | Map 1 prop drawing and light; story map |
 | peach-valley-addon.js | 1080 | Peach Blossom Valley: landmarks, camps, NPCs |
@@ -99,7 +99,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | headband-home.js | 102 | Animated headband on the Today card: poses, glow, relief when a vow is kept (display only) |
 | habit-progression-addon.js | 417 | Habit-based difficulty and cultivation |
 | habits-first-w25-addon.js | 320 | Vow list and New Vow sheet |
-| today-feedback.js, profile-button-addon.js | 867, 252 | Check-off effects, 30-day scroll; profile button |
+| today-feedback.js, profile-button-addon.js | 871, 252 | Check-off effects, 30-day scroll; profile button |
 | ravine-tutorial.js | 756 | Misty Ravine tutorial: map, steps, fights, art loading |
 | splash-screen.js, loading-screen.js | 220, 185 | Launch crown; area loading screens |
 | onboarding.js | 264 | The three opening screens for new players (OPENING TUNING at the top); replay from Settings is a demo that changes nothing. `mayWrite` guards existing habits. Test: tools/opening-test.js |

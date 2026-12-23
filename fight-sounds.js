@@ -1,16 +1,20 @@
-// Fight sounds: Wukong's swing, his blow landing, the heavy slam, the dodge, and a monkey yelp when he is hit.
+// Fight sounds: Wukong's swing, his blow landing, the heavy slam, the dodge, and a monkey yelp when he is hit. Enemies
+// growl just before they strike, grunt when hurt and groan when they fall. A perfect dodge rings.
 // Settings > Fight sounds turns them off; the choice is kept in localStorage.wukongFightSounds, outside the save.
 // All of them are in art/sfx/fight.m4a, made by tools/make-fight-sounds.py.
 const FightSounds=(()=>{
  // FIGHT SOUND TUNING (0 = silent, 1 = full). Hayden wants every sound low, like background.
- const LOUD={swing:.1,hit:.16,heavy:.1,slam:.2,dodge:.1,hurt:.18}
+ const LOUD={swing:.1,hit:.16,heavy:.1,slam:.2,dodge:.1,hurt:.18,warn:.16,grunt:.09,fall:.13,perfect:.13}
  const VARY={pitch:.07,loud:.2}          // no two sound quite the same
  const VOICE=[1.14,1.06,.94,.86,.78]     // pitch of his yelp: Awakening is high, the Monkey King is deep
  const LAST_YELP=.72                     // his yelp when he falls is slower and deeper still
  const YELP_GAP=.45                      // seconds before he can yelp again
+ const WARN=.42                          // an enemy growls this many seconds before the blow (a perfect dodge is the last .2)
+ const WARN_GAP=.15,GRUNT_GAP=.45        // seconds before the next growl, and before the same enemy grunts again
+ const BIG=.74                           // bosses sound this much deeper
  // Which sounds in the file belong to what; must match the list in tools/make-fight-sounds.py.
- const SLOT=.9,TAKES={swing:[0,1,2],hit:[3,4],heavy:[5],slam:[6],dodge:[7,8,9],hurt:[10,11,12,13]},COUNT=14
- let ctx=null,buffer=null,loading=false,starts=[],who=null,punch=null,landed=false,swing=0,dodge=null,yelped=-9
+ const SLOT=.9,TAKES={swing:[0,1,2],hit:[3,4],heavy:[5],slam:[6],dodge:[7,8,9],hurt:[10,11,12,13],warn:[14,15,16],grunt:[17,18,19],fall:[20],perfect:[21]},COUNT=22
+ let ctx=null,buffer=null,loading=false,starts=[],who=null,punch=null,landed=false,swing=0,dodge=null,yelped=-9,foes=new Map(),clock=0,warned=-9
  const last={},counts={}
  const on=()=>{try{return localStorage.wukongFightSounds!=='off'}catch{return true}}
  async function load(){
@@ -36,13 +40,13 @@ const FightSounds=(()=>{
  }
  for(const e of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(e,wake,{passive:true})
  document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(on())ctx.resume().catch(()=>{})})
- function play(kind,rate=1){
+ function play(kind,rate=1,later=0){
   counts[kind]=(counts[kind]||0)+1
   if(!on()||!ctx||ctx.state!=='running'||!buffer)return
   const list=TAKES[kind];let k=Math.floor(Math.random()*list.length);if(list.length>1&&k===last[kind])k=(k+1)%list.length;last[kind]=k
   const vary=v=>1+(Math.random()*2-1)*v,s=ctx.createBufferSource(),g=ctx.createGain()
   s.buffer=buffer;s.playbackRate.value=rate*vary(VARY.pitch);g.gain.value=LOUD[kind]*vary(VARY.loud)
-  s.connect(g);g.connect(ctx.destination);s.start(0,starts[list[k]],SLOT-.08)
+  s.connect(g);g.connect(ctx.destination);s.start(later?ctx.currentTime+later:0,starts[list[k]],SLOT-.08)
  }
  // From `hurt` in app.js, each time Wukong loses health.
  function yelp(r){
@@ -50,9 +54,35 @@ const FightSounds=(()=>{
   if(now-yelped<YELP_GAP&&!fell)return
   yelped=now;play('hurt',(VOICE[formStage]||1)*(fell?LAST_YELP:1))
  }
- // Called once a frame: spots a new swing, slam or dodge.
+ // Seconds until this enemy's blow comes, or null. While a faker holds his blow there is no growl, so the ear is never fooled.
+ function blow(f){
+  if(f.gv)return HavocBoss.tell(f)?0:null                       // the snow camp's guards growl as their wind-up starts
+  if(f.hv)return f.hv.state==='tell'||f.hv.state==='gap'?f.hv.time-f.hv.t:null
+  return f.plan&&!(f.hold>0&&onFirstMap())?f.plan.left:null
+ }
+ function enemies(r){
+  for(const f of r.foes||[])if(!foes.has(f))foes.set(f,{hp:f.hp,ready:true,at:-9,left:null,seen:clock})
+  for(const [f,m] of foes){
+   const deep=f.boss?BIG:1
+   if(f.hp<m.hp-.01){
+    if(f.hp<=0){if(m.hp>0){play('fall',deep);play('hit',.7,.22)}}
+    else if(clock-m.at>GRUNT_GAP){m.at=clock;play('grunt',deep)}
+   }
+   m.hp=f.hp
+   if(!r.foes?.includes(f)){foes.delete(f);continue}
+   const now=f.hp>0&&!(f.stunned>0)&&!r.dying?blow(f):null,gone=clock-m.seen
+   // An angry boss winds up faster than the clock, so go by how quickly the wind-up is really running out.
+   const speed=now&&m.left>now&&gone>0?Math.max(1,Math.min(3,(m.left-now)/gone)):1,left=now===null?null:now/speed
+   m.left=now;m.seen=clock
+   if(left===null||left>WARN)m.ready=true
+   else if(m.ready){m.ready=false;if(clock-warned>WARN_GAP){warned=clock;play('warn',deep)}}
+  }
+ }
+ // Called once a frame: spots a new swing, slam or dodge, and listens to the enemies.
  function tick(r){
   if(!r||!active){who=null;return}
+  if(who!==r){foes.clear();warned=-9}
+  clock=r.fxTime||0;enemies(r)
   if(who!==r){who=r;punch=r.punch;landed=!!r.punch?.hit;swing=r.swing||0;dodge=r.dodge;return}
   const p=r.punch
   if(p&&p!==punch){play(p.heavy?'heavy':'swing');landed=false}
@@ -64,6 +94,6 @@ const FightSounds=(()=>{
   dodge=r.dodge
  }
  function set(value){try{localStorage.wukongFightSounds=value?'on':'off'}catch{};if(value)wake()}
- return {on,set,tick,yelp,hit:()=>play('hit'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
+ return {on,set,tick,yelp,hit:()=>play('hit'),perfect:()=>play('perfect'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
 })()
 window.FightSounds=FightSounds

@@ -447,9 +447,11 @@
     return { streak, pStreak, aura };
   }
 
-  // --- 1. Crisp Pentatonic Jade Chime (Web Audio API, zero external assets) ---
+  // --- 1. Vow bell: a small temple bell, soft and slow to fade (no sound file). Settings > Fight sounds and vow bell. ---
+  const BELL_LOUD = 0.05;                                        // 0 = silent, 1 = full
+  const BELL = [[1, 1, 1.1], [2.76, 0.32, 0.5], [5.4, 0.1, 0.2]]; // pitch, loudness and seconds of each part of the ring
   function playChime(isFullDay = false) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.FightSounds && !FightSounds.on()) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -459,17 +461,19 @@
       // Warm Chinese pentatonic interval (D5 -> A5, or D5 -> F#5 -> A5 -> D6 on full day)
       const notes = isFullDay ? [587.33, 739.99, 880.0, 1174.66] : [587.33, 880.0];
       notes.forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = i === 0 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.065);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.065);
-        gain.gain.exponentialRampToValueAtTime(isFullDay ? 0.11 : 0.085, now + i * 0.065 + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + (isFullDay ? 0.58 : 0.36));
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + i * 0.065);
-        osc.stop(now + i * 0.065 + 0.62);
+        const at = now + i * 0.13;
+        for (const [pitch, loud, fade] of BELL) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = freq * pitch;
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(BELL_LOUD * loud, at + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + fade);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(at);
+          osc.stop(at + fade + 0.05);
+        }
       });
     } catch {}
   }
