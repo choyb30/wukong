@@ -7333,7 +7333,7 @@ function triggerBasicTap(r){
    r.cool=BASIC_COMBO_DELAY[step]*.85
   }else{
    r.aim=Math.atan2(Math.sin(a),Math.abs(Math.cos(a)))
-   r.swing=1;r.swingDuration=.36;r.cool=.36
+   r.swing=1;r.swingDuration=.36;r.cool=.36;r.hand=-(r.hand||1)
    r.slashFX={x:r.px+Math.cos(a)*32,y:r.py+Math.sin(a)*26,a,t:.20,heavy:false}
   }
   return true
@@ -8405,7 +8405,7 @@ function step(dt){
  r.pending=true;r.chase=false;r.tapQueued=null
  const target=r.foes[0]
  r.face=target.x<r.x?-1:1;r.aim=Math.atan2(target.y-r.y,Math.abs(target.x-r.x))
- r.swing=1;r.swingDuration=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1)
+ r.swing=1;r.swingDuration=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1);r.hand=-(r.hand||1)
  r.cool=r.fighter?.38:r.swingDuration}
  if(r.pending&&r.swing<=.55){
  r.pending=false

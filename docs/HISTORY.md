@@ -22,6 +22,12 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - From two camps on, a captain (Chieftain with a red pennant) leads the named patrols: cleave, feint, lunge. He pays `CAPTAIN_COPPER` once a day per patrol (`db.captains`).
 - A short tip shows the first time each kind is met (first-tips.js). A hit on a shield shows "Blocked".
 
+## v88: Disciple, Warrior and Monkey King without the staff (2026-12-23)
+- Hayden asked for walks and runs in eight directions, idle, basic and heavy attacks and deaths for the evolutions without the staff, and no cloud under the Monkey King. Awakening already had all this; he said to leave Infant as he is.
+- New Flow sheets (five per form, 4x3 on green), cut by tools/cut-moves.py, which also writes the table, portrait and face pictures. Left-hand directions are mirrored. `walkupright1/3` of Warrior and Disciple borrow their legs from the running frames (`LEGS`), because the painted legs did not move.
+- wukong-forms.js: `stepFrame` picks walk or run by real speed; a basic attack is now left and right punches (`PUNCH_AT`, `LUNGE`, `r.hand`), the heavy is the leaping slam; `steps` skips one Monkey King picture whose cape jumps.
+- Damage, reach and timing are unchanged.
+
 ## v87: first map difficulty (2026-12-23)
 - Hayden finished the map with 9 habits and one-hit every mob. Causes: the third habit doubled his damage at once, patrols had a flat 24 health, blessings multiply damage by up to 3.3, and nothing looked at his habits.
 - DIFFICULTY TUNING in habit-progression-addon.js: the map is built for 45 habit checks. `CAMP_SCALING` (four camps) and `STAGE_SCALING` (quests) hold habits expected, enemy health and enemy damage. Set backwards from Wukong with everything the map gives. Strike power and toughness from habits grow evenly up to 45 (`strikePower`, `damageKept`); later maps keep the old steps.
