@@ -9,6 +9,13 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v89: map fixes and new buildings (2026-12-23)
+- Hayden's Gemini buildings replace most of the copied red halls on Map 1, with snowy versions in the snow (`homeRects`, `SITES`).
+- Subhuti's back gate is now a square walled yard with a lodge (`COURT`, `courtFloor`). The pagoda road goes round it.
+- 16 misaligned places fixed: bridge on the main road over the falls stream, Red Ridge road through its gate, Peach Fortress walls, lake and stream seams, road joins, stairs on flat ground, name labels.
+- Every yard but East Clearing Camp has a path to a road (`yardRoads`), and an uneven edge (`yardShape`). One joined fence round the village front.
+- Same failures as v88: fort-art, foothills, fighter tests.
+
 ## v88: snow camp final boss (2026-12-23)
 
 - Quest 10 is now a snow camp: three square yards in a row, one bodyguard each (Iron Yak, Snow Leopard, Cage Keeper), then Havoc's circle. His own fight and scenes are unchanged and start only after the guards.

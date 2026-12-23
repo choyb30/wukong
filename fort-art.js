@@ -162,14 +162,15 @@ const FortArt=(()=>{
  function stockade(o,cut,atlasCell){
   let panel=stockades.get(o)
   if(!panel){
-   const [dx,dy]=o.side,h=o.size,rx=Math.ceil(Math.abs(dx)*.5+11),ry=Math.ceil(Math.abs(dy)*.5+1)
+   const [dx,dy]=o.side,h=o.size,rx=Math.ceil(Math.abs(dx)*.5+16),ry=Math.ceil(Math.abs(dy)*.5+1)
    panel=SeaMemory.canvas()
    panel.width=4*rx;panel.height=2*(h+2*ry)
    const g=panel.getContext('2d')
    g.scale(2,2)
-   for(let i=-6;i<=6;i++){
-    const q=i/13
-    g.drawImage(cut,24-atlasCell.x,89-atlasCell.y,44,215,rx+q*dx-10,ry+q*dy,20,h)
+   const n=o.posts||6,wide=n<6?30:20   // a long wall gets fewer, thicker posts
+   for(let i=-n;i<=n;i++){
+    const q=i/(2*n+1)
+    g.drawImage(cut,24-atlasCell.x,89-atlasCell.y,44,215,rx+q*dx-wide/2,ry+q*dy,wide,h)
    }
    stockades.set(o,panel)
   }
@@ -271,6 +272,7 @@ const FortArt=(()=>{
     if(ridge){
      for(let row=0;row<3;row++){
       for(let x=-300+rand()*18;x<286;x+=row===2?12+rand()*30:22+rand()*13){
+       if(Math.abs(x+192)<44)continue   // the road comes in through the gate
        const y=236+25*Math.sin(Math.PI*(x+300)/600)-.065*x
        const h=row===2?4+rand()*11:24+rand()*20
        const width=h*(1.35+rand()*.72),base=y+[14,33,39][row]+rand()*9

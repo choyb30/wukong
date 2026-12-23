@@ -63,7 +63,8 @@ const SnowCamp=(()=>{
  // and the path to the lookout starts there too.
  function roads(w,nodes){
   const n=nodes[9],line=w.mainLine||nodes.map(q=>({x:q.x,y:q.y})),way=(WAY_IN[0]+WAY_IN[1])/2,at=(x,y)=>({x:n.x+x,y:n.y+y})
-  const keep=line.slice(0,-1),last=keep.at(-1),t=(n.x+LEFT-30-last.x)/(n.x-last.x)
+  const keep=line.slice(0,-1);while(keep.length>2&&keep.at(-1).x>n.x+LEFT-30)keep.pop()   // however finely the road is drawn, stop before the camp
+  const last=keep.at(-1),t=(n.x+LEFT-30-last.x)/(n.x-last.x)
   if(t>0&&t<1)keep.push({x:last.x+(n.x-last.x)*t,y:last.y+(n.y-last.y)*t})
   const wind=[[LEFT-85,-520],[LEFT-130,-440],[LEFT-155,-330],[LEFT-165,0],[LEFT-150,230],[LEFT-120,320],[LEFT-60,390],[LEFT+30,425],[way-75,425],[way-25,395],[way,SOUTH-30]]
   w.mainLine=[...keep,...wind.map(q=>at(...q))]
