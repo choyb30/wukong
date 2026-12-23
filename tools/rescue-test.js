@@ -17,8 +17,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     const r=run
     r.travel.auto=true
     for(let i=0;i<800&&r.travel.auto;i++)explore(r,.033,0,0)
-    if(r.action!=='Guide closer')throw Error('missing search stop '+r.px+','+r.py)
-    missionAction(r)
+    if(r.action||!inReach(r,mission(r).point,236))throw Error('missing search stop '+r.px+','+r.py)
+    r.travel.auto=true
     for(let i=0;i<100&&r.travel.auto;i++)explore(r,.033,0,0)
     const action=r.action,remaining=goal(r).pack.length
     missionAction(r)

@@ -55,7 +55,7 @@ function oldSave(){
  check('old backup imports and upgrades',await p.evaluate(()=>db.version===2&&db.wins===1&&db.tasks.length===3))
  // 5. Story fight plays through
  await p.evaluate(()=>{localStorage.clear()});await p.goto(base+'#game');await p.reload();await p.waitForTimeout(1200)
- await p.evaluate(()=>{startFight();attackNow()})
+ await p.evaluate(()=>{startFight();run.travel.auto=true})
  let engaged=false
  for(let i=0;i<60&&!engaged;i++){await p.waitForTimeout(400);engaged=await p.evaluate(()=>!run.travel)}
  check('walking to the first camp starts a fight',engaged)

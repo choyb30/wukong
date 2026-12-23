@@ -64,7 +64,7 @@ const gameHUD=(()=>{
   details.hidden=!open
   task.setAttribute('aria-expanded',String(open))
   task.lastChild.textContent=open?'▴':'▾'
-  if(open)el('taskActions').prepend(action)
+  if(open&&!hud.classList.contains('follow'))el('taskActions').prepend(action)   // the wind button stays beside Map
   else hud.insertBefore(action,el('taskCard'))
  }
  task.onclick=()=>{
@@ -87,6 +87,7 @@ const gameHUD=(()=>{
   if(!el('taskCard').contains(e.target))expand(false)
  },true)
  el('taskActions').addEventListener('click',()=>expand(false))
+ action.addEventListener('click',()=>expand(false))   // the wind button is outside the card
  el('taskCard').addEventListener('keydown',e=>{
   if(e.key==='Enter')e.stopPropagation()
   if(e.key==='Escape'){expand(false);task.focus({preventScroll:true})}
@@ -362,7 +363,7 @@ const gameHUD=(()=>{
    const [title,body]=r.localGoal?[r.localGoal.name,southCamp.detail(r,r.localGoal)]:q?[q.title,q.detail]:quest(r)
    if(place.title)place.removeAttribute('title')
    text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+Math.round(len/unitsPerMetre)+' m')
-   const follow=action.textContent==='Follow quest'
+   const follow=action.textContent===GuidingWind.LABEL
    if(hud.classList.contains('follow')!==follow)hud.classList.toggle('follow',follow)
    const f=r.fighter
    let label=title,suffix=''

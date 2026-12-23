@@ -56,7 +56,7 @@ const PROP_FADE=.45                     // how see-through a tree or rock gets w
 const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
-function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[]}}
+function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[]}}
 function migrate(x){
  const base=freshSave()
  if(!x||typeof x!=='object'||Array.isArray(x))return base
@@ -101,6 +101,9 @@ function migrate(x){
  if(!(Array.isArray(x.seen)&&x.seen.length===30&&x.seen.every(v=>Number.isSafeInteger(v)&&v>=0&&v<2**30)))delete x.seen
  // Story scenes already watched (story-scenes.js). Older saves have none.
  x.scenes=[...new Set(words(x.scenes))].slice(0,60)
+ // First-time tips already shown (first-tips.js, 2026-12-23). Older saves know everything but the Guiding wind, which is new.
+ x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,20):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
+ if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
  x.version=SAVE_VERSION
@@ -199,7 +202,8 @@ function fullStreak(offset=0){
 // ===== Custom vows: schedules, pillars and Grace Scrolls =====
 // A vow record (habits-first-w25-addon.js) may carry pillar:'body'|'mind'|'spirit'
 // and sched:{type:'days',days:[0-6]} or {type:'week',times:3}. Missing = daily, no pillar.
-const PILLARS={body:{name:'Body',icon:'🛡️',gain:'+HP & Armour'},mind:{name:'Mind',icon:'🪄',gain:'+Crit & Staff DMG'},spirit:{name:'Spirit',icon:'🍶',gain:'+Brew charge'}}
+const vowIcon=name=>'<img class=vowIcon src="art/vow-'+name+'.webp" alt="">'   // art cut by tools/cut-vow-icons.py
+const PILLARS={body:{name:'Body',icon:vowIcon('body'),gain:'+HP & Armour'},mind:{name:'Mind',icon:vowIcon('mind'),gain:'+Crit & Staff DMG'},spirit:{name:'Spirit',icon:vowIcon('spirit'),gain:'+Brew charge'}}
 function vowRecords(){try{return habitAdapter.getRecords()}catch{return []}}
 function dateOf(k){return new Date(k+'T12:00:00')}
 function keyOf(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -245,7 +249,7 @@ function earnGrace(s){
  db.grace??={scrolls:0,earned:[]}
  if(!s||s%GRACE_EVERY_DAYS||!score(day)||db.grace.earned.includes(k))return
  db.grace.earned=db.grace.earned.concat(k).slice(-40)
- if(db.grace.scrolls<GRACE_MAX){db.grace.scrolls++;setTimeout(()=>graceToast('📜 Grace Scroll earned · '+s+'-day streak'),400)}
+ if(db.grace.scrolls<GRACE_MAX){db.grace.scrolls++;setTimeout(()=>graceToast('Grace Scroll earned · '+s+'-day streak'),400)}
  persist()
 }
 function graceToast(text){const note=$('payout');note.textContent=text;note.hidden=false;clearTimeout(checkHabit.timer);checkHabit.timer=setTimeout(()=>note.hidden=true,3600)}
@@ -255,11 +259,11 @@ function graceSheet(){
  const restedToday=!!today?.grace,canToday=!restedToday&&!today?.done?.length
  const canYesterday=!yd?.grace&&!score(yd)&&!vowExcused(y)
  const btn=(id,label,on,gold)=>'<button type=button data-g="'+id+'" class="'+(gold?'gold':'')+'" '+(on?'':'disabled')+'>'+label+'</button>'
- vowSheet('<h3>GRACE SCROLL</h3><div class=vsOrn>— ◈ —</div><div class=graceArt>📜</div>'+
+ vowSheet('<h3>GRACE SCROLL</h3><div class=vsOrn>— ◈ —</div><div class=graceArt>'+vowIcon('scroll')+'</div>'+
   '<p class=graceText>Sick or travelling? Use a scroll and the day is <b>rested, not missed</b>. Your streak is frozen, not broken, and your headband does not tighten.</p>'+
   '<div class=vowGain>You have <b>'+g.scrolls+' scroll'+(g.scrolls===1?'':'s')+'</b> (max '+GRACE_MAX+') · Earn 1 for every '+GRACE_EVERY_DAYS+' days of streak · Next in <b>'+daysToGrace()+' day'+(daysToGrace()===1?'':'s')+'</b></div>'+
-  (restedToday?btn('undo','Undo today’s rest (refund scroll)',true):btn('today','📜 Rest Today',g.scrolls>0&&canToday,true))+
-  (canYesterday?btn('yesterday','📜 Rest Yesterday (missed it)',g.scrolls>0):'')+
+  (restedToday?btn('undo','Undo today’s rest (refund scroll)',true):btn('today',vowIcon('scroll')+' Rest Today',g.scrolls>0&&canToday,true))+
+  (canYesterday?btn('yesterday',vowIcon('scroll')+' Rest Yesterday (missed it)',g.scrolls>0):'')+
   (!restedToday&&today?.done?.length?'<p class=vowNote>You already checked a vow today, so today counts.</p>':'')+
   '<button type=button data-g="close" class=vowLink>Not now</button>',box=>{
   box.onclick=e=>{
@@ -273,7 +277,7 @@ function graceSheet(){
     if(d.grace||d.done.length)return
     d.grace=true;g.scrolls--
    }
-   persist();closeVowSheet();draw();graceToast(a==='undo'?'Rest undone · scroll returned':'📜 Rested · streak frozen')
+   persist();closeVowSheet();draw();graceToast(a==='undo'?'Rest undone · scroll returned':'Rested · streak frozen')
   }
  })
 }
@@ -354,10 +358,13 @@ window.attachSwipeDown=function attachSwipeDown(panelEl,onClose){
  panelEl.addEventListener('touchcancel',onEnd,{passive:true})
  panelEl.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'||e.button!==0)return
-  if(onStart(e.clientY,e.target)){pid=e.pointerId;try{panelEl.setPointerCapture(pid)}catch{}}
+  if(onStart(e.clientY,e.target))pid=e.pointerId
  })
  panelEl.addEventListener('pointermove',e=>{
-  if(dragging&&e.pointerId===pid)onMove(e.clientY,e)
+  if(!dragging||e.pointerId!==pid)return
+  // Held only once it is a real drag: holding from the press sent every mouse click to the sheet instead of its button.
+  if(e.clientY-startY>6&&!panelEl.hasPointerCapture(pid))try{panelEl.setPointerCapture(pid)}catch{}
+  onMove(e.clientY,e)
  })
  panelEl.addEventListener('pointerup',e=>{if(e.pointerId===pid)onEnd()})
  panelEl.addEventListener('pointercancel',e=>{if(e.pointerId===pid)onEnd()})
@@ -4661,7 +4668,7 @@ function mission(r){
   if(done(30))return task(w.secrets[0],'Enter stone hall','Cross the stone bridge, inspect the hearth and face the Jade Gatekeeper.',k.falls,approach)
   if(done(45))return task(w.secrets[0],'Enter the cave',note,k.falls,approach)
   const j=r.puzzle?.lit.length||0
-  return task(w.lanterns[j],'Light '+['Sun','Moon','Star'][j]+' · '+j+'/3','Walk to Sun, Moon, then Star. Follow stops at the pool.',k.falls,approach)
+  return task(w.lanterns[j],'Light '+['Sun','Moon','Star'][j]+' · '+j+'/3','Walk to Sun, Moon, then Star. The wind stops at the pool.',k.falls,approach)
  }
  case 'teacher':{
   if(!done(85))return task(k.guide,'Talk to Subhuti')
@@ -4747,12 +4754,12 @@ function hallNearby(r){
 }
 function hallLabel(r){
  const spot=hallNearby(r)
- const label=spot?spot.action:r.hall.auto?'Stop walking':'Follow quest'
+ const label=spot?spot.action:GuidingWind.LABEL
  if($('attack').textContent!==label)$('attack').textContent=label
 }
 function hallAction(r){
  const spot=hallNearby(r)
- if(!spot){r.hall.auto=!r.hall.auto;hallLabel(r);return}
+ if(!spot){GuidingWind.blow(r);return}
  r.hall.auto=false
  if(!spot.id)return leaveHall(r)
  if(spot.id===114){if(has(119))leaveHall(r,true);return}
@@ -4799,18 +4806,18 @@ function hallWalkable(x,y){
  if(y<232)return x>216&&x<562
  return x>118&&x<638
 }
+// The next spot to walk to inside the hall: over the bridge first, then to the goal.
+function hallAim(r,goal){
+ if(r.y>293)return {x:384,y:r.y>376&&Math.abs(r.x-384)>15?r.y:274}
+ return r.y>232&&(r.x<222||r.x>555)?{x:384,y:r.y}:goal
+}
 function hallWalk(r,dt,x,y){
  r.time+=dt;r.fxTime+=dt
  const h=r.hall,goal=hallGoal()
  if(drag||keys.size)h.auto=false
  if(h.auto){
   if(dist(r,goal)<37)h.auto=false
-  else{
-   let next=goal
-   if(r.y>293)next={x:384,y:r.y>376&&Math.abs(r.x-384)>15?r.y:274}
-   else if(r.y>232&&(r.x<222||r.x>555))next={x:384,y:r.y}
-   x=next.x-r.x;y=next.y-r.y
-  }
+  else{const next=hallAim(r,goal);x=next.x-r.x;y=next.y-r.y}
  }
  const d=Math.hypot(x,y)
  if(d>(drag?5:0)){
@@ -4882,6 +4889,7 @@ function hallView(r){
   mapLabel(g.x,g.y-41+Math.sin(t*3)*3,'◆ '+g.name)
   if(r.y>356)mapLabel(384,493,'↓ Exit')
   heroSprite(r)
+  GuidingWind.draw(c,r,0,0,0,768,0,512)
  }
  c.restore()
  c.save();c.fillStyle='#101f22';c.fillRect(0,0,400,44)
@@ -4982,7 +4990,6 @@ function missionTick(r,dt){
   if(near(q.point,68)){stop();r.action=has(111)?'Lift branch':'Reassure'}
   else if(near(q.point,235)){
    if(a.search!==q.point){stop();a.search=q.point}
-   if(!a.auto)r.action='Guide closer'
   }else a.search=null
   return
  }
@@ -5111,9 +5118,6 @@ function missionAction(r){
  if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(window.PeachValley&&PeachValley.action(r))return true; if(southCamp.action(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
- if(r.action==='Guide closer'&&mission(r)?.type==='rescue'){
-  r.action='';r.travel.path=null;r.travel.auto=true;return true
- }
  if(r.action==='Reassure'||r.action==='Lift branch')return rescueChild(r)
  if(pendingOffer(r)){
   if(!inReach(r,r.land.route.offers[r.wave]))return false
@@ -5188,12 +5192,6 @@ function nearestLeg(path,pos){
  return idx
 }
 // Point along trail bends even when travelling manually. Leave the last few steps to the clue.
-function trailBearing(r,path){
- const pos={x:r.px,y:r.py}
- let i=nearestLeg(path,pos)
- while(i<path.length-1&&dist(pos,path[i])<175)i++
- return Math.atan2(path[i].y-pos.y,path[i].x-pos.x)
-}
 function routePoint(r,q){
  if(r.subzone)return lingtai.follow(r,q)
  const a=r.travel,k=r.land.route,n=r.land.nodes
@@ -5337,6 +5335,61 @@ function objectiveView(r,q,cy){
 
 function goal(r){return r.fighter?Fighter.target(r):r.land.nodes[r.wave]}
 
+// Which way to go for the quest from where r stands, as [x, y]. Used by auto-walk and by the guiding wind's scout.
+function routeAim(r){
+ const n=goal(r)
+ let u=n.x,v=n.y
+ const w=r.land.wild,b=w?.bridge
+ const objective=mission(r)
+ if(objective){
+  const target=routePoint(r,objective)
+  u=target.x;v=target.y
+ }
+ // First map: follow the trail itself (it is kept clear of scenery) by aiming at a
+ // point a little ahead on the segment from the last camp to this one.
+ let onTrail=false
+ if(w&&!objective&&r.wave>0){
+  const p0=r.land.nodes[r.wave-1],sx=n.x-p0.x,sy=n.y-p0.y,len=Math.hypot(sx,sy)
+  const along=((r.px-p0.x)*sx+(r.py-p0.y)*sy)/len,off=Math.abs((r.px-p0.x)*sy-(r.py-p0.y)*sx)/len
+  const t=Math.min(1,Math.max(0,along+(off>50?40:140))/len)
+  if(t<1){u=p0.x+sx*t;v=p0.y+sy*t}
+  onTrail=off<60
+ }
+ // On the first map, walk over the bridge when the river lies between Wukong and the camp.
+ // Off the trail, head for the bridge when the river is in the way.
+ if(b&&!onTrail&&(!objective||objective.route!==r.land.route.eastern)){
+  const ends=[-1,1].map(s=>({x:b.x+Math.cos(b.a)*s*(b.len/2+40),y:b.y+Math.sin(b.a)*s*(b.len/2+40)}))
+  let wet=false
+  const looks=Math.max(24,Math.ceil(Math.hypot(u-r.px,v-r.py)/40))   // close enough together not to miss the river on a long walk
+  for(let k=1;k<looks&&!wet;k++){const t=k/looks;wet=w.inRiver(r.px+(u-r.px)*t,r.py+(v-r.py)*t,SunkWater.block)}
+  if(wet){
+   const d=ends.map(e=>Math.hypot(e.x-r.px,e.y-r.py)),toCamp=ends.map(e=>Math.hypot(e.x-u,e.y-v))
+   const onSpan=Math.min(...d)<45||Math.hypot(r.px-b.x,r.py-b.y)<b.len/2
+   const e=onSpan?ends[toCamp[0]<toCamp[1]?0:1]:ends[d[0]<d[1]?0:1]
+   u=e.x;v=e.y
+  }
+ }
+ // A cliff in the way: use the nearest stairs.
+ const climb=w&&MountainLedge.around(r.px,r.py,u,v);if(climb){u=climb.x;v=climb.y}
+ return [u-r.px,v-r.py]
+}
+// One step in a direction: straight if possible, otherwise sliding along whatever is in the way.
+// Keep turning the same way while blocked, so Wukong follows an obstacle's edge
+// out of a pocket instead of jittering in place.
+const WALK_TURNS=[0,.5,1,1.5],AUTO_TURNS=[...WALK_TURNS,2,2.5,3.1]
+function slideStep(r,base,step,angles){
+ const solid=r.land.solid,side=r.slideSide||1,turns=angles.flatMap(t=>t?[t*side,-t*side]:[0])
+ for(const turn of turns){
+  const nx=Math.max(0,Math.min(edge,r.px+Math.cos(base+turn)*step)),ny=Math.max(0,Math.min(edge,r.py+Math.sin(base+turn)*step))
+  if(solid(nx,ny)){
+   const f=r.land.wild?.falls
+   if(!solid(r.px,r.py)||(f&&cliffSolid(nx-f.x,ny-f.y,has(45))))continue
+  }
+  r.px=nx;r.py=ny
+  if(turn)r.slideSide=Math.sign(turn);else if(Math.random()<.01)r.slideSide=0
+  break
+ }
+}
 function explore(r,dt,x,y){
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
  if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
@@ -5383,59 +5436,14 @@ function explore(r,dt,x,y){
  if(pvStep){[x,y]=pvStep;const s=r.pvAuto&&r.pvGoal&&r.land.wild&&MountainLedge.around(r.px,r.py,r.pvGoal.x,r.pvGoal.y);if(s){x=s.x-r.px;y=s.y-r.py}}
  else if(r.localGoal&&a.auto)[x,y]=southCamp.steer(r)
  else if(a.auto){
-  let u=n.x,v=n.y
-  const w=r.land.wild,b=w?.bridge
-  const objective=mission(r)
-  if(objective){
-   const target=routePoint(r,objective)
-   u=target.x;v=target.y
-  }
-  // First map: follow the trail itself (it is kept clear of scenery) by aiming at a
-  // point a little ahead on the segment from the last camp to this one.
-  let onTrail=false
-  if(w&&!objective&&r.wave>0){
-   const p0=r.land.nodes[r.wave-1],sx=n.x-p0.x,sy=n.y-p0.y,len=Math.hypot(sx,sy)
-   const along=((r.px-p0.x)*sx+(r.py-p0.y)*sy)/len,off=Math.abs((r.px-p0.x)*sy-(r.py-p0.y)*sx)/len
-   const t=Math.min(1,Math.max(0,along+(off>50?40:140))/len)
-   if(t<1){u=p0.x+sx*t;v=p0.y+sy*t}
-   onTrail=off<60
-  }
-  // On the first map, walk over the bridge when the river lies between Wukong and the camp.
-  // Off the trail, head for the bridge when the river is in the way.
-  if(b&&!onTrail&&(!objective||objective.route!==r.land.route.eastern)){
-   const ends=[-1,1].map(s=>({x:b.x+Math.cos(b.a)*s*(b.len/2+40),y:b.y+Math.sin(b.a)*s*(b.len/2+40)}))
-   let wet=false
-   const looks=Math.max(24,Math.ceil(Math.hypot(u-r.px,v-r.py)/40))   // close enough together not to miss the river on a long walk
-   for(let k=1;k<looks&&!wet;k++){const t=k/looks;wet=w.inRiver(r.px+(u-r.px)*t,r.py+(v-r.py)*t,SunkWater.block)}
-   if(wet){
-    const d=ends.map(e=>Math.hypot(e.x-r.px,e.y-r.py)),toCamp=ends.map(e=>Math.hypot(e.x-u,e.y-v))
-    const onSpan=Math.min(...d)<45||Math.hypot(r.px-b.x,r.py-b.y)<b.len/2
-    const e=onSpan?ends[toCamp[0]<toCamp[1]?0:1]:ends[d[0]<d[1]?0:1]
-    u=e.x;v=e.y
-   }
-  }
-  // A cliff in the way: use the nearest stairs.
-  const climb=w&&MountainLedge.around(r.px,r.py,u,v);if(climb){u=climb.x;v=climb.y}
-  x=u-r.px;y=v-r.py
+  [x,y]=routeAim(r)
  }
  const d=Math.hypot(x,y)
  if(!r.trial?.stone&&!r.charging&&!r.dodge&&d>(drag?6:0)){
   const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:210)*Math.min(1,d/(drag?26:1)))
   // Try the straight step, then slide along whatever is in the way.
-  const base=Math.atan2(y,x),solid=r.land.solid
-  // Keep turning the same way while blocked, so Wukong follows an obstacle's edge
-  // out of a pocket instead of jittering in place.
-  const side=r.slideSide||1,turns=(a.auto?[0,.5,1,1.5,2,2.5,3.1]:[0,.5,1,1.5]).flatMap(t=>t?[t*side,-t*side]:[0])
-  for(const turn of turns){
-   const nx=Math.max(0,Math.min(edge,r.px+Math.cos(base+turn)*step)),ny=Math.max(0,Math.min(edge,r.py+Math.sin(base+turn)*step))
-   if(solid(nx,ny)){
-    const f=r.land.wild?.falls
-    if(!solid(r.px,r.py)||(f&&cliffSolid(nx-f.x,ny-f.y,has(45))))continue
-   }
-   r.px=nx;r.py=ny
-   if(turn)r.slideSide=Math.sign(turn);else if(Math.random()<.01)r.slideSide=0
-   break
-  }
+  const base=Math.atan2(y,x)
+  slideStep(r,base,step,a.auto?AUTO_TURNS:WALK_TURNS)
   if(Math.abs(x)>.1)r.face=Math.sign(x)
   r.heading=base
   r.walk+=dt*13
@@ -5483,7 +5491,7 @@ function explore(r,dt,x,y){
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
  if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r)}
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action||(task?.type==='stealth'&&has(86)&&!has(88)?(coverAt(r)?'Hidden · wait or move':'Sneak · drag to move'):'')
- const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':'Follow quest')
+ const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
 }
 // World signs are collected during painting and composited above the weather.
@@ -6326,6 +6334,7 @@ function walkView(r){
  travelHUD(r,m,n,h,cy,q)
 }
 function travelHUD(r,m,n,h,cy,q){
+ if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
  if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
  if(r.subzone&&r.travel.full)return lingtai.atlasView(r,q,h)
  if(!gameHUD.live&&r.localGoal)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
@@ -6334,10 +6343,7 @@ function travelHUD(r,m,n,h,cy,q){
   if(!gameHUD.live)mapLabel(200,65,q.label)
  }
  const target=r.localGoal||q?.point||n,dx=target.x-r.px,dy=target.y-r.py,len=Math.hypot(dx,dy)
- if(len>160&&!(q?.type==='rescue'&&len<235&&!r.travel.auto)){
-  const a=!r.localGoal&&q?.route?trailBearing(r,q.route):Math.atan2(dy,dx);c.save();c.translate(200+Math.cos(a)*148,cy+Math.sin(a)*148);c.rotate(a)
-  c.fillStyle='#ffdb6c';c.strokeStyle='#60360e';c.lineWidth=2;c.beginPath();c.moveTo(13,0);c.lineTo(-9,-10);c.lineTo(-4,0);c.lineTo(-9,10);c.closePath();c.fill();c.stroke();c.restore()
- }
+ // No arrow to the quest: the Guiding wind shows the way when asked (Hayden, 2026-12-23).
  if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(r.wave+1)+' / 10',234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
  if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
@@ -7115,7 +7121,7 @@ function deck(){
  $('hud').classList.toggle('young',formStage<2&&!travel)
  layoutHUD()
  const giver=travel&&pendingOffer(run)&&inReach(run,run.land.route.offers[run.wave])
- $('attack').innerHTML=travel?window.JadeSeal?.prompt(run)||(window.PeachValley&&PeachValley.prompt(run))||southCamp.prompt(run)||(giver?'Talk · '+storySpeaker(run)[0]:trailNear(run)?.action||'Follow quest'):'<b>⚔</b>Attack'
+ $('attack').innerHTML=travel?window.JadeSeal?.prompt(run)||(window.PeachValley&&PeachValley.prompt(run))||southCamp.prompt(run)||(giver?'Talk · '+storySpeaker(run)[0]:trailNear(run)?.action||GuidingWind.LABEL):'<b>⚔</b>Attack'
  $('skills').style.display=travel?'none':'grid';$('stone').style.display=travel?'none':''
  skillbar()
  if(stats.n<cost[selected])selected=0
@@ -7126,7 +7132,7 @@ function deck(){
  if(run?.hall&&travel)hallLabel(run)
  if(run?.vista)$('attack').textContent='Return to trail'
 }
-function attackNow(){if(active&&run){if(window.JadeSeal?.act(run))return;if(run.vista)return togglePeak(run);if(run.travel){if(run.hall)return hallAction(run);if(!run.travel.full&&missionAction(run))return;run.travel.path=null;if(run.nearNpc&&!run.travel.full)return run.nearNpc.who==='elder'?talkElder(run):talk(run.nearNpc.who,people[run.nearNpc.who].start());if(run.travel.full)toggleMap();run.travel.auto=!run.travel.auto}else run.chase=true}}
+function attackNow(){if(active&&run){if(window.JadeSeal?.act(run))return;if(run.vista)return togglePeak(run);if(run.travel){if(run.hall)return hallAction(run);if(!run.travel.full&&missionAction(run))return;run.travel.path=null;if(run.nearNpc&&!run.travel.full)return run.nearNpc.who==='elder'?talkElder(run):talk(run.nearNpc.who,people[run.nearNpc.who].start());if(run.travel.full)toggleMap();if(run.travel.auto||run.ravine)run.travel.auto=!run.travel.auto;else GuidingWind.blow(run)}else run.chase=true}}
 function retreatFight(){
  const r=run
  if(!r||r.travel)return
@@ -7919,13 +7925,8 @@ const HabitQi=(()=>{
 })()
 function heroSprite(r){
  if(!r.legacyStrip&&WukongForms.draw(c,r,formStage,stats?.hp))return
- // Drawn stand-in while the painted sheet loads. It has no roll, so spin it.
- if(r.dodge&&!r.rolling){
-  const k=Math.min(1,r.dodge.t/DODGE_TIME),cy=r.y+4
-  c.fillStyle='#0005';c.beginPath();c.ellipse(r.x,r.y+23,17,4,0,0,7);c.fill()
-  c.save();c.translate(r.x,cy);c.rotate((r.face||1)*k*Math.PI*2);c.scale(1,1-.25*Math.sin(k*Math.PI));c.translate(-r.x,-cy)
-  heroSprite({...r,rolling:true,walk:0,punch:null,swing:0});c.restore();return
- }
+ // Only a shadow while the painted sheet loads: the old drawn body must not flash up.
+ if(!r.legacyStrip){c.fillStyle='#0005';c.beginPath();c.ellipse(r.x,r.y+23,17,4,0,0,7);c.fill();return}
  if(formStage<2)return babySprite(r)
  const king=formStage===4,disc=formStage===2,t=r.time||0,w=r.walk||0,
  stride=Math.sin(w),turn=r.face||1,breath=Math.sin(t*3.6),
@@ -9517,7 +9518,7 @@ const southCamp=(()=>{
   })
   const left=Object.values(r.land.wild.local).filter(o=>o.patch!=null&&ready(r,o)).length
   jobs.push(['Camp & gathering',()=>services(r),0,left+'/6 fresh patches · Trade or brew'])
-  if(r.localGoal||near(r))jobs.push(['Track main story',()=>{stop(r);r.travel.auto=true;trailResume()}])
+  if(r.localGoal||near(r))jobs.push(['Track main story',()=>{stop(r);trailResume();GuidingWind.blow(r)}])
   card(r,1,'Southern Foothills · '+count()+'/3','Trail guide',freeMode?'Practice · Items and rewards stay in this replay.':'Choose a stop to walk there. Drag to take over.',jobs)
  }
  function services(r){

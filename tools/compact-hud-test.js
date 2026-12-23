@@ -60,11 +60,11 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
      // inset exactly and compare edges against the actual game container.
      const dock=getComputedStyle(elem('#hud')),field=box('#field')
      check(dock.left==='12px'&&dock.right==='12px'&&dock.bottom==='10px','HUD insets')
-     check(Math.abs(field.right-m.right-12)<.032&&m.bottom===innerHeight-10,'map docking '+JSON.stringify({field,m}))
+     check(Math.abs(field.right-box('#attack').right-12)<.032&&m.bottom===innerHeight-10,'map docking '+JSON.stringify({field,m}))
      check(document.elementFromPoint(innerWidth/2,innerHeight-24)===canvas,'bottom center')
     }else{
      check(Math.abs(a.left+a.right-innerWidth)<1&&m.top-a.bottom===6,'stack')
-     check(Math.abs(m.left+m.right-innerWidth)<1,'buttons')
+     const wind=box('#attack');check(Math.abs(m.left+wind.right-innerWidth)<1&&wind.left-m.right===6&&wind.top===m.top,'Map and Guiding wind side by side')
     }
     const first=Math.max(...top.map(s=>box(s).bottom)),last=Math.min(...bottom.map(s=>box(s).top))
     // The open pills fold away in fights; below them the canvas must be clear.
@@ -94,10 +94,10 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   await toggle.tap()
   await p.locator('#attack').tap()
   assert(await detail.isHidden())
-  assert(await p.evaluate(()=>run.travel.auto))
+  assert(await p.evaluate(()=>run.wind&&!run.travel.auto))
   await p.locator('#quickPause').tap()
   assert(await p.evaluate(()=>!active))
   assert.deepEqual(errors,[])
-  console.log('PASS updated heals, Follow quest, Pause, no page or console errors')
+  console.log('PASS updated heals, Guiding wind, Pause, no page or console errors')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
