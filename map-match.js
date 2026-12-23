@@ -59,7 +59,8 @@ const MapMatch=(()=>{
   ['terrace',[[19.5,76.5],[17.6,77.1],[15.6,77.4],[14.2,77.2]]],
   ['fallstair',[[49.6,18.6],[49.9,20.8],[49.2,22.6],[48.6,24.2]]]
  ]
- // [across, down, length]. No length: long enough for the main river.
+ // [across, down, 190 for a stream]. No third number: it spans the main river.
+ // Angle and length come from the water itself (SunkWater.square).
  const BRIDGES=[[52.2,69.1,190],[75.6,80.3,190],[90.7,74.6,190],[94.3,83.2,190],[28.2,62.9],[43.2,59.9],[70,56.4]]
  const HILLS=[[9.3,68.5],[18.3,70.6],[45.9,65.6],[37.5,73.5],[34.1,79.3],[27.6,83],[34.4,96.5],[13.4,95.6],[8.7,93],[35.6,56.4],[13.2,58.6]]
  const NAME_RANGE=330           // how close Wukong must be to see a placeholder's name
@@ -122,7 +123,7 @@ const MapMatch=(()=>{
    return best
   }
   // Water first, so props and trees keep off the new banks.
-  streams=STREAMS.map(s=>{const pts=smoothLine(s.pts);return {w:s.w,pts,path:line(pts),box:boxOf(pts,s.w)}})
+  streams=STREAMS.map(s=>{const pts=smoothLine(s.pts);return {w:s.w,pts,path:line(pts),line:SunkWater.even(pts),box:boxOf(pts,s.w)}})
   const shore=smoothLine([...LAKE,LAKE[0]]).map((p,i)=>({x:p.x+Math.sin(i*1.9)*17,y:p.y+Math.cos(i*1.3)*13}));lake={pts:shore,path:line(shore),box:boxOf(shore,80)};lake.path.closePath()
   const pen=document.createElement('canvas').getContext('2d')
   w.inRiver=w.inWater
@@ -148,6 +149,8 @@ const MapMatch=(()=>{
     if(hit){sp.crossing=hit;w.fords.push(sp);break}
    }
   }
+  // The hamlet stands on the north bank, so its path stays there.
+  for(const sp of w.spurs)if(sp.to==='riverHamlet')SunkWater.northBank(sp,w.riverLine,SunkWater.RIVER.half)
   w.footbridges=BRIDGES.map(([u,v,len])=>{
    const p=at([u,v]);let best=1e9,a=0
    for(const l of lines())for(let i=1;i<l.length;i++){
@@ -158,8 +161,14 @@ const MapMatch=(()=>{
     let near=1e9
     for(const s of streams)for(let i=1;i<s.pts.length;i++){const q=s.pts[i-1],n=s.pts[i],d=Math.hypot(q.x-p.x,q.y-p.y);if(d<near){near=d;a=Math.atan2(n.y-q.y,n.x-q.x)+Math.PI/2;p.on=q}}
    }
-   return {x:p.on.x,y:p.on.y,a,len:len||firstMap.riverWidth+150,w:92,wood:true}
+   // Straight across whichever water it spans, and side paths lead on to it.
+   const over=len?streams.map(s=>({line:s.line,half:s.w/2+SunkWater.STREAM.more})).sort((m,n)=>SunkWater.nearest(m.line,p.on.x,p.on.y).d-SunkWater.nearest(n.line,p.on.x,p.on.y).d)[0]:{line:w.riverLine,half:SunkWater.RIVER.half}
+   const b=SunkWater.square({x:p.on.x,y:p.on.y,w:92,wood:true},over.line,over.half)
+   const used=w.spurs.filter(sp=>SunkWater.join(b,sp,over.line,over.half)).length
+   if(!used&&!len&&p.on.x!==undefined){const l=w.spurs.flatMap(sp=>sp.pts).reduce((m,q)=>Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(m.x-b.x,m.y-b.y)?q:m);w.spurs.push(SunkWater.link(b,l))}
+   return b
   })
+  SunkWater.setup(w,streams,lake)
   for(const b of w.footbridges)w.clearings.push({x:b.x,y:b.y,r:110})
 
   const taken=[]
@@ -206,23 +215,10 @@ const MapMatch=(()=>{
  const inside=(b,x,y,m=0)=>x>b[0]-m&&y>b[1]-m&&x<b[2]+m&&y<b[3]+m
  const onCliff=(w,x,y,r)=>[[0,0],[-r,0],[r,0],[0,-r*.7],[0,r*.7]].some(([a,b])=>cliffSolid(x+a-w.falls.x,y+b-w.falls.y,false))
 
- // Ground tiles call this after the main river's banks and before its water.
- function paint(g,X,Y,water){
-  const seen=b=>b[0]<X+512&&b[2]>X&&b[1]<Y+512&&b[3]>Y
-  const near=streams.filter(s=>seen(s.box)),pond=lake&&seen(lake.box)
-  const each=(extra,col)=>{g.strokeStyle=col;for(const s of near){g.lineWidth=s.w+extra;g.stroke(s.path)}}
-  const edgeOf=(wide,col)=>{if(!pond)return;g.strokeStyle=col;g.lineWidth=wide;g.stroke(lake.path)}
-  each(40,'#8da16c66');edgeOf(76,'#8da16c66')
-  each(20,'#8b7250');edgeOf(44,'#8b7250')
-  g.setLineDash([9,13]);each(13,'#c4c3b4');edgeOf(26,'#c4c3b4');g.setLineDash([])
-  each(5,'#7a6446');edgeOf(8,'#7a6446')
-  each(0,water||'#4b9fb8');each(0,'#5fb3c822')
-  if(pond){g.fillStyle=water||'#4b9fb8';g.fill(lake.path);g.fillStyle='#2f8fae33';g.fill(lake.path)}
- }
  // Names help match each placeholder to the numbered list while the art is being refined.
  function names(r,cy){
   for(const o of r.land.wild?.placeholders||[])if(Math.hypot(o.x-r.px,o.y-r.py)<NAME_RANGE)mapLabel(200+o.x-r.px,cy+o.y-r.py+30,o.name)
  }
- return {setup,paint,names,SITES}
+ return {setup,names,SITES}
 })()
 window.MapMatch=MapMatch
