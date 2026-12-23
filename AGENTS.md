@@ -77,7 +77,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | map-match.js | 224 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, in percent of the painting |
 | mountain-render.js, bird-map.js | 197, 254 | Map 1 prop drawing and light; story map |
 | peach-valley-addon.js | 1080 | Peach Blossom Valley: landmarks, camps, NPCs |
-| bamboo-gorge-addon.js | 1644 | Bamboo Gorge: camps, cavern, ground |
+| bamboo-gorge-addon.js | 1647 | Bamboo Gorge: camps, cavern, ground |
 | lingtai.js, lingtai-interlude-spec.js | 420, 117 | Mount Lingtai lesson area |
 | jade-seal.js | 261 | Waterfall seal: spend 30 Habit Qi, then dive to the East Sea |
 | dragon_palace.js, dragon_palace.html | 385, 48 | East Sea map (its own page, D1 to D6) |

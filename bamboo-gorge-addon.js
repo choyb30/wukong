@@ -560,7 +560,7 @@ sprite=function(g,id,x,y,size,flip){
 // Open axes and walk-through thresholds have no center blocker.
 const plans=[
  // The river hamlet. Leave the incoming trail between the workshop and stall.
- [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',166,-12,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['b7',-98,108,73],['b7',32,108,73,0,true]],
+ [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',-162,34,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['b7',-98,108,73],['b7',32,108,73,0,true]],
  // At the chimes the old through-trail crosses 54 units east of its guide pin.
  [['l1',54,-44,166],['t4',-37,9,54,9],['t4',142,6,54,9],['t3',-67,-55,74],['t3',175,-55,74],['t2',-113,-27,39],['t5',-42,104,58,7]],
  // Leave the original four training dummies and their interaction lane open.
@@ -603,7 +603,10 @@ function installSite(w,o){
    for(let j=0;j<3;j++){
     const x=side*(o.r*.87+Math.sin(j*5+o.i)*17),y=-100+j*102+side*17
     if(o===gate&&(j===2||side===1&&j===0)||o===dojo&&side>0||o===glade&&side>0&&j===1)continue
-    at('l3',x,y,98+(j*21+o.i*11)%52,0,side<0)
+    // East of the hamlet the river bank and its path leave room for only two clumps, higher up.
+    if(o===hamlet&&side>0&&j===2)continue
+    if(o===hamlet&&side>0&&j===1)at('l3',x+38,y-52,119,0,false)
+    else at('l3',x,y,98+(j*21+o.i*11)%52,0,side<0)
    }
   }
  }

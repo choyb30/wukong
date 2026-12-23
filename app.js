@@ -3971,7 +3971,7 @@ function trailStops(m){
  function add(id,base,dx,dy,kind,name,action,hint){
   spots.push({id,x:base.x+dx,y:base.y+dy,kind,name,action,hint})
  }
- add(120,peach,121,-55,'chest','Peach Court','Open chest','Take the first courtyard spur. Search beside the east wall.')
+ add(120,peach,196,-46,'chest','Peach Court','Open chest','Take the first courtyard spur. Search beside the east wall.')
  add(121,w.bridge,-132,153,'herb','South bank mint','Gather mint','Look for blue flowers on the southwest bank of the bridge.')
  add(122,w.bridge,-207,-108,'herb','North bank mint','Gather mint','Cross the bridge and follow the north bank west, below the cherry tree.')
  add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests just beyond the lantern on the south bank.')
