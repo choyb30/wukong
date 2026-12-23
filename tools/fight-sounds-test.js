@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('assert')
  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/?nosplash#combat-tap',{waitUntil:'commit'});await p.waitForFunction(()=>!!window.FightSounds&&typeof run!=='undefined'&&run?.foes?.length>0,null,{timeout:60000})
  await p.keyboard.press('x');await p.waitForFunction(()=>FightSounds.state.ready,null,{timeout:45000,polling:300})
  const s=await p.evaluate(()=>FightSounds.state.starts.map((t,i)=>+(t-i*.9).toFixed(3)))
- console.log('every sound begins',Math.min(...s),'to',Math.max(...s),'s into its slot');assert(s.length===22&&Math.max(...s)<.2&&Math.min(...s)>.03)
+ console.log('every sound begins',Math.min(...s),'to',Math.max(...s),'s into its slot');assert(s.length===19&&Math.max(...s)<.2&&Math.min(...s)>.03)
  for(const form of [0,3]){
   const r=await p.evaluate(async form=>{
    const real=window.step;window.step=()=>{};active=true;window.formStage=form;try{formStage=form}catch{}
@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('assert')
   assert(r.heavy.heavy[0]===1&&r.heavy.slam[0]===1&&r.heavy.slam[1]>r.heavy.heavy[1]&&!r.heavy.swing)
   assert(r.dodge.dodge[0]===1&&!r.dodge.swing)
  }
- // Enemies: a growl before every blow, never while a faker holds it; a grunt when hurt, one groan when it falls.
+ // Enemies: a blade scrape before every blow, never while a faker holds it; one breath when hurt, one drop when it falls.
  const w=await p.evaluate(()=>{
   formStage=0;const out={},n=k=>FightSounds.state.counts[k]||0,real=window.step;window.step=()=>{};active=true
   for(const here of [false,true])for(const [who,unit,extra] of [['brute','Brute',{}],['raider','Raider',{}],['faker','Raider',{faker:true}],['scout','Scout',{}],['chief','Chieftain',{boss:true}],['havoc','Havoc',{boss:true}]]){

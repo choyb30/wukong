@@ -1,6 +1,6 @@
 # Packs the fight sounds into art/sfx/fight.m4a for fight-sounds.js:
 #   python3 -I tools/make-fight-sounds.py FOLDER_WITH_MP3S
-# punch, slam, monkey, growl and grunt (.mp3) are ElevenLabs recordings. The swings and the dodge are made here from
+# punch, slam, monkey, blade, breath and bodyfall (.mp3) are ElevenLabs recordings. The swings and the dodge are made here from
 # filtered noise (the recorded swing was only a click), and so is the ring of a perfect dodge. Sound n starts at n*SLOT seconds, in the order of the list at the end.
 import os, subprocess, sys
 import numpy as np
@@ -51,7 +51,7 @@ def ring(length, pitch):
     t = np.arange(int(length * RATE)) / RATE
     return even(edges(sum(v * np.sin(2 * np.pi * pitch * k * t) * np.exp(-t / d) for k, v, d in ((1, 1, .2), (1.003, .6, .22), (2.76, .3, .09), (5.4, .1, .04))), .003, .15))
 
-punch, slam, monkey, growl, grunt = (load(n) for n in ('punch', 'slam', 'monkey', 'growl', 'grunt'))
+punch, slam, monkey, blade, breath, bodyfall = (load(n) for n in ('punch', 'slam', 'monkey', 'blade', 'breath', 'bodyfall'))
 thud = lambda at: take(punch, at, .2, 140, 2600)
 SOUNDS = [
     whoosh(.17, 420, 1500, .45), whoosh(.19, 380, 1300, .5), whoosh(.16, 480, 1750, .4),          # swing
@@ -60,9 +60,9 @@ SOUNDS = [
     take(slam, .225, .78, 95, 2800),                                                              # slam
     whoosh(.34, 260, 800, .35), whoosh(.38, 230, 720, .4), whoosh(.32, 290, 880, .35),            # dodge
     *[take(monkey, a, .3, 300, 5200) for a in (.30, 1.42, 2.35, 3.52)],                            # hurt
-    *[take(growl, a, .38, 220, 3800, .05, .12) for a in (1.45, 1.95, 2.45)],                       # warn
-    take(grunt, .62, .27, 200, 3600), take(grunt, 2.58, .30, 200, 3600), take(grunt, 3.86, .24, 200, 3600),  # grunt
-    take(grunt, 1.5, .74, 180, 3200, .02, .3),                                                    # fall
+    take(blade, .84, .42, 500, 4500, .02, .12),                                                   # warn
+    take(breath, .90, .32, 150, 2600, .02, .12), take(breath, 4.43, .30, 150, 2600, .02, .12),      # grunt
+    take(bodyfall, 1.18, .74, 130, 2600, .03, .2),                                                # fall
     ring(.7, 1318.5),                                                                             # perfect
 ]
 sheet = np.zeros(int(RATE * SLOT) * len(SOUNDS))
