@@ -14,6 +14,7 @@ const SnowCamp=(()=>{
  const LEFT=YARDS[0]-HALF,RIGHT=YARDS[2]+HALF,GATES=[YARDS[0]+HALF,YARDS[1]+HALF,RIGHT]
  // Boxes on art/snow-camp.webp, printed by the cut tool.
  const BOX={banner:[0,0,120,265],gate:[353,0,275,242],brazier:[630,0,161,238],rack:[0,267,236,233],cage:[238,267,198,209],cageOpen:[438,267,233,209],tent:[673,267,295,208],tentSmall:[0,502,260,197],crates:[262,502,268,181],fence:[532,502,260,170],bones:[0,701,267,156]}
+ const GATE={post:[0,0,235,492],leaf:[250,0,243,426,56,86],skull:[250,436,150,120],beam:[500,0,60,304],edge:[570,0,46,400],reach:46,tall:130,wide:62}   // boxes in the sheet (the leaf's own size after its box), half the way through, post size
  const SIZE={banner:.42,gate:.56,brazier:.3,rack:.31,cage:.38,cageOpen:.38,tent:.5,tentSmall:.45,crates:.31,bones:.3}
  const BLOCK={brazier:13,rack:26,cage:34,tent:56,tentSmall:46,crates:32,banner:8}   // how wide each piece is to walk into
  // [piece, x, y, who sits in the cage]
@@ -268,11 +269,19 @@ const SnowCamp=(()=>{
  }
  const panel=(g,x,y,width=108)=>{const b=BOX.fence,w=width*1.262,h=b[3]*.5;g.drawImage(art,b[0],b[1],b[2],b[3],x-w/2,y-h+8,w,h)}
  const stakes=(g,x,y,seed)=>g.drawImage(chunk(seed),x-15,y-112,30,140)
- // art/snow-gate.webp: the gate shut, then open, then the throne; 2.2 pixels to a unit. Wukong walks between its two halves. y is the middle of the way through.
+ // art/snow-gate.webp: post, door leaf, skull, beam and door edge, then the throne. The gate stands dead straight in a wall that runs up the screen.
+ // The far half (post, open leaf) is drawn behind Wukong, the near half (shut door, beam, post, skull) in front. y is the middle of the way through.
  function door(g,x,y,half,isOpen){
   if(!loaded(gates))return
-  const cell=isOpen?317:0,cut=158,sx=half?cut:0,w=half?317-cut:cut
-  g.drawImage(gates,cell+sx,0,w,603,x-72+sx/2.2,y+2-218,w/2.2,274)
+  const bit=(b,left,top,w,h)=>g.drawImage(gates,b[0],b[1],b[2],b[3],x+left,y+top,w,h),{post,leaf,skull,beam,edge,reach:R,tall:T,wide:P}=GATE,low=T*.78
+  if(half){
+   bit(post,-P/2,-R-T+7,P,T)
+   if(isOpen){g.fillStyle='#25344a38';g.beginPath();g.ellipse(x+9+leaf[4]/2,y-R+1,leaf[4]/2+3,5,0,0,7);g.fill();bit(leaf,7,-R+1-leaf[5],leaf[4],leaf[5])}
+   return
+  }
+  if(!isOpen)bit(edge,-8,-R-leaf[5]+4,16,R*2+leaf[5])
+  bit(beam,-8,-R-low,16,R*2+4)
+  bit(post,-P/2,R-T+7,P,T);bit(skull,-22,R-low-9,44,44*skull[3]/skull[2])
  }
  function brazier(g,x,y,t,seed){
   const b=BOX.brazier,k=SIZE.brazier;g.drawImage(art,b[0],b[1]+88,b[2],150,x-b[2]*k/2,y-150*k+6,b[2]*k,150*k);fire(g,x,y-150*k+6,k,t,seed)

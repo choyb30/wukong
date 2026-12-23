@@ -25,7 +25,7 @@ const MobAnim=(()=>{
   imp:     {src:'art/mob-imp.webp',biome:'every',rows:6,anchorX:146/300,anchorY:236/256}, // imps turn up in every area; last row: the bell sentry running
   foothillRun:{src:'art/mob-foothill-run.webp',biome:'foothills',rows:4,anchorX:146/300,anchorY:236/256},
   peachRun:{src:'art/mob-peach-run.webp',biome:'peach',rows:3,anchorX:146/300,anchorY:236/256},
-  watch:   {src:'art/mob-watchman.webp',biome:'any',rows:4,anchorX:146/300,anchorY:236/256}, // quest 9's guards; north-road.js draws the patrol, bell and knocked-out rows
+  watch:   {src:'art/mob-watchman.webp',biome:'any',rows:7,anchorX:146/300,anchorY:236/256}, // quest 9's guards; north-road.js draws the patrol, bell and knocked-out rows
   props:   {src:'art/mob-props.webp',biome:'any',rows:1,cols:5,anchorX:.5,anchorY:.5},
   gale:    {src:'art/havoc-gale-slash.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5},
   blade:   {src:'art/havoc-blade.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5}

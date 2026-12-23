@@ -5,6 +5,7 @@ const NorthRoad=(()=>{
  // ===== NORTH ROAD TUNING (game units, seconds) =====
  const SIGHT=190,HALF=.5                   // how far a guard sees, and half the width of his view (radians)
  const NOTICE=[.3,.75]                       // time to be noticed: right in front of him, and at the edge of his sight
+ const STRIDE=34                            // ground covered by one full walk of eight pictures; higher is slower legs
  const PACE=50,PAUSE=1.7                   // guards' walking speed, and how long they look round at each end
  const REACH=52                            // how close you must be to knock a guard out
  const BEHIND=1.75                         // angle from his face that counts as behind (radians, 3.14 = straight behind)
@@ -24,7 +25,7 @@ const NorthRoad=(()=>{
  const HIDES=[[118,352],[300,150],[395,452],[668,300],[520,592],[760,345],[868,585]]
  const PEBBLES=[[70,165],[330,560]]
  const FENCES=[[395,620,262],[555,780,520]] // [from, to, y]: loose fences inside, which also block the guards' view
- const PIECES=[['tentSmall',165,108],['crates',285,232],['rack',215,505],['tent',150,610],['crates',800,130],['tentSmall',690,120],['banner',42,150],['banner',42,318],['brazier',58,96],['brazier',884,414],['banner',900,590],['bones',340,668],['sled',-330,96]]
+ const PIECES=[['tentSmall',165,108],['crates',285,232],['rack',215,505],['tent',150,610],['crates',800,130],['tentSmall',690,120],['banner',-46,150],['banner',-46,322],['brazier',58,96],['brazier',884,414],['banner',900,590],['bones',340,668],['sled',-330,96]]
  const BLOCK={brazier:13,rack:26,cage:34,tent:56,tentSmall:46,crates:32,banner:8}
  const TALL={tent:1,tentSmall:1,crates:1}   // too tall for a guard to see over
  const FACE_X=.35                          // he turns left or right once he looks this far to a side
@@ -71,10 +72,12 @@ const NorthRoad=(()=>{
  function solid(x,y){
   if(!O||!run||run.land!==land||!stands(run))return false
   const u=x-O.x,v=y-O.y
-  if(u<-20||u>W+20||v<-20||v>H+20)return false
-  if(v<14||v>H-16)return true
+  if(u<-20||u>W+70||v<-20||v>H+20)return false
+  if(u>W+20&&!eastOpen(run))return false
+  if(u<=W+20&&(v<14||v>H-16))return true
   if(Math.abs(u)<18&&Math.abs(v-WEST)>GAP-4)return true
   if(Math.abs(u-W)<18&&(Math.abs(v-EAST)>GAP-4||!eastOpen(run)))return true
+  if((u>6&&u<66&&Math.abs(v-WEST+GAP+4)<7)||(eastOpen(run)&&u>W+6&&u<W+66&&Math.abs(v-EAST+GAP+4)<7))return true   // the open door leaves
   return block(u,v,9)
  }
  // Trees and rocks inside the post, or hiding its south wall, are left out for good.
@@ -377,12 +380,12 @@ const NorthRoad=(()=>{
   const p=r.post?.pick
   if(p&&p.i===o.cage){g.save();g.lineCap='round';g.lineWidth=5;g.strokeStyle='#14231fcc';g.beginPath();g.arc(o.x,o.y-42,17,0,7);g.stroke();g.strokeStyle='#ffe08a';g.beginPath();g.arc(o.x,o.y-42,17,-Math.PI/2,-Math.PI/2+Math.PI*2*p.t/OPEN_TIME);g.stroke();g.restore()}
  }
- // One pose from art/mob-watchman.webp. Rows: fight, running, patrol (front, front, back, back), bell and knocked out.
+ // One pose from art/mob-watchman.webp. Rows: fight, running, eight steps front (2, 3), eight steps back (4, 5), then bell, knocked out, standing front and back (6).
  const MAN=57/194
- function pose(g,x,y,row,col,face,lift=0){
+ function pose(g,x,y,row,col,face){
   const s=MobAnim.load('watch');if(!s.ready)return
-  g.fillStyle='#21112852';g.beginPath();g.ellipse(x,y,row===3&&col===1?30:20,row===3&&col===1?6:4.5,0,0,7);g.fill()
-  g.save();g.translate(x,y-lift);g.scale(face*MAN,MAN);g.drawImage(s.tile,col*s.frameW,row*s.frameH,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH);g.restore()
+  g.fillStyle='#21112852';g.beginPath();g.ellipse(x,y,row===6&&col===1?30:20,row===6&&col===1?6:4.5,0,0,7);g.fill()
+  g.save();g.translate(x,y);g.scale(face*MAN,MAN);g.drawImage(s.tile,col*s.frameW,row*s.frameH,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH);g.restore()
  }
  function guard(g,n,r){
   const x=O.x+n.x,y=O.y+n.y,foot=y+5,up=standing(r,n)
@@ -392,17 +395,16 @@ const NorthRoad=(()=>{
    g.save();g.globalAlpha=Math.min(1,(25-since)/2)
    if(since<.22)pose(g,x,foot,0,3,n.foe.heading)
    else{
-    pose(g,x,foot+6,3,1,n.foe.heading)
+    pose(g,x,foot+6,6,1,n.foe.heading)
     g.font='bold 13px system-ui';g.textAlign='center';g.fillStyle='#fff2b0';g.strokeStyle='#4a3a18';g.lineWidth=3
     for(let i=0;i<3;i++){const a=r.time*3+i*2.1,sx=x+n.foe.heading*20+Math.cos(a)*14,sy=y-32+Math.sin(a)*5;g.strokeText('✦',sx,sy);g.fillText('✦',sx,sy)}
    }
    g.restore();return
   }
-  const gait=n.foe.gait||0,walking=n.foe.moving>.25,step=walking?Math.floor(gait*.55)%2:0,away=Math.sin(n.look)<-.6
-  const breath=walking?Math.abs(Math.sin(gait))*1.6:0
-  if(n.seen>.55)pose(g,x,foot,3,0,n.foe.heading)
-  else if(away)pose(g,x,foot,2,2+step,1,breath)
-  else pose(g,x,foot,2,step,n.foe.heading,breath)
+  const walking=n.foe.moving>.25,step=Math.floor((n.foe.gait||0)*5/STRIDE*8)%8,away=Math.sin(n.look)<-.6,face=away?1:n.foe.heading
+  if(n.seen>.55)pose(g,x,foot,6,0,n.foe.heading)
+  else if(walking)pose(g,x,foot,(away?4:2)+(step>>2),step&3,face)
+  else pose(g,x,foot,6,away?3:2,face)
   if(n.seen>.03){
    g.save();g.translate(x,y-76);g.fillStyle='#1b1410d8';g.beginPath();g.arc(0,0,12,0,7);g.fill();g.lineWidth=3.5;g.strokeStyle=n.seen>.6?'#ff5136':'#ffc04a';g.beginPath();g.arc(0,0,12,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,n.seen));g.stroke()
    g.fillStyle='#fff4d0';g.font='bold 16px system-ui';g.textAlign='center';g.fillText('!',0,6);g.restore()

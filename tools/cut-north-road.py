@@ -1,9 +1,10 @@
 """Cuts the art of quest 9 (The road north) from Hayden's Gemini sheets, 3 by 2 on flat magenta.
 Usage: python3 -I tools/cut-north-road.py folder-with-the-sheets
-Writes art/mob-watchman.webp (4 by 4 cells: fight poses, running, patrol front and back, bell and knocked out)
+Writes art/mob-watchman.webp (4 by 7 cells: fight poses, running, eight steps front, eight steps back, then bell, knocked out and the two standing poses).
+The steps are made by walk-cycle.py from the two patrol poses
 and art/north-*.webp (Elder Gibbon in his cage, two snowy bushes, stones, sled).
 """
-import os, sys
+import importlib.util, os, sys
 import numpy as np
 from scipy import ndimage
 from PIL import Image
@@ -14,10 +15,8 @@ CELL_W, CELL_H, AX, AY = 300, 256, 146, 236      # same cell as the other runnin
 BODY = .80                                        # sheet pixels to cell pixels, at 914 pixels wide
 
 
-def cut(sheet, col, row):
-    """One picture with the pink taken out, still at the size of its sheet."""
-    w, h = sheet.size
-    a = np.asarray(sheet.crop((col * w // 3, row * h // 2, (col + 1) * w // 3, (row + 1) * h // 2))).astype(np.float32)
+def key(a):
+    """Takes the pink out of a float picture: colours, and how solid each pixel is."""
     back = np.median(a[:8].reshape(-1, 3), 0)
     pink = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]
     full = min(back[0], back[2]) - back[1]
@@ -30,6 +29,13 @@ def cut(sheet, col, row):
     spill = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, None) * (ndimage.minimum_filter(alpha, 7) < .98)
     rgb[..., 0] -= spill
     rgb[..., 2] -= spill
+    return rgb, alpha
+
+
+def cut(sheet, col, row):
+    """One picture with the pink taken out, still at the size of its sheet."""
+    w, h = sheet.size
+    rgb, alpha = key(np.asarray(sheet.crop((col * w // 3, row * h // 2, (col + 1) * w // 3, (row + 1) * h // 2))).astype(np.float32))
     im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), 'RGBA')
     return im.crop(Image.fromarray((alpha > .3).astype(np.uint8) * 255).getbbox())
 
@@ -50,9 +56,9 @@ P = [cut(patrol, i % 3, i // 3) for i in range(6)]
 kf, kp = BODY * 914 / fight.width, BODY * 914 / patrol.width
 rows = [[(F[0], kf), (F[1], kf), (F[2], kf), (F[3], kf)],
         [(F[4], kf), (F[5], kf), (F[4], kf), (F[5], kf)],
-        [(P[0], kp), (P[1], kp), (P[2], kp), (P[3], kp)],
+        [], [], [], [],
         [(P[4], kp), (P[5], kp)]]
-out = Image.new('RGBA', (CELL_W * 4, CELL_H * 4))
+out = Image.new('RGBA', (CELL_W * 4, CELL_H * 7))
 for y, line in enumerate(rows):
     for x, (im, k) in enumerate(line):
         mid = im.width / 2 if im is P[5] else waist(im)
@@ -61,6 +67,18 @@ for y, line in enumerate(rows):
         print('pose', y, x, s.size, 'left', left, 'top', top, 'right', left + s.width)
         cell = Image.new('RGBA', (CELL_W, CELL_H))
         cell.alpha_composite(s, (max(0, left), max(0, top)))
+        out.paste(cell, (x * CELL_W, y * CELL_H))
+# The walk: every step sits on the same ground line and the same waist, so only the legs move.
+spec = importlib.util.spec_from_file_location('walk', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walk-cycle.py'))
+walk = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(walk)
+front, back, stand, stand2 = walk.frames(patrol, key)
+for pictures, still, col, ground, at in ((front, stand, 2, 760, 2), (back, stand2, 3, 768, 4)):
+    mid = waist(still)
+    for im, x, y in [(q, i % 4, at + i // 4) for i, q in enumerate(pictures)] + [(still, col, 6)]:
+        s = im.resize((round(im.width * kp), round(im.height * kp)), Image.LANCZOS)
+        cell = Image.new('RGBA', (CELL_W, CELL_H))
+        cell.paste(s, (round(AX - mid * kp), round(AY - ground * kp)))
         out.paste(cell, (x * CELL_W, y * CELL_H))
 out.save(os.path.join(ART, 'mob-watchman.webp'), quality=88, method=6)
 
