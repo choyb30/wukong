@@ -767,3 +767,27 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Raft landing, dock and reeds are measured from the river's middle, so they stay on the bank.
 - Elder Gibbon and Old Fisher have bodies (`folkBody` in app.js, art/village-folk.webp: still, blink, talk, pleased).
 - Google Flow art cut by tools/cut-river-art.py. New test: tools/bridge-test.js. Failing before and after this change alike: area, foothills, npc, camp, discovery, fighter, fort-art, mobile, mountain-render, replay and rescue tests.
+
+## Straight dock at the River Hamlet (v71, 2026-12-23)
+- Hayden: the old dock was slanted and cut off. A straight one now runs on from the yard over the water (the stone steps are gone, Hayden), with a moored boat (`SunkWater.dock`, `DOCK` in bamboo-gorge-addon.js, art/river-dock.webp). Wukong can walk out on it (`wild.dock`).
+- The Courtyard patrol stood in the river; it now walks the grass west of the hamlet.
+- Hayden: no floating place names or "Cleared" tags on the walking map (`PLACE_NAMES` at the top of app.js, `placeLabel`). People's names, action hints and the big map keep theirs.
+- The two dock lamps are a mirrored pair, level with each other, lanterns facing in over the planks.
+- The river path ran along the yard's edge and its round mossy end lay over the earth. It now comes in from the side and opens into the yard (`YARD`, `yardPatch` in bamboo-gorge-addon.js; `northBank`).
+- The jade chest (id 120) stands clear of the market stall, and no bamboo grows on the river rocks by the hamlet.
+- Yard earth no longer spills over the river rocks: `SunkWater.ashore` clips it at the edge of the bank.
+
+## Joined-up roads and dry rocks (v72, 2026-12-23)
+- Hayden picked seven clear mistakes from the open-world review; five more (stairs on flat ground, snow and basin road edges, oval yards, tree rows, empty stretches) are not done.
+- Roads (map-match.js): `crossings` puts a bridge wherever a road meets a stream, so `BRIDGES` only lists the first stream bridge and the river ones. The three bridges with no road are gone. `southBank` joins the west bridge, net bridge and hamlet bridge to the main road. `merge` turns two roads running side by side into one (`MERGE`); roads in `KEEP` are never moved.
+- One small stream now stays south of the Blossom Pavilion road, and the south road loops back to the main road instead of ending in a spring.
+- Boulders lost the painted water ring (art/biome-env-clean.png). Hills take turns between three rock groups (`ROCKS`).
+- Labels wider than the screen break on to a second line (`labelLines` in app.js). Peach Valley fight titles no longer show C1 to C4.
+- New test: tools/road-test.js. Failing before and after alike: area, foothills, npc, camp, discovery, fighter, fort-art, mountain, mountain-render and rescue tests.
+
+## Hayden's notes on the v72 picture (v73, 2026-12-23)
+- Trees keep `BANK_ROOM` (app.js) clear of any stone bank; `SunkWater.bankGap` gives the distance to the nearest one.
+- `align` (map-match.js) runs each road straight over the middle of its bridge and rounds the corners after it. `seat` turns the two main-road bridges a touch to match the road.
+- New painted rocks: art/rocks.webp, cut by tools/cut-river-art.py rocks. `rockLooks` (app.js) swaps the old boulder, granite and cliff pictures for them everywhere; snow rocks are unchanged. `ROCKS` lists the hill groups.
+- Trees and rocks fade to `PROP_FADE` (top of app.js) while Wukong is behind them. Camp, Peach Valley and gorge pieces already had their own fade.
+- mountain-render and camp tests fail the same way as in v72.

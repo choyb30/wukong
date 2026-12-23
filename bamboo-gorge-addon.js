@@ -560,7 +560,7 @@ sprite=function(g,id,x,y,size,flip){
 // Open axes and walk-through thresholds have no center blocker.
 const plans=[
  // The river hamlet. Leave the incoming trail between the workshop and stall.
- [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',163,9,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['env_pier',-39,192,91],['b7',-98,118,73],['b7',32,98,68]],
+ [['l0',-118,-111,149,42],['l2',111,-54,125,36],['t8',-103,-6,66,14],['rope',-162,34,49,10],['t5',-131,85,53,8],['c0',79,10,62,10],['b7',-98,108,73],['b7',32,108,73,0,true]],
  // At the chimes the old through-trail crosses 54 units east of its guide pin.
  [['l1',54,-44,166],['t4',-37,9,54,9],['t4',142,6,54,9],['t3',-67,-55,74],['t3',175,-55,74],['t2',-113,-27,39],['t5',-42,104,58,7]],
  // Leave the original four training dummies and their interaction lane open.
@@ -578,7 +578,11 @@ const plans=[
  // Keep the arena, south threshold and mouth of the cave clear.
  [['c3',0,-91,207,55],['b8',gateX,gateY+2,150],['b1',-168,-45,102],['b1',168,-45,100],['store',-160,151,65,18],['brazier',92,-88,48,10],['brazier',-92,-88,48,10]]
 ]
+// The hamlet's dock runs straight on from the yard: middle, top edge, width, height.
+const DOCK={x:-33,y:106,w:114,h:158}
 function installSite(w,o){
+ // Wukong can walk out along the planks.
+ if(o===hamlet)w.dock={...pt(o,DOCK.x,DOCK.y+DOCK.h*.4),a:Math.PI/2,len:DOCK.h*.84,w:DOCK.w*.66}
  const at=(kind,x,y,size,rad=0,flip=false)=>{
   const key=heights[kind]||FortArt.cutout(kind)?'bg_'+kind:kind
   const prop={...pt(o,x,y),kind:key,size,walkable:true,gorge:true,flip}
@@ -599,7 +603,10 @@ function installSite(w,o){
    for(let j=0;j<3;j++){
     const x=side*(o.r*.87+Math.sin(j*5+o.i)*17),y=-100+j*102+side*17
     if(o===gate&&(j===2||side===1&&j===0)||o===dojo&&side>0||o===glade&&side>0&&j===1)continue
-    at('l3',x,y,98+(j*21+o.i*11)%52,0,side<0)
+    // East of the hamlet the river bank and its path leave room for only two clumps, higher up.
+    if(o===hamlet&&side>0&&j===2)continue
+    if(o===hamlet&&side>0&&j===1)at('l3',x+38,y-52,119,0,false)
+    else at('l3',x,y,98+(j*21+o.i*11)%52,0,side<0)
    }
   }
  }
@@ -731,8 +738,21 @@ function seal(g,rx,ry){
  }
  g.restore()
 }
-function garden(g,o){
- g.save();g.translate(o.x,o.y)
+// Soft packed earth for the hamlet yard and the mouths of its two paths, so nothing leaves a seam:
+// centre x and y from the survey marker, half width, half height.
+const YARD=[[0,-4,172,118],[135,38,100,56],[-34,-92,46,62]]
+function yardPatch(g,color){
+ for(const [x,y,rx,ry] of YARD){
+  g.save();g.translate(hamlet.x+x,hamlet.y+y);g.scale(rx,ry)
+  const v=g.createRadialGradient(0,0,0,0,0,1)
+  v.addColorStop(0,color);v.addColorStop(.5,color);v.addColorStop(1,color.slice(0,7)+'00')
+  g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
+ }
+}
+function garden(g,o,line){
+ g.save()
+ if(o===hamlet){SunkWater.ashore(g,o,line);yardPatch(g,'#c3ac7ed0')}
+ g.translate(o.x,o.y)
  fade(g,0,0,o.r,o.r*.84,'#70835246')
  if(o===hamlet||o===glade||o.i===5){
   // Dissolve the trail's round end into trampled earth at the meeting point.
@@ -766,9 +786,8 @@ function garden(g,o){
    g.restore()
   }
  }else if(o===hamlet){
-  paving(g,-33,90,42,7)
-  path(g,'M17 161Q39 169 70 141Q58 180 17 161','#98623c','#493729',2)
-  stroke(g,35,149,55,170,'#523825',3)
+  g.restore();g.save();g.translate(o.x,o.y)
+  SunkWater.dock(g,DOCK.x,DOCK.y,DOCK.w,DOCK.h)
  }else if(o===dojo){seal(g,64,42);paving(g,0,92,37,5)}
  else if(o===glade){
   for(const [x,y] of [[-133,34],[130,93],[-113,109],[117,-94]]){
@@ -888,7 +907,9 @@ paintTrail=function(g,X,Y,path,pen,noise,biomeOf,blend,spurs,routes,wild){
    r.lineWidth=width-inset;r.globalAlpha=opacity;r.stroke(line)
   }
  }
- r.globalAlpha=1;r.globalCompositeOperation='source-in'
+ // No moss lip inside the hamlet yard: its paths run straight into the open earth.
+ r.globalAlpha=1;yardPatch(r,'#ffffff')
+ r.globalCompositeOperation='source-in'
  r.drawImage(moss.layer,X,Y);r.restore()
  g.save();g.globalAlpha=.87;g.drawImage(moss.rim,X,Y);g.restore()
 }
@@ -937,7 +958,7 @@ mapBuild=function(){
     oval(g,p.x+dx,p.y+dy,6+j%4,3+j%3,'#b4b194b3','#6b6b5866')
    }
   }
-  for(const o of sites)if(near(o,o.r))garden(g,o)
+  for(const o of sites)if(near(o,o.r))garden(g,o,w.riverLine)
   const b=w.westBridge
   if(near(b,220)){
    g.translate(b.x,b.y);g.rotate(b.a-Math.PI/2)
@@ -978,7 +999,7 @@ travelHUD=function(r,m,n,h,cy,q){
  if(!walking(r))return baseTravelHUD.apply(this,arguments)
  const goal=r.gorgeWalk?.site||(facingGate(r)?gate:null)
  if(nearby(r))r.zoneUntil=0
- if(goal)q={point:goal,title:goal.code+' · '+goal.action,label:goal.name,detail:r.gorgeWalk?'Following the gorge trail. Drag to take control.':'Walk north through the arch or tap Gorge to choose a trail.'}
+ if(goal)q={point:goal,title:goal.action,label:goal.name,detail:r.gorgeWalk?'Following the gorge trail. Drag to take control.':'Walk north through the arch or tap Gorge to choose a trail.'}
  return baseTravelHUD(r,m,n,h,cy,q)
 }
 const baseStops=drawTrailStops
@@ -1011,11 +1032,11 @@ drawTrailStops=function(r,cy,h){
    c.globalAlpha=1-k;fade(c,-120+Math.sin(k*6+t)*8,-119-k*55,8+k*12,12,'#fffce78a')
   }
   c.globalAlpha=1
-  for(const [id,a,b,size] of plans[o.i]){
+  for(const [id,a,b,size,,flip] of plans[o.i]){
    if(o===cavern&&id==='brazier'&&caveBack)continue
    if(['b7','brazier','b5','t4','env_stonelantern','lantern'].includes(id)){
     const v=b-size*(id==='b5'?.21:id==='b7'?.53:id==='t4'?.57:.72),d=20+4*Math.sin(t*7+a)
-    fade(c,a+(id==='b7'?size*.14:0),v,d,d,'#ffb33d55')
+    fade(c,a+(id==='b7'?size*(flip?-.14:.14):0),v,d,d,'#ffb33d55')
    }else if(id==='env_ginseng'||id==='l7')fade(c,a,b-19,19,16,'#ffab5c59')
   }
   if(o.i===8)for(const a of [-11,83])fade(c,a,gateY-46,31,38,'#ffa13566')
@@ -1036,7 +1057,7 @@ drawTrailStops=function(r,cy,h){
   }
   c.restore()
   const ly=y+[249,-191,253,249,297,-185,247,255,gateY+34][o.i]
-  if((o!==cavern||ly<h-164*h/window.innerHeight)&&Math.abs(x-200)<gameHUD.width/2+30&&Math.abs(ly-cy)>66&&(Math.abs(ly-cy)>169||Math.abs(ly-cy)<100))mapLabel(x,ly,o.code+' · '+(o.pay&&completed(r,o)?'Secured':o.name),o.pay&&!completed(r,o)?'#ffae91':'#a1ffe1')
+  if((o!==cavern||ly<h-164*h/window.innerHeight)&&Math.abs(x-200)<gameHUD.width/2+30&&Math.abs(ly-cy)>66&&(Math.abs(ly-cy)>169||Math.abs(ly-cy)<100))placeLabel(x,ly,(o.pay&&completed(r,o)?'Secured':o.name),o.pay&&!completed(r,o)?'#ffae91':'#a1ffe1')
  }
  c.restore()
 }
@@ -1098,7 +1119,7 @@ gameHUD.frame=function(r){
  if(o&&use.textContent!==o.action)use.textContent=o.action
  if(r?.gorgeBattle&&active){
   const z=r.gorgeBattle
-  $('location').lastChild.textContent=' · '+z.site.code+' · '+(z.root>0?'Snared':z.poison>0?'Poisoned':z.site.name)
+  $('location').lastChild.textContent=' · '+(z.root>0?'Snared':z.poison>0?'Poisoned':z.site.name)
  }
 }
 function card(title,line,buttons,list=false,icon=''){
@@ -1130,7 +1151,7 @@ function openGuide(r){
  const actions=sites.map(o=>{
   const d=Math.round(dist(o,pos(r))/unitsPerMetre)
   const flag=o.flag||[170,0,176,175,177][o.i]
-  return [o.code+'　'+o.name+' · '+d+' m'+(flag&&r.collected.includes(flag)?' ✓':''),()=>go(r,o)]
+  return [o.name+' · '+d+' m'+(flag&&r.collected.includes(flag)?' ✓':''),()=>go(r,o)]
  })
  if(pocket(r).antidotes&&r.hp<stats.hp)actions.push(['Drink antidote · +40 HP',()=>{drink(r);openGuide(r)}])
  actions.push(['Return to trail',trailResume,true])
@@ -1327,7 +1348,7 @@ function battle(parent,o){
  MobAnimator.begin(run)
  if(typeof ArenaMist!=='undefined')ArenaMist.enter(run)
  startFight()
- if(typeof gameHUD!=='undefined'&&gameHUD.banner)gameHUD.banner(o.name,o.code+' · Bamboo Gorge')
+ if(typeof gameHUD!=='undefined'&&gameHUD.banner)gameHUD.banner(o.name,'Bamboo Gorge')
 }
 function resolve(r,won){
  if(run!==r)return
