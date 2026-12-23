@@ -1889,7 +1889,7 @@ function drawAtlas(m,r){
 
 // Hayden's painted first-map art (Gemini, cut from magenta sheets): props atlas and
 // three repeating ground textures. Props are named; size is the drawn height.
-let props2=asset('art/props2.webp'),texArt={grass:asset('art/tex-grass.webp'),sand:asset('art/tex-sand.webp'),water:asset('art/tex-water.webp'),foothills:asset('art/tex-foothills.webp'),river:asset('art/tex-river.webp'),bamboo:asset('art/tex-bamboo.webp'),pine:asset('art/tex-pine.webp'),ravine:asset('art/tex-ravine.webp'),snow:asset('art/tex-snow.webp')}
+let props2=asset('art/props2.webp'),texArt={grass:asset('art/tex-grass.webp'),sand:asset('art/tex-sand.webp'),water:asset('art/tex-water.webp'),foothills:asset('art/tex-foothills.webp'),river:asset('art/tex-river.webp'),bamboo:asset('art/tex-bamboo.webp'),pine:asset('art/tex-pine.webp'),ravine:asset('art/tex-ravine.webp'),snow:asset('art/tex-snow.webp'),meadow:asset('art/tex-meadow.webp'),drift:asset('art/tex-drift.webp')}
 let envArt=asset('art/biome-env-clean.png?v=44'),envRects={"env_peach":[4,4,180,176],"env_cherry":[188,4,172,180],"env_terracewall":[364,4,180,134],"env_jujube":[548,4,155,150],"env_silvergrass":[707,4,131,159],"env_wisteriarock":[842,4,159,163],"env_petals":[4,188,135,74],"env_willow":[143,188,178,180],"env_reeds":[325,188,147,180],"env_waterfern":[476,188,173,143],"env_mossboulder":[653,188,180,128],"env_fordstones":[837,188,180,109],"env_pier":[4,372,175,180],"env_bamboogrove":[183,372,180,179],"env_shoots":[367,372,155,180],"env_fungus":[526,372,156,180],"env_ginseng":[686,372,170,151],"env_cliffedge":[860,372,161,180],"env_bamboofence":[4,556,176,176],"env_redpine":[184,556,180,148],"env_cypress":[368,556,87,180],"env_lingzhi":[459,556,180,170],"env_rhododendron":[643,556,180,157],"env_stairriser":[827,556,180,133],"env_stonelantern":[4,740,118,180],"env_dwarfpine":[126,740,165,180],"env_juniper":[295,740,161,180],"env_graniterock":[460,740,151,180],"env_stele":[615,740,140,180],"env_barricade":[759,740,180,167],"snow_redpine":[4,924,180,148],"snow_cypress":[188,924,87,180],"snow_dwarfpine":[279,924,165,180],"snow_juniper":[448,924,161,180],"snow_graniterock":[613,924,151,180],"snow_stele":[768,924,140,180],"snow_stonelantern":[912,924,118,180],"snow_barricade":[4,1108,180,167]}
 // Hayden's painted rocks (Google Flow). They stand in for the older rock pictures everywhere;
 // on Map 1 each rock keeps one of several looks, picked from where it stands.
@@ -1903,6 +1903,9 @@ const rockLook=o=>{const l=rockLooks[o.kind];return l?l[Math.abs(Math.round(o.x)
 let biomeArt=asset('art/biome-flora.webp'),biomeRects={"jujube":[4,4,160,131],"silvergrass":[168,4,160,147],"persimmon":[332,4,160,132],"pheasant":[496,4,160,132],"hare":[660,4,160,138],"heron":[4,155,160,152],"peony":[168,155,160,136],"wisteria":[332,155,160,126],"duck":[496,155,160,142],"willow":[660,155,160,152],"reeds":[4,311,160,142],"waterfern":[168,311,160,127],"mossstone":[332,311,160,101],"kingfisher":[496,311,160,147],"rivercrab":[660,311,158,160],"shoots":[822,311,147,160],"fungus":[4,475,160,153],"ginseng":[168,475,160,145],"civet":[332,475,160,120],"cypress":[496,475,160,147],"lingzhi":[660,475,160,139],"rhododendron":[4,632,160,110],"deer":[168,632,144,160],"owl":[316,632,160,132],"dwarfpine":[480,632,160,153],"juniper":[644,632,160,130],"lichen":[808,632,160,132]}
 const props2Rects={"gate": [0, 0, 240, 308], "wall": [242, 0, 257, 253], "cherry": [501, 0, 240, 222], "bamboo": [743, 0, 198, 216], "pine": [0, 310, 208, 205], "peach": [210, 310, 212, 201], "bridge": [424, 310, 262, 193], "fence": [688, 310, 192, 187], "well": [0, 517, 153, 185], "dummy2": [155, 517, 142, 184], "lantern": [299, 517, 92, 180], "wallshort": [393, 517, 145, 170], "dummy": [540, 517, 100, 165], "shrine": [642, 517, 134, 160], "rack": [778, 517, 123, 147], "log": [0, 704, 184, 134], "signpost": [186, 704, 80, 129], "firewood": [268, 704, 149, 109], "table": [419, 704, 166, 102], "flowerrock": [587, 704, 106, 89], "gong": [695, 704, 52, 79], "pinkflowers": [749, 704, 100, 75], "bucket": [851, 704, 56, 69], "fernrock": [909, 704, 97, 69], "yellowflowers": [0, 840, 94, 66], "rock": [96, 840, 93, 60], "pebble": [191, 840, 75, 45], "step3": [268, 840, 72, 36], "step2": [342, 840, 69, 34], "step1": [413, 840, 60, 33], "step4": [475, 840, 51, 30]}
 const texCache={}
+// Painted ground for the river basin and the snowfield, and how large it is drawn.
+const GROUND={meadow:.5,drift:.5}
+function groundTex(g,k){return texArt[k]?.naturalWidth?tex(g,k,GROUND[k]):null}
 function tex(g,k,scale=.7){
  const img=texArt[k];if(!img.naturalWidth)return null
  const p=g.createPattern(img,'repeat');if(!p)return null;p.setTransform(new DOMMatrix([scale,0,0,scale,0,0]));return p
@@ -2576,6 +2579,8 @@ function drawAnimalTracks(g,x,y,ang,count,col,hi,split=true){
  }
  g.restore()
 }
+// The new paintings already hold their own pebbles, tufts and drifts.
+const paintedGround=p=>!!(p==='pebble'?texArt.meadow:p==='snowstone'?texArt.drift:null)?.naturalWidth
 function paintGround(g,X,Y,noise,biomeOf,cellAt){
  let k=11
  const R=()=>noise(X,Y,k++)
@@ -2620,7 +2625,7 @@ function paintGround(g,X,Y,noise,biomeOf,cellAt){
     const sg=g.createRadialGradient(x,y,r*.1,x,y,r*.72)
     sg.addColorStop(0,frost?'rgba(220,238,248,0.34)':'rgba(138,94,58,0.22)');sg.addColorStop(1,'rgba(138,94,58,0)')
     g.fillStyle=sg;g.beginPath();g.ellipse(x,y,r*.72,ry*.65,ang,0,7);g.fill()
-   }else if(bm.path==='snowstone'){
+   }else if(bm.path==='snowstone'&&!paintedGround('snowstone')){
     // Luminous fresh alpine powder drifts, soft blue powder hollows, and occasional glaze-ice pools.
     if(v>.84){
      // Frozen glaze-ice pool rimmed with fresh powder snow.
@@ -2647,6 +2652,7 @@ function paintGround(g,X,Y,noise,biomeOf,cellAt){
    const p=b?.path||'dirt'
    const cell=cellAt?cellAt(x,y):'open'
    if(cell==='water')continue
+   if(paintedGround(p)&&(p!=='snowstone'||t<=.91))continue   // only the animal tracks are left to add in the snow
    const snowB0=firstMap.biomes[5]
    const inDeepSnow=p==='snowstone'&&Math.hypot((x/edge*100-snowB0.u)/snowB0.rx,(y/edge*100-snowB0.v)/snowB0.ry)<.84
    if(inDeepSnow){
@@ -2800,7 +2806,7 @@ function trailStyle(g,biome){
  if(p==='pebble')return {lip:'#7e966c38',outer:'#8c7e5d88',inner:'#bba982',fill:sand,wash:'#6c8e7a28',accent:'pebble'}
  if(p==='moss')return {lip:'#4c6b4844',outer:'#63664e99',inner:'#8a8c6c',fill:sand,wash:'#4a644655',accent:'moss'}
  if(p==='stone')return {lip:'#9ab0be44',outer:'#6d788099',inner:'#a6b2b8',fill:tex(g,'pine',.58)||'#b6bbb4',wash:'#dcecf72e',accent:'stone'}
- if(p==='snowstone')return {lip:'#ffffff88',outer:'#c8deee88',inner:'#e8f3fb',fill:tex(g,'snow',.55)||'#edf6fc',wash:'#ffffff44',accent:'snowstone'}
+ if(p==='snowstone')return {lip:'#ffffff88',outer:'#8fa9bf99',inner:'#b9cddd',fill:groundTex(g,'drift')||tex(g,'snow',.55)||'#edf6fc',wash:'#8eabc45c',accent:'snowstone'}
  return {lip:'#9baa6e38',outer:'#ad8d6288',inner:'#cfa977',fill:sand,wash:null,accent:'dirt'}
 }
 function strokePathStyled(ctx,p,st,spur=false){
@@ -2870,7 +2876,8 @@ function paintCarvedBanks(g,X,Y,routes,biomeOf,noise,wild,path,spurs,blendTile){
     span.forEach((p,idx)=>idx?bg.lineTo(p.rx,p.ry):bg.moveTo(p.rx,p.ry))
     for(let k=span.length-1;k>=0;k--)bg.lineTo(span[k].bx,span[k].by)
     bg.closePath();bg.fill()
-    // 3. Broken scalloped overhanging turf / moss / snow clumps (replaces uniform green pipe).
+    // 3. Outside the gorge the real ground creeps over the road's edge (groundEdges), so no clumps here.
+    if(bm.path!=='moss'){span=[];return}
     for(let k=0;k<span.length;k++){
      const p=span[k]
      if(p.rx<X-36||p.rx>X+548||p.ry<Y-36||p.ry>Y+548)continue
@@ -2971,6 +2978,43 @@ function paintCarvedBanks(g,X,Y,routes,biomeOf,noise,wild,path,spurs,blendTile){
   }
  }
  g.restore()
+}
+// The ground itself, copied before the roads were painted, grows back over both edges of every road
+// in uneven patches. It always matches, whatever the ground is.
+const EDGE={reach:5,size:13,gap:8}   // how far it creeps in, patch size, distance between patches
+let edgeTile=null
+function groundEdges(g,X,Y,routes,noise,wild,under,biomeOf){
+ if(!under)return
+ if(!edgeTile){edgeTile=document.createElement('canvas');edgeTile.width=edgeTile.height=512}
+ const e=edgeTile.getContext('2d');let any=false
+ e.setTransform(1,0,0,1,0,0);e.globalCompositeOperation='source-over';e.clearRect(0,0,512,512);e.translate(-X,-Y)
+ const stamp=softStamp(),lines=routes.map(rt=>rt.edge||=resampleRoute(rt.pts,EDGE.gap))
+ routes.forEach((rt,n)=>{
+  const half=rt.spur?27:41
+  for(let i=1;i<lines[n].length-1;i++){
+   const p=lines[n][i];if(p.x<X-80||p.x>X+592||p.y<Y-80||p.y>Y+592)continue
+   const kind=biomeOf(p.x,p.y).path;if(kind==='moss'||wild.inWater(p.x,p.y,firstMap.riverWidth+60))continue
+   const a=lines[n][i-1],b=lines[n][i+1],l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/l,ny=(b.x-a.x)/l
+   for(const side of [-1,1]){
+    const gx=Math.round(p.x),gy=Math.round(p.y),r1=noise(gx,gy,741+side),r2=noise(gx,gy,745+side)
+    const off=half+2-EDGE.reach*r1*r1*1.6+bankWobble(p.x,p.y,side)*.7,x=p.x+nx*side*off,y=p.y+ny*side*off,s=EDGE.size*(.7+r2*.7)
+    // Not where another road comes in.
+    if(routes.some((o,m)=>m!==n&&lines[m].some(q=>Math.abs(q.x-x)<44&&Math.abs(q.y-y)<44&&Math.hypot(q.x-x,q.y-y)<(o.spur?27:41))))continue
+    // A little shade under the edge first, so the road looks worn into the ground.
+    const cold=kind==='snowstone'||kind==='stone',q=s*.95;g.globalAlpha=side*ny<0?.34:.2;g.drawImage(softStamp(cold?'#5f7f9c':'#5b4323'),x-nx*side*6-q,y-ny*side*6-q*.72,q*2,q*1.44);g.globalAlpha=1
+    e.drawImage(stamp,x-s,y-s*.72,s*2,s*1.44);any=true
+   }
+  }
+ })
+ if(!any)return
+ e.setTransform(1,0,0,1,0,0);e.globalCompositeOperation='source-in';e.drawImage(under,0,0)
+ g.drawImage(edgeTile,X,Y)
+}
+const softStamps={}
+function softStamp(col='#000000'){
+ if(softStamps[col])return softStamps[col]
+ const v=softStamps[col]=document.createElement('canvas');v.width=v.height=64;const c=v.getContext('2d'),w=c.createRadialGradient(32,32,0,32,32,32)
+ w.addColorStop(0,col);w.addColorStop(.45,col+'dd');w.addColorStop(1,col+'00');c.fillStyle=w;c.fillRect(0,0,64,64);return v
 }
 function ellipseMask(bg,bx,by,rx,ry,X,Y){
  bg.save()
@@ -3489,6 +3533,7 @@ function mapBuild(level,forts=false){
  }
  const blendTile=wild?document.createElement('canvas'):null
  if(blendTile)blendTile.width=blendTile.height=512
+ let underTile=null
  const splatTile=wild?document.createElement('canvas'):null
  if(splatTile)splatTile.width=splatTile.height=160
  // Stamp a feathered, rotated & flipped biome texture patch so zero repeating wallpaper grid ever appears.
@@ -3563,7 +3608,7 @@ function mapBuild(level,forts=false){
  const south=wild?foothills.coverage(X,Y):0
  const theme=fieldTheme(id,X+256,Y+256)
  // Layer 1: Smooth seamless watercolor ground base (zero wallpaper grid!).
- g.fillStyle=wild&&tex(g,'grass',.72)||(wild?'#b3c191':themes[id][0]);g.fillRect(X,Y,512,512)
+ g.fillStyle=wild&&(groundTex(g,'meadow')||tex(g,'grass',.72))||(wild?'#b3c191':themes[id][0]);g.fillRect(X,Y,512,512)
  if(wild&&blendTile){
   const bg=blendTile.getContext('2d')
   for(const b of firstMap.biomes){
@@ -3574,7 +3619,7 @@ function mapBuild(level,forts=false){
    bg.translate(-X,-Y)
    if(b.tex==='snow'){
     // Fresh alpine powder snow is already seamless & non-grid!
-    const pat=tex(bg,'snow',.65)
+    const pat=groundTex(bg,'drift')||tex(bg,'snow',.65)
     bg.fillStyle=pat||'#edf6fc';bg.fillRect(X,Y,512,512)
    }else{
     // Smooth watercolor base for bamboo/pine biomes (detail added via rotated organic splats below).
@@ -3597,7 +3642,7 @@ function mapBuild(level,forts=false){
     if(bm.tex==='bamboo')splatTex(g,texArt.bamboo,sx,sy,rad,ang,flip,.48)
     else if(bm.tex==='pine')splatTex(g,texArt.pine,sx,sy,rad,ang,flip,.46)
     else if(bm.path==='dirt'||bm.path==='blossom')splatTex(g,texArt.foothills,sx,sy,rad*.9,ang,flip,.24)
-    else if(bm.tex==='snow')splatTex(g,texArt.snow,sx,sy,rad,ang,flip,.35)
+    else if(bm.tex==='snow'&&!texArt.drift?.naturalWidth)splatTex(g,texArt.snow,sx,sy,rad,ang,flip,.35)
    }
   }
  }
@@ -3623,7 +3668,7 @@ function mapBuild(level,forts=false){
    g.restore()
   }
   const tileBiome=biomeOf(X+256,Y+256)
-  for(let i=0,k=420;i<26;i++){
+  for(let i=0,k=420;i<26&&!paintedGround(tileBiome.path);i++){
    const gx=X+noise(X,Y,k++)*512,gy=Y+noise(X,Y,k++)*512,t=noise(X,Y,k++)
    if(tileBiome.detail==='blossom'||tileBiome.detail==='petals'){
     g.fillStyle=t<.65?'#f4b5c699':'#fff0f4aa'
@@ -3669,6 +3714,7 @@ function mapBuild(level,forts=false){
   g.setLineDash([4,14]);g.lineWidth=9;g.strokeStyle='#ffdf99aa';g.stroke();g.setLineDash([])
  }
  if(wild){
+  if(south!==1){if(!underTile){underTile=document.createElement('canvas');underTile.width=underTile.height=512}const u=underTile.getContext('2d');u.clearRect(0,0,512,512);u.drawImage(tile,0,0)}
   const water=tex(g,'water',.45)
   SunkWater.paint(g,X,Y,water)
   const V=wild.village
@@ -3681,7 +3727,7 @@ function mapBuild(level,forts=false){
    g.fillStyle=t<.45?'#dcbd85aa':t<.85?'#f7e3b5bb':'#c9a87499';g.beginPath();g.ellipse(x,y,3+t*8,1.5+t*3,t*9,0,7);g.fill()
   }
   const sand=tex(g,'sand',.5)||'#ecd39d'
-  const snowTex=tex(g,'snow',.58)||'#edf6fc'
+  const snowTex=groundTex(g,'drift')||tex(g,'snow',.58)||'#edf6fc'
   for(const o of wild.courts){
    if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455)continue
    const pal=o.snow?[[218,158,'#dcebf588'],[202,143,'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
@@ -3703,13 +3749,13 @@ function mapBuild(level,forts=false){
 
  }
  if(wild){
-  if(south!==1)paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,wild.spurs,wild.bankRoutes,wild)
+  if(south!==1){paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,wild.spurs,wild.bankRoutes,wild);groundEdges(g,X,Y,wild.bankRoutes,noise,wild,underTile,biomeOf)}
   if(south===1)foothills.trails(g,X,Y,wild,path)
   else if(south)foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,path))
   // Yards again, over the round ends of their roads, so each road runs into the yard. Only the bare
   // earth is repainted, softly at its edge. The camps and the hamlet dress their own yards.
   const earth=(o,rx,ry,snow)=>{
-   const dirt=tex(g,snow?'snow':'sand',snow?.58:.5)||(snow?'#edf6fc':'#ecd39d')
+   const dirt=snow&&groundTex(g,'drift')||tex(g,snow?'snow':'sand',snow?.58:.5)||(snow?'#edf6fc':'#ecd39d')
    g.save();SunkWater.ashore(g,o,wild.riverLine);g.fillStyle=dirt
    for(const [k,a] of [[1,.3],[.965,.4],[.93,.5],[.89,1]]){g.globalAlpha=a;g.beginPath();g.ellipse(o.x,o.y,rx*k,ry*k,0,0,7);g.fill()}
    g.restore()
