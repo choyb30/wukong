@@ -43,6 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.equal(f[4].foes,1);assert(f.every(o=>o.wave===10&&o.secs<59),'stuck on the way')
   assert(out[4].at[0]===-1725&&out[4].at[1]>380&&out[4].hp);assert.deepEqual(out[4].got,[180])
   assert.deepEqual(out[7].reload,[180,181]);assert.deepEqual(out[9].got,[180,181,182])
+  assert(await p.evaluate(()=>{const n=run.land.nodes[9];for(let a=-2.4;a<2.4;a+=.02)if(![373,379,385,391,397].some(d=>run.land.solid(n.x+Math.cos(a)*d,n.y+Math.sin(a)*d)))return false;return true}),'a gap in the wall round Havoc')
   const last=out.at(-1);assert(last.free&&last.camp===1&&last.old[0]<-1400,'old save')
   console.log('PASS the snow camp: three guards in order, death, reload, Havoc and old saves')
  }finally{await b.close()}

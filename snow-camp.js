@@ -59,6 +59,20 @@ const SnowCamp=(()=>{
   list.sort((a,b)=>a.y-b.y)
   if(m.wild.life)m.wild.life=m.wild.life.filter(o=>!inside(o.x,o.y,20))
  }
+ // The old road ran straight to Havoc, through where the camp now stands. It goes round the west wall to the gate,
+ // and the path to the lookout starts there too.
+ function roads(w,nodes){
+  const n=nodes[9],line=w.mainLine||nodes.map(q=>({x:q.x,y:q.y})),way=(WAY_IN[0]+WAY_IN[1])/2,at=(x,y)=>({x:n.x+x,y:n.y+y})
+  const keep=line.slice(0,-1),last=keep.at(-1),t=(n.x+LEFT-30-last.x)/(n.x-last.x)
+  if(t>0&&t<1)keep.push({x:last.x+(n.x-last.x)*t,y:last.y+(n.y-last.y)*t})
+  const wind=[[LEFT-85,-520],[LEFT-130,-440],[LEFT-155,-330],[LEFT-165,0],[LEFT-150,230],[LEFT-120,320],[LEFT-60,390],[LEFT+30,425],[way-75,425],[way-25,395],[way,SOUTH-30]]
+  w.mainLine=[...keep,...wind.map(q=>at(...q))]
+  const s=w.spurs.find(s=>s.to==='lookout'&&Math.hypot(s.pts.at(-1).x-n.x-YARDS[1],s.pts.at(-1).y-n.y)<900)
+  if(s){
+   s.pts=[at(way-30,415),at(way+60,450),at(way+170,485),at(way+300,515),at(way+480,532),s.pts.at(-1)]
+   s.path=new Path2D();s.pts.forEach((q,i)=>i?s.path.lineTo(q.x,q.y):s.path.moveTo(q.x,q.y))
+  }
+ }
  // Is this map point inside the camp's outer wall?
  function inside(x,y,pad=0){
   if(!N)return false
@@ -70,7 +84,7 @@ const SnowCamp=(()=>{
  function solid(x,y){
   if(!N||run?.land!==land&&run?.land)return false
   const u=x-N.x,v=y-N.y
-  if(u<LEFT-60||u>RING+60||v<NORTH-60||v>SOUTH+60)return false
+  if(u<LEFT-60||u>RING+60||v<NORTH-60||v>RING+60)return false
   if(u<RIGHT+16&&u>LEFT-16){
    if(v>NORTH-20&&v<NORTH+14)return true
    if(Math.abs(v-SOUTH)<16&&!(u>WAY_IN[0]&&u<WAY_IN[1]))return true
@@ -294,6 +308,6 @@ const SnowCamp=(()=>{
  const talk=window.StoryScenes?.SCENES.rematch
  if(talk){const due=talk.due;talk.due=r=>here(r)&&turn(r)<0&&due(r)}
  run?.land?.relayout?.()
- return {ARENA,GUARDS,YARDS,HALF,SHRINE,setup,solid,clear,floor,draw,tick,start,turn,open,beaten,pack,doorway,put,inside,get at(){return N}}
+ return {ARENA,roads,GUARDS,YARDS,HALF,SHRINE,setup,solid,clear,floor,draw,tick,start,turn,open,beaten,pack,doorway,put,inside,get at(){return N}}
 })()
 window.SnowCamp=SnowCamp

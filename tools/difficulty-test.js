@@ -60,6 +60,18 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    clear();f.plan=plan(.01);foeTick(f,r,.02,()=>{f.plan=null});s.stuck=f.stuck
    clear();f.plan=plan(.01);foeTick(f,r,.02,()=>{f.plan=null;r.hp--});s.hit=f.stuck||0
    clear();r.turnAt=undefined;f.plan=plan(.3);const turn=[...r.foes].slice(1).map(e=>mayStrike(e,r));f.plan=null;s.turn=[turn.includes(true),mayStrike(r.foes[1],r)];active=false}
+  // Patrol mobs join one kind at a time; a captain pays once a day; a faker holds his blow
+  {const crew=c=>{run=null;habits(12);db.bridges=true;db.captains=undefined
+    db.fighter=c<4?{cleared:[0,1,2,3].map(i=>i<c),materials:Fighter.camps.slice(0,c).map(o=>o.item),drinks:0,wait:0}:null
+    db.checkpoint={world:4,level:0,...(c<4?{fighter:true}:{}),wave:c<4?[0,3,5,7][c]:4,collected:c<4?[]:ids,hp:999,power:1.2,speed:1,px:0,py:0};startFight();active=false
+    if(!run.roamers)roamTick(run,.01);return run.roamers.find(p=>p.name).foes.map(f=>f.kindOf||'-').join()}
+   res.crew=[0,1,2,3,4].map(crew)
+   const r=run,pk=r.roamers.find(p=>p.name),had=db.satchel.copper;r.px=pk.cx;r.py=pk.cy+90;areaPatrol(pk,r,.01);engageRoam(r,pk)
+   const f=r.foes.find(f=>f.faker);r.foes=[f];f.x=r.x+40;f.y=r.y;f.t=0;f.cycle=0;f.plan=null;r.turnAt=undefined;r.inv=99
+   let t=0,began=false;for(;t<200;t++){foeTick(f,r,1/60,()=>Fighter.tick(f,r,1/60,()=>{}));if(f.plan)began=true;else if(began)break}
+   r.foes=[];roamDone(r,true);const paid=db.satchel.copper-had
+   pk.gone=false;pk.foes=enlist(r,roamFoes(4,24),0,pk.name)
+   res.captain={paid,again:pk.foes.some(f=>f.captain),wound:t/60}}
   // later maps keep their old steps
   {run=null;const w=db.wins;db.wins=1;habits(15);res.later=[strikePower(),damageKept(),combatModifiers(4)];db.wins=w}
   return res})
@@ -74,6 +86,8 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  assert(out.adapt.every(a=>a.rises&&a.easier&&a.safer&&a.gain>1.25&&a.least>=2.9),'mobs rise with him and he still gains')
  const q=out.skill;assert.deepEqual([q.early,q.perfect,q.fresh,q.stuck,q.hit],[[0,false,false],[1,true,false],false,.7,0],'dodge timing');assert(q.tired[0]&&q.tired[1]<.2,'tired roll')
  console.log(JSON.stringify(q))
+ assert.deepEqual(out.crew,['-,-,-,-','Scout,-,-,-','Captain,Scout,Faker,-','Captain,Faker,Vanguard,-','Captain,Scout,Slinger,Faker'])
+ assert(out.captain.paid===15&&!out.captain.again&&out.captain.wound>1.1&&out.captain.wound<1.3,'captain and faker '+JSON.stringify(out.captain))
  assert.deepEqual(out.later,[2,.5,null]);assert.deepEqual(errors,[])
  console.log('PASS balance, nearest shrine, shaken, later maps unchanged')
  }finally{await b.close()}

@@ -17,6 +17,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Beaten guards stay beaten after death or reload. A save already standing in Havoc's circle still has to beat the guards.
 - Art is cut by tools/cut-snow-guards.py, cut-snow-floor.py and cut-snow-gate.py. Test: tools/snow-camp-test.js.
 
+## v88: new patrol mobs (2026-12-23)
+- Patrols on the first map gain one new kind at a time (`PATROL_ROSTER` in app.js, by camps cleared): rusher (Scout), faker (Raider that holds his blow, `FEINT_HOLD`), shield (Vanguard), thrower (Slinger). They use the painted camp mobs; `enlist` turns ordinary patrol mobs into them.
+- From two camps on, a captain (Chieftain with a red pennant) leads the named patrols: cleave, feint, lunge. He pays `CAPTAIN_COPPER` once a day per patrol (`db.captains`).
+- A short tip shows the first time each kind is met (first-tips.js). A hit on a shield shows "Blocked".
+
 ## v87: first map difficulty (2026-12-23)
 - Hayden finished the map with 9 habits and one-hit every mob. Causes: the third habit doubled his damage at once, patrols had a flat 24 health, blessings multiply damage by up to 3.3, and nothing looked at his habits.
 - DIFFICULTY TUNING in habit-progression-addon.js: the map is built for 45 habit checks. `CAMP_SCALING` (four camps) and `STAGE_SCALING` (quests) hold habits expected, enemy health and enemy damage. Set backwards from Wukong with everything the map gives. Strike power and toughness from habits grow evenly up to 45 (`strikePower`, `damageKept`); later maps keep the old steps.
