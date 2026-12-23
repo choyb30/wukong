@@ -21,7 +21,7 @@ const MountainRender=(()=>{
   const pixels=g.getImageData(0,0,w,h),p=pixels.data
   const ivory=/fence|barricade|spikes|^pal$|^cage$|^rope$|^rack$/.test(id)
   const plant=/^(env_)?(cherry|redpine|dwarfpine|peach|pine|juniper|cypress|willow|bamboogrove|bamboo|jujube|wisteriarock|mossboulder|cliffedge|graniterock|terracewall)$/.test(id)
-  const preserve=/^snow_|fire$|^pot$|^brazier$|^forge$|^lantern$|^camp3$|^lichen$|^env_petals$/.test(id)||id===5
+  const preserve=/^snow_|^home_|fire$|^pot$|^brazier$|^forge$|^lantern$|^camp3$|^lichen$|^env_petals$/.test(id)||id===5
   for(let j=0;j<p.length;j+=4){
    const a=p[j+3]
    if(!a)continue
@@ -69,7 +69,7 @@ const MountainRender=(()=>{
  }
  function prop(g,img,id,sx,sy,sw,sh,x,y,w,h,flip){
   const tile=cutout(img,id,sx,sy,sw,sh)
-  if(id!=='env_petals')shadow(g,x,y,w,h)
+  if(id!=='env_petals'&&id!=='snow_yardside')shadow(g,x,y,w,h)
   if(flip){g.save();g.translate(x,0);g.scale(-1,1);x=0}
   g.drawImage(tile,x-w/2,y-h,w,h)
   if(flip)g.restore()

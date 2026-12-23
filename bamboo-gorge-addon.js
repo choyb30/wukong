@@ -787,7 +787,7 @@ function garden(g,o,line){
  }else if(o===hamlet){
   g.restore();g.save();g.translate(o.x,o.y)
   SunkWater.dock(g,DOCK.x,DOCK.y,DOCK.w,DOCK.h)
- }else if(o===dojo){seal(g,64,42);paving(g,0,92,37,5)}
+ }else if(o===dojo){seal(g,64,42)}
  else if(o===glade){
   for(const [x,y] of [[-133,34],[130,93],[-113,109],[117,-94]]){
    for(let j=0;j<5;j++)baseSprite(g,j%2?'env_waterfern':'env_mossboulder',x-42+j*20,y+7+Math.sin(j*1.4)*8,12+(j*5)%9,j%2)

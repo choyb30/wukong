@@ -1,6 +1,6 @@
 """Cuts one building from a 3 by 2 sheet on flat magenta (made in Hayden's Gemini).
 Usage: python3 tools/cut-buildings.py sheet.jpg column row height out.webp      column and row count from 0
-Sheets: /mnt/project-files/wukong/new-buildings/. The lodge behind the back gate: buildings-snow.jpg 2 0 300 art/lodge-snow.webp
+Sheets: /mnt/project-files/wukong/new-buildings/. tools/cut-homes.py runs it for every building.
 """
 import sys
 import numpy as np

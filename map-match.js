@@ -3,7 +3,7 @@
 // The river, main road, camps and quests stay in firstMap (app.js); this file adds the rest.
 const MapMatch=(()=>{
  // ===== PLACEHOLDER BUILDINGS: refine these later =====
- // [id, name, across, down, look, snow]. Looks are drawn by LOOKS below.
+ // [id, name, across, down, look, snow, which buildings]. Looks are drawn by LOOKS below.
  const SITES=[
   [1,'West Bank Hut',7.3,60.6,'hut'],
   [2,'Rock Pavilion',38.1,57.6,'pavilion'],
@@ -12,30 +12,30 @@ const MapMatch=(()=>{
   [5,'Greenwood Pagoda',63.9,53,'pagoda'],
   [6,'East Glade Pavilion',78.6,47.9,'pavilion'],
   [7,'East Clearing Camp',90,49,'camp'],
-  [8,'Falls Road Lodge',57.6,38.8,'hut'],
+  [8,'Falls Road Lodge',57.6,38.8,'hut',0,'inn'],
   [9,'Blue Hill Hut',48.8,64,'hut'],
   [10,'Valley Gate Shrine',55.9,67.6,'shrine'],
   [11,'Blossom Pagoda',58.8,71,'pagoda'],
   [12,'Peach Fortress',88.2,62.6,'fortress'],
-  [13,'Fortress Watch Hut',81,66.6,'hut'],
+  [13,'Fortress Watch Hut',81,66.6,'hut',0,'shelter'],
   [14,'Orchard Pavilion',82.8,70.7,'pavilion'],
   [15,'South Stream Shrine',90,86.2,'shrine'],
-  [16,'Terrace Farm',13.9,76.8,'hut'],
+  [16,'Terrace Farm',13.9,76.8,'hut',0,'farm'],
   [17,'North Hill Compound',19,80.8,'compound'],
-  [18,'West Compound',15.8,87.2,'compound'],
-  [19,'East Compound',31.2,86.2,'compound'],
+  [18,'West Compound',15.8,87.2,'compound',0,'inn','farm','cabin'],
+  [19,'East Compound',31.2,86.2,'compound',0,'farm','cabin','shelter'],
   [20,'Green Hill Pagoda',26.2,81.8,'pagoda'],
-  [21,'Hill Road Hut',31.4,81.3,'hut'],
+  [21,'Hill Road Hut',31.4,81.3,'hut',0,'farm'],
   [22,'South Woods Hut',38.5,88.2,'hut'],
   [23,'Ridge Pagoda',19,28.7,'pagoda',1],
-  [24,'Snowfield Lodge',31.7,19.5,'hall',1],
-  [25,'Great Snow Hall',43.9,19,'hall',1],
+  [24,'Snowfield Lodge',31.7,19.5,'hall',1,'lodge'],
+  [25,'Great Snow Hall',43.9,19,'hall',1,'temple'],
   [26,'Snow Road Tent',42.5,21.4,'camp',1],
   [27,'High Ridge Shrine',45.6,16,'shrine',1],
   [28,'Peak Shrine',49.1,13.1,'shrine',1],
   [29,'Upper Summit Hall',52.8,14.3,'hall',1],
-  [30,'Lower Summit Hall',54.3,15.6,'hall',1],
-  [31,'East Peak Lodge',58.3,13.9,'hall',1],
+  [30,'Lower Summit Hall',54.3,15.6,'hall',1,'cabin'],
+  [31,'East Peak Lodge',58.3,13.9,'hall',1,'inn'],
   [32,'East Snow Tent',62,19.4,'camp',1],
   [33,'Falls Stair Hall',50.3,20.3,'hall',1],
   [34,'Falls Head Pavilion',48.2,25.1,'pavilion',1]
@@ -56,7 +56,7 @@ const MapMatch=(()=>{
   ['southroad',[[41.6,86],[41.1,88.1],[44.4,90.2],[47.1,89.1],[48.7,86.4],[47.8,83],[45.7,79.75]]],
   ['southexit',[[44.4,90.2],[41.9,92],[39.7,95],[38.8,97.5],[38.2,99.5],[38,102]]],
   ['westexit',[[21,89.6],[20.9,91.3],[20,93.7],[22.2,96.2],[23.6,98.2],[24.2,100],[24.4,102]]],
-  ['terrace',[[18.1,78.24],[17.3,77.75],[15.6,77.4],[14.2,77.2]]],
+  ['terrace',[[16.35,78.53],[16.2,77.95],[15.4,77.45],[14.2,77.2]]],
   ['fallstair',[[49.6,18.6],[49.9,20.8],[49.2,22.6],[48.6,24.2]]]
  ]
  // [across, down, 190 for a stream]. No third number: it spans the main river.
@@ -95,18 +95,23 @@ const MapMatch=(()=>{
   }
   out.push(p.at(-1));return out
  }
+ const smooth=pts=>smoothLine(pts.map(p=>[p.x*100/edge,p.y*100/edge]))   // the same, for points in map units
  const pv=(col,row,size,dx=0,dy=0)=>({dx,dy,size,pv:true,sheet:'lm',col,row,kind:'pv-lm-'+col+'-'+row,solidR:Math.round(size*.24),site:''})
  const fort=(key,size,dx=0,dy=0,flip=false)=>({fortKey:key,size,dx,dy,flip})
  const prop=(kind,size,dx=0,dy=0)=>({kind,size,dx,dy,painted:true})
+ const home=(snow,name,size,dx,dy)=>prop((snow?'snow_':'home_')+name,size,dx,dy)
  const lamps=(d,y,snow)=>[-d,d].map(x=>prop(snow?'snow_stonelantern':'lantern',54,x,y))
+ // A low fence round the front edge of a compound's yard, open at the path: the edge's corners, then one piece between each pair.
+ const EDGE=[[84,132],[134,114],[180,79],[206,40]],rails=[-1,1].flatMap(m=>EDGE.slice(1).map(([x,y],i)=>{const [u,v]=EDGE[i];return prop('villagerail_'+(m*(y-v)/(x-u)).toFixed(2),(x-u+4)*113/187,m*(x+u)/2,(y+v)/2)}))
  const LOOKS={
-  hut:s=>({r:230,court:true,items:[prop(6,118,0,-42),...lamps(82,40,s)]}),
-  hall:s=>({r:260,court:true,items:[prop(6,168,0,-48),...lamps(92,56,s)]}),
-  pavilion:s=>({r:240,court:true,items:[pv(0,0,150,0,-30),...lamps(100,40,s)]}),
-  pagoda:s=>({r:270,court:true,items:[pv(0,0,206,0,-34),...lamps(118,52,s),prop(s?'snow_stele':'env_stele',52,-140,4)]}),
-  shrine:s=>({r:220,court:true,items:[pv(0,2,132,0,-30),...lamps(84,40,s)]}),
-  camp:s=>({r:240,court:true,items:[fort('tent',98,-64,-30),fort('lean',92,72,-24),fort('fire',46,4,52)]}),
-  compound:s=>({r:300,court:true,items:[prop(6,150,0,-70),prop(6,104,-150,8),prop(6,104,150,8),...[-190,-130,130,190].map(x=>fort('pal',52,x,112)),...lamps(80,112,s)]}),
+  // `main` and `sides` name the paintings in homeRects (app.js), without their home_ or snow_.
+  hut:(s,main='cabin')=>({r:230,court:true,items:[home(s,main,124,0,-42),...lamps(82,40,s)]}),
+  hall:(s,main='hall')=>({r:260,court:true,items:[home(s,main,168,0,-48),...lamps(92,56,s)]}),
+  pavilion:s=>({r:240,court:true,items:[s?home(s,'pavilion',156,0,-30):pv(0,0,150,0,-30),...lamps(100,40,s)]}),
+  pagoda:s=>({r:270,court:true,items:[s?home(s,'pagoda',232,0,-34):pv(0,0,206,0,-34),...lamps(118,52,s),prop(s?'snow_stele':'env_stele',52,-140,4)]}),
+  shrine:s=>({r:220,court:true,items:[s?home(s,'shrine',128,0,-30):pv(0,2,132,0,-30),...lamps(84,40,s)]}),
+  camp:s=>({r:240,court:true,items:[...s?[home(s,'tent',104,-70,-30),home(s,'lean',96,78,-24)]:[fort('tent',98,-64,-30),fort('lean',92,72,-24)],fort('fire',46,4,52)]}),
+  compound:(s,main='lodge',a='cabin',b='farm')=>({r:300,court:true,items:[home(s,main,156,0,-70),home(s,a,100,-158,8),home(s,b,100,158,8),...rails,...lamps(80,112,s)]}),
   // A ring of walls and towers round The Withered Grove camp, which stands inside it.
   fortress:()=>({r:0,items:[fort('hall',250,0,-560),prop(6,150,-430,-470),prop(6,150,430,-470),
    ...[[-790,-680],[790,-680],[-790,575],[790,575]].map(([x,y])=>fort('tower',170,x,y)),
@@ -303,7 +308,7 @@ const MapMatch=(()=>{
     if(end)P.reverse()
     const road=roads.find(l=>onto(P[0],l).d<50);if(!road)continue
     let at=0;for(let i=0;i<14&&i<P.length-9;i++)if(onto(P[i],road).d<onto(P[at],road).d)at=i
-    while(at<P.length-4&&onto(P[at],road).d<14)at++
+    while(at<P.length-4&&onto(P[at],road).d<2)at++
     P.splice(0,at)
    }
    P.reverse();sp.pts=P;sp.path=line(P)
@@ -334,8 +339,8 @@ const MapMatch=(()=>{
    return null
   }
   w.placeholders=[]
-  for(const [id,name,u,v,look,snow] of SITES){
-   const want=at([u,v]),L=LOOKS[look](snow),p=L.r?settle(want,L.r):want
+  for(const [id,name,u,v,look,snow,...homes] of SITES){
+   const want=at([u,v]),L=LOOKS[look](snow,...homes),p=L.r?settle(want,L.r):want
    if(!p){console.warn('Map placeholder has no room',id,name);continue}
    w.placeholders.push({id,name,look,x:p.x,y:p.y,moved:Math.hypot(p.x-want.x,p.y-want.y)})
    if(L.court)w.courts.push({x:p.x,y:p.y,snow:!!snow})
@@ -370,27 +375,64 @@ const MapMatch=(()=>{
    for(const [dx,dy,kind,size] of ROCKS[n%ROCKS.length])w.features.push({...prop(kind,size),x:Math.round(p.x+dx*side),y:Math.round(p.y+dy)})
   }
  }
+ // Every yard gets a path from its stepping stones to the nearest road it can reach on open ground.
+ const YARD_ROAD={near:175,far:2600}   // a road this close already serves the yard; the longest path worth making
+ function yardRoads(w){
+  const roads=()=>[w.mainLine,...w.spurs.map(s=>s.pts)].filter(Boolean)
+  const bend=(a,b,c)=>{const n=Math.ceil(gap(a,b)/30),out=[];for(let k=0;k<=n;k++){const t=k/n,m=1-t;out.push({x:m*m*a.x+2*m*t*c.x+t*t*b.x,y:m*m*a.y+2*m*t*c.y+t*t*b.y})}return out}
+  for(const o of w.courts){
+   const door={x:o.x,y:o.y+72},all=roads()
+   if(all.some(l=>onto({x:o.x,y:o.y+100},l).d<YARD_ROAD.near)){
+    // It has one: make sure it runs in over the edge of the yard.
+    for(const sp of w.spurs)if(/^map-/.test(sp.to)){const p=sp.pts.at(-1),d=gap(p,o);if(d>130&&d<290&&Math.abs(p.y-o.y)<190){sp.pts=[...sp.pts,{x:o.x+(p.x-o.x)*.45,y:o.y+20+(p.y-o.y)*.45}];sp.path=line(sp.pts)}}
+    continue
+   }
+   const clear=pts=>pts.every((p,i)=>i<3||!(w.inWater(p.x,p.y,firstMap.riverWidth+60)||w.inLake(p.x,p.y)||onCliff(w,p.x,p.y,40)||MountainLedge.solid(p.x,p.y)||MountainLedge.solid(p.x,p.y-60)||MountainLedge.solid(p.x,p.y+60)||
+    w.hills.some(h=>gap(h,p)<250)||Math.abs(p.x-o.x)<200&&p.y<o.y+20&&p.y>o.y-260||w.courts.some(c=>c!==o&&Math.abs(c.x-p.x)<250&&Math.abs(c.y-p.y)<215)||w.keep.some(k=>gap(k,p)<k.r*.9&&gap(k,o)>k.r)||
+    w.features.some(f=>Math.abs(f.x-p.x)<34+(f.size||0)*.2&&Math.abs(f.y-p.y)<30&&gap(f,o)>230)))
+   const spots=all.flatMap(l=>dense(l,70)).map(p=>({p,d:gap(p,door)+(p.y<o.y+60?300:0)})).filter(q=>q.d<YARD_ROAD.far).sort((a,b)=>a.d-b.d)
+   // Straight out of the front if it can, otherwise out of the side of the yard, never round behind the house.
+   const ways=b=>[[door,{x:door.x+(b.x-door.x)*.12,y:door.y+Math.max(70,Math.min(260,Math.abs(b.y-door.y)*.55))}],...[-1,1].map(m=>[{x:o.x+m*110,y:o.y+62},{x:o.x+m*330,y:o.y+58}])]
+   let made=null;for(const q of spots){made=ways(q.p).map(([a,c])=>bend(a,q.p,c)).find(clear);if(made)break}
+   if(made)w.spurs.push({to:'map-yard',pts:made,path:line(made)});else console.warn('No open way to the yard at',Math.round(o.x),Math.round(o.y))
+  }
+ }
  // Last touches, once every road is in place.
  function tidy(w){
   const to=name=>w.spurs.find(s=>s.to===name),redo=(sp,pts)=>{sp.pts=pts;sp.path=line(pts)}
   w.stairs=[]   // the old stairs lay on flat ground; the cliffs have their own
-  // The path to the back gate and the road through it are one road from where they meet.
-  const gate=to('gate'),ridge=to('ridgePagoda')
-  if(gate&&ridge)redo(gate,gate.pts.map(p=>{const q=onto(p,ridge.pts);return q.d<75?{x:q.x,y:q.y}:p}))
+  // The road to the pagoda goes round the west of Subhuti's yard. The path to his door leaves it below the gate.
+  const gate=to('gate'),ridge=to('ridgePagoda'),G=w.features.find(f=>f.kind==='snow_yardgate')
+  if(gate&&ridge&&G){
+   const at=(x,y)=>({x:G.x+x,y:G.y+y}),near=(x,y)=>{const p=at(x,y);let b=0;ridge.pts.forEach((q,i)=>{if(gap(p,q)<gap(p,ridge.pts[b]))b=i});return b}
+   const cut=near(107,247),back=near(-299,-578),fork=at(0,172)
+   const start=ridge.pts.slice(0,cut+1)
+   redo(ridge,[...start,...dense(smooth([ridge.pts[cut],fork,at(-128,112),at(-232,20),at(-278,-110),at(-286,-260),at(-284,-420),ridge.pts[back]]),12).slice(1),...ridge.pts.slice(back+1)])
+   redo(gate,[...start,...dense(smooth([ridge.pts[cut],fork]),12),at(0,155),at(0,138)])
+   const pts=dense([fork,at(0,-200)],12);w.spurs.push({to:'map-lodge',pts,path:line(pts)})
+  }
   // The training yard's road runs on into the bare earth.
   const drill=to('yard');if(drill)redo(drill,[...drill.pts,...[.35,.7,1].map(t=>({x:drill.pts.at(-1).x-110*t,y:drill.pts.at(-1).y}))])
-  // A short path from behind the gate to the lodge's steps.
-  const G=w.features.find(f=>f.kind==='gate'),home=w.features.find(f=>f.kind==='snow_lodge')
-  if(G&&home&&ridge){
-   const a=onto({x:G.x-10,y:home.y+44},ridge.pts),b={x:home.x,y:home.y+6},pts=[]
-   for(let k=0;k<=16;k++){const t=k/16,m=1-t;pts.push({x:m*m*a.x+2*m*t*b.x+t*t*b.x,y:m*m*a.y+2*m*t*(a.y+8)+t*t*b.y})}
-   w.spurs.push({to:'map-lodge',pts,path:line(pts)})
+  // A painted road that stops a few steps short of another one runs on until they meet.
+  for(const sp of w.spurs)if(/^(map-|pv-|lookout)/.test(sp.to)){
+   const others=[w.mainLine,...w.spurs.filter(s=>s!==sp).map(s=>s.pts)].filter(Boolean),meet=p=>others.map(l=>onto(p,l)).reduce((m,q)=>q.d<m.d?q:m)
+   const a=meet(sp.pts[0]),b=meet(sp.pts.at(-1)),pts=[...sp.pts],close=q=>q.d>3&&q.d<55
+   if(close(a))pts.unshift({x:a.x,y:a.y});if(close(b))pts.push({x:b.x,y:b.y})
+   if(pts.length>sp.pts.length)redo(sp,pts)
+  }
+  yardRoads(w)
+  // One joined fence round the front of the village square, open wherever a road comes in.
+  const V=w.village,rim=x=>({x:V.x+x,y:V.y+253*Math.sqrt(1-(x/354)**2)}),STEP=52,roads=[w.mainLine,...w.spurs.map(s=>s.pts)].filter(Boolean)
+  for(let x=-5*STEP;x<5*STEP;x+=STEP){
+   const a=rim(x),b=rim(x+STEP),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2}
+   if(roads.some(l=>[a,m,b].some(p=>onto(p,l).d<30)))continue
+   w.features.push({...prop('villagerail_'+((b.y-a.y)/STEP).toFixed(2),34),x:Math.round(m.x),y:Math.round(m.y)})
   }
   // The bamboo bridge road leaves from the path below the training yard's steps, so the two no longer cross.
   const bridge=to('bambooBridge'),yard=to('gorge-B3-BC1')
   if(bridge&&yard){
    let at=-1;bridge.pts.forEach((p,i)=>{const q=onto(p,yard.pts);if(at<0&&q.d<24&&q.y>w.yard.y+200)at=i})
-   if(at>0)redo(bridge,[(({x,y})=>({x,y}))(onto(bridge.pts[at],yard.pts)),...bridge.pts.slice(at+1)])
+   if(at>0){const p=onto(bridge.pts[at],yard.pts),q=bridge.pts[at+4],d=gap(p,q)||1;redo(bridge,[{x:p.x+(q.x-p.x)*9/d,y:p.y+(q.y-p.y)*9/d},...bridge.pts.slice(at+3)])}   // its round end stays inside the yard's path
   }
  }
  function boxOf(pts,pad){const x=pts.map(p=>p.x),y=pts.map(p=>p.y);return [Math.min(...x)-pad,Math.min(...y)-pad,Math.max(...x)+pad,Math.max(...y)+pad]}
