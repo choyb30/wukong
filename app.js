@@ -546,6 +546,8 @@ function acceptStory(){
  if(r.wave===0||r.wave===5)bless(r)
  saveQuest(r);startFight()
 }
+// Who stands at each quest offer (same order as storySpeakers): a villager's painting, or one of the troop and whether in the special pose.
+const ROLE_FOLK={elder:1,fisher:1},OFFER_BODY={0:['elder'],1:['fisher'],2:['pale',true],3:['elder'],4:['scout',true],8:['scout'],9:['elder']}
 function drawOffer(r,q,x,y){
  if(x< -40||x>440||y<70||y>gameHUD.height+42)return
  c.save()
@@ -553,11 +555,14 @@ function drawOffer(r,q,x,y){
   const portrait=castPortrait(0,0)
   if(portrait)c.drawImage(portrait,x-30,y-60,60,60)
  }else{
-  c.translate(x,y);c.scale(.78,.78)
-  babySprite({...r,x:0,y:-18,face:r.px<q.point.x?-1:1,walk:0})
-  c.restore();c.save()
+  const [who,special]=OFFER_BODY[r.wave]||[],left=r.px<q.point.x
+  if(ROLE_FOLK[who]){c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+5,25,8,0,0,7);c.fill();folkBody(who,x,y+4,r.time||0,false,left)}
+  else if(who)Troop.draw(c,who,x,y+4,{face:left?-1:1,special,time:r.time})
+  else{   // the Senior Disciple has no painting yet
+   c.translate(x,y);c.scale(.78,.78);babySprite({...r,x:0,y:-18,face:left?-1:1,walk:0});c.restore();c.save()
+  }
  }
- const by=y-71+Math.sin(r.time*3)*3
+ const by=y-(ROLE_FOLK[OFFER_BODY[r.wave]?.[0]]?116:71)+Math.sin(r.time*3)*3
  circle(x,by,15,'#422815');c.lineWidth=2;circle(x,by,15,'#ffd166',true)
  c.textAlign='center';c.font='bold 20px system-ui';c.fillStyle='#ffe294';c.fillText('!',x,by+7)
  mapLabel(x,y+23,storySpeaker(r)[0],'#ffe7ac')
@@ -4493,10 +4498,8 @@ function drawTrailStops(r,cy,h){
   switch(o.kind){
   case 'chest':case 'guardian':jadeChest(o.kind==='guardian');break
   case 'walker':case 'patient':
-   c.scale(.78,.78)
-   babySprite({x:0,y:-17,face:r.px<o.x?-1:1,time:r.time,walk:o.kind==='walker'&&!inReach(r,o,84)?r.time*8:0})
-   if(o.kind==='patient'){c.fillStyle='#fff1c7';c.fillRect(-10,-3,10,5)}
-   else sprite(c,8,17,-5,22)
+   {const near=inReach(r,o,84),hurt=o.kind==='patient'
+    Troop.draw(c,hurt?'scout':'keeper',0,5,{face:r.px<o.x?-1:1,time:r.time,walk:hurt||near?0:r.time*8,special:hurt||near})}
    break
   case 'fruit':sprite(c,8,0,bob,37);break
   case 'spirit':
@@ -5214,19 +5217,16 @@ function routePoint(r,q){
 function childrenView(r,cy){
  const [start,end]=r.land.route.children
  const ox=200-r.px,oy=cy-r.py
- function child(x,y,face,walk){
-  c.save();c.translate(x+ox,y+oy-14);c.scale(.68,.68)
-  babySprite({x:0,y:0,walk,face,time:r.time});c.restore()
- }
+ function child(who,x,y,face,walk,special){Troop.draw(c,who,x+ox,y+oy+2,{face,walk,special,time:r.time})}
  if(!has(111)&&inReach(r,start,480)){
   sprite(c,'pinkflowers',start.x+ox-12,start.y+oy+6,36)
-  child(start.x,start.y,1,0)
+  child('brown',start.x,start.y,1,0,true)
  }else if(r.littleGuide){
   const p=r.littleGuide
-  child(p.x,p.y,p.x<r.px?1:-1,r.walk)
+  child('brown',p.x,p.y,p.x<r.px?1:-1,r.walk)
  }
  if(!inReach(r,end,480))return
- child(end.x,end.y,-1,0)
+ child('pale',end.x,end.y,-1,0,true)
  sprite(c,'log',end.x+ox+6,end.y+oy+13,33)
 }
 function drawRaft(r,dock,cy,built){
@@ -5319,12 +5319,11 @@ function objectiveView(r,q,cy){
   if(z.stone>0){circle(200,cy-18,37,'#79cbff66');circle(200,cy-18,37,'#ecfaff',true)}
  }
  if(r.companion&&q.type==='escort'){
-  c.save();c.translate(r.companion.x+ox,r.companion.y+oy);c.scale(.65,.65)
-  babySprite({...r,x:0,y:0});c.restore()
+  Troop.draw(c,'pale',r.companion.x+ox,r.companion.y+oy+15,{face:r.companion.x<r.px?1:-1,walk:r.walk,time:r.time})
  }
  if(q.type!=='fight'&&!r.trial&&x>-50&&x<450&&y>0&&y<gameHUD.height+50){
   if(q.type==='stealth'&&!r.collected.includes(86)||q.type==='escort'&&!r.collected.includes(83)){
-   c.save();c.translate(x,y);c.scale(.68,.68);babySprite({...r,x:0,y:0});c.restore()
+   Troop.draw(c,q.type==='stealth'?'scout':'pale',x,y+15,{face:r.px<q.point.x?-1:1,time:r.time})
   }
   if(q.type==='rescue'&&!inReach(r,q.point,68)&&!r.travel.auto){c.restore();return}
   c.lineWidth=2;circle(x,y,22+3*Math.sin(r.time*4),'#ffe787',true)

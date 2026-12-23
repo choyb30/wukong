@@ -9,6 +9,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v86: painted troop (2026-12-23)
+- The small monkeys on the map (lost children, escort, scouts, orchard keeper) were the old drawn baby in Wukong's own clothes. They now use art/troop.webp through `Troop.draw` in troop.js, cut by tools/cut-troop.py from a Flow sheet.
+- Quest givers look like who they are: `OFFER_BODY` in app.js gives Elder Gibbon and Old Fisher their village paintings. Only the Senior Disciple (quest 8) still uses the old drawing.
+
 ## v85, part 2: pillar icons, still faces, our Wukong on the Loadout sheet (2026-12-23)
 - Body, Mind, Spirit and Grace Scroll emojis became painted icons: art/vow-*.webp, cut by tools/cut-vow-icons.py from a Flow sheet, printed by `vowIcon(name)` in app.js, sized by `.vowIcon` in style.css. Pop-up notes are plain text, so they carry no icon.
 - The portraits (art/portrait-*.webp) are moving pictures. The small round frames (profile button, profile page, fight HUD) use still ones, art/face-*.webp, `WukongForms.face`, made by tools/still-portraits.py.
