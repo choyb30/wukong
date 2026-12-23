@@ -55,13 +55,22 @@ const TURN_GAP=.4                 // seconds between the starts of two mobs' swi
 const TURNS_CAMP=[1,1,1,1,2,2,2,2,2,3]    // how many may swing at once, per camp fight 1-10
 const TURNS_QUEST=[2,2,2,2,2,2,2,3,3,3]   // the same for the quest fights 1-10
 const CIRCLE_PACE=46              // how fast mobs circle while they wait for their turn
+// ===== PATROL MOBS (first map) =====
+// Who joins the wandering patrols. One new kind at a time: nothing cleared, one, two, three camps, after the camps, from quest 7.
+// Scout rushes, Faker holds his blow, Vanguard blocks from the front, Slinger throws.
+const PATROL_ROSTER=[[],['Scout'],['Scout','Faker'],['Faker','Vanguard'],['Scout','Slinger','Faker'],['Slinger','Vanguard','Scout']]
+const PATROL_TOUGH={Scout:.8,Faker:1,Vanguard:1,Slinger:.7,Captain:2.4}   // health compared with an ordinary mob
+const CAPTAIN_FROM=2              // camps cleared before captains lead the named patrols
+const CAPTAIN_COPPER=15           // his reward, once a day for each patrol
+const FEINT_HOLD=.45              // seconds a faker holds his blow just before it lands
+const FEINT_AT=.24                // he holds with this much of the wind-up left
 // ===== ADAPTING MOBS (first map) =====
 // Every fight measures Wukong's real strength (gear, habits, blessings) and sets the mobs from it. There is no ceiling.
 // Today's headband bonus and Shaken are left out, so ticking a habit today always helps in full.
 const ADAPT_FOLLOW=.75            // how closely mobs follow him: 0 = not at all, 1 = getting stronger changes nothing
 const ADAPT_HITS=[3,6.5,11]       // plain hits to beat a mob: never fewer than, usual, never more than
 const ADAPT_BLOW=[.08,.24,.4]      // share of his health one ordinary blow takes: least, usual, most
-const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest
+const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest (Havoc's guards have their own, in snow-guards.js)
 const ADAPT_EXTRA=1.5             // this many times stronger than the place expects: one more mob may attack at once
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
 const DODGE_DISTANCE=118          // how far one roll carries you (world units)
@@ -329,7 +338,8 @@ function pillarBonus(){
 function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE_BREWS}}
 // Mind: bonus damage and critical hits. Returns the hit and whether it was critical.
 // First map: mobs take turns, and a swing that misses leaves its mob stuck. Bosses do neither.
-const tireless=f=>f.boss||f.phase2||f.unit==='Chieftain'||f.unit==='Havoc'||f.unit==='PV_Commander'
+const tireless=f=>f.boss||f.phase2||f.unit==='Chieftain'&&!f.captain||f.unit==='Havoc'||f.unit==='PV_Commander'
+const fortFight=(r,f)=>!!(r.fighter||r.roam?.pack?.pvCamp||f.roamer&&f.unit)   // shields and armour count
 const swinging=f=>!!(f.plan||f.dash)
 function mayStrike(f,r){
  if(!onFirstMap()||tireless(f))return true
@@ -347,6 +357,7 @@ function foeTick(f,r,dt,tick){
  if(!onFirstMap())return tick()
  if(f.open>0)f.open=Math.max(0,f.open-dt)
  if(f.stuck>0&&!swinging(f)){f.stuck-=dt;return}
+ if(f.hold>0&&f.plan&&f.plan.left<=FEINT_AT){f.hold-=dt;return}
  const busy=swinging(f),flat=!(f.plan||f.dash)?.ground,hp=r.hp
  tick()
  if(r.hp<hp)f.touched=true
@@ -834,7 +845,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
    // Honour a retreat from a pre-update fight, even on a converted stage.
    if(run.land.route&&cp.survivors.some(hp=>hp>0)&&camp.pack.some(f=>cp.survivors[f.seed/2]!==f.max))
     run.legacyFight=run.wave
-   for(let i=camp.pack.length;i<7;i++)if(cp.survivors[i]>0&&run.land.id===0)camp.pack.push({...camp.pack[0],skin:null,seed:i*2,slot:1,called:true,role:'punch',boss:false,featured:false,max:Number(cp.survivors[i]),homeX:camp.x+30})
+   if(run.wave<9)for(let i=camp.pack.length;i<7;i++)if(cp.survivors[i]>0&&run.land.id===0)camp.pack.push({...camp.pack[0],skin:null,seed:i*2,slot:1,called:true,role:'punch',boss:false,featured:false,max:Number(cp.survivors[i]),homeX:camp.x+30})
    const alive=camp.pack.filter(f=>Number(cp.survivors[f.seed/2])>0)
    if(alive.length)camp.pack=alive
    for(const f of alive){
@@ -1411,7 +1422,7 @@ function roamPack(r,k){
  const len=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/len,uy=(b.y-a.y)/len
  const s=Math.min(stages,r.wave+1),l=arenaWins()
  const hp=onFirstMap()?28:Math.ceil((40+8*l)*(1+.18*(s-1)+.016*(s-1)**2)*.6)
- const foes=roamFoes(2,hp)
+ const foes=enlist(r,roamFoes(2,hp),k)
  return {k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ux,uy,reach:Math.min(320,len*.3),phase:k*2.1,foes,gone:false}
 }
 function roamFoes(count,hp){
@@ -1421,24 +1432,40 @@ function roamFoes(count,hp){
   t:1+j*.4,cycle:0,roamer:true
  }))
 }
+const patrolStep=r=>r.fighter?Fighter.index(r.fighter):r.wave>=6?5:4
+// Turns some of a patrol into the special mobs of this part of the map. k varies the small packs.
+function enlist(r,foes,k,name){
+ if(!onFirstMap())return foes
+ const step=patrolStep(r),kinds=PATROL_ROSTER[step],special=foes.length>2?[...kinds]:kinds.length?[kinds[k%kinds.length]]:[]
+ if(name&&step>=CAPTAIN_FROM&&!(db.captains?.day===key()&&db.captains.won.includes(name)))special.unshift('Captain')
+ special.slice(0,foes.length).forEach((kind,j)=>{
+  const f=foes[j],unit={Faker:'Raider',Captain:'Chieftain'}[kind]||kind
+  Object.assign(f,{unit,kindOf:kind,faker:kind==='Faker',captain:kind==='Captain',tough:PATROL_TOUGH[kind],faceAngle:Math.PI/2})
+ })
+ return foes
+}
 // Optional patrols beside the opening quest. Their homes stay off the walking route.
-function openingPacks(m){
+function openingPacks(m,r){
  const hill=m.shrines[0],court=m.wild.courts[0],fisher=m.route.fisher
  return [
   [hill,-127,-267,0,1,'Hill patrol'],
   [court,-360,-10,0,1,'Courtyard patrol'],   // on the grass west of the hamlet, clear of the river
   [fisher,-163,-79,.64,-.77,'Fisher’s trail']
  ].map(([o,x,y,ux,uy,name],i)=>({
-  name,cx:o.x+x,cy:o.y+y,ux,uy,phase:i*2.1,foes:roamFoes(4,24),gone:false
+  name,cx:o.x+x,cy:o.y+y,ux,uy,phase:i*2.1,foes:enlist(r,roamFoes(4,24),i,name),step:patrolStep(r),gone:false
  }))
 }
 const patrolOffsets=[[-35,-32],[29,-42],[36,27],[-27,40]]
 function areaPatrol(p,r,dt){
  // Freeze offscreen groups. Restore fresh combat state on a normal pack respawn.
- if(p.foes[0].homeX&&(Math.abs(r.px-p.cx)>540||Math.abs(r.py-p.cy)>800))return
+ if(p.foes[0].homeX&&(Math.abs(r.px-p.cx)>540||Math.abs(r.py-p.cy)>800)){
+  // Out of sight: a patrol of the next part of the map takes over.
+  if(onFirstMap()&&!p.gone&&p.step!==patrolStep(r)){p.step=patrolStep(r);p.foes=enlist(r,roamFoes(4,24),0,p.name)}
+  return
+ }
  if(p.gone){
   if(r.time<=p.back)return
-  p.gone=false;p.foes=roamFoes(4,24)
+  p.gone=false;p.step=patrolStep(r);p.foes=enlist(r,roamFoes(4,24),0,p.name)
  }
  p.foes.forEach((f,j)=>{
   const [dx,dy]=patrolOffsets[j],t=r.fxTime*.85+p.phase+j*.21
@@ -1451,7 +1478,7 @@ function areaPatrol(p,r,dt){
 function roamTick(r,dt){
  if(!r.roamers){
   r.roamers=roamSegments.map((_,k)=>roamPack(r,k))
-  if(r.land.route)r.roamers.push(...openingPacks(r.land))
+  if(r.land.route)r.roamers.push(...openingPacks(r.land,r))
  }
  for(const p of r.roamers){
   if(p.name){areaPatrol(p,r,dt);continue}
@@ -1488,8 +1515,8 @@ const plainHit=r=>stats.atk*(r.power||1)*strikePower()
 function adaptedHealth(r,f,max){
  const armour=r.fighter&&!f.boss?(r.wave>=8?12:r.wave>=6?8:0):0   // camp armour takes this much off every hit (fighter.js)
  const hit=Math.max(1,plainHit(r)-armour)
- if(f.boss)return r.wave>=10?Math.max(max,hit*ADAPT_BOSS[r.fighter?0:1]):max
- return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)
+ if(f.boss)return r.wave>=10?Math.max(max,hit*(f.plainHits||ADAPT_BOSS[r.fighter?0:1])):max
+ return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)*(f.tough||1)
 }
 function beginCombat(r){
  r.combat=combatModifiers(r.wave-1,r)
@@ -1522,7 +1549,7 @@ function reinforcement(r,foe,hp){
 function engageRoam(r,p){
  const site=r.land.nodes[r.wave].region
  const ax=p.arenaX??p.cx??r.px,ay=p.arenaY??p.cy??r.py,ar=Math.max(ARENA_MIN_R,p.arenaR||ARENA_LOCK_R)
- r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,pack:p}
+ r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,square:!!p.square,pack:p}
  for(const [j,f] of p.foes.entries()){
   Object.assign(f,{homeX:f.x,homeY:f.y,plan:null,returning:false});leash(f,r.roam,ar*.88)
   if(f.roamer&&onFirstMap())f.t=PATROL_FIRST+j*.3
@@ -1543,6 +1570,7 @@ function roamDone(r,won){
  r.buff.fill(0)
  if(won){
   p.gone=true;p.back=r.time+150
+  const captain=p.name&&p.foes.some(f=>f.captain)
   r.px=r.x;r.py=r.y
   r.hp=Math.min(stats.hp,r.hp+35)
   if(p.pvCamp&&window.PeachValley){
@@ -1556,6 +1584,11 @@ function roamDone(r,won){
    const charm=[50,51,52].find(k=>!r.collected.includes(k))
    if(charm&&Math.random()<.4){r.collected.push(charm);r.power*=1.02;r.message='Pack defeated · Peach +35 HP · Monkey charm +2% power'}
    else r.message='Pack defeated · Peach +35 HP'
+   if(captain){
+    if(db.captains?.day!==key())db.captains={day:key(),won:[]}
+    db.captains.won.push(p.name);db.satchel.copper+=CAPTAIN_COPPER;persist()
+    r.message='Captain defeated · +'+CAPTAIN_COPPER+' copper · Peach +35 HP'
+   }
   }
  }else{
   // Knocked back to the trail with some health; the pack stays.
@@ -1587,6 +1620,7 @@ function engage(r,n,follow){
  }
 }
 function leash(body,center,radius){
+ if(center.square){body.x=Math.max(center.x-radius,Math.min(center.x+radius,body.x));body.y=Math.max(center.y-radius,Math.min(center.y+radius,body.y));return}   // the yards of the snow camp
  const distance=dist(body,center)
  if(distance<=radius)return
  body.x=center.x+(body.x-center.x)*radius/distance
@@ -3418,6 +3452,7 @@ function mapBuild(level,forts=false){
  if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0]);if(window.PeachValley)PeachValley.setup(wild,nodes)};if(wild&&forts)Fighter.install(wild,nodes)
  if(wild)MapMatch.setup(wild,nodes)   // streams, paths, bridges and placeholders from the painting
  if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
+ if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
@@ -3715,6 +3750,7 @@ function mapBuild(level,forts=false){
    }
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
+  window.SnowCamp?.clear(X,Y,out,nodes)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3780,7 +3816,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.SnowCamp?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -4238,12 +4274,14 @@ function mapBuild(level,forts=false){
  // Painted leaders. Looks only: their health and attacks match the rest of the pack.
  if(wild){
   if(nodes[4]?.pack[0])nodes[4].pack[0].skin='BriarStalker'
-  if(nodes[9]?.pack[1])nodes[9].pack[1].skin='FrostSpirit'
-  if(nodes[9]?.pack[3])nodes[9].pack[3].skin='RavineGatekeeper'
+  // Havoc fights alone: his three bodyguards hold the yards in front of him (snow-camp.js).
+  if(nodes[9])nodes[9].pack.length=1
  }
  const tiles=new Map(),land={id,nodes,peaches,shrines,layout:wild&&layoutTile,paintTile,render,tiles,wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
  // Fresh pictures arrived: a half-painted tile starts again too.
  tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
+ // Lay the scenery out again (snow-camp.js, when a map was already open before that file had loaded).
+ land.relayout=()=>{layouts.clear();blockers.clear();tallKey='';tiles.clear()}
  return land
 }
 // Quiet stretches on Flower-Fruit Mountain. Only the three fruit IDs persist.
@@ -4657,6 +4695,7 @@ function openLand(r){
   r.land.route.offers=storyOffers(r.land)
   r.stops=trailStops(r.land)
   r.land.campShrines=[...CAMP_SHRINES]
+  if(window.SnowCamp){const o=r.land.nodes[9],s=SnowCamp.SHRINE;r.land.campShrines.push({x:o.x+s.x,y:o.y+s.y,name:s.name})}
   if(freeMode)r.campBag=freshSave().satchel
   r.collected=[99]
  }
@@ -4677,7 +4716,7 @@ const mountainStages=[
  ['gate','Three knocks','Wait until the third watch at Subhuti’s back gate, then knock the pattern of the falls.'],
  ['trial','The shrine trial','Dodge three pulses or use Stone to block one at Crescent Moon shrine.'],
  ['stealth','The warning','Slip past two sentries using brush cover or a pebble distraction, then warn camp nine.'],
- ['fight','Rescue the troop','Defeat the Demon King of Havoc and his guard to free the troop.']
+ ['fight','Rescue the troop','Beat Havoc’s three guards in his snow camp, then the Demon King himself, to free the troop.']
 ]
 function mountainRoute(m){
  const w=m.wild,n=m.nodes,b=w.bridge
@@ -6208,6 +6247,7 @@ function propsView(m,r,cy,h,front){
   if(faded)c.restore()
  }
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
+ window.SnowCamp?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -6248,6 +6288,7 @@ function walkView(r){
  const began=performance.now()
  terrain(m,r.px-200,r.py-cy,h)
  speedMeter.ground=performance.now()-began
+ if(window.SnowCamp?.at){c.save();c.translate(200-r.px,cy-r.py);SnowCamp.floor(c,r);c.restore()}
  if(m.wild){
   MountainLedge.valley(c,r.px-200,r.py-cy,h,r.time)
   waterLife(m.wild,r,cy,h);puzzleView(m.wild,r,cy)
@@ -6547,7 +6588,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)
@@ -6867,9 +6908,16 @@ function drawFoe(f,r,deferInfo=false){
  if(!deferInfo)foeInfo(f,size)
  c.restore()
 }
+// A patrol captain carries a red pennant with a gold star over his head.
+function captainMark(top){
+ c.save();c.translate(0,top-20);c.lineWidth=2;c.strokeStyle='#5b3714';c.beginPath();c.moveTo(-9,-15);c.lineTo(-9,14);c.stroke()
+ c.fillStyle='#b8241c';c.strokeStyle='#ffd873';c.lineWidth=1.2;c.beginPath();c.moveTo(-8,-15);c.lineTo(15,-9);c.lineTo(-8,1);c.closePath();c.fill();c.stroke()
+ c.fillStyle='#ffd873';c.beginPath();c.arc(-1,-8,2.6,0,7);c.fill();c.restore()
+}
 function foeInfo(f,size){
  const plan=f.plan||HavocBoss.tell(f),wind=!!plan
  const top=MobAnim.top(f,size)??-size*.61-6-(f.dash?.type==="leap"?size*.55*Math.sin(f.dash.t/.32*Math.PI):0)
+ if(f.captain&&!f.plan&&!f.returning)captainMark(top)
  c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
  c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)
  if(f.returning){c.fillStyle='#b7ffe2';c.font='bold 14px system-ui';c.fillText('↩',-6,top-3)}
@@ -7035,7 +7083,7 @@ function protection(f){
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
  let [hit,crit]=mindStrike((f.open>0?PERFECT_DAMAGE:1)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
- if(run.fighter||run.roam?.pack?.pvCamp)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
+ if(fortFight(run,f))hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
 }
@@ -7285,7 +7333,7 @@ function triggerBasicTap(r){
    r.cool=BASIC_COMBO_DELAY[step]*.85
   }else{
    r.aim=Math.atan2(Math.sin(a),Math.abs(Math.cos(a)))
-   r.swing=1;r.swingDuration=.36;r.cool=.36
+   r.swing=1;r.swingDuration=.36;r.cool=.36;r.hand=-(r.hand||1)
    r.slashFX={x:r.px+Math.cos(a)*32,y:r.py+Math.sin(a)*26,a,t:.20,heavy:false}
   }
   return true
@@ -7361,8 +7409,8 @@ function landPunch(r,dt){
   for(let e of r.foes){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2?dist(e,r)>72:dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
    let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
-   if(r.fighter||r.roam?.pack?.pvCamp)damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
-   r.pop={x:e.x,y:e.y,value:'+'+damage+(crit&&damage?'!':''),life:.52}
+   if(fortFight(r,e))damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
+   r.pop={x:e.x,y:e.y,value:damage?'+'+damage+(crit?'!':''):'Blocked',life:.52}
    e.flash=.15;landed=true
    const push=p.heavy?34:p.id===3?26:6,pa=p.heavy?Math.atan2(e.y-r.y,e.x-r.x):p.a
    if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(pa)*push)
@@ -7752,7 +7800,7 @@ const HabitQi=(()=>{
    if(f.plan&&!f.boss)f.plan=null
    f.stunned=Math.max(f.stunned||0,f.boss?.65:1.25)
    let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*2.15*HavocBoss.taken(f))
-   if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
+   if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
    f.hp-=dmg;f.flash=.22;r.damage=(r.damage||0)+dmg
    const kb=d>1?28/d:0
    f.x=clampX(f.x+dx*kb);f.y=clampY(f.y+dy*kb)
@@ -7795,7 +7843,7 @@ const HabitQi=(()=>{
     if(d<98){
      if(f.plan&&!f.boss)f.plan=null
      let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*1.35*HavocBoss.taken(f))
-     if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
+     if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
      f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
      const nx=d>1?(f.x-pObj.x)/d:Math.cos(a),ny=d>1?(f.y-pObj.y)/d:Math.sin(a)
      f.x=clampX(pObj.x+nx*Math.max(46,d+22));f.y=clampY(pObj.y+ny*Math.max(46,d+22))
@@ -7827,7 +7875,7 @@ const HabitQi=(()=>{
    const d=dist(f,r)
    if(d<112){
     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*.9*HavocBoss.taken(f))
-    if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
+    if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
     f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
     const nx=d>1?(f.x-r.x)/d:1,ny=d>1?(f.y-r.y)/d:0
     f.x=clampX(f.x+nx*38);f.y=clampY(f.y+ny*38)
@@ -7843,7 +7891,7 @@ const HabitQi=(()=>{
    if(dist(f,dec)<112){
     f.stunned=Math.max(f.stunned||0,.75)
     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*1.15*HavocBoss.taken(f))
-    if(r.fighter||r.roam?.pack?.pvCamp)dmg=Fighter.hit(r,f,dmg,false)
+    if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
     f.hp-=dmg;f.flash=.2;r.damage=(r.damage||0)+dmg
     r.pop={x:f.x,y:f.y-10,value:'-'+dmg,life:.5}
    }
@@ -8357,7 +8405,7 @@ function step(dt){
  r.pending=true;r.chase=false;r.tapQueued=null
  const target=r.foes[0]
  r.face=target.x<r.x?-1:1;r.aim=Math.atan2(target.y-r.y,Math.abs(target.x-r.x))
- r.swing=1;r.swingDuration=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1)
+ r.swing=1;r.swingDuration=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1);r.hand=-(r.hand||1)
  r.cool=r.fighter?.38:r.swingDuration}
  if(r.pending&&r.swing<=.55){
  r.pending=false
@@ -8392,7 +8440,7 @@ function step(dt){
  if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
  stride(f,f.x-ox,f.y-oy,dt)
  }
- const beaten=r.foes.find(f=>f.hp<=0&&f.hv)
+ const beaten=r.foes.find(f=>f.hp<=0&&(f.hv||f.gv))
  if(beaten)HavocBoss.fall(beaten,r)
  r.foes=r.foes.filter(f=>f.hp>0)
  if(r.fallen&&r.foes.length)HavocBoss.falling(r,dt)
@@ -8445,14 +8493,14 @@ function getCampArena(r){
   return {x:o.x,y:o.y+(o.i===8?40:0),r:Math.max(ARENA_MIN_R,o.i===8?356:(o.r||295)),wide:o.i===8}
  }
  if(r.roam){
-  return {x:r.roam.x,y:r.roam.y,r:Math.max(ARENA_MIN_R,r.roam.r||ARENA_LOCK_R),wide:!!r.roam.wide}
+  return {x:r.roam.x,y:r.roam.y,r:Math.max(ARENA_MIN_R,r.roam.r||ARENA_LOCK_R),wide:!!r.roam.wide,square:!!r.roam.square}
  }
  if(r.fighter){
   const o=goal(r)
   if(o)return {x:o.x,y:o.y-4,r:o.id===3?356:316,wide:o.id===3}
  }
  const n=r.land?.nodes?.[Math.max(0,(r.wave||1)-1)]
- return n?{x:n.x,y:n.y,r:278,wide:false}:null
+ return n?{x:n.x,y:n.y,r:r.wave===10&&n===window.SnowCamp?.at?SnowCamp.ARENA:278,wide:false}:null
 }
 
 // Swirling Mountain Mist Barrier + Spacious Combat Camera Framing + Qi Veil Ignition & Dissolve VFX + Video SFX
@@ -8684,8 +8732,8 @@ const ArenaMist=(()=>{
  function enter(r){
   const arena=getCampArena(r)
   if(!arena)return
-  r.arenaFX={x:arena.x,y:arena.y,r:arena.r,wide:arena.wide,state:'in',t:0,alpha:0,expand:1.14}
-  spawnVeilIgniteRing(arena.x,arena.y,arena.r)
+  r.arenaFX={x:arena.x,y:arena.y,r:arena.r,wide:arena.wide,square:arena.square,state:'in',t:0,alpha:0,expand:1.14}
+  if(!arena.square)spawnVeilIgniteRing(arena.x,arena.y,arena.r)
   playSFX('enter')
   if(!r.cam)r.cam={x:r.px,y:r.py,zoom:1,cy:gameHUD.center()}
  }
@@ -8694,7 +8742,7 @@ const ArenaMist=(()=>{
   if(!r?.arenaFX)return
   if(r.arenaFX.state==='out')return
   r.arenaFX.state='out';r.arenaFX.t=0;r.arenaFX.fromAlpha=r.arenaFX.alpha??1
-  spawnVeilDissolveRing(r.arenaFX.x,r.arenaFX.y,r.arenaFX.r)
+  if(!r.arenaFX.square)spawnVeilDissolveRing(r.arenaFX.x,r.arenaFX.y,r.arenaFX.r)
   playSFX('exit')
  }
 
@@ -8929,7 +8977,7 @@ const ArenaMist=(()=>{
 
  function draw(ctx,r){
   const fx=r?.arenaFX
-  if(!fx||fx.alpha<=.005){
+  if(!fx||fx.square||fx.alpha<=.005){
    drawVeilRings(ctx,r)
    return
   }

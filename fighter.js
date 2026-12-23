@@ -269,7 +269,7 @@ const Fighter=(()=>{
  // Camp chiefs have a second phase too: below half health they speed up and chain three blows.
  function chiefs(r){
   if(r.travel)return
-  for(const f of r.foes)if(!f.phase2&&f.hp>0&&f.hp<f.max*.5&&(f.unit==='Chieftain'||f.gorgeUnit&&f.boss)){
+  for(const f of r.foes)if(!f.phase2&&!f.captain&&f.hp>0&&f.hp<f.max*.5&&(f.unit==='Chieftain'||f.gorgeUnit&&f.boss)){
    f.phase2=true;f.stunned=0;f.t=.7
    r.callout={text:(f.name||titles[f.unit]).toUpperCase()+' ENRAGED!',col:'#ff7a5c',t:1.1,x:f.x,y:f.y-70}
   }
@@ -277,7 +277,8 @@ const Fighter=(()=>{
  function tick(f,r,dt,hurt){
   if(f.unit==='Havoc'&&!r.preview)return HavocBoss.tick(f,r,dt,hurt)
   const kind=f.unit,king=kind==='Havoc'||kind==='PV_Commander',ranged=kind==='Slinger'||kind==='Shaman'||kind==='PV_Slinger'
-  const brute=kind==='Brute'||kind==='PV_Brute',raider=kind==='Raider'||kind==='PV_Raider',charger=kind==='Scout'||kind==='PV_Smuggler'
+  const brute=kind==='Brute'||kind==='PV_Brute',raider=kind==='Raider'&&!f.faker||kind==='PV_Raider',
+   trick=f.captain?['Cleave','Feint','Lunge'][(f.cycle||0)%3]:'',charger=kind==='Scout'||kind==='PV_Smuggler'||trick==='Lunge'
   const pv=String(kind).startsWith('PV_')
   const rate=f.phase2?PHASE2_SPEED:kind==='Chieftain'&&r.battleTime>=25?1.5:1
   f.broken=Math.max(0,(f.broken||0)-dt)
@@ -320,15 +321,17 @@ const Fighter=(()=>{
   if((f.t-=dt)>0||d>reach)return
   const follow=f.combo
   if(!follow&&!mayStrike(f,r))return circle4turn(f,r,dt)
+  // A faker, and a captain every third blow, holds the blow for a beat so an early roll is punished (foeTick in app.js).
+  if(f.faker||f.captain){f.cycle=(f.cycle||0)+1;f.hold=f.faker&&f.cycle%3||trick==='Feint'?FEINT_HOLD:0}
   f.chain=follow?(f.chain||1)+1:1
   f.combo=f.phase2?f.chain<PHASE2_CHAIN:!follow&&raider
   const lane=charger,laneLen=pv?175:180,duration=lane?.6:follow?(f.phase2?PHASE2_WARNING:.38):king?(pv?.92:.94):brute?(pv?1.05:1.1):raider?(pv?.42:.39):.72
   const radius=ranged?(kind==='Shaman'?53:32):lane?laneLen:reach+14
   const power={Havoc:1.4,Brute:1.55,Chieftain:1.2,Scout:.84,Raider:.65,Shaman:.51,PV_Raider:.66,PV_Slinger:.58,PV_Smuggler:.82,PV_Brute:1.38,PV_Commander:1.35}[kind]||.78
-  f.plan={a,duration,left:duration,follow:!!follow,lane,ground:ranged,radius,width:26,power,arc:king?(pv?1.95:1.98):brute?1.4:.94,
+  f.plan={a,duration,left:duration,follow:!!follow,lane,ground:ranged,radius,width:26,power:f.faker?1.05:power,arc:king?(pv?1.95:1.98):brute?1.4:.94,
    ox:f.x,oy:f.y,x:lane?f.x+laneLen*Math.cos(a):r.x,y:lane?f.y+laneLen*Math.sin(a):r.y,
    type:lane?'charge':ranged?'pit':king?'chop':'punch',
-   label:({Scout:'Lunge',Raider:follow?'Slice II':'Slice I',Shaman:'Ash',Slinger:'Rock',Brute:'Crush',Vanguard:'Bash',Chieftain:'Cleave',Havoc:'Havoc',
+   label:trick||(f.faker?'Feint':0)||({Scout:'Lunge',Raider:follow?'Slice II':'Slice I',Shaman:'Ash',Slinger:'Rock',Brute:'Crush',Vanguard:'Bash',Chieftain:'Cleave',Havoc:'Havoc',
     PV_Raider:follow?'Club II':'Club I',PV_Slinger:'Pit Shot',PV_Smuggler:'Hook',PV_Brute:'Cleaver',PV_Commander:'Guandao'})[kind]}
  }
  function cue(f){

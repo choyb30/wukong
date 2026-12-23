@@ -11,6 +11,11 @@ const FirstTips=(()=>{
  // when: it is time to show it. used: the player has already done it, so the tip goes away.
  const TIPS=[
   {id:'brew',fight:true,text:'Hurt? Tap <b>Brew</b> to heal.',when:r=>!!r&&!r.travel&&!r.ravine&&hurt(r)&&!$('dBrew').disabled,used:r=>(r.fighter?.drinks||r.healsUsed||0)>0},
+  // The first meeting with each kind of patrol mob.
+  ...[['Scout','<b>Rusher.</b> He charges in a line. Step to the side.'],['Faker','<b>Faker.</b> He holds his blow. Wait for it, then dodge.'],
+   ['Vanguard','<b>Shield.</b> Break it with a Heavy: hold, then let go.'],['Slinger','<b>Thrower.</b> Keep moving and reach him first.'],
+   ['Captain','<b>Captain.</b> He cleaves, fakes, then charges. Beat him for copper.']].map(([kind,text])=>(
+   {id:'mob'+kind,fight:true,text,when:r=>!!r&&!r.travel&&!!r.roam&&r.foes.some(f=>f.kindOf===kind)})),
   {id:'satchel',text:'Hurt? Open your <b>Satchel</b> and eat something.',when:r=>walking(r)&&hurt(r)&&db.satchel.berries+db.satchel.lingzhi+db.satchel.ginseng+db.satchel.tonic>0},
   {id:'loadout',text:'New gear is ready. Tap <b>his portrait</b> to put it on.',when:r=>walking(r)&&LoadoutSheet.canUpgrade()&&LoadoutSheet.atShrine(),used:()=>LoadoutSheet.shown},
   {id:'wind',text:'Not sure where to go? Tap <b>Guiding wind</b>.',when:r=>walking(r)&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},

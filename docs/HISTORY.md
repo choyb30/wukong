@@ -9,6 +9,25 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v88: snow camp final boss (2026-12-23)
+
+- Quest 10 is now a snow camp: three square yards in a row, one bodyguard each (Iron Yak, Snow Leopard, Cage Keeper), then Havoc's circle. His own fight and scenes are unchanged and start only after the guards.
+- snow-guards.js holds the three fights. GUARD TUNING is at the top. Each move is a generator script; `windup` is a first half with no blow behind it, `warn` is the half that ends in a blow (only `warn` counts for a perfect dodge). `plainHits` on the foe is the floor used by `adaptedHealth`.
+- snow-camp.js holds the camp: yards, walls, doors, cages, floor, throne. CAMP TUNING is at the top (RING is the wall, ARENA the circle Havoc's fight is kept inside).
+- Beaten guards stay beaten after death or reload. A save already standing in Havoc's circle still has to beat the guards.
+- Art is cut by tools/cut-snow-guards.py, cut-snow-floor.py and cut-snow-gate.py. Test: tools/snow-camp-test.js.
+
+## v88: new patrol mobs (2026-12-23)
+- Patrols on the first map gain one new kind at a time (`PATROL_ROSTER` in app.js, by camps cleared): rusher (Scout), faker (Raider that holds his blow, `FEINT_HOLD`), shield (Vanguard), thrower (Slinger). They use the painted camp mobs; `enlist` turns ordinary patrol mobs into them.
+- From two camps on, a captain (Chieftain with a red pennant) leads the named patrols: cleave, feint, lunge. He pays `CAPTAIN_COPPER` once a day per patrol (`db.captains`).
+- A short tip shows the first time each kind is met (first-tips.js). A hit on a shield shows "Blocked".
+
+## v88: Disciple, Warrior and Monkey King without the staff (2026-12-23)
+- Hayden asked for walks and runs in eight directions, idle, basic and heavy attacks and deaths for the evolutions without the staff, and no cloud under the Monkey King. Awakening already had all this; he said to leave Infant as he is.
+- New Flow sheets (five per form, 4x3 on green), cut by tools/cut-moves.py, which also writes the table, portrait and face pictures. Left-hand directions are mirrored. `walkupright1/3` of Warrior and Disciple borrow their legs from the running frames (`LEGS`), because the painted legs did not move.
+- wukong-forms.js: `stepFrame` picks walk or run by real speed; a basic attack is now left and right punches (`PUNCH_AT`, `LUNGE`, `r.hand`), the heavy is the leaping slam; `steps` skips one Monkey King picture whose cape jumps.
+- Damage, reach and timing are unchanged.
+
 ## v87: first map difficulty (2026-12-23)
 - Hayden finished the map with 9 habits and one-hit every mob. Causes: the third habit doubled his damage at once, patrols had a flat 24 health, blessings multiply damage by up to 3.3, and nothing looked at his habits.
 - DIFFICULTY TUNING in habit-progression-addon.js: the map is built for 45 habit checks. `CAMP_SCALING` (four camps) and `STAGE_SCALING` (quests) hold habits expected, enemy health and enemy damage. Set backwards from Wukong with everything the map gives. Strike power and toughness from habits grow evenly up to 45 (`strikePower`, `damageKept`); later maps keep the old steps.

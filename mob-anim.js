@@ -157,7 +157,7 @@ const MobAnim=(()=>{
  function draw(g,f,r,size){
   const m=entry(f)
   if(!m)return false
-  P.alpha=1
+  P.alpha=1;P.up=0
   if(m.boss){P.body=m.body;P.legs=false;HavocBoss.pose(f,r,P);if(f.anim)f.anim.flash=false}
   else pose(m,f,r)
   const s=load(P.file)
@@ -170,8 +170,8 @@ const MobAnim=(()=>{
   const breath=P.still?0:Math.sin(t*2.6+seed)*.016
   const bob=!P.legs&&m.move==null&&!m.boss?Math.abs(Math.sin(f.gait||0))*moving*2.6:0
   g.save();g.globalAlpha*=P.alpha
-  shadow(g,foot,m.tall*.36)
-  g.translate(P.face*P.dx,foot-bob)
+  if(P.up<120)shadow(g,foot,m.tall*.36*(1-P.up/240))
+  g.translate(P.face*P.dx,foot-bob-P.up)
   g.scale(P.face*scale*(1-breath*.6),scale*(1+breath))
   g.rotate(P.lean+(!P.legs&&m.move==null&&!m.boss?Math.sin(f.gait||0)*moving*.035:0))
   const x=P.frame*s.frameW,y=P.row*s.frameH
