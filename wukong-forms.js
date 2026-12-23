@@ -241,6 +241,8 @@ const WukongForms=(()=>{
  }
  const portrait=form=>'art/portrait-'+names[form]+'.webp'
  const face=form=>'art/face-'+names[form]+'.webp'   // still picture for the small round frames
- return {pose,draw,drawSea,statue,sheet,portrait,face,HEIGHT}
+ // How many times a foot has come down so far on this walk, for footsteps.js.
+ const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
+ return {pose,draw,drawSea,statue,sheet,portrait,face,HEIGHT,running,stepsTaken}
 })()
 window.WukongForms=WukongForms
