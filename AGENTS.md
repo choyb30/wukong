@@ -69,6 +69,8 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | fort-art.js, mob-animator.js | 348, 584 | Camp buildings; enemy fight poses and effects |
 | mob-anim.js | 223 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
 | havoc-boss.js | 507 | Demon King of Havoc: moves, timings, phases, danger zones, Gale Slash (tuning at the top) |
+| snow-guards.js | 442 | Snow camp: the three bodyguards' fights, two phases each (tuning at the top) |
+| snow-camp.js | 299 | Snow camp: yards, walls, doors, cages, floor, throne, order of the fights (tuning at the top) |
 | game-hud.js | 386 | Fight and travel HUD, Qi bar and Qi buttons (display only) |
 | loadout-sheet.js | 293 | Character Loadout sheet, Wukong's painting for his form (`drawBody`; gear does not show on it), Camp Shrines (`SHRINE_REACH`, `SHRINE_BY_FIRE`, `drawWorld`); tiers and unlocks are `LOADOUT` in habit-progression-addon.js; styles at the end of style.css; armour art from tools/build-loadout-art.py, paper from tools/build-loadout-paper.py, frames and buttons from tools/build-loadout-ui.js, staff pose and head size are `STAFF` and `HEAD`, swipe distances `SWIPE_CLOSE`, `WHEEL_CLOSE` |
 | hud-bars.js | 66 | Painted HP/Qi bars, portrait button, top-right pills (`LOW_HP`, `GHOST_DELAY`); layout at the end of style.css |

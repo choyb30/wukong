@@ -22,7 +22,7 @@ async function one(b,id){
   if(id==='name'){db.fighter=null;go({...base,wave:5,subzone:'lingtai',collected:q});at(500,600)}
   if(id==='farewell'){go({...base,wave:7,subzone:'lingtai',collected:[...q,103,104,105,106,107,85]});at(1050,340);completeStory(run)}
   if(id==='empty'){db.scenes.push('king');go({...base,wave:8,collected:[...q,103,104,105,106,107,85]})}
-  if(id==='rematch'){go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88]});const n=run.land.nodes[9];at(n.x,n.y+290)}
+  if(id==='rematch'){go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88,180,181,182]});const n=run.land.nodes[9];at(n.x,n.y+290)}
   // In the middle of the two Havoc fights. The hero cannot die here, only the scene is tested.
   if(['ridgerage','rage','fall'].includes(id)){
    db.scenes.push('ridge','rematch','troop')
@@ -32,8 +32,8 @@ async function one(b,id){
     const K=!run.travel&&run.foes.find(f=>f.featured||f.unit==='Havoc');if(!K?.hv)return
     clearInterval(wait);stats.hp=run.hp=1e6;window.K=K
     if(id==='fall'){db.scenes.push('rage');K.hp=0}else K.hp=K.max/2-1
-    // His guards outlive him for a second: he must wait for them on his knees.
-    if(id==='fall')setTimeout(()=>{window.waited=run.fallen===K&&run.foes.length>0&&!StoryScenes.busy;run.foes=[]},2600)
+    // His guards fell in their own yards, so he fights alone and the scene follows his fall.
+    window.alone=run.foes.length===1
    },50)
   }
   if(id==='troop'){db.scenes.push('rematch');go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88]});const n=run.land.nodes[9];at(n.x,n.y);engage(run,n,false);run.buff.fill(0);run.foes=[];waveDone(run)}
@@ -43,7 +43,7 @@ async function one(b,id){
  assert(said>=3,id+' played')
  await p.waitForFunction(()=>!StoryScenes.busy);await p.waitForTimeout(300)
  if(id==='farewell'){assert(await p.evaluate(()=>StoryScenes.filming),'the raid film follows');await p.click('#storyFilm .ssSkip');await p.waitForTimeout(300)}
- if(id==='fall'){assert(await p.evaluate(()=>window.waited),'he waits for his guards');await p.waitForFunction(()=>db.wins===1)}
+ if(id==='fall'){assert(await p.evaluate(()=>window.alone),'he fights alone');await p.waitForFunction(()=>db.wins===1)}
  if(id.endsWith('rage'))assert.deepEqual(await p.evaluate(()=>[active,K.hv.roared,K.phase2,!run.travel]),[true,true,true,true],'the fight goes on with his roar')
  const got=await p.evaluate(id=>[[run?run.wave:null,!!run?.fighter,!!run?.subzone,db.wins],db.scenes.includes(id),JSON.parse(localStorage.wukong1).scenes.includes(id),document.body.classList.contains('storyOn')],id)
  assert.deepEqual(got,[after[id],true,true,false],id)
