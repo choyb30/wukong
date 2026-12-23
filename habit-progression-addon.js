@@ -105,7 +105,7 @@ const WukongHabitProgression = (() => {
     { habits: 29, hp: 5.1, hurt: 4.4, label: 'A New Name' },
     { habits: 32, hp: 5.0, hurt: 4.5, label: 'Three Knocks' },
     { habits: 36, hp: 4.9, hurt: 4.6, label: 'The Shrine Trial' },
-    { habits: 40, hp: 4.9, hurt: 4.7, label: 'The Warning' },
+    { habits: 40, hp: 4.9, hurt: 4.7, label: 'The Road North' },
     { habits: 45, hp: 4.9, hurt: 5.0, label: 'Rescue the Troop (Boss)' }
   ];
   const patrolHits = n => PATROL_HITS[0] + (PATROL_HITS[1] - PATROL_HITS[0]) * Math.min(1, n / 20);

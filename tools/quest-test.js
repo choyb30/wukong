@@ -72,8 +72,8 @@ take();follow();check(r.trial,'trial');missionAction(r)
 for(let i=0;i<3;i++){const p=m.shrines[2];r.px=p.x+(i%2?80:-80);r.py=p.y;for(let j=0;j<61&&r.wave===7;j++)explore(r,.033,0,0)}
 startFight();active=false;check(r.wave===8,'pulses')
 take();check(has(86),'scout')
-go(sentry(k,0,r.time));check(r.px===k.scout.x,'spotted')
-go(k.safe[1]);go(k.safe[2]);go(k.end);check(r.wave===9,'stealth')
+NorthRoad.setup(m);check(mission(r).label==='Follow the drag marks','trail')
+r.collected.push(...NorthRoad.FREED);{const o=NorthRoad.at;go({x:o.x+NorthRoad.W+90,y:o.y+NorthRoad.EAST+6})}check(r.wave===9,'road north')
 fight(10);check(db.wins===1&&!db.checkpoint,'victory')
 return steps
 })
@@ -81,29 +81,6 @@ return steps
  console.log('PASS 10 stages, simulated combat wins, blessing and victory')
  await p.evaluate(()=>localStorage.clear())
  await p.reload();await start()
- await p.evaluate(
-(()=>{
- const r=run,k=m.route
- r.wave=8;r.collected.push(108);r.time=0;r.px=k.scout.x;r.py=k.scout.y
- explore(r,.02,0,0)
- const result=[]
- for(let j=0;j<2;j++){
-  const begin=r.time
-  for(const p of [k.safe[j],k.brush[2*j],k.brush[2*j+1],k.safe[j+1]]){
-   while(Math.hypot(r.px-p.x,r.py-p.y)>7&&!has(87+j)){
-    explore(r,.025,p.x-r.px,p.y-r.py)
-    if(r.time-begin>15)throw Error('patrol '+j)
-   }
-   if(p===k.safe[j])while(Math.abs((r.time*1.03+j*2.2)%(2*Math.PI)-2.3)>.04)explore(r,.025,0,0)
-   if(k.brush.includes(p)&&coverAt(r)!==p)throw Error('missing cover')
-  }
-  if(!has(87+j))throw Error('missing seal')
-  result.push(r.time)
- }
- return result
-})
- )
- console.log('PASS stealth with timed movement through brush')
  for(const wave of [1,2,3,5,8,6]){
   await p.evaluate(wave=>{
    const r=run,k=m.route
@@ -112,12 +89,13 @@ return steps
    r.px=t.x;r.py=t.y
    if(wave===6){m.nodes[6].pack[0].hp=8;saveQuest(r)}
    else if(wave===5){active=true;talkGuide();active=false}
+   else if(wave===8){r.collected.push(187);saveQuest(r)}
    else {explore(r,.02,0,0);if(wave===1)missionAction(r)}
   },wave)
   await p.reload();await start()
   const result=await p.evaluate(()=>[run.wave,run.collected,mission(run).label])
   assert.equal(result[0],wave)
-  const id=({1:80,2:83,3:89,5:85,8:86})[wave]
+  const id=({1:80,2:83,3:89,5:85,8:187})[wave]
   if(id)assert.deepEqual(result[1],wave===5?[10,60,70,99,100+wave,id,20]:[10,60,70,99,100+wave,id])
   if(wave===3)assert(result[2].includes('Moon'))
   if(wave===6)assert.equal(result[2],'Finish the camp fight')

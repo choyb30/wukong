@@ -9,6 +9,13 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v90: quest 9 rebuilt as The road north (2026-12-23)
+- The old quest (two guards you could walk round in 7 seconds) is gone. Drag marks now lead to Havoc's fenced guard post on the north road: five patrols, hiding bushes, pebble piles, two locked cages. The east gate opens when both are free.
+- From behind the button knocks a guard out. Seen, he rings his bell: he, the nearest guard and an imp fight. Lose and you are outside the west gate or at the North Road Shrine; freed cages and fallen guards stay.
+- Saved in `collected`: guards 183-186 and 189, cages 187 and 188. Old saves part way through quest 9 start at the drag marks.
+- New scene `camp`: a look along the snow camp before quest 10. New art from Hayden's Gemini (tools/cut-north-road.py).
+- Balance check: running blindly along the wind rang the bell in 22 of 25 tries; a simple careful player got through unseen in 14 of 25.
+
 ## v89: map fixes and new buildings (2026-12-23)
 - Hayden's Gemini buildings replace most of the copied red halls on Map 1, with snowy versions in the snow (`homeRects`, `SITES`).
 - Subhuti's back gate is now a square walled yard with a lodge (`COURT`, `courtFloor`). The pagoda road goes round it.

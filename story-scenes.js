@@ -163,6 +163,17 @@ const StoryScenes=(()=>{
     ['say','hero','hero_angry','Where?'],
     ['say','scout','scout_urgent','North. Keep low. His guards are everywhere.']
    ]},
+  // The end of quest 9: a look along Havoc's snow camp. The view slides over the yards, with nobody seen talking.
+  camp:{title:'His winter camp',
+   stage(r){const n=r.land.nodes[9];SnowCamp.kit.load();SnowCamp.setup(r.land);return {x:n.x,y:n.y,hero:{x:-1790,y:-70},heroHide:true,red:0,seal:0,shake:0,actors:{},from:n.x-1790,to:n.x-760}},
+   steps:[
+    ['act',1.6,(k,s)=>{run.px=mix(s.from,s.to,ease(k)*.18)}],
+    ['say','elder','elder_talk','There. His winter camp.'],
+    ['act',3.4,(k,s)=>{run.px=mix(s.from,s.to,.18+.82*ease(k))}],
+    ['say','hero','hero','That is a lot of fence for one demon.'],
+    ['say','elder','elder','Do not count the fences. Count the cages. Every one of ours is in there.'],
+    ['say','hero','hero_angry','Then I will open every one.']
+   ]},
   // The last fight with Havoc, before and after.
   rematch:{title:'Havoc again',
    due:r=>story(r)&&r.wave===9&&!r.subzone&&!!r.land.wild&&near(r,r.land.nodes[9],330),
@@ -587,6 +598,11 @@ const StoryScenes=(()=>{
   if(!play(id,on,true))return on()
  }
  completeStory=function(r){
+  // Quest 9 ends with a look at the snow camp.
+  if(r.wave===8&&!free()&&!seen('camp')&&!r.subzone){
+   const on=()=>{doneWas(r);if(run===r&&!panel.innerHTML)startFight()}
+   if(play('camp',on,true))return
+  }
   if(free()||r.wave!==7||r.subzone!=='lingtai'||seen('farewell'))return doneWas.apply(this,arguments)
   r.trial=null
   const home=()=>{doneWas(r);active=false;drag=null;keys.clear();deck();paint();if(!lingtai.showCard(r,'Shrine mastery · +2% power'))startFight()}
@@ -631,6 +647,6 @@ const StoryScenes=(()=>{
   play(m[1])
  }
  addEventListener('hashchange',preview);setTimeout(preview)
- return {play,watch,fight,wants,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get step(){return job?.i??null},get phase(){return job?.phase}}
+ return {play,watch,fight,wants,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
 })()
 window.StoryScenes=StoryScenes

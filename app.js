@@ -591,8 +591,8 @@ const storySpeakers=[
  ['Subhuti','I name you Sun Wukong. Report to the training yard and strike three wooden dummies to prove your discipline.'],
  ['Subhuti','Come to my back gate in the third watch. Three knocks in the order of the falls will open the door.'],
  ['Senior Disciple','At Crescent Moon shrine, step out of three red rings. Stone can shield you once.'],
- ['Monkey Scout','The Demon King has taken our troop. Hide in the brush, toss a pebble to distract the first guard if needed, and warn camp nine.'],
- ['Elder Gibbon','Your warning reached us. Now free the captives from the Demon King—watch out when his fury breaks loose!']
+ ['Monkey Scout','I followed the marks of his cages up the north road, to a fence full of guards. Some of ours are still locked inside. Go in quietly. If a guard sees you, he rings his bell.'],
+ ['Elder Gibbon','His winter camp is at the end of this road. Three guards hold the yards, and Havoc waits behind them with the rest of our troop. Bring them home.']
 ]
 function storySpeaker(r){
  const away=r.subzone==='lingtai'||(r.wave===8&&r.returnedFromLingtai)
@@ -602,7 +602,7 @@ function storyOffers(m){
  const n=m.nodes,k=m.route,w=m.wild
  const shift=(p,x,y)=>({x:p.x+x,y:p.y+y})
  return [shift(m.origin,60,-38),k.fisher,n[1],shift(n[2],68,65),
-  shift(w.falls,72,72),k.guide,shift(k.yard,60,0),shift(k.gate,78,20),k.scout,shift(n[8],-68,58)]
+  shift(w.falls,72,72),k.guide,shift(k.yard,60,0),shift(k.gate,78,20),k.scout,window.NorthRoad?.offer(n)||shift(n[8],-68,58)]
 }
 function pendingOffer(r){
  if(r?.fighter)return false; return !!r?.travel&&!!r.land.route&&r.legacyFight!==r.wave&&!r.collected.includes(100+r.wave)
@@ -3818,7 +3818,7 @@ function mapBuild(level,forts=false){
    const land=biomeOf(o.x,o.y);if(land.snow>=.5?COLD[o.kind]:land.snow<.3&&WARM[o.kind])o.kind=swap
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
-  window.SnowCamp?.clear(X,Y,out,nodes)
+  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3878,7 +3878,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.SnowCamp?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -4779,7 +4779,7 @@ const mountainStages=[
  ['teacher','A new name','Speak to Subhuti, report to the training yard and strike three wooden dummies.'],
  ['gate','Three knocks','Wait until the third watch at Subhuti’s back gate, then knock the pattern of the falls.'],
  ['trial','The shrine trial','Dodge three pulses or use Stone to block one at Crescent Moon shrine.'],
- ['stealth','The warning','Slip past two sentries using brush cover or a pebble distraction, then warn camp nine.'],
+ ['stealth','The road north','Follow the drag marks to Havoc’s guard post, slip past the guards and open the two cages.'],
  ['fight','Rescue the troop','Beat Havoc’s three guards in his snow camp, then the Demon King himself, to free the troop.']
 ]
 function mountainRoute(m){
@@ -4822,17 +4822,12 @@ function mountainRoute(m){
  const bridgeAmbush=along(b,n[2],320,0)
  // Quest 6: three training dummies in the west training yard.
  const dummies=[-144,-48,48].map((dx,i)=>({i,x:w.yard.x+dx,y:w.yard.y-45}))
- // Quest 9: wayside pebble spot for distracting the first sentry.
- // Throw past the patrol. The pickup is not the sound the guard follows.
- const pebbleSpot=road(920,-40),pebbleLanding=road(760,-176)
  return {children,fisher,openingPaths,materials,raftLanding,raftDock,raftPaths,
-  reeds:materials,bridgeAmbush,dummies,pebbleSpot,pebbleLanding,
+  reeds:materials,bridgeAmbush,dummies,
   gate:spur('gate').at(-1),yard:{x:w.yard.x,y:w.yard.y+60},
   falls:spur('falls'),eastern:spur('shortcut'),training:spur('yard'),door:spur('gate'),shrine,
   guide:{x:n[5].x-113,y:n[5].y+184},
-  scout:road(1000,0),safe:[road(1000,0),road(573,0),road(185,0)],
-  guards:[road(777,-74),road(385,74)],end:n[8],
-  brush:[road(854,64),road(727,64),road(465,-64),road(325,-64),road(605,-64)]}
+  scout:road(1000,0)}
 }
 function mission(r){
  if(!r?.land?.route||!r.travel||r.hall)return null
@@ -4896,9 +4891,9 @@ function mission(r){
    thirdWatch()?'Approach the moonlit back gate and knock the three-seal pattern.':'Reach the back gate and wait until the third watch before knocking.',k.door)
  case 'trial':return task(m.shrines[2],r.trial?'Leave the red ring · '+r.trial.count+'/3':'Reach Crescent Moon shrine',note,k.shrine)
  case 'stealth':{
-  const j=done(88)?2:done(87)?1:0
-  if(!done(86))return task(k.scout,'Meet the scout')
-  return j===2?task(k.end,'Deliver the warning'):task(k.safe[j+1],'Slip past sentry '+(j+1)+'/2','Hide in green brush or toss a pebble near the first guard. Spotted? Restart at the scout.')
+  if(!window.NorthRoad)return task(k.scout,'Meet the scout')
+  const o=NorthRoad.objective(r)
+  return task(o.point,o.label,o.detail)
  }
  default:return task(n[i],i===9?'Rescue the troop':'Clear camp '+(i+1))
  }
@@ -4908,7 +4903,7 @@ function markStory(r,id){
 }
 function completeStory(r){
  const name=mountainStages[r.wave][1]
- r.x=r.px;r.y=r.py;r.wave++;r.trial=null;r.companion=null;r.action='';r.dummyHits=null;r.caveInspect=null;r.sentryDistract=0
+ r.x=r.px;r.y=r.py;r.wave++;r.trial=null;r.companion=null;r.action='';r.dummyHits=null;r.caveInspect=null
  r.message='✓ '+name;r.notice=r.time+2
  waveDone(r)
 }
@@ -5146,41 +5141,6 @@ function knockPanel(r,line){
  ['☾ Moon','☀ Sun','★ Star'].map((v,i)=>'<button onclick="gateChoice('+i+')">'+v+'</button>').join('')+
  '<button onclick="run.gateOpen=false;startFight()">Step away</button>'
 }
-// Shared patrol geometry keeps the painted fan and detection in sync.
-const sightRange=157,sightHalf=.48,brushRadius=35
-function sentry(k,i,time,distract=0){
- const a=k.safe[i],b=k.safe[i+1],g=k.guards[i]
- const angle=Math.atan2(b.y-a.y,b.x-a.x),side=i?-1:1
- const phase=time*1.03+i*2.2,offset=52*Math.sin(phase)
- const x=g.x+offset*Math.cos(angle),y=g.y+offset*Math.sin(angle)
- let facing=angle-side*(Math.PI/2-1.48*Math.cos(phase))
- if(i===0&&distract>time)facing=Math.atan2(k.pebbleLanding.y-y,k.pebbleLanding.x-x)
- return {x,y,facing}
-}
-function coverAt(r){
- return r.land.route.brush.find(p=>Math.hypot(p.x-r.px,p.y-r.py)<=brushRadius)
-}
-function inSight(r,g){
- const x=r.px-g.x,y=r.py-g.y,d=Math.hypot(x,y)
- return d<24||d<sightRange&&x*Math.cos(g.facing)+y*Math.sin(g.facing)>d*Math.cos(sightHalf)
-}
-function drawBrush(r,cy){
- const hidden=coverAt(r)
- for(const p of r.land.route.brush){
-  const x=p.x-r.px+200,y=p.y-r.py+cy
-  if(x< -70||x>470||y< -40||y>gameHUD.height+65)continue
-  c.save()
-  circle(x,y,brushRadius,'#144a3344')
-  if(props2.naturalWidth){
-   // Reuse the leafy top of the painted bamboo in compact overlapping clumps.
-   for(const [dx,dy,width] of [[-14,-9,56],[15,-7,51],[1,7,65],[-16,15,39],[17,14,43]]){
-    c.drawImage(props2,744,0,198,127,x+dx-width/2,y+dy-width*.36,width,width*.64)
-   }
-  }
-  c.lineWidth=2;circle(x,y,brushRadius,p===hidden?'#caff9e':'#80ecad',true)
-  c.restore()
- }
-}
 function missionTick(r,dt){
  const q=mission(r),k=r.land.route,w=r.land.wild,a=r.travel
  const near=(p,d)=>Math.hypot(r.px-p.x,r.py-p.y)<d
@@ -5290,26 +5250,7 @@ function missionTick(r,dt){
    r.notice=r.time+1.15;z.left=2;z.x=r.px;z.y=r.py
   }
  }
- if(q.type==='stealth'){
-  if(!r.collected.includes(86)){
-   if(near(k.scout,45)){
-    stop();markStory(r,86);r.message='Scout · Keep out of the light.';r.notice=r.time+3
-   }
-   return
-  }
-  const i=r.collected.includes(88)?2:r.collected.includes(87)?1:0
-  if(i===2){if(near(k.end,55))return completeStory(r);return}
-  stop()
-  if(!has(87)&&near(k.pebbleSpot,55)&&!(r.sentryDistract>r.time))r.action='Toss pebble'
-  if(!coverAt(r)&&k.guards.some((_,j)=>inSight(r,sentry(k,j,r.time,r.sentryDistract||0)))){
-   r.collected=r.collected.filter(id=>id!==87&&id!==88)
-   r.px=k.scout.x;r.py=k.scout.y;drag=null;keys.clear();r.sentryDistract=0;r.action=''
-   r.message='Spotted · Back to the scout';r.notice=r.time+2
-   saveQuest(r)
-  }else if(near(k.safe[i+1],47)){
-   markStory(r,87+i);r.message='Safe · '+(i+1)+'/2';r.notice=r.time+1.3
-  }
- }
+ if(q.type==='stealth')window.NorthRoad?.tick(r,dt)
 }
 function rescueChild(r){
  const q=mission(r)
@@ -5329,6 +5270,7 @@ function rescueChild(r){
  return true
 }
 function missionAction(r){
+ if(window.NorthRoad?.act(r))return true
  if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(window.PeachValley&&PeachValley.action(r))return true; if(southCamp.action(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
@@ -5379,17 +5321,9 @@ function missionAction(r){
   if(!thirdWatch()){r.action='Wait until third watch';return true}
   r.knocks=0;knockPanel(r,'Three seals glow under the moonlit lintel.');return true
  }
- if(r.action==='Toss pebble'){
-  r.sentryDistract=r.time+4.5;r.action=''
-  r.message='Pebble tossed · Sentry looks away!';r.notice=r.time+2
-  return true
- }
  if(r.trial){
   if(!r.trial.used){r.trial.used=true;r.trial.stone=2.05}
   return true
- }
- if(r.land.route&&r.legacyFight!==8&&r.wave===8&&r.collected.includes(86)&&!r.collected.includes(88)){
-  r.message='Drag to sneak past the sentry';r.notice=r.time+2;return true
  }
  return false
 }
@@ -5504,24 +5438,6 @@ function objectiveView(r,q,cy){
    }
   }
  }
- if(q.type==='stealth'&&has(86)&&!has(88)){
-  if(!has(87)){
-   const px=k.pebbleSpot.x+ox,py=k.pebbleSpot.y+oy
-   if(px>-40&&px<440&&py>0&&py<gameHUD.height+40){
-    sprite(c,'pebble',px,py+6,18)
-    if(!(r.sentryDistract>r.time)){c.lineWidth=1.5;circle(px,py,16+2*Math.sin(r.time*5),'#9ef6ff',true)}
-   }
-  }
-  for(let j=0;j<k.guards.length;j++){
-   const g=sentry(k,j,r.time,r.sentryDistract||0),gx=g.x+ox,gy=g.y+oy,a=g.facing
-   if(gx< -sightRange||gx>400+sightRange||gy< -sightRange||gy>gameHUD.height+sightRange)continue
-   c.beginPath();c.moveTo(gx,gy);c.arc(gx,gy,sightRange,a-sightHalf,a+sightHalf);c.closePath()
-   c.fillStyle='#ff8a2955';c.fill();c.strokeStyle='#ffbd58';c.lineWidth=2;c.stroke()
-   circle(gx,gy,24,'#b7383266')
-   drawFoe({x:gx,y:gy-19,region:0,slot:2,hp:1,max:1,heading:Math.sign(Math.cos(a)),seed:4},{x:200,fxTime:r.fxTime,buff:r.buff})
-  }
-  if(coverAt(r))mapLabel(200,cy-68,'Hidden','#baffba')
- }
  if(r.trial){
   const z=r.trial,px=z.x+ox,py=z.y+oy
   c.lineWidth=2;circle(x,y,154,'#c1ffeb',true)
@@ -5533,8 +5449,8 @@ function objectiveView(r,q,cy){
   Troop.draw(c,'pale',r.companion.x+ox,r.companion.y+oy+15,{face:r.companion.x<r.px?1:-1,walk:r.walk,time:r.time})
  }
  if(q.type!=='fight'&&!r.trial&&x>-50&&x<450&&y>0&&y<gameHUD.height+50){
-  if(q.type==='stealth'&&!r.collected.includes(86)||q.type==='escort'&&!r.collected.includes(83)){
-   Troop.draw(c,q.type==='stealth'?'scout':'pale',x,y+15,{face:r.px<q.point.x?-1:1,time:r.time})
+  if(q.type==='escort'&&!r.collected.includes(83)){
+   Troop.draw(c,'pale',x,y+15,{face:r.px<q.point.x?-1:1,time:r.time})
   }
   if(q.type==='rescue'&&!inReach(r,q.point,68)&&!r.travel.auto){c.restore();return}
   c.lineWidth=2;circle(x,y,22+3*Math.sin(r.time*4),'#ffe787',true)
@@ -5700,7 +5616,7 @@ function explore(r,dt,x,y){
  const f=r.land.folk
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
  if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r)}
- const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action||(task?.type==='stealth'&&has(86)&&!has(88)?(coverAt(r)?'Hidden · wait or move':'Sneak · drag to move'):'')
+ const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
  const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
 }
@@ -6327,6 +6243,7 @@ function propsView(m,r,cy,h,front){
  }
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
  window.SnowCamp?.draw(c,r,cy,h,front)
+ window.NorthRoad?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -6367,7 +6284,7 @@ function walkView(r){
  const began=performance.now()
  terrain(m,r.px-200,r.py-cy,h)
  speedMeter.ground=performance.now()-began
- if(window.SnowCamp?.at){c.save();c.translate(200-r.px,cy-r.py);SnowCamp.floor(c,r);c.restore()}
+ if(window.SnowCamp?.at){c.save();c.translate(200-r.px,cy-r.py);SnowCamp.floor(c,r);window.NorthRoad?.floor(c,r);c.restore()}
  if(m.wild){
   MountainLedge.valley(c,r.px-200,r.py-cy,h,r.time)
   waterLife(m.wild,r,cy,h);puzzleView(m.wild,r,cy)
@@ -6427,8 +6344,7 @@ function walkView(r){
  if(m.wild&&window.PeachValley)PeachValley.drawWorld(r,cy,h)
  if(r.stops){drawTrailStops(r,cy,h);southCamp.draw(r,cy,h)}
  if(q?.type==='rescue')childrenView(r,cy)
- if(q?.type==='stealth'&&has(86)&&!has(88))drawBrush(r,cy)
- if(m.wild&&m.biomeOf){
+  if(m.wild&&m.biomeOf){
   const bNow=m.biomeOf(r.px,r.py),surface=bNow.path||'dirt'
   r.stepPrints=r.stepPrints||[];r.stepSparks=r.stepSparks||[]
   const dxStep=r.lastStepX!=null?r.px-r.lastStepX:0,dyStep=r.lastStepY!=null?r.py-r.lastStepY:0
