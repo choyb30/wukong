@@ -2993,7 +2993,7 @@ function groundEdges(g,X,Y,routes,noise,wild,under,biomeOf){
   const half=rt.spur?27:41
   for(let i=1;i<lines[n].length-1;i++){
    const p=lines[n][i];if(p.x<X-80||p.x>X+592||p.y<Y-80||p.y>Y+592)continue
-   const kind=biomeOf(p.x,p.y).path;if(kind==='moss'||wild.inWater(p.x,p.y,firstMap.riverWidth+60))continue
+   const land=biomeOf(p.x,p.y),kind=land.path;if(kind==='moss'||wild.inWater(p.x,p.y,firstMap.riverWidth+60))continue
    const a=lines[n][i-1],b=lines[n][i+1],l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/l,ny=(b.x-a.x)/l
    for(const side of [-1,1]){
     const gx=Math.round(p.x),gy=Math.round(p.y),r1=noise(gx,gy,741+side),r2=noise(gx,gy,745+side)
@@ -3001,7 +3001,7 @@ function groundEdges(g,X,Y,routes,noise,wild,under,biomeOf){
     // Not where another road comes in.
     if(routes.some((o,m)=>m!==n&&lines[m].some(q=>Math.abs(q.x-x)<44&&Math.abs(q.y-y)<44&&Math.hypot(q.x-x,q.y-y)<(o.spur?27:41))))continue
     // A little shade under the edge first, so the road looks worn into the ground.
-    const cold=kind==='snowstone'||kind==='stone',q=s*.95;g.globalAlpha=side*ny<0?.34:.2;g.drawImage(softStamp(cold?'#5f7f9c':'#5b4323'),x-nx*side*6-q,y-ny*side*6-q*.72,q*2,q*1.44);g.globalAlpha=1
+    const cold=land.snow>=.5,q=s*.95;g.globalAlpha=(side*ny<0?.34:.2)*(cold?.55:1);g.drawImage(softStamp(cold?'#5f7f9c':'#5b4323'),x-nx*side*6-q,y-ny*side*6-q*.72,q*2,q*1.44);g.globalAlpha=1
     e.drawImage(stamp,x-s,y-s*.72,s*2,s*1.44);any=true
    }
   }
@@ -3059,6 +3059,7 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
   const inInner=pen.isPointInStroke(path,x,y)
   if(!inOuter||inInner)continue
   const b=biomeOf?biomeOf(x,y):null,sn=b?.snow>=.5
+  if(sn&&paintedGround('snowstone'))continue
   if(sn){
    g.fillStyle='rgba(238,247,255,0.62)';g.beginPath();g.ellipse(x,y,7+r1*9,4+r2*5,r1*6,0,7);g.fill()
   }else if(r1<.65){
@@ -3076,6 +3077,7 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
   const x=X+R2()*512,y=Y+R2()*512,r1=R2(),r2=R2(),r3=R2()
   if(!pen.isPointInStroke(path,x,y))continue
   const acc=biomeOf?biomeOf(x,y).path:'dirt'
+  if(acc==='snowstone'&&paintedGround(acc))continue
   if(acc==='blossom'){
    g.fillStyle=r1<.65?'#f7b8ca99':'#fff1f6bb'
    g.beginPath();g.ellipse(x,y,2.8+r2*2,1.5+r3,r1*6,0,7);g.fill()
@@ -3730,7 +3732,7 @@ function mapBuild(level,forts=false){
   const snowTex=groundTex(g,'drift')||tex(g,'snow',.58)||'#edf6fc'
   for(const o of wild.courts){
    if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455)continue
-   const pal=o.snow?[[218,158,'#dcebf588'],[202,143,'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
+   const pal=o.snow?[[218,158,'#dcebf588'],[202,143,paintedGround('snowstone')?'#b9cbd866':'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
    g.save();SunkWater.ashore(g,o,wild.riverLine)
    for(const [rx,ry,col] of pal){
     g.fillStyle=col;g.beginPath();g.ellipse(o.x,o.y,rx,ry,0,0,Math.PI*2);g.fill()
@@ -3890,6 +3892,7 @@ function mapBuild(level,forts=false){
    for(let m=0;m<nBase;m++){
     const a=noise(bx,by,900+m)*6.28,dist=(.14+noise(bx,by,910+m)*.24)*o.size
     const mx=o.x+Math.cos(a)*dist,my=o.y-2+Math.sin(a)*dist*.42,r=2+noise(bx,by,920+m)*3.2
+    if(sn&&paintedGround('snowstone'))continue
     if(sn){
      g.fillStyle='rgba(250,253,255,0.72)';g.beginPath();g.ellipse(mx,my,r*1.8,r*.9,a,0,7);g.fill()
     }else if(ob.path==='blossom'){
