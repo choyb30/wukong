@@ -104,7 +104,7 @@ const SunkWater=(()=>{
  function bankGap(x,y,reach=220){
   let d=reach,ux=0,uy=0;const i=Math.floor(x/CELL),j=Math.floor(y/CELL),n=Math.ceil((reach+RIVER.half)/CELL)
   for(let a=i-n;a<=i+n;a++)for(let b=j-n;b<=j+n;b++)for(const p of near.get(a+','+b)||[]){const l=Math.hypot(x-p.x,y-p.y),g=l-p.half;if(g<d){d=g;ux=(x-p.x)/(l||1);uy=(y-p.y)/(l||1)}}
-  for(const p of shoreLine){const l=Math.hypot(x-p.x,y-p.y);if(l<d){d=l;ux=(x-p.x)/(l||1);uy=(y-p.y)/(l||1)}}
+  const L=LAKE.box;if(x>L[0]-reach&&x<L[2]+reach&&y>L[1]-reach&&y<L[3]+reach)for(const p of shoreLine){const l=Math.hypot(x-p.x,y-p.y);if(l<d){d=l;ux=(x-p.x)/(l||1);uy=(y-p.y)/(l||1)}}
   return {d,ux,uy}
  }
  const cellOf=(x,y)=>Math.floor(x/CELL)+','+Math.floor(y/CELL)
@@ -194,6 +194,18 @@ const SunkWater=(()=>{
    const v=c.createLinearGradient(0,from,0,h);v.addColorStop(0,'#0000');v.addColorStop(1,'#000');c.globalCompositeOperation='destination-out';c.fillStyle=v;c.fillRect(0,from,W,h-from);return cv}
   face=copy(H,H-10);grass=copy(48,22)
  }
+ // The lake is wide enough to show the water picture repeating, so it gets slow, uneven patches of its own over a deeper middle.
+ function calm(g,X,Y){
+  g.save();g.clip(lakePath);g.fillStyle='#5b9aa4d8';g.fillRect(X,Y,512,512)
+  const rnd=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)}
+  for(let j=Math.floor(Y/190)-2;j*190<Y+900;j++)for(let i=Math.floor(X/190)-2;i*190<X+900;i++){
+   const x=(i+rnd(i,j,1))*190,y=(j+rnd(i,j,2))*190,r=150+rnd(i,j,3)*190,c=['70,136,146','118,180,182','58,122,136','98,163,168'][Math.floor(rnd(i,j,4)*4)]
+   g.save();g.translate(x,y);g.rotate(rnd(i,j,5)*.7-.35);g.scale(1.5,.6);const v=g.createRadialGradient(0,0,0,0,0,r);v.addColorStop(0,'rgba('+c+',.42)');v.addColorStop(1,'rgba('+c+',0)');g.fillStyle=v;g.fillRect(-r,-r,2*r,2*r);g.restore()
+   // A few short ripples.
+   if(rnd(i,j,6)<.75){g.strokeStyle='rgba(214,240,240,.3)';g.lineWidth=1.6;g.beginPath();const w=20+rnd(i,j,7)*42;g.moveTo(x-w,y);g.quadraticCurveTo(x,y-7,x+w,y+1);g.stroke()}
+  }
+  g.restore()
+ }
  // Ground tiles call this in place of the old flat water.
  function paint(g,X,Y,water){
   const list=(rims.get(X/512+','+Y/512)||[]).filter(p=>p.next)
@@ -206,6 +218,7 @@ const SunkWater=(()=>{
   // The tint goes on once over all the water, so there is no paler square where two waters meet.
   const wet=(c,col)=>{c.strokeStyle=c.fillStyle=col;for(const b of here){c.lineWidth=2*b.half;c.stroke(b.path)}if(lake)c.fill(lakePath);for(const m of open)c.fill(m.path)}
   wet(g,water||'#4b9fb8')
+  if(lake)calm(g,X,Y)
   if(!tint){tint=document.createElement('canvas');tint.width=tint.height=512}
   const tc=tint.getContext('2d');tc.setTransform(1,0,0,1,0,0);tc.clearRect(0,0,512,512);tc.translate(-X,-Y);tc.lineCap=tc.lineJoin='round';wet(tc,'#3f9db0')
   g.globalAlpha=.133;g.drawImage(tint,X,Y);g.globalAlpha=1
@@ -249,7 +262,7 @@ const SunkWater=(()=>{
   if(!cv){
    cv=document.createElement('canvas');cv.width=240;cv.height=480;const c=cv.getContext('2d')
    c.drawImage(wood,248*col+4,4,240,480,0,0,240,480)
-   if(snow>=.4){c.globalCompositeOperation='source-atop';c.fillStyle='#eaf4fb80';c.fillRect(0,0,240,480)}
+   if(snow>=.4){c.globalCompositeOperation='source-atop';c.fillStyle=col===2?'#dfeaf35c':'#eaf4fb80';c.fillRect(0,0,240,480)}
    cuts.set(key,cv)
   }
   let t=a-Math.PI/2;while(t>Math.PI/2)t-=Math.PI;while(t<=-Math.PI/2-.001)t+=Math.PI

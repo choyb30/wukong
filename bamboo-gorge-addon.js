@@ -171,7 +171,6 @@ function baseSprite(g,id,...args){
 }
 const baseFeatures=firstMapFeatures,baseMap=mapBuild
 const stems={l:'landmarks',b:'camps',c:'cast',t:'trail'},sheets={},cells=new Map()
-const tileCacheSize=20
 // Directory-aware discovery avoids missing-resource warnings on first visit.
 // Static hosts without listings can also serve the optional images directly.
 let loading,attacks,enemies
@@ -818,7 +817,7 @@ function garden(g,o,line){
 // Mix small leaf beds below the mountain's terraces, water, props and light.
 // Their centres and orientations depend on world position, never tile order.
 const originalGround=paintGround,originalTrail=paintTrail
-const floorBounds=[.01*edge,.40*edge,.47*edge,.65*edge]
+const floorBounds=[0,.34*edge,.5*edge,.65*edge]
 let moss=null
 function prepareFloor(img){
  const beds=[]
@@ -856,7 +855,8 @@ function blendFloor(X,Y,noise){
  }
  // Feather into the neighbouring ground over several hundred world units.
  g.save();g.globalCompositeOperation='destination-in'
- for(const [x,y,dx,dy] of [[left-X,0,515,0],[right-X,0,-780,0],[0,top-Y,0,665],[0,bottom-Y,0,-560]]){
+ if(!MountainBorders.mask(g,'gorge',X,Y)){g.restore();return}   // up to the cliff, and a wandering edge towards the river basin
+ for(const [x,y,dx,dy] of [[0,bottom-Y,0,-560]]){
   if(dx>0&&x+dx<0||dx<0&&x+dx>512||dy>0&&y+dy<0||dy<0&&y+dy>512)continue
   const a=g.createLinearGradient(x,y,x+dx,y+dy)
   a.addColorStop(0,'transparent');a.addColorStop(.24,'#ffffff1f')
@@ -919,14 +919,15 @@ mapBuild=function(){
  if(!z)return m
  ensureArt()
  mountainBamboo(m)
- const render=m.render,solid=m.solid
+ const paintTile=m.paintTile,solid=m.solid
  m.solid=(x,y)=>solid(x,y)||inGorge(x,y)&&(
   ringBlocks(x-cavern.x,y-cavern.y)||
   ((x-pool.x)/111)**2+((y-pool.y)/69)**2<1||
   z.solids.some(p=>Math.abs(x-p.x)<p.r+7&&Math.hypot(x-p.x,y-p.y)<p.r+7))
- m.render=(X,Y)=>{
-  const tile=render(X,Y)
+ m.paintTile=function*(X,Y){
+  const tile=yield* paintTile(X,Y)
   if(!inGorge(X+256,Y+256))return tile
+  yield tile
   const g=tile.getContext('2d')
   g.save();g.setTransform(1,0,0,1,-X,-Y)
   g.lineCap='round'
@@ -974,24 +975,11 @@ mapBuild=function(){
  }
  return m
 }
-// Keep the same snapped backing-pixel edges as the mountain renderer. Retain
-// twenty 512px tiles here, growing only when a large viewport needs more.
+// The mountain's own terrain, which paints the next tiles ahead of time, then the cavern on top.
 const baseTerrain=terrain
 terrain=function(m,x,y,h){
- if(!m.wild?.gorge||!inGorge(x+200,y+h/2))return baseTerrain.apply(this,arguments)
- const left=Math.floor(x),top=Math.floor(y),matrix=c.getTransform(),s=matrix.a
- const limit=Math.max(tileCacheSize,(1+Math.ceil((gameHUD.width+12)/512))*(1+Math.ceil((h+12)/512)))
- c.save();c.resetTransform()
- for(let j=Math.floor((top-6)/512);j*512<top+h+6;j++)
- for(let i=Math.floor((left-gameHUD.wing-6)/512);i*512<left+406+gameHUD.wing;i++){
-  const key=i+','+j,tile=m.tiles.get(key)||m.render(i*512,j*512)
-  m.tiles.delete(key);m.tiles.set(key,tile)
-  while(m.tiles.size>limit){const k=m.tiles.keys().next().value;m.tiles.get(k).width=0;m.tiles.delete(k)}
-  const tx=matrix.e+(i*512-left)*s,ty=matrix.f+(j*512-top)*s
-  const X=Math.floor(tx),Y=Math.floor(ty)
-  c.drawImage(tile,X,Y,Math.floor(tx+512*s)-X+1,Math.floor(ty+512*s)-Y+1)
- }
- c.restore()
+ baseTerrain.apply(this,arguments)
+ if(!m.wild?.gorge||!inGorge(x+200,y+h/2))return
  cavernGround(c,cavern.x-x,cavern.y-y-91,h)
 }
 const baseTravelHUD=travelHUD

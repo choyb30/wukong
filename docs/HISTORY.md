@@ -814,3 +814,18 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 ## Music and breeze (2026-12-23)
 - Two recordings from Hayden (originals in the project files, wukong/music/), raised about 20 dB because they were very quiet, and cut into gapless loops of 23.5 and 20.5 seconds with tools/cut-music.py.
 - music.js plays them on the first map only: quieter in fights, off when paused or in the background, breeze stronger near the lookout. Starts after the first tap (phone rule). `localStorage.wukongMusic`, not in the save.
+
+## Ledges at every climb (2026-12-23)
+- Hayden: "Good, build the other ledges". mountain-ledges.js now holds a list (`LEDGES`): gorge (unchanged), foothills, basin (two stairs), pine, ravine (snow) and summit (snow, second lookout). Cliffs bend to face the main road (`TURN`); four of the five old flat stairs (`w.stairs`) make way.
+- Snow art: ledge-snow, lookout-snow (made from the lookout in tools/cut-river-art.py) and valley-snow.
+- The upper cliff now melts into the lower one under a lookout (there was a hard line), and cliff feet thin out into the ground.
+- Hayden drew on the snow stairs: every staircase now sits square to its cliff and the drawn road curves into it (`bend`, `wild.mainLine`). Quests still use the straight main road.
+- Follow quest walks in straight lines, so `MountainLedge.around` sends it to the best stairs or round an end. The river check in `explore` looks every 40 units; it used 24 points however long the walk was and could miss the river.
+
+## One mountain in rings, and speed (2026-12-23)
+- Hayden drew rings round the waterfall, each one higher, with the snow as the summit. The cliffs in `LEDGES` now curve (`way`), and extra passes (`PASSES`) keep side roads joined.
+- mountain-borders.js: snow, pine and gorge floors end at those cliffs, or wander softly where there is none, in place of ovals.
+- Lake pattern broken up (`calm` in sunken-water.js). Rocks in the snow wear snow (art/rocks-snow.webp, `rockLook`), roadside ones too.
+- Speed: the lookouts froze the game for about 3 seconds on arrival (a canvas filter on every cliff slice). The lookout is now one picture, built a strip per frame from far away (`build`).
+- Speed: ground tiles only draw roads near them (`roadsHere`), and the next tile is painted in steps over several frames (`paintTile`, `tileStep`, TILE_MS, TILE_AHEAD). A tile needed sooner is finished on the spot. Bamboo Gorge uses the same terrain function now; it used to paint whole rows at once.
+- Same 2,300-frame walk, on a computer without a graphics chip: frames over 33 ms went from 75 to 17. Not measured on an iPhone.

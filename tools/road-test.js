@@ -9,7 +9,7 @@ const {chromium}=require('playwright')
  const out=await p.evaluate(()=>{
   const L=run.land,w=L.wild,far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),bad=[]
   const step=l=>l.flatMap((q,i)=>{const n=l[i+1];if(!n)return [q];const k=Math.ceil(far(q,n)/16)||1;return Array.from({length:k},(_,j)=>({x:q.x+(n.x-q.x)*j/k,y:q.y+(n.y-q.y)*j/k}))})
-  const roads=[{to:'main',l:step(L.nodes)},...w.spurs.map(s=>({to:s.to,l:step(s.pts)}))],bridges=[w.bridge,w.westBridge,...w.footbridges]
+  const roads=[{to:'main',l:step(w.mainLine||L.nodes)},...w.spurs.map(s=>({to:s.to,l:step(s.pts)}))],bridges=[w.bridge,w.westBridge,...w.footbridges]
   for(const r of roads){
    const wet=r.l.find(q=>w.inWater(q.x,q.y)&&!w.inLake(q.x,q.y)&&!bridges.some(b=>far(b,q)<b.len/2+30));if(wet)bad.push(r.to+' crosses water with no bridge at '+Math.round(wet.x)+','+Math.round(wet.y))
    if(/^gorge/.test(r.to))continue   // these pass through landmarks such as gates; Wukong walks round them

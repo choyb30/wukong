@@ -12,7 +12,7 @@ const GameMusic=(()=>{
   {src:'art/music/breeze.m4a',start:.25,length:20.5,want:()=>{
    if(!run.travel)return BREEZE.fight
    const L=window.MountainLedge;if(!L)return BREEZE.walk
-   const t=Math.max(0,Math.min(1,(BREEZE.far-Math.hypot(run.px-L.LOOKOUT.x,run.py-L.LEDGE.y))/(BREEZE.far-BREEZE.near)))
+   const t=Math.max(0,Math.min(1,(BREEZE.far-L.lookoutGap(run.px,run.py))/(BREEZE.far-BREEZE.near)))
    return BREEZE.walk+(BREEZE.edge-BREEZE.walk)*t
   }}
  ]

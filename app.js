@@ -1898,8 +1898,17 @@ const rockArt=asset('art/rocks.webp'),rockRects={"rock_round":[4,4,310,210],"roc
 const woodArt=asset('art/woods.webp'),woodRects={"pine_twist":[4,4,286,290],"pine_tall":[294,4,242,394],"pine_wide":[540,4,334,221],"snow_pine_twist":[878,4,296,321],"snow_pine_tall":[1178,4,237,394],"snow_pine_wide":[1419,4,328,237],"willow_old":[4,402,321,333],"willow_slim":[329,402,226,303],"willow_lean":[559,402,296,305],"wood_log":[859,402,214,138],"wood_stump":[1077,402,213,149],"wood_bush":[1294,402,199,157],"wood_bloom":[1497,402,215,124],"wood_grass":[4,739,211,163],"wood_gold":[219,739,216,136],"wood_fern":[439,739,221,159],"wood_sticks":[664,739,211,122]}
 const rockLooks={env_mossboulder:['rock_round','rock_pile','rock_trio'],env_graniterock:['rock_spike','rock_lean'],env_cliffedge:['rock_crag','rock_spire'],
  env_redpine:['pine_twist','pine_wide'],env_dwarfpine:['pine_wide','pine_twist'],env_cypress:['pine_tall'],env_willow:['willow_old','willow_lean','willow_slim'],
+ snow_graniterock:['rock_spike','rock_lean','rock_round'],
  snow_redpine:['snow_pine_twist','snow_pine_wide'],snow_dwarfpine:['snow_pine_wide','snow_pine_twist'],snow_cypress:['snow_pine_tall']}
-const rockLook=o=>{const l=rockLooks[o.kind];return l?l[Math.abs(Math.round(o.x)*7+Math.round(o.y)*3)%l.length]:o.kind}
+// In the snow the same rocks wear snow (art/rocks-snow.webp has them in the same places).
+const snowRockArt=asset('art/rocks-snow.webp')
+const plantRocks={flowerrock:['rock_pile','rock_round'],fernrock:['rock_lean','rock_spike']}   // roadside rocks with green on them: only swapped in the snow
+const rockLook=o=>{
+ const green=plantRocks[o.kind];if(green&&!(run?.land?.wild&&run.land.biomeOf(o.x,o.y).snow>=.4))return o.kind
+ const l=green||rockLooks[o.kind],k=l?l[Math.abs(Math.round(o.x)*7+Math.round(o.y)*3)%l.length]:o.kind
+ if(green&&!snowRockArt.naturalWidth)return o.kind
+ return rockRects[k]&&snowRockArt.naturalWidth&&run?.land?.wild&&run.land.biomeOf(o.x,o.y).snow>=.4?'snow'+k:k
+}
 let biomeArt=asset('art/biome-flora.webp'),biomeRects={"jujube":[4,4,160,131],"silvergrass":[168,4,160,147],"persimmon":[332,4,160,132],"pheasant":[496,4,160,132],"hare":[660,4,160,138],"heron":[4,155,160,152],"peony":[168,155,160,136],"wisteria":[332,155,160,126],"duck":[496,155,160,142],"willow":[660,155,160,152],"reeds":[4,311,160,142],"waterfern":[168,311,160,127],"mossstone":[332,311,160,101],"kingfisher":[496,311,160,147],"rivercrab":[660,311,158,160],"shoots":[822,311,147,160],"fungus":[4,475,160,153],"ginseng":[168,475,160,145],"civet":[332,475,160,120],"cypress":[496,475,160,147],"lingzhi":[660,475,160,139],"rhododendron":[4,632,160,110],"deer":[168,632,144,160],"owl":[316,632,160,132],"dwarfpine":[480,632,160,153],"juniper":[644,632,160,130],"lichen":[808,632,160,132]}
 const props2Rects={"gate": [0, 0, 240, 308], "wall": [242, 0, 257, 253], "cherry": [501, 0, 240, 222], "bamboo": [743, 0, 198, 216], "pine": [0, 310, 208, 205], "peach": [210, 310, 212, 201], "bridge": [424, 310, 262, 193], "fence": [688, 310, 192, 187], "well": [0, 517, 153, 185], "dummy2": [155, 517, 142, 184], "lantern": [299, 517, 92, 180], "wallshort": [393, 517, 145, 170], "dummy": [540, 517, 100, 165], "shrine": [642, 517, 134, 160], "rack": [778, 517, 123, 147], "log": [0, 704, 184, 134], "signpost": [186, 704, 80, 129], "firewood": [268, 704, 149, 109], "table": [419, 704, 166, 102], "flowerrock": [587, 704, 106, 89], "gong": [695, 704, 52, 79], "pinkflowers": [749, 704, 100, 75], "bucket": [851, 704, 56, 69], "fernrock": [909, 704, 97, 69], "yellowflowers": [0, 840, 94, 66], "rock": [96, 840, 93, 60], "pebble": [191, 840, 75, 45], "step3": [268, 840, 72, 36], "step2": [342, 840, 69, 34], "step1": [413, 840, 60, 33], "step4": [475, 840, 51, 30]}
 const texCache={}
@@ -1935,7 +1944,7 @@ function sprite(g,i,x,y,size,flip){
  if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
  if(typeof i==='string'){
   if(rockLooks[i]&&rockArt.naturalWidth&&woodArt.naturalWidth)i=rockLooks[i][0]
-  const r=props2Rects[i]||biomeRects[i]||rockRects[i]||woodRects[i]||envRects[i],img=props2Rects[i]?props2:biomeRects[i]?biomeArt:rockRects[i]?rockArt:woodRects[i]?woodArt:envArt
+  const icy=i.startsWith('snowrock_')&&rockRects[i.slice(4)],r=icy||props2Rects[i]||biomeRects[i]||rockRects[i]||woodRects[i]||envRects[i],img=icy?snowRockArt:props2Rects[i]?props2:biomeRects[i]?biomeArt:rockRects[i]?rockArt:woodRects[i]?woodArt:envArt
   if(!r||!img.naturalWidth)return
   const w=size*r[2]/r[3]
   if(mountain&&!MountainRender.wildlife.has(i))return MountainRender.prop(g,img,i,r[0],r[1],r[2],r[3],x,y,w,size,flip)
@@ -1975,7 +1984,8 @@ function terrain(m,x,y,h){
   const key=i+','+j
   let tile=m.tiles.get(key)
   if(!tile){
-   tile=m.render(i*512,j*512);painted=true
+   if(m.job?.key===key){tile=finishTile(m)}else tile=m.render(i*512,j*512)
+   painted=true
    if(m.tiles.size>=cacheLimit){
     const first=m.tiles.keys().next().value
     m.tiles.get(first).width=0;m.tiles.delete(first)
@@ -1993,10 +2003,11 @@ function terrain(m,x,y,h){
  const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y,wing=gameHUD.wing
  m.tileLook={x:left,y:top}
  if(painted||run?.subzone||Math.abs(vx)>200||Math.abs(vy)>200)return
+ if(m.job){tileStep(m,shown,cacheLimit);return}
  const cx=left+200+vx*40,cy=top+h/2+vy*40
  let best=null,bestD=Infinity
- for(let j=Math.floor((top-200)/512);j*512<top+h+200;j++)
- for(let i=Math.floor((left-wing-200)/512);i*512<left+600+wing;i++){
+ for(let j=Math.floor((top-TILE_AHEAD)/512);j*512<top+h+TILE_AHEAD;j++)
+ for(let i=Math.floor((left-wing-TILE_AHEAD)/512);i*512<left+400+wing+TILE_AHEAD;i++){
   if(m.tiles.has(i+','+j))continue
   const d=Math.hypot(i*512+256-cx,j*512+256-cy)
   if(d<bestD){bestD=d;best=[i,j]}
@@ -2005,10 +2016,32 @@ function terrain(m,x,y,h){
  const [i,j]=best,key=i+','+j
  // Work out where its trees stand first, one tile a frame, so no single frame does it all.
  if(m.warm&&!m.warm(i,j))return
- if(m.tiles.size>=cacheLimit){const first=m.tiles.keys().next().value;m.tiles.get(first).width=0;m.tiles.delete(first)}
- m.tiles.set(key,m.render(i*512,j*512))
+ if(m.paintTile){m.job={key,it:m.paintTile(i*512,j*512)};return}
+ keepTile(m,key,m.render(i*512,j*512),shown,cacheLimit)
+}
+// Tiles ahead are painted a step at a time, for up to TILE_MS in each frame, starting TILE_AHEAD units
+// before they are needed. One that is needed sooner is finished on the spot.
+const TILE_MS=5,TILE_AHEAD=300
+let dab=null
+function tileStep(m,shown,limit){
+ const from=performance.now();let step
+ do{
+  step=m.job.it.next()
+  // Touching the tile makes the browser draw what it has so far, instead of saving it all for one frame.
+  if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
+  if(step.value)dab.getContext('2d').drawImage(step.value,0,0,1,1,0,0,1,1)
+ }while(!step.done&&performance.now()-from<TILE_MS)
+ if(step.done){const key=m.job.key;m.job=null;keepTile(m,key,step.value,shown,limit)}
+}
+function finishTile(m){
+ const it=m.job.it;m.job=null;let step;do step=it.next();while(!step.done)
+ return step.value
+}
+function keepTile(m,key,tile,shown,limit){
+ if(m.tiles.size>=limit){const first=m.tiles.keys().next().value;m.tiles.get(first).width=0;m.tiles.delete(first)}
+ m.tiles.set(key,tile)
  // Keep the tiles on screen newest so the prefetched one is dropped before them.
- for(const k of shown){const t=m.tiles.get(k);m.tiles.delete(k);m.tiles.set(k,t)}
+ for(const k of shown){const t=m.tiles.get(k);if(t){m.tiles.delete(k);m.tiles.set(k,t)}}
 }
 // First map exploration (phase 8). Only Flower-Fruit Mountain uses these.
 // Positions are percentages of the region's width, like the atlas routes.
@@ -2273,11 +2306,11 @@ function paths(X,Y,w,fn){
   }
  }
 }
-function trails(g,X,Y,w,path){
+function trails(g,X,Y,w,path,spurs=w.spurs){
  g.save();g.lineCap='round';g.lineJoin='round'
  for(const [k,c] of [[44,'#60532616'],[31,'#5e4f241b'],[19,'#795a3030'],[11,'#7453335c'],[6,'#ce985e8c'],[0,'#ddb477'],[-8,'#ebc990'],[-17,'#f4d798']]){
   g.strokeStyle=c
-  for(let q of w.spurs){g.lineWidth=42+k;g.stroke(q.path)}
+  for(let q of spurs){g.lineWidth=42+k;g.stroke(q.path)}
   g.lineWidth=66+k;g.stroke(path)
  }
  paths(X,Y,w,(x,y,dx,dy,r,R)=>{
@@ -2989,6 +3022,7 @@ function groundEdges(g,X,Y,routes,noise,wild,under,biomeOf){
  const e=edgeTile.getContext('2d');let any=false
  e.setTransform(1,0,0,1,0,0);e.globalCompositeOperation='source-over';e.clearRect(0,0,512,512);e.translate(-X,-Y)
  const stamp=softStamp(),lines=routes.map(rt=>rt.edge||=resampleRoute(rt.pts,EDGE.gap))
+ const close=lines.map(l=>l.filter(q=>q.x>X-190&&q.x<X+702&&q.y>Y-190&&q.y<Y+702))
  routes.forEach((rt,n)=>{
   const half=rt.spur?27:41
   for(let i=1;i<lines[n].length-1;i++){
@@ -2999,7 +3033,7 @@ function groundEdges(g,X,Y,routes,noise,wild,under,biomeOf){
     const gx=Math.round(p.x),gy=Math.round(p.y),r1=noise(gx,gy,741+side),r2=noise(gx,gy,745+side)
     const off=half+2-EDGE.reach*r1*r1*1.6+bankWobble(p.x,p.y,side)*.7,x=p.x+nx*side*off,y=p.y+ny*side*off,s=EDGE.size*(.7+r2*.7)
     // Not where another road comes in.
-    if(routes.some((o,m)=>m!==n&&lines[m].some(q=>Math.abs(q.x-x)<44&&Math.abs(q.y-y)<44&&Math.hypot(q.x-x,q.y-y)<(o.spur?27:41))))continue
+    if(routes.some((o,m)=>m!==n&&close[m].some(q=>Math.abs(q.x-x)<44&&Math.abs(q.y-y)<44&&Math.hypot(q.x-x,q.y-y)<(o.spur?27:41))))continue
     // A little shade under the edge first, so the road looks worn into the ground.
     const cold=land.snow>=.5,q=s*.95;g.globalAlpha=(side*ny<0?.34:.2)*(cold?.55:1);g.drawImage(softStamp(cold?'#5f7f9c':'#5b4323'),x-nx*side*6-q,y-ny*side*6-q*.72,q*2,q*1.44);g.globalAlpha=1
     e.drawImage(stamp,x-s,y-s*.72,s*2,s*1.44);any=true
@@ -3026,7 +3060,8 @@ function ellipseMask(bg,bx,by,rx,ry,X,Y){
  bg.fillRect((X-bx)/rx,(Y-by)/ry,512/rx,512/ry)
  bg.restore()
 }
-function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
+function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild,main=true){
+ if(!main&&spurs&&!spurs.length)return   // no road on this tile
  // Base dirt path first, then smoothly blend each biome's path style with ELLIPTICAL masks (zero tile seams).
  const baseSt=trailStyle(g,firstMap.biomes[0])
  if(spurs)for(const sp of spurs)strokePathStyled(g,sp.path,baseSt,true)
@@ -3036,15 +3071,17 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild){
   for(const b of firstMap.biomes){
    if(!b.path||b.path==='dirt')continue
    const bx=b.u*edge/100,by=b.v*edge/100,rx=b.rx*edge/100*1.12,ry=b.ry*edge/100*1.12
-   if(Math.abs(bx-(X+256))>rx+512||Math.abs(by-(Y+256))>ry+512)continue
+   const line=MountainBorders.has(b.name)
+   if(line&&!MountainBorders.touches(b.name,X,Y))continue
+   if(!line&&(Math.abs(bx-(X+256))>rx+512||Math.abs(by-(Y+256))>ry+512))continue
    const st=trailStyle(bg,b)
    bg.save();bg.setTransform(1,0,0,1,0,0);bg.clearRect(0,0,512,512)
    bg.translate(-X,-Y)
    if(spurs)for(const sp of spurs)strokePathStyled(bg,sp.path,st,true)
    strokePathStyled(bg,path,st,false)
-   ellipseMask(bg,bx,by,rx,ry,X,Y)
+   const some=line?MountainBorders.mask(bg,b.name,X,Y):(ellipseMask(bg,bx,by,rx,ry,X,Y),true)
    bg.restore()
-   g.drawImage(blendTile,X,Y)
+   if(some)g.drawImage(blendTile,X,Y)
   }
  }
  if(routes&&wild)paintCarvedBanks(g,X,Y,routes,biomeOf,noise,wild,path,spurs,blendTile)
@@ -3160,18 +3197,22 @@ function mapBuild(level,forts=false){
   }
   return {...point,from,title:titles[i],id:10+i}
  })
- const path=new Path2D()
+ let path=new Path2D()
  const origin=nodes[0],bend=[-170,175,-120,0,250,-255,150,-180,200,0][id]
- path.moveTo(origin.x+bend,origin.y+650)
- path.bezierCurveTo(origin.x+bend,origin.y+330,origin.x,origin.y+280,origin.x,origin.y+178)
- for(const n of nodes)path.lineTo(n.x,n.y)
+ const drawRoad=line=>{
+  path=new Path2D();path.moveTo(origin.x+bend,origin.y+650)
+  path.bezierCurveTo(origin.x+bend,origin.y+330,origin.x,origin.y+280,origin.x,origin.y+178)
+  for(const n of line)path.lineTo(n.x,n.y)
+ }
+ drawRoad(nodes)
  const pen=document.createElement('canvas').getContext('2d')
  pen.lineWidth=125
  for(const n of nodes)peaches.push({x:n.x-187,y:n.y+103})
  const wild=id===0&&level===0?firstMapFeatures(nodes,path,shrines):null
  if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0]);if(window.PeachValley)PeachValley.setup(wild,nodes)};if(wild&&forts)Fighter.install(wild,nodes)
  if(wild)MapMatch.setup(wild,nodes)   // streams, paths, bridges and placeholders from the painting
- if(wild)MountainLedge.setup(wild)     // cliff ledge, stairs and lookout below Bamboo Gorge
+ if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
+ if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
   let v=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(level+1,83492791)^Math.imul(k,2654435761)
@@ -3217,9 +3258,13 @@ function mapBuild(level,forts=false){
  const smooth=(x,y,s,k)=>{const fx=x/s,fy=y/s,i=Math.floor(fx),j=Math.floor(fy),e=t=>t*t*(3-2*t),U=e(fx-i),V=e(fy-j),a=noise(i,j,k),b=noise(i+1,j,k),c=noise(i,j+1,k),d=noise(i+1,j+1,k);return a+(b-a)*U+(c-a)*V+(a-b-c+d)*U*V}
  const zoneList=['cherry','pine','peach','pine','bamboo','cherry']
  const biomeOf=(x,y)=>{
+  // Pine and snow follow the cliffs; the warm regions further down are ovals.
+  const cold=wild!==null?MountainBorders.region(x,y):null
+  if(cold)return firstMap.biomes.find(b=>b.name===cold)
   let best=firstMap.biomes[0],score=1e9
   const u=x/edge*100,v=y/edge*100
   for(const b of firstMap.biomes){
+   if(wild!==null&&(MountainBorders.has(b.name)||v<47&&b.v>70))continue   // no peach or cherry belt up by the snow
    const d=((u-b.u)/b.rx)**2+((v-b.v)/b.ry)**2
    if(d<score){score=d;best=b}
   }
@@ -3249,7 +3294,7 @@ function mapBuild(level,forts=false){
  if(wild){
   const o=nodes[0],bend=-170,b0={x:o.x+bend,y:o.y+650},b1={x:o.x+bend,y:o.y+330},b2={x:o.x,y:o.y+280},b3={x:o.x,y:o.y+178},pts=[]
   for(let k=0;k<=16;k++){const t=k/16,u=1-t;pts.push({x:u*u*u*b0.x+3*u*u*t*b1.x+3*u*t*t*b2.x+t*t*t*b3.x,y:u*u*u*b0.y+3*u*u*t*b1.y+3*u*t*t*b2.y+t*t*t*b3.y})}
-  const mainPts=[...pts,...nodes]
+  const mainPts=[...pts,...(wild.mainLine||nodes)]
   wild.bankRoutes=[{pts:mainPts,spur:false},...wild.spurs.map(sp=>({pts:sp.pts,spur:true}))]
   for(const list of [mainPts,...wild.spurs.map(sp=>sp.pts)])for(let i=1;i<list.length;i++)lines.push([list[i-1],list[i]])
  }
@@ -3327,7 +3372,7 @@ function mapBuild(level,forts=false){
   const clump=(smooth(x,y,1100,71)-.33)*.7+(smooth(x,y,CLUMP_SIZE,75)-.5)*1.1+(smooth(x,y,CLUMP_SIZE*.42,76)-.5)*.5+WOODS
   const cell=noise(q,r,73)<clump*3.2&&cellAt(x,y)
   // The woods' edge wanders 0-420 units beyond the meadow line, leaving the meadow open.
-  if(cell==='border'&&!nearPath(x,y,340+smooth(x,y,520,91)*240)&&SunkWater.bankGap(x,y).d>BANK_ROOM){
+  if(cell==='border'&&!nearPath(x,y,340+smooth(x,y,520,91)*240)&&SunkWater.bankGap(x,y,BANK_ROOM+1).d>BANK_ROOM){
    let kind=zoneOf(x,y,noise(q,r,74)),size=treeSize[kind]
    if(foothills.coverage(x,y)===1&&biomeOf(x,y)===firstMap.biomes[0]){
     const t=noise(q,r,82)+.2*Math.sin(x/390)+.28*Math.cos(y/480)
@@ -3371,7 +3416,7 @@ function mapBuild(level,forts=false){
    if(cellAt(x,y)!=='verge'||!roadside(x,y,18)||pathDist(x,y,220)>210)continue
    if(wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad))continue
    if(treeSize[type]&&!crownClear(x,y,size))continue
-   if(SunkWater.bankGap(x,y).d<(treeSize[type]?BANK_ROOM:26))continue
+   if(SunkWater.bankGap(x,y,BANK_ROOM+1).d<(treeSize[type]?BANK_ROOM:26))continue
    const far=o=>Math.hypot(x-o.x,y-o.y)>.46*(o.size+size)+12
    if(!wild.features.every(far))continue
    const i=Math.floor(x/512),j=Math.floor(y/512),key=i+','+j
@@ -3419,7 +3464,7 @@ function mapBuild(level,forts=false){
     const x=X+dx,y=Y+dy,cell=cellAt(x,y);let kind=k,size=s*(.86+N(132+n)*.32)
     if(cell!=='border'&&cell!=='open')continue
     if(k==='tree'){if(cell!=='border')continue;kind=zoneOf(x,y,N(131));size*=treeSize[kind];if(WOOD_MIX[kind]){const t=N(134),m=WOOD_MIX[kind].find(m=>t<=m[2]);kind=m[0];size*=m[1]}if(!crownClear(x,y,size))continue}
-    if(!roadside(x,y,40)||SunkWater.bankGap(x,y).d<(treeSize[kind]?BANK_ROOM:36+size*.3)||wild.reserved.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+30)||wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad+40))continue
+    if(!roadside(x,y,40)||SunkWater.bankGap(x,y,BANK_ROOM+1).d<(treeSize[kind]?BANK_ROOM:36+size*.3)||wild.reserved.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+30)||wild.south.zones.some(z=>Math.hypot(x-z.ref.x,y-z.ref.y)<z.rad+40))continue
     if(!setPieces(x,y).every(o=>Math.hypot(x-o.x,y-o.y)>.4*(o.size+size)+14))continue
     // Leave the woods to the trees.
     let free=true;const a=Math.floor(x/84),b=Math.floor(y/84)
@@ -3613,7 +3658,27 @@ function mapBuild(level,forts=false){
   }
   g.restore()
  }
+ // Speed: only the roads close to a tile. Stroking every road in full for each tile took most of its time.
+ function roadsHere(X,Y){
+  const M=170,near=p=>p.x>X-M&&p.x<X+512+M&&p.y>Y-M&&p.y<Y+512+M
+  const beside=(a,b)=>Math.max(a.x,b.x)>X-M&&Math.min(a.x,b.x)<X+512+M&&Math.max(a.y,b.y)>Y-M&&Math.min(a.y,b.y)<Y+512+M
+  const main=wild.bankRoutes[0].pts,piece=new Path2D();let any=false,on=false
+  for(let i=1;i<main.length;i++){
+   if(!beside(main[i-1],main[i])){on=false;continue}
+   if(!on)piece.moveTo(main[i-1].x,main[i-1].y);piece.lineTo(main[i].x,main[i].y);on=any=true
+  }
+  const spurs=wild.spurs.filter(({pts})=>pts.some((p,i)=>i?beside(pts[i-1],p):near(p)))
+  return {path:piece,any,spurs}
+ }
+ // A whole tile now. A tile begun earlier shares the same sheets, so it has to start again.
  function render(X,Y){
+  this.job=null
+  let step;const it=this.paintTile(X,Y);do step=it.next();while(!step.done)
+  return step.value
+ }
+ // One tile of ground, painted in steps, so terrain() can spread the next tile over several frames.
+ // Never pause while a shared sheet (blendTile, underTile) is half used: only at the yields below.
+ function* paintTile(X,Y){
  const tile=SeaMemory.canvas();tile.width=tile.height=512
  const g=tile.getContext('2d')
  g.translate(-X,-Y)
@@ -3626,7 +3691,9 @@ function mapBuild(level,forts=false){
   for(const b of firstMap.biomes){
    if(!b.tex||b.tex==='grass')continue
    const bx=b.u*edge/100,by=b.v*edge/100,rx=b.rx*edge/100*1.12,ry=b.ry*edge/100*1.12
-   if(Math.abs(bx-(X+256))>rx+512||Math.abs(by-(Y+256))>ry+512)continue
+   const line=MountainBorders.has(b.name)
+   if(line&&!MountainBorders.touches(b.name,X,Y))continue
+   if(!line&&(Math.abs(bx-(X+256))>rx+512||Math.abs(by-(Y+256))>ry+512))continue
    bg.save();bg.setTransform(1,0,0,1,0,0);bg.clearRect(0,0,512,512)
    bg.translate(-X,-Y)
    if(b.tex==='snow'){
@@ -3637,14 +3704,16 @@ function mapBuild(level,forts=false){
     // Smooth watercolor base for bamboo/pine biomes (detail added via rotated organic splats below).
     bg.fillStyle=b.ground||'#7d9472';bg.fillRect(X,Y,512,512)
    }
-   ellipseMask(bg,bx,by,rx,ry,X,Y)
+   const some=line?MountainBorders.mask(bg,b.name,X,Y):(ellipseMask(bg,bx,by,rx,ry,X,Y),true)
    bg.restore()
-   g.drawImage(blendTile,X,Y)
+   if(some){g.drawImage(blendTile,X,Y);yield tile}
   }
  }
+ yield tile
  // Layer 2: Organic rotated & flipped texture splats (moss mats, leaf-litter, pine needles, loam) with zero tiling grid!
  if(wild&&splatTile){
   for(let gy=Math.floor(Y/128)*128-128;gy<Y+640;gy+=128){
+   yield tile
    for(let gx=Math.floor(X/128)*128-128;gx<X+640;gx+=128){
     const sx=gx+noise(gx,gy,611)*128,sy=gy+noise(gx,gy,612)*128
     const bm=biomeOf(sx,sy)
@@ -3665,13 +3734,20 @@ function mapBuild(level,forts=false){
   g.restore()
  }
  if(wild){
+  yield tile
   paintGround(g,X,Y,noise,biomeOf,cellAt)
+  yield tile
   if(south!==1)paintMountainTerraces(g,X,Y)
   if(south===1)foothills.meadow(g,X,Y)
   else if(south)foothills.mask(g,X,Y,ctx=>foothills.meadow(ctx,X,Y))
   // Northern China vertical elevation biome washes (elliptical, staying strictly inside each belt).
   for(const b of firstMap.biomes){
    const bx=b.u*edge/100,by=b.v*edge/100,rx=b.rx*edge/100*1.1,ry=b.ry*edge/100*1.1
+   if(MountainBorders.has(b.name)&&blendTile){
+    if(!MountainBorders.touches(b.name,X,Y))continue
+    const bg=blendTile.getContext('2d');bg.save();bg.setTransform(1,0,0,1,0,0);bg.clearRect(0,0,512,512);bg.fillStyle=b.tint;bg.globalAlpha=.6;bg.fillRect(0,0,512,512)
+    const some=MountainBorders.mask(bg,b.name,X,Y);bg.restore();if(some)g.drawImage(blendTile,X,Y);continue
+   }
    if(Math.abs(bx-(X+256))>rx+512||Math.abs(by-(Y+256))>ry+512)continue
    g.save();g.translate(bx,by);g.scale(rx,ry)
    const wash=g.createRadialGradient(0,0,.12,0,0,1)
@@ -3679,6 +3755,7 @@ function mapBuild(level,forts=false){
    g.fillStyle=wash;g.fillRect((X-bx)/rx,(Y-by)/ry,512/rx,512/ry)
    g.restore()
   }
+  yield tile
   const tileBiome=biomeOf(X+256,Y+256)
   for(let i=0,k=420;i<26&&!paintedGround(tileBiome.path);i++){
    const gx=X+noise(X,Y,k++)*512,gy=Y+noise(X,Y,k++)*512,t=noise(X,Y,k++)
@@ -3729,6 +3806,7 @@ function mapBuild(level,forts=false){
   if(south!==1){if(!underTile){underTile=document.createElement('canvas');underTile.width=underTile.height=512}const u=underTile.getContext('2d');u.clearRect(0,0,512,512);u.drawImage(tile,0,0)}
   const water=tex(g,'water',.45)
   SunkWater.paint(g,X,Y,water)
+  yield tile
   const V=wild.village
   g.fillStyle='#a7865a';g.beginPath();g.ellipse(V.x,V.y,368,258,0,0,7);g.fill()
   g.fillStyle='#d9bb84';g.beginPath();g.ellipse(V.x,V.y,360,250,0,0,7);g.fill()
@@ -3761,9 +3839,13 @@ function mapBuild(level,forts=false){
 
  }
  if(wild){
-  if(south!==1){paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,wild.spurs,wild.bankRoutes,wild);groundEdges(g,X,Y,wild.bankRoutes,noise,wild,underTile,biomeOf)}
-  if(south===1)foothills.trails(g,X,Y,wild,path)
-  else if(south)foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,path))
+  yield tile
+  const roads=roadsHere(X,Y)
+  if(south!==1){paintTrail(g,X,Y,roads.path,pen,noise,biomeOf,blendTile,roads.spurs,wild.bankRoutes,wild,roads.any);yield tile;groundEdges(g,X,Y,wild.bankRoutes,noise,wild,underTile,biomeOf)}
+  yield tile
+  if(south===1)foothills.trails(g,X,Y,wild,roads.path,roads.spurs)
+  else if(south)foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,roads.path,roads.spurs))
+  yield tile
   // Yards again, over the round ends of their roads, so each road runs into the yard. Only the bare
   // earth is repainted, softly at its edge. The camps and the hamlet dress their own yards.
   const earth=(o,rx,ry,snow)=>{
@@ -3882,11 +3964,14 @@ function mapBuild(level,forts=false){
   g.fillStyle='#efc178';for(const y of [-41,41])g.fillRect(0,y,len,3)
   g.restore()
  }
+ yield tile
  if(wild){foothills.slope(g,X,Y,wild,shrines);southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y)}
- if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y)
+ yield tile
+ if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y);let drawn=0
+ yield tile
  trees.sort((a,b)=>a.y-b.y)
  for(const o of trees){
-  if(o.fort||o.pv)continue;if(wild&&o.kind!==5&&o.kind!==7){
+  if(o.fort||o.pv)continue;if(++drawn%14===0)yield tile;if(wild&&o.kind!==5&&o.kind!==7){
    const ob=biomeOf(o.x,o.y),sn=ob.snow>=.5
    // Single soft, feathered dappled canopy shadow (no harsh double-oval sticker rings).
    const sx=o.x+o.size*.18,sy=o.y+o.size*.03,rx=o.size*.58,ry=o.size*.22
@@ -3920,8 +4005,9 @@ function mapBuild(level,forts=false){
    g.fillStyle='#102b2350';g.beginPath();g.ellipse(o.x,o.y-4,o.size*.39,o.size*.12,0,0,7);g.fill()
   }
   if(o.glow){const l=g.createRadialGradient(o.x,o.y-30,10,o.x,o.y-30,130);l.addColorStop(0,'#fff3b066');l.addColorStop(1,'#fff3b000');g.fillStyle=l;g.fillRect(o.x-130,o.y-160,260,260)}
-  if(!(wild&&isTall(o)))sprite(g,o.kind,o.x,o.y,o.size,o.flip)
+  if(!(wild&&isTall(o))){const look=rockLook(o);sprite(g,String(look).startsWith('snowrock_')?look:o.kind,o.x,o.y,o.size,o.flip)}
  }
+ yield tile
  if(wild)mountainArt.ground(g,wild.falls,X,Y)
  for(const t of shrines){
   if(wild&&t===shrines[0]){sprite(g,'shrine',t.x,t.y,87);continue}
@@ -3942,7 +4028,10 @@ function mapBuild(level,forts=false){
   if(nodes[9]?.pack[1])nodes[9].pack[1].skin='FrostSpirit'
   if(nodes[9]?.pack[3])nodes[9].pack[3].skin='RavineGatekeeper'
  }
- return {id,nodes,peaches,shrines,render,tiles:new Map(),wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
+ const tiles=new Map(),land={id,nodes,peaches,shrines,paintTile,render,tiles,wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
+ // Fresh pictures arrived: a half-painted tile starts again too.
+ tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
+ return land
 }
 // Quiet stretches on Flower-Fruit Mountain. Only the three fruit IDs persist.
 const waysideStories=[
@@ -5186,7 +5275,7 @@ function explore(r,dt,x,y){
  if(drag||keys.size){a.auto=false;a.path=null;r.pvAuto=false}
  if(r.localGoal&&!southCamp.available(r))southCamp.stop(r)
  const pvStep=window.PeachValley?PeachValley.steer(r):null
- if(pvStep){[x,y]=pvStep}
+ if(pvStep){[x,y]=pvStep;const s=r.pvAuto&&r.pvGoal&&r.land.wild&&MountainLedge.around(r.px,r.py,r.pvGoal.x,r.pvGoal.y);if(s){x=s.x-r.px;y=s.y-r.py}}
  else if(r.localGoal&&a.auto)[x,y]=southCamp.steer(r)
  else if(a.auto){
   let u=n.x,v=n.y
@@ -5211,7 +5300,8 @@ function explore(r,dt,x,y){
   if(b&&!onTrail&&(!objective||objective.route!==r.land.route.eastern)){
    const ends=[-1,1].map(s=>({x:b.x+Math.cos(b.a)*s*(b.len/2+40),y:b.y+Math.sin(b.a)*s*(b.len/2+40)}))
    let wet=false
-   for(let k=1;k<24&&!wet;k++){const t=k/24;wet=w.inRiver(r.px+(u-r.px)*t,r.py+(v-r.py)*t,SunkWater.block)}
+   const looks=Math.max(24,Math.ceil(Math.hypot(u-r.px,v-r.py)/40))   // close enough together not to miss the river on a long walk
+   for(let k=1;k<looks&&!wet;k++){const t=k/looks;wet=w.inRiver(r.px+(u-r.px)*t,r.py+(v-r.py)*t,SunkWater.block)}
    if(wet){
     const d=ends.map(e=>Math.hypot(e.x-r.px,e.y-r.py)),toCamp=ends.map(e=>Math.hypot(e.x-u,e.y-v))
     const onSpan=Math.min(...d)<45||Math.hypot(r.px-b.x,r.py-b.y)<b.len/2
@@ -5219,6 +5309,8 @@ function explore(r,dt,x,y){
     u=e.x;v=e.y
    }
   }
+  // A cliff in the way: use the nearest stairs.
+  const climb=w&&MountainLedge.around(r.px,r.py,u,v);if(climb){u=climb.x;v=climb.y}
   x=u-r.px;y=v-r.py
  }
  const d=Math.hypot(x,y)
@@ -5892,7 +5984,7 @@ function propsView(m,r,cy,h,front){
   const hides=front&&!o.pv&&!o.fort&&!String(o.kind).startsWith('bg_')&&y-cy<o.size*.95&&Math.abs(x-200)<o.size*.42+10,goal=hides?PROP_FADE:1
   if(hides||o.seen<1){o.seen=(o.seen??1)+(goal-(o.seen??1))*.16;if(o.seen>.99)o.seen=1}
   const faded=o.seen<1;if(faded){c.save();c.globalAlpha=o.seen}
-  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??=rockLook(o),x,y,o.size,o.flip)
+  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
   if(faded)c.restore()
  }
  window.LoadoutSheet?.drawWorld(r,cy,front)
