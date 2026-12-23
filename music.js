@@ -3,8 +3,8 @@
 // the choice is kept in localStorage.wukongMusic, outside the save.
 const GameMusic=(()=>{
  // MUSIC TUNING (0 = silent, 1 = full)
- const FOREST={walk:.55,fight:.28}
- const BREEZE={walk:.28,fight:.1,edge:.8,near:250,far:1100}   // edge: at the lookout, easing off between near and far
+ const FOREST={walk:.25,fight:.14}
+ const BREEZE={walk:.12,fight:.05,edge:.35,near:250,far:1100}   // edge: at the lookout, easing off between near and far
  const FADE=1.4                         // seconds to fade between loudness levels
  // The loop inside each file (made by tools/cut-music.py). Different lengths, so the mix keeps changing.
  const tracks=[
