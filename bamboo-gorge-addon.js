@@ -910,6 +910,13 @@ paintTrail=function*(g,X,Y,path,pen,noise,biomeOf,blend,spurs,routes,wild){
  }
  // No moss lip inside the hamlet yard: its paths run straight into the open earth.
  r.globalAlpha=1;yardPatch(r,'#ffffff')
+ // Nor inside the other yards, where the round end of a road would show as a ring.
+ for(const site of [wild.yard,...wild.courts]){
+  if(Math.abs(site.x-X-256)>560||Math.abs(site.y-Y-256)>500)continue
+  r.save();r.translate(site.x,site.y);r.scale(...(site===wild.yard?[178,128]:[148,108]))
+  const open=r.createRadialGradient(0,0,.8,0,0,1);open.addColorStop(0,'#fff');open.addColorStop(1,'transparent')
+  r.fillStyle=open;r.fillRect(-1,-1,2,2);r.restore()
+ }
  r.globalCompositeOperation='source-in'
  r.drawImage(moss.layer,X,Y);r.restore()
  g.save();g.globalAlpha=.87;g.drawImage(moss.rim,X,Y);g.restore()

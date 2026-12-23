@@ -23,7 +23,7 @@ const MountainLedge=(()=>{
  // Side roads added so that the long cliffs have stairs people would use: from, through, to.
  const PASSES=[
   {to:'map-ridgepass',pts:[[8050,20661],[8500,18900],[7575,17170]]},
-  {to:'map-pinepass',pts:[[9123,11806],[9080,9900],[6860,9800]]},
+  {to:'map-pinepass',pts:[[9123,11806],[9080,9900],[6728,9776]]},
   {to:'map-templepass',pts:[[21735,10870],[22350,12500],[20900,13900]],join:'map-glade'}
  ]
  const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t)

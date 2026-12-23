@@ -6,6 +6,7 @@ const SunkWater=(()=>{
  const RIVER={half:74,wall:62,side:24}    // half: centre to the grass edge, wall: how deep it looks,
  const STREAM={more:14,wall:32,side:14}   // side: how much rock shows on banks that run up and down
  const LAKE={wall:60,side:24}
+ const RUN=[10,175]                       // how far a stream's own water shows in the lake: fully, and until it is gone
  const LIP=26                             // height of the grass hanging over the near bank
  const BLOCK=8                            // Wukong stops this far inside the river's grass edge
  const MOUTH=95                           // how far a stream's corners are rounded where it meets other water
@@ -195,7 +196,10 @@ const SunkWater=(()=>{
   face=copy(H,H-10);grass=copy(48,22)
  }
  // The lake is wide enough to show the water picture repeating, so it gets slow, uneven patches of its own over a deeper middle.
- function calm(g,X,Y){
+ let still=null
+ function calm(out,X,Y){
+  if(!still){still=document.createElement('canvas');still.width=still.height=512}
+  const g=still.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,512,512);g.translate(-X,-Y)
   g.save();g.clip(lakePath);g.fillStyle='#5b9aa4d8';g.fillRect(X,Y,512,512)
   const rnd=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)}
   for(let j=Math.floor(Y/190)-2;j*190<Y+900;j++)for(let i=Math.floor(X/190)-2;i*190<X+900;i++){
@@ -205,6 +209,14 @@ const SunkWater=(()=>{
    if(rnd(i,j,6)<.75){g.strokeStyle='rgba(214,240,240,.3)';g.lineWidth=1.6;g.beginPath();const w=20+rnd(i,j,7)*42;g.moveTo(x-w,y);g.quadraticCurveTo(x,y-7,x+w,y+1);g.stroke()}
   }
   g.restore()
+  // Where a stream comes in, its water thins out into the lake's instead of stopping at a line.
+  g.save();g.globalCompositeOperation='destination-out'
+  for(const m of mouths){
+   if(m.to.half||m.box[0]>X+900||m.box[2]<X-390||m.box[1]>Y+900||m.box[3]<Y-390)continue
+   const v=g.createRadialGradient(m.aim.x,m.aim.y,RUN[0],m.aim.x,m.aim.y,RUN[1]);v.addColorStop(0,'#000');v.addColorStop(.5,'#0007');v.addColorStop(1,'#0000')
+   g.fillStyle=v;g.fillRect(m.aim.x-RUN[1],m.aim.y-RUN[1],2*RUN[1],2*RUN[1])
+  }
+  g.restore();out.drawImage(still,X,Y)
  }
  // Ground tiles call this in place of the old flat water.
  function paint(g,X,Y,water){

@@ -105,6 +105,8 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | sw.js, style.css, index.html | 23, 1025, 169 | Offline cache list; layout; page and script order |
 <!-- files:end -->
 
+Map tidy-ups (made on v88): `MapMatch.tidy` runs last, once every road is in place (drops old flat stairs, joins roads, path to the lodge). `REACH` and `TRIM` in map-match.js run roads into yards or trim their ends. `strokeRoads` paints all road rims before all surfaces. `LODGE` in app.js places the house behind the back gate (art/lodge-snow.webp). Art cells whose name starts with `snow_` keep their white; others lose it in `cutout`. tools/cut-buildings.py cuts one building from a 3x2 pink sheet.
+
 ## Common jobs
 - New art: save it as WebP. Run `python3 -I tools/shrink-art.py` if a PNG or JPG lands in art/ (it converts and fixes the names in the code). Screenshots and test captures never go in the game folder.
 - Erase all progress (profile): `askErase`, `eraseAll` in profile-button-addon.js. A new storage key must be added to its `SAVE_KEYS`. Test: `node tools/erase-test.js`.

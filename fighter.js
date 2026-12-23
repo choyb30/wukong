@@ -49,7 +49,7 @@ const Fighter=(()=>{
   // Join the southern trail, Birth Stone spur and shrine trail into a loop.
   const south=spur(start,point(10500,23250),point(9450,23280),a)
   const cross=spur(a,point(6800,23700),stone[36],point(4610,24260),b)
-  const west=spur(b,point(3100,23380),d,point(4040,21110),e)
+  const west=spur(b,point(3100,23380),d,point(4040,21130),point(4560,21040),point(4870,20985),point(4960,20930),point(5005,20860),point(5040,20789),e)   // in through the camp's gate, not over its wall
   spur(d,point(4700,22350),stone[25])
   const north=spur(e,point(6180,20300),stone[10])
   w.forts=sites

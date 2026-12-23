@@ -109,7 +109,7 @@ const PeachValley = (() => {
   addSpur(L2, { x: (L2.x + L1.x) / 2, y: L1.y + 70 }, { x: L1.x - 120, y: L1.y + 62 }, 'gate-village')
   addSpur({ x: L1.x + 120, y: L1.y + 42 }, { x: (L1.x + L3.x) / 2, y: L1.y + 110 }, { x: L3.x - 40, y: L3.y + 120 }, 'village-orchard')
   addSpur({ x: L1.x - 20, y: L1.y + 150 }, { x: L4.x - 30, y: (L1.y + L4.y) / 2 }, { x: L4.x - 20, y: L4.y + 95 }, 'village-pavilion')
-  addSpur({ x: L4.x - 30, y: L4.y + 110 }, { x: (L4.x + L5.x) / 2 - 80, y: (L4.y + L5.y) / 2 }, { x: L5.x + 30, y: L5.y + 125 }, 'pavilion-spring')
+  addSpur({ x: L4.x - 30, y: L4.y + 110 }, { x: (L4.x + L5.x) / 2 - 80, y: (L4.y + L5.y) / 2 }, { x: L5.x + 30, y: L5.y + 60 }, 'pavilion-spring')
   addSpur({ x: L2.x - 40, y: L2.y + 70 }, { x: C1.x + 20, y: (L2.y + C1.y) / 2 }, { x: C1.x, y: C1.y + 20 }, 'gate-c1')
   addSpur({ x: C1.x + 90, y: C1.y + 10 }, { x: (C1.x + L4.x) / 2, y: L4.y + 70 }, { x: L4.x - 50, y: L4.y + 95 }, 'c1-pavilion')
   addSpur({ x: L3.x + 40, y: L3.y - 80 }, { x: (L3.x + C2.x) / 2 + 80, y: (L3.y + C2.y) / 2 }, { x: C2.x, y: C2.y + 40 }, 'orchard-c2')
@@ -469,8 +469,8 @@ const PeachValley = (() => {
   if (near(L5, 290)) {
    const R = makeRand(505)
    wash(L5.x, L5.y - 44, 240, 118, 'rgba(72,92,82,0.52)')
-   organicPond(L5.x - 94, L5.y + 18, 82, 50, 509)
    dirtClearing(L5.x + 58, L5.y + 16, 128, 96, 'rgba(156,154,124,0.58)', 'rgba(208,194,162,0.75)', 512, true)
+   organicPond(L5.x - 94, L5.y + 18, 82, 50, 509)   // after the yard's earth, or it cuts the pool in half
    for (let s = 0; s < 5; s++) {
     stoneStep(L5.x + 58, L5.y + 38 + s * 13, 78 - s * 3, 10, s & 1, R)
    }
