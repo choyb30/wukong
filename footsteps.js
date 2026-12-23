@@ -3,9 +3,12 @@
 // the save. The steps are cut from ElevenLabs recordings by tools/cut-footsteps.py into art/sfx/steps.m4a.
 const Footsteps=(()=>{
  // FOOTSTEP TUNING (0 = silent, 1 = full)
- const LOUD={walk:.11,run:.19}
- const GROUND_LOUD={grass:.8,snow:.95,dirt:.9,wood:1,stone:.85}
- const VARY={pitch:.07,loud:.18}        // no two steps sound quite the same
+ // From research on real steps: measured on foot, grass is about 20 decibels quieter than a wooden deck and stone
+ // about 8. That is halved here so that grass can still be heard. Notes: docs/HISTORY.md, v90.
+ const LOUD={walk:.13,run:.22}
+ const GROUND_LOUD={grass:.4,snow:.7,dirt:.55,wood:1,stone:.63}
+ const OTHER_FOOT={walk:.7,run:.35}     // every second step is softer, so quick little legs don't rattle
+ const VARY={pitch:.08,loud:.28}        // no two steps sound quite the same
  const ROAD=[41,27]                     // half the width of the main road and of the side roads
  const YARD=[196,137]                   // half the size of a camp yard
  // How the sound file is laid out; must match tools/cut-footsteps.py.
@@ -21,7 +24,7 @@ const Footsteps=(()=>{
    const d=b.getChannelData(0),n=ORDER.length*2*TAKES
    starts=Array.from({length:n},(_,i)=>{
     const from=Math.floor(i*SLOT*b.sampleRate),to=Math.min(d.length,from+Math.floor(SLOT*.7*b.sampleRate))
-    for(let k=from;k<to;k++)if(Math.abs(d[k])>.02)return Math.max(0,k/b.sampleRate-.004)
+    for(let k=from;k<to;k++)if(Math.abs(d[k])>.006)return Math.max(0,k/b.sampleRate-.004)
     return i*SLOT+.05
    })
    buffer=b
@@ -73,7 +76,7 @@ const Footsteps=(()=>{
   if(!on()||!ctx||ctx.state!=='running'||!buffer)return
   let take=Math.floor(Math.random()*(TAKES-1));if(take>=lastTake)take++;lastTake=take
   const vary=k=>1+(Math.random()*2-1)*k,s=ctx.createBufferSource(),g=ctx.createGain()
-  s.buffer=buffer;s.playbackRate.value=vary(VARY.pitch);g.gain.value=LOUD[pace]*GROUND_LOUD[kind]*vary(VARY.loud)
+  s.buffer=buffer;s.playbackRate.value=vary(VARY.pitch);g.gain.value=LOUD[pace]*(n%2?OTHER_FOOT[pace]:1)*GROUND_LOUD[kind]*vary(VARY.loud)
   s.connect(g);g.connect(ctx.destination);s.start(0,starts[(ORDER.indexOf(kind)*2+(pace==='run'?1:0))*TAKES+take],.32)
  }
  function set(value){try{localStorage.wukongSteps=value?'on':'off'}catch{};if(value)wake()}

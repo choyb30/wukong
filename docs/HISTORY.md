@@ -18,6 +18,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - After Hayden's marked screenshot: a straight gate in line with the wall (also in the snow camp), and an eight-step walk for the guards, front and back, instead of two pictures.
 - Hayden's idea: guards hear running. Inside the post a small push (or holding C) walks silently, a big push runs; within `HEAR` a guard spins round and cannot be knocked out while he listens.
 - Running is 300 instead of 210 on the open map, a small push walks at 125, C walks everywhere on a keyboard (`mapSpeed`). Footsteps (footsteps.js) on grass, snow, dirt, wood and stone, made in Hayden's ElevenLabs.
+- Footsteps were "loud af", so they were rebuilt from research as subtle background sounds: measured walking levels (Kang, urban parks: grass 28.5, stone 40, wood 48.6 dB(A)), tone and level people pick as natural (Turchet, UCL), short single hits on hard ground and many small grains on soft (Visell), heel then toe when walking. Every step sits below the music; every second one is softer.
 
 ## v89: map fixes and new buildings (2026-12-23)
 - Hayden's Gemini buildings replace most of the copied red halls on Map 1, with snowy versions in the snow (`homeRects`, `SITES`).
