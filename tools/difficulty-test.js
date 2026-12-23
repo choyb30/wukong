@@ -38,6 +38,28 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    for(let i=0;i<60*101;i++)shakenTick(q,1/60);const end=[db.shaken===undefined,q.hp===stats.hp]
    db.shaken=50;q.hp=5;const w=db.wins;db.wins=1;const off=shaken();db.wins=w
    res.shaken={ratio:weak/strong,start:start<stats.hp,again,mid,end,off}}
+  // Mobs rise with him, but every step up still leaves him better off: fewer hits needed, more blows survived.
+  {const steps=[0,3,6,9,12,16,20,25,30,37,45,60,90,150],row=(wave,camp)=>{run=null;habits(0);db.bridges=true;const c=[0,0,0,1,1,2,2,3,3,3][wave]
+    db.fighter=camp?{cleared:[0,1,2,3].map(i=>i<c),materials:Fighter.camps.slice(0,c).map(o=>o.item),drinks:0,wait:0}:null
+    db.checkpoint={world:4,level:0,...(camp?{fighter:true}:{}),wave,collected:camp?[]:ids,hp:999,power:1.4,speed:1,px:0,py:0};startFight();active=false
+    const r=run,armour=camp?(wave>=7?12:wave>=5?8:0):0;r.wave=wave+1
+    return steps.map(n=>{habits(n);r.combat=combatModifiers(wave,r);const mob=scaleFoe(r,{...roamFoes(1,24)[0]}).max
+     return {mob,hits:mob/(plainHit(r)-armour),blow:(8+r.wave)*damageKept()*r.combat.enemyDmgMult/stats.hp}})}
+   res.adapt=[[0,1],[4,1],[7,1],[2,0],[4,0],[8,0]].map(a=>{const t=row(...a),up=k=>t.every((v,i)=>!i||k(v,t[i-1]))
+    return {rises:up((v,o)=>v.mob>=o.mob),easier:up((v,o)=>v.hits<=o.hits+.02),safer:up((v,o)=>v.blow<=o.blow+.0001),gain:t[0].hits/t.at(-1).hits,least:t.at(-1).hits}})}
+  // Dodge timing, tired rolls, openings and turns in a patrol
+  {run=null;habits(0);db.fighter=null;db.checkpoint=null;db.bridges=true;startFight();active=false;const r=run;roamTick(r,.01)
+   const pk=r.roamers.find(p=>p.name);r.px=pk.cx;r.py=pk.cy+90;areaPatrol(pk,r,.01);engageRoam(r,pk);active=true
+   const f=r.foes[0],plan=left=>({type:'punch',label:'x',a:Math.atan2(r.y-f.y,r.x-f.x),arc:.66,power:1,duration:.44,left,radius:72,ox:f.x,oy:f.y,x:r.x,y:r.y})
+   const clear=()=>{for(const e of r.foes){e.plan=e.dash=null;e.open=e.stuck=0;e.t=9}r.dodge=null;r.dodgeWait=0;r.inv=0;r.focus=0}
+   const s=res.skill={};clear();r.rolledAt=undefined
+   f.plan=plan(.35);dodgeNow(1,0);s.early=[r.focus,!!(f.open>0),r.dodge.tired]
+   clear();dodgeNow(1,0);s.tired=[r.dodge.tired,r.inv]
+   clear();f.plan=plan(.1);dodgeNow(1,0);s.perfect=[r.focus,f.open>.8,r.dodge.tired]
+   clear();dodgeNow(1,0);s.fresh=r.dodge.tired
+   clear();f.plan=plan(.01);foeTick(f,r,.02,()=>{f.plan=null});s.stuck=f.stuck
+   clear();f.plan=plan(.01);foeTick(f,r,.02,()=>{f.plan=null;r.hp--});s.hit=f.stuck||0
+   clear();r.turnAt=undefined;f.plan=plan(.3);const turn=[...r.foes].slice(1).map(e=>mayStrike(e,r));f.plan=null;s.turn=[turn.includes(true),mayStrike(r.foes[1],r)];active=false}
   // later maps keep their old steps
   {run=null;const w=db.wins;db.wins=1;habits(15);res.later=[strikePower(),damageKept(),combatModifiers(4)];db.wins=w}
   return res})
@@ -49,6 +71,9 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  assert.equal(out.close,'the Snow Shrine')
  assert(out.camp.travel&&out.camp.hp&&out.camp.fighter&&!out.camp.solid)
  const k=out.shaken;assert(Math.abs(k.ratio-.85)<.02&&k.start&&k.again===120&&Math.abs(k.mid[0]-100)<.1&&k.mid[1]&&k.end.every(Boolean)&&!k.off,'shaken')
+ assert(out.adapt.every(a=>a.rises&&a.easier&&a.safer&&a.gain>1.25&&a.least>=2.9),'mobs rise with him and he still gains')
+ const q=out.skill;assert.deepEqual([q.early,q.perfect,q.fresh,q.stuck,q.hit],[[0,false,false],[1,true,false],false,.7,0],'dodge timing');assert(q.tired[0]&&q.tired[1]<.2,'tired roll')
+ console.log(JSON.stringify(q))
  assert.deepEqual(out.later,[2,.5,null]);assert.deepEqual(errors,[])
  console.log('PASS balance, nearest shrine, shaken, later maps unchanged')
  }finally{await b.close()}

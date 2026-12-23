@@ -79,21 +79,21 @@ const WukongHabitProgression = (() => {
   // compared with their base numbers. Nothing is locked: fewer habits only makes it harder.
   const FULL_POWER_HABITS = 45;  // at this many habits Wukong strikes for double and takes half damage
   // Set backwards from Wukong at his strongest on this map: 45 checks, the best gear it gives, every blessing.
-  const PATROL_HITS = [8, 8];    // plain hits to beat one wandering mob: at the start, and from 20 checks on
+  const PATROL_HITS = [5, 7];    // plain hits to beat one wandering mob: at the start, and from 20 checks on
   const MAX_POWER = 3.3;         // all blessings, shrines, charms and trail rewards of the map together
   const ENEMY_KEEP_UP = .5;      // how far enemies follow those blessings: 0 = not at all, 1 = blessings are worthless
   const HEAD_START = [3, 1.2];   // checks that still make a stage easier: 3 + 1.2 × the table's number; past that, enemies keep up
   const LAST_BOSS_HP = 2.3;      // extra health for the Demon King of Havoc in quest 10
   const CAMP_SCALING = [         // the four Foothill camps
     { habits: 0,  hp: 1.6, hurt: 1.8, label: 'Smoldering Foothill' },
-    { habits: 1,  hp: 2.2, hurt: 1.9, label: 'Smoldering Foothill' },
-    { habits: 2,  hp: 2.6, hurt: 2.0, label: 'Smoldering Foothill' },
-    { habits: 4,  hp: 3.1, hurt: 2.2, label: 'The Hollow Grove' },
-    { habits: 6,  hp: 3.3, hurt: 2.3, label: 'The Hollow Grove' },
-    { habits: 8,  hp: 2.4, hurt: 1.9, label: 'The Timber Quarry' },
-    { habits: 10, hp: 2.7, hurt: 2.0, label: 'The Timber Quarry' },
-    { habits: 13, hp: 3.6, hurt: 2.5, label: 'Red Ridge Stronghold' },
-    { habits: 15, hp: 3.9, hurt: 2.6, label: 'Red Ridge Stronghold' },
+    { habits: 1,  hp: 2.2, hurt: 2.7, label: 'Smoldering Foothill' },
+    { habits: 2,  hp: 2.6, hurt: 2.8, label: 'Smoldering Foothill' },
+    { habits: 4,  hp: 3.1, hurt: 3.1, label: 'The Hollow Grove' },
+    { habits: 6,  hp: 3.3, hurt: 3.2, label: 'The Hollow Grove' },
+    { habits: 8,  hp: 2.4, hurt: 2.7, label: 'The Timber Quarry' },
+    { habits: 10, hp: 2.7, hurt: 2.8, label: 'The Timber Quarry' },
+    { habits: 13, hp: 3.6, hurt: 3.5, label: 'Red Ridge Stronghold' },
+    { habits: 15, hp: 3.9, hurt: 3.6, label: 'Red Ridge Stronghold' },
     { habits: 18, hp: 4.0, hurt: 2.7, label: 'Red Ridge Stronghold (Boss)' }
   ];
   const STAGE_SCALING = [        // the ten mountain quests; new players join at quest 3, after the camps
@@ -120,6 +120,8 @@ const WukongHabitProgression = (() => {
     const form = n >= 30 ? 2 : n >= 10 ? 1 : 0;
     return (12 + n + form * 2 + loadoutStats(worn, n, 0).atk) * strikePower(n) * (n ? HEADBAND.LOOSE_ATTACK : 1);
   }
+
+  const expectedHit = n => typicalHit(n) / (n ? HEADBAND.LOOSE_ATTACK : 1); // without today's headband
 
   // 4. Biome Gear Tier Caps (prevents Day-1 habit grinding from unlocking Ruyi Jingu Bang on Level 1)
   // Matches `gear` indices in app.js:
@@ -307,6 +309,7 @@ const WukongHabitProgression = (() => {
       enemyDmgMult: scaling.hurt * over.hurt,
       patrolHp: patrolHits(scaling.habits) * typicalHit(scaling.habits) * over.hp,
       bossHpMult: !camps && stageIndex === table.length - 1 ? LAST_BOSS_HP : 1,
+      over, // how much the lines above rose for a player ahead of this stage
       recommendedHabits: scaling.habits
     };
   }
@@ -389,6 +392,7 @@ const WukongHabitProgression = (() => {
     damageKept,
     typicalHit,
     powerShare,
+    expectedHit,
     MAX_POWER,
     LEVEL_MAX_GEAR_INDEX,
     LOADOUT,

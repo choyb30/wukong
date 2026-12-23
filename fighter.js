@@ -241,7 +241,9 @@ const Fighter=(()=>{
    f.stress=(f.stress||0)+(r.combat?.stagger||2)*(basic?1:2)
    // On the first map a mob that was just staggered shrugs off blows for a while, so mashing can't lock it down.
    const firm=onFirstMap()&&(r.fxTime||0)-(f.staggerAt??-99)<STAGGER_REST
-   if(f.stress>=7&&!firm){f.stress=0;f.plan=null;f.t=onFirstMap()?.4:.75;f.stunned=.34;f.staggerAt=r.fxTime||0}
+   // Nor does a tap stop a swing that has begun: only a Heavy does.
+   const set=onFirstMap()&&basic&&f.plan
+   if(f.stress>=7&&!firm&&!set){f.stress=0;f.plan=null;f.t=onFirstMap()?.4:.75;f.stunned=.34;f.staggerAt=r.fxTime||0}
   }
   return chip?Math.min(2,dealt):dealt
  }
@@ -317,6 +319,7 @@ const Fighter=(()=>{
   }
   if((f.t-=dt)>0||d>reach)return
   const follow=f.combo
+  if(!follow&&!mayStrike(f,r))return circle4turn(f,r,dt)
   f.chain=follow?(f.chain||1)+1:1
   f.combo=f.phase2?f.chain<PHASE2_CHAIN:!follow&&raider
   const lane=charger,laneLen=pv?175:180,duration=lane?.6:follow?(f.phase2?PHASE2_WARNING:.38):king?(pv?.92:.94):brute?(pv?1.05:1.1):raider?(pv?.42:.39):.72

@@ -279,7 +279,7 @@ const HavocBoss=(()=>{
    else if(dec&&dist(s,dec)<GALE_RADIUS+8){dec.hp=Math.max(0,dec.hp-1);s.on=false}
    else if(dist(s,r)<GALE_RADIUS){
     // A dodge or Stone lets it pass through.
-    if(!r.stone&&!(r.inv>0)&&!r.dodge){hurtHero(f,r,h,hurt,s.power);s.on=false}
+    if(!r.stone&&!(r.inv>0)&&!(r.dodge&&!r.dodge.tired)){hurtHero(f,r,h,hurt,s.power);s.on=false}
    }
    }
   }
@@ -311,12 +311,12 @@ const HavocBoss=(()=>{
   const leg=b.leg===2?1:0,dec=r.qiDecoy&&!r.qiDecoy.shatter?r.qiDecoy:null
   if(b.hit===leg)return
   if(dec&&dist(b,dec)<BLADE_RADIUS+8){dec.hp=Math.max(0,dec.hp-1);b.hit=leg}
-  else if(dist(b,r)<BLADE_RADIUS&&!r.stone&&!(r.inv>0)&&!r.dodge){hurtHero(f,r,h,hurt,MOVES.BLADE_THROW.power);b.hit=leg}
+  else if(dist(b,r)<BLADE_RADIUS&&!r.stone&&!(r.inv>0)&&!(r.dodge&&!r.dodge.tired)){hurtHero(f,r,h,hurt,MOVES.BLADE_THROW.power);b.hit=leg}
  }
  const taken=f=>f.hv?f.hv.state==='stagger'?STAGGER_DAMAGE:f.hv.state==='roar'||seen(f)<=.05?0:f.hv.state==='bare'?BARE_DAMAGE:1:1
  const tell=f=>f.hv?f.hv.state==='tell'||f.hv.state==='gap'?f.hv.move:f.hv.state==='roar'&&!f.hv.landed?ROAR_TELL:null:null
  // Used by the perfect-dodge bonus.
- const imminent=f=>{const h=f.hv;return !!h&&((h.state==='tell'||h.state==='gap')&&h.time-h.t<=.42||h.state==='strike'&&!!h.move?.dash||h.shots.some(s=>s.on)||h.blade.on&&!h.blade.turned&&!!run&&dist(h.blade,run)<130)}
+ const imminent=f=>{const h=f.hv,near=onFirstMap()?PERFECT_WINDOW:.42;return !!h&&((h.state==='tell'||h.state==='gap')&&h.time-h.t<=near||h.state==='strike'&&!!h.move?.dash||h.shots.some(s=>s.on)||h.blade.on&&!h.blade.turned&&!!run&&dist(h.blade,run)<130)}
 
  function pose(f,r,P){
   const h=f.hv,t=r.fxTime||0,flash=f.flash>.04||f.anim?.flash

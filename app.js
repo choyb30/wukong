@@ -42,6 +42,27 @@ const SHAKEN_ATTACK=.85           // his damage while Shaken; the missing health
 const PATROL_FIRST=.45            // seconds before the first mob of a patrol strikes
 const PATROL_REST=.6              // their rests between blows, compared with ordinary mobs
 const PATROL_PACE=1.7             // their running speed, compared with ordinary mobs
+// ===== COMBAT SKILL (first map) =====
+const PERFECT_WINDOW=.2           // a dodge is perfect when the blow is at most this many seconds away
+const PERFECT_OPEN=.8             // seconds that enemy then stands open
+const PERFECT_DAMAGE=1.5          // your damage to it while it stands open
+const DODGE_REST=1.2              // rolling again sooner than this (seconds) is a tired roll; a perfect dodge resets it
+const TIRED_SAFE=.16              // a tired roll only protects for this long; a rested one for the whole roll
+const TIRED_DISTANCE=.5            // and carries you this share of the normal distance
+const PATROL_POWER=1.15           // blow strength of wandering patrols, compared with ordinary mobs
+const MISS_STUCK=.7               // seconds a mob is stuck after a swing that misses
+const TURN_GAP=.4                 // seconds between the starts of two mobs' swings
+const TURNS_CAMP=[1,1,1,1,2,2,2,2,2,3]    // how many may swing at once, per camp fight 1-10
+const TURNS_QUEST=[2,2,2,2,2,2,2,3,3,3]   // the same for the quest fights 1-10
+const CIRCLE_PACE=46              // how fast mobs circle while they wait for their turn
+// ===== ADAPTING MOBS (first map) =====
+// Every fight measures Wukong's real strength (gear, habits, blessings) and sets the mobs from it. There is no ceiling.
+// Today's headband bonus and Shaken are left out, so ticking a habit today always helps in full.
+const ADAPT_FOLLOW=.75            // how closely mobs follow him: 0 = not at all, 1 = getting stronger changes nothing
+const ADAPT_HITS=[3,6.5,11]       // plain hits to beat a mob: never fewer than, usual, never more than
+const ADAPT_BLOW=[.08,.24,.4]      // share of his health one ordinary blow takes: least, usual, most
+const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest
+const ADAPT_EXTRA=1.5             // this many times stronger than the place expects: one more mob may attack at once
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
 const DODGE_DISTANCE=118          // how far one roll carries you (world units)
 const DODGE_TIME=.35              // seconds the roll lasts; you can't be hit during it
@@ -307,6 +328,35 @@ function pillarBonus(){
 // Total camp heals per fight. fighter.js and the HUD read this.
 function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE_BREWS}}
 // Mind: bonus damage and critical hits. Returns the hit and whether it was critical.
+// First map: mobs take turns, and a swing that misses leaves its mob stuck. Bosses do neither.
+const tireless=f=>f.boss||f.phase2||f.unit==='Chieftain'||f.unit==='Havoc'||f.unit==='PV_Commander'
+const swinging=f=>!!(f.plan||f.dash)
+function mayStrike(f,r){
+ if(!onFirstMap()||tireless(f))return true
+ const turns=(r.fighter?TURNS_CAMP:TURNS_QUEST)[Math.min(9,Math.max(0,r.wave-1))]+(r.combat?.strong?1:0),now=r.fxTime||0
+ if(now-(r.turnAt??-9)<TURN_GAP&&now>=r.turnAt||r.foes.filter(e=>e!==f&&!tireless(e)&&swinging(e)).length>=turns)return false
+ r.turnAt=now
+ return true
+}
+function circle4turn(f,r,dt){
+ const a=Math.atan2(f.y-r.y,f.x-r.x),side=(f.seed||0)%4<2?1:-1
+ f.x=clampX(f.x-Math.sin(a)*side*CIRCLE_PACE*dt);f.y=clampY(f.y+Math.cos(a)*side*CIRCLE_PACE*dt)
+}
+// Runs around one mob's own tick and notices when its swing ended without touching him.
+function foeTick(f,r,dt,tick){
+ if(!onFirstMap())return tick()
+ if(f.open>0)f.open=Math.max(0,f.open-dt)
+ if(f.stuck>0&&!swinging(f)){f.stuck-=dt;return}
+ const busy=swinging(f),flat=!(f.plan||f.dash)?.ground,hp=r.hp
+ tick()
+ if(r.hp<hp)f.touched=true
+ if(!busy||swinging(f))return
+ if(!f.touched&&flat&&!f.combo&&!tireless(f)){
+  if(f.open>0){f.stunned=PERFECT_OPEN;f.open=PERFECT_OPEN;if(f.unit==='Vanguard')f.broken=PERFECT_OPEN}
+  else f.stuck=MISS_STUCK
+ }
+ f.touched=false
+}
 const shaken=()=>db.shaken>0&&onFirstMap()
 const shakenClock=()=>{const s=Math.ceil(db.shaken);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 // Runs down while he plays, in fights too, but not with the game closed. His health only recovers on the trail.
@@ -1425,7 +1475,21 @@ const damageKept=()=>onFirstMap()?WukongHabitProgression.damageKept(stats.n):sta
 function combatModifiers(stageIndex,r=run){
  if(db.wins!==0||freeMode||mountainReplay)return null
  const mods=WukongHabitProgression.getCombatModifiers({stageIndex,camps:!!r?.fighter,totalHabitsDone:habitsDone(),daysMap:db.days,dateKeyFn:key,freeMode})
- return mods.bypassed?null:mods
+ if(mods.bypassed)return null
+ mods.strong=plainHit(r||{})>ADAPT_EXTRA*WukongHabitProgression.expectedHit(mods.recommendedHabits)*WukongHabitProgression.powerShare(r?.power)
+ const kept=(9+stageIndex)*damageKept()/stats.hp,blow=kept*mods.enemyDmgMult,adapted=follow(blow/mods.over.hurt,ADAPT_BLOW)
+ // Low habits never soften a boss.
+ mods.enemyDmgMult=(stageIndex>=9?Math.max(blow,adapted):adapted)/kept
+ return mods
+}
+// Pulls a value most of the way to the usual one, inside its limits.
+const follow=(v,[least,usual,most])=>Math.min(most,Math.max(least,usual*(v/usual)**(1-ADAPT_FOLLOW)))
+const plainHit=r=>stats.atk*(r.power||1)*strikePower()
+function adaptedHealth(r,f,max){
+ const armour=r.fighter&&!f.boss?(r.wave>=8?12:r.wave>=6?8:0):0   // camp armour takes this much off every hit (fighter.js)
+ const hit=Math.max(1,plainHit(r)-armour)
+ if(f.boss)return r.wave>=10?Math.max(max,hit*ADAPT_BOSS[r.fighter?0:1]):max
+ return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)
 }
 function beginCombat(r){
  r.combat=combatModifiers(r.wave-1,r)
@@ -1446,7 +1510,7 @@ function scaleFoe(r,f){
  // Wandering mobs keep pace with the player's hits: base 24 is an ordinary one, trail guardians are sturdier.
  const mult=(f.roamer&&r.combat.patrolHp?r.combat.patrolHp/24:r.combat.enemyHpMult*(f.boss&&!f.unit?r.combat.bossHpMult||1:1))*
   WukongHabitProgression.powerShare(r.combat.patrolHp?r.power:1)
- f.max=Math.ceil(f.baseMax*mult)
+ f.max=Math.ceil(onFirstMap()?adaptedHealth(r,f,f.baseMax*mult):f.baseMax*mult)
  const hp=fraction*f.max
  // Drop floating-point noise on a round trip without erasing partial HP.
  f.hp=Math.abs(hp-Math.round(hp))<1e-9?Math.round(hp):hp
@@ -5465,7 +5529,7 @@ function explore(r,dt,x,y){
  }
  // Advance Directional Dodge Roll outside combat (collision-checked against terrain/water)
  if(r.dodge){
-  const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
+  const v=DODGE_DISTANCE*(r.dodge.tired?TIRED_DISTANCE:1)/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
   const nx=Math.max(0,Math.min(edge,r.px+r.dodge.dx*v)),ny=Math.max(0,Math.min(edge,r.py+r.dodge.dy*v))
   const f=r.land.wild?.falls
   if(!r.land.solid(nx,ny)&&!(f&&cliffSolid(nx-f.x,ny-f.y,has(45)))){r.px=nx;r.py=ny}
@@ -6445,7 +6509,7 @@ function planAttack(f,r){
  const ground=['snare','pit','leap'].includes(type),lane=type==='charge'
  const title=f.featured?['Havoc','Ink','Mirror','Hunt','Gale','Wraith','Flame','Fury','Dive','Moon'][f.region]:
  [['Claw','Bell'],['Rush','Pincer'],['Kick','Drum'],['Swipe','Rush'],['Swipe','Dust'],['Mist','Leap'],['Smoke','Ember'],['Rush','Smash'],['Web','Glare'],['Frost','Heat']][f.region][f.slot-1]
- f.plan={type,label:title,a,arc,power,duration,left:duration,ground,lane,ox:f.x,oy:f.y,
+ f.plan={type,label:title,a,arc,power:power*(f.roamer&&onFirstMap()?PATROL_POWER:1),duration,left:duration,ground,lane,ox:f.x,oy:f.y,
  radius:range*(f.boss&&type!=='charge'?1.18:1),width:f.boss?36:25,
  x:lane?clampX(f.x+d*Math.cos(a)):r.x,y:lane?clampY(f.y+d*Math.sin(a)):r.y}
  if(f.jade){
@@ -6515,7 +6579,7 @@ function monsterTick(f,r,dt,hurt)
   const gap=dist(f,e)||1
   if(gap<46){const push=(46-gap)*dt*4/gap;f.x=clampX(f.x+(f.x-e.x)*push);f.y=clampY(f.y+(f.y-e.y)*push)}
  }
- if((f.t-=dt)<=0&&(remote||d<=reach*.92))planAttack(f,r)
+ if((f.t-=dt)<=0&&(remote||d<=reach*.92)){if(mayStrike(f,r))planAttack(f,r);else circle4turn(f,r,dt)}
 }
 // Burning patches lie flat on the ground, so their burn area is flat too.
 const inHazard=(r,z)=>Math.hypot(r.x-z.x,(r.y-z.y)/(z.flat?MobAnimator.GROUND_FLAT:1))<z.radius
@@ -6970,7 +7034,7 @@ function protection(f){
 }
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
- let [hit,crit]=mindStrike(amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
+ let [hit,crit]=mindStrike((f.open>0?PERFECT_DAMAGE:1)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
  if(run.fighter||run.roam?.pack?.pvCamp)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
@@ -7296,7 +7360,7 @@ function landPunch(r,dt){
   let landed=false
   for(let e of r.foes){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2?dist(e,r)>72:dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
-   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
+   let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
    if(r.fighter||r.roam?.pack?.pvCamp)damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:'+'+damage+(crit&&damage?'!':''),life:.52}
    e.flash=.15;landed=true
@@ -8233,7 +8297,7 @@ function step(dt){
  if(move)r.heading=Math.atan2(y,x)
  r.dodgeWait=Math.max(0,(r.dodgeWait||0)-dt)
  if(r.dodge){
-  const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
+  const v=DODGE_DISTANCE*(r.dodge.tired?TIRED_DISTANCE:1)/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
   r.x=clampX(r.x+r.dodge.dx*v);r.y=clampY(r.y+r.dodge.dy*v)
   r.dodge.t+=dt;if(r.dodge.t>=DODGE_TIME)r.dodge=null
   move=false
@@ -8320,10 +8384,10 @@ function step(dt){
   const rx=r.x,ry=r.y
   r.x=dec.x;r.y=dec.y
   const decoyHurt=()=>{dec.hp=Math.max(0,dec.hp-1);HabitQi.gain(r,0)}
-  if(f.unit)Fighter.tick(f,r,dt,decoyHurt);else monsterTick(f,r,dt,decoyHurt)
+  foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,decoyHurt):monsterTick(f,r,dt,decoyHurt))
   r.x=rx;r.y=ry
  }else{
-  if(f.unit)Fighter.tick(f,r,dt,hurt);else monsterTick(f,r,dt,hurt)
+  foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,hurt):monsterTick(f,r,dt,hurt))
  }
  if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
  stride(f,f.x-ox,f.y-oy,dt)
@@ -9155,17 +9219,21 @@ function dodgeNow(vx,vy){
  const d=(Number.isFinite(vx)&&Number.isFinite(vy)&&(vx||vy))?{x:vx,y:vy}:fallback
  const len=Math.hypot(d.x,d.y)||1,dx=d.x/len,dy=d.y/len
  const ox=r.travel?r.px:r.x,oy=r.travel?r.py:r.y
- r.dodge={t:0,dx,dy};r.inv=Math.max(r.inv||0,DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
+ const skill=onFirstMap()&&!r.travel,now=r.fxTime||0
+ const threats=r.travel?[]:r.foes.filter(f=>HavocBoss.imminent(f)||(f.plan&&f.plan.left<=(skill?PERFECT_WINDOW:.42)&&dist(f,r)<185)||(f.dash&&dist(f,r)<150))
+ const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<DODGE_REST
+ r.rolledAt=perfect?undefined:now
+ r.dodge={t:0,dx,dy,tired};r.inv=Math.max(r.inv||0,tired?TIRED_SAFE:DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
  r.punch=null;r.chase=false;r.charging=0;r.tapQueued=null;if(dx)r.face=Math.sign(dx)
  r.heading=Math.atan2(dy,dx)
  r.dodgeTrail={ox,oy,dx,dy,t:.42}
- const perfect=!r.travel&&r.foes.some(f=>HavocBoss.imminent(f)||(f.plan&&f.plan.left<=.42&&dist(f,r)<185)||(f.dash&&dist(f,r)<150))
  if(perfect){
   r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
   if(typeof HabitQi!=='undefined')HabitQi.gain(r,8)
+  if(skill)for(const f of threats)f.open=PERFECT_OPEN+(f.plan?.left||0)
   r.callout={text:'PERFECT DODGE! +8 QI',col:'#82ffd6',t:.95,x:ox,y:oy-40}
  }else{
-  r.callout={text:'DODGE!',col:'#ffe684',t:.65,x:ox,y:oy-36}
+  r.callout={text:tired?'TIRED ROLL':'DODGE!',col:tired?'#c9b79a':'#ffe684',t:.65,x:ox,y:oy-36}
  }
  return true
 }
