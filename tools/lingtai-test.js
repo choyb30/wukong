@@ -134,7 +134,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   assert(await p.evaluate(()=>!!window.LingtaiInterlude&&!!lingtai.enter&&!!$('panel').innerText))
   await p.goto(base+'#lingtai')
   await p.waitForFunction(()=>run?.subzone==='lingtai')
-  assert(await p.evaluate(async()=>{const a=new Image();a.src='art/lingtai.png';await a.decode();return a.naturalWidth>0}))
+  assert(await p.evaluate(async()=>{const a=new Image();a.src='art/lingtai.webp';await a.decode();return a.naturalWidth>0}))
   console.log('PASS offline startup, Level 1 preview and Lingtai art')
  }
  assert.deepEqual(errors,[])

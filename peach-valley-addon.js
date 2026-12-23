@@ -4,10 +4,10 @@
 // Landmarks L1-L5, Escalating Enemy Camps C1-C4, 3 Friendly NPCs & 5 Unique Valley Enemies.
 // Save IDs 150-157 only (disjoint from 0-148). Compatible with localStorage.wukong1 v2.
 const PeachValley = (() => {
- const imgLM   = SeaMemory.image(); imgLM.src   = 'art/peach-valley-landmarks.png?v=43'
- const imgCamp = SeaMemory.image(); imgCamp.src = 'art/peach-valley-camps.png?v=43'
- const imgCast = SeaMemory.image(); imgCast.src = 'art/peach-valley-cast.png?v=43'
- const imgArch = SeaMemory.image(); imgArch.src = 'art/peach-valley-stronghold.png?v=43'
+ const imgLM   = SeaMemory.image(); imgLM.src   = 'art/peach-valley-landmarks.webp?v=43'
+ const imgCamp = SeaMemory.image(); imgCamp.src = 'art/peach-valley-camps.webp?v=43'
+ const imgCast = SeaMemory.image(); imgCast.src = 'art/peach-valley-cast.webp?v=43'
+ const imgArch = SeaMemory.image(); imgArch.src = 'art/peach-valley-stronghold.webp?v=43'
 
  const SITES = [
   { id:'L1', kind:'landmark', name:'Monkey Village Hub',       u:0.74, v:0.68, note:'Twin emerald halls, stone well, tea tables & Blossom Tea Stall.' },
@@ -42,7 +42,7 @@ const PeachValley = (() => {
   g.restore()
  }
 
- // Bespoke Peach-Valley Stronghold Architecture (art/peach-valley-stronghold.png, 1200x400:
+ // Bespoke Peach-Valley Stronghold Architecture (art/peach-valley-stronghold.webp, 1200x400:
  // col 0 = dead-level straight palisade wall [12,168,376,224],
  // col 1 = dead-level straight open stockade gate [412,124,376,268],
  // col 2 = hand-painted octagonal carved stone command dais [812,111,376,281]).

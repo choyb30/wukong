@@ -2,7 +2,7 @@
 const FortArt=(()=>{
  const images=['forts','fort-details','foes-foothills','peach-valley-foes'].map(name=>{
   const img=SeaMemory.image()
-  img.src='art/'+name+'.png'
+  img.src='art/'+name+'.webp'
   return img
  })
  const atlas={},bodies=new Map()

@@ -71,7 +71,7 @@ async function test(engine){
  await p.reload({waitUntil:'domcontentloaded',timeout:12000})
  await p.waitForFunction(()=>typeof props2!=='undefined'&&props2.naturalWidth&&db.checkpoint,null,{timeout:18000})
  assert(await p.evaluate(async()=>{
-  for(const src of ['art/satchel.png','art/foothill-camp.png','art/forts.png','art/fort-details.png','art/foes-foothills.png','art/foothills-map.jpg','art/mountain-map.jpg']){
+  for(const src of ['art/satchel.webp','art/foothill-camp.webp','art/forts.webp','art/fort-details.webp','art/foes-foothills.webp','art/foothills-map.webp','art/mountain-map.jpg']){
    const picture=new Image()
    picture.src=src
    await picture.decode()

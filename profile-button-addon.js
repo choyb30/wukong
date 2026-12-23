@@ -64,6 +64,9 @@ const WukongProfile = (() => {
 .pfForm button{width:auto;margin:0;padding:8px 14px;white-space:nowrap}
 .pfActions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px}
 .pfActions button{width:100%;margin:0}
+.pfDanger{background:rgba(120,32,26,.5)!important;border-color:rgba(226,112,92,.6)!important;color:#ffc9bd!important}
+.pfErase p{margin:8px 0;line-height:1.5;color:#d6e4dc}
+.pfErase .pfActions{margin-top:16px}
 .pfLoreWrap{margin-top:14px;border-top:1px solid rgba(230,184,92,.26);padding-top:12px}
 .pfLoreWrap summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-radius:12px;background:rgba(14,34,29,.82);border:1px solid rgba(230,184,92,.36);color:#ffe29a;font-weight:700;font-size:14px;letter-spacing:.03em}
 .pfLoreWrap summary::-webkit-details-marker{display:none}
@@ -147,6 +150,7 @@ const WukongProfile = (() => {
    </form>
    <div class="pfActions">
     <button type="button" id="pfHist">Journey History</button>
+    <button type="button" id="pfErase" class="pfDanger">Erase all progress</button>
    </div>
    <details class="pfLoreWrap" id="pfLore">
     <summary>📜 Mountain Lore &amp; Codex</summary>
@@ -163,6 +167,58 @@ const WukongProfile = (() => {
   }
   const wire = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = () => { modal.close(); fn() } }
   wire('pfHist', () => historyView())
+  wire('pfErase', askErase)
+ }
+
+ // Erase all progress: two screens, so one stray tap can never wipe a save. Music and frame rate settings stay.
+ const SAVE_KEYS = ['wukong1', 'wukong1_unreadable', 'wukong1_before_v2', 'wukongUnlimited', 'wukong25_habits_first_v1',
+  'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_onboarding_v1', STORE_KEY]
+ const TRIP_KEYS = ['wukong.eastSea.trip', 'wukong.eastSea.trip.frames']
+
+ function askErase() {
+  popup(`
+   <div class="pfErase">
+    <h2>Erase all progress?</h2>
+    <p>This wipes your vows, streaks, XP, copper, gear and story on this device, and starts the game from the beginning.</p>
+    <p>Save a backup first if you might want it back. Settings can load it again.</p>
+    <div class="pfActions">
+     <button type="button" class="gold" id="pfKeep">Keep my progress</button>
+     <button type="button" id="pfBackup">Save a backup</button>
+     <button type="button" class="pfDanger" id="pfNext">Continue to erase</button>
+    </div>
+   </div>
+  `)
+  document.getElementById('pfKeep').onclick = () => modal.close()
+  document.getElementById('pfBackup').onclick = e => { backup(); e.currentTarget.textContent = 'Backup saved ✓' }
+  document.getElementById('pfNext').onclick = confirmErase
+ }
+
+ // The buttons swap places here, so tapping twice in the same spot keeps the save.
+ function confirmErase() {
+  const d = db.wins || 0
+  popup(`
+   <div class="pfErase">
+    <h2>Last check</h2>
+    <p>${getSummary().totalHabits.toLocaleString('en-US')} habits logged and Lv ${d + 1} will be gone for good. This can't be undone.</p>
+    <div class="pfActions">
+     <button type="button" class="pfDanger" id="pfWipe">Yes, erase everything</button>
+     <button type="button" class="gold" id="pfKeep">Keep my progress</button>
+    </div>
+   </div>
+  `)
+  document.getElementById('pfKeep').onclick = () => modal.close()
+  document.getElementById('pfWipe').onclick = eraseAll
+ }
+
+ // Only this game's own keys go: other pages on the same site share the storage.
+ function eraseAll() {
+  persist = () => true // nothing may write the old save back before the page reloads
+  try {
+   SAVE_KEYS.forEach(k => localStorage.removeItem(k))
+   TRIP_KEYS.forEach(k => sessionStorage.removeItem(k))
+  } catch {}
+  history.replaceState(null, '', location.pathname)
+  location.reload()
  }
 
  function renderHeaderButton() {

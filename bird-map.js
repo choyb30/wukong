@@ -9,7 +9,7 @@ const BirdMap=(()=>{
  const area={x:1536,y:19456,w:11776,h:6656}
  const mountain={x:0,y:0}
  // 2048 px square, so iPhone Safari can draw it in one piece. Loaded on first open only.
- const PAINTING='art/foothills-map.jpg?v=56'
+ const PAINTING='art/foothills-map.webp?v=56'
  // Cloud over the parts not explored yet. The mountain is split into GRID x GRID squares; each row of
  // db.seen is one number whose bits are the squares seen. Walking clears those within SEE units.
  const GRID=30,SEE=1900,CLOUD=.93
@@ -175,7 +175,8 @@ const BirdMap=(()=>{
   c.lineCap='round';c.lineJoin='round'
   const road=ready?[...w.fortRoad,...r.fortPath.slice(1)]:w.fortRoad
   const route=road.map(project)
-  path(route,whole?3.5:5,'#402607c9');path(route,whole?1.75:2.6,gold)
+  // The gold camp road is only for the Foothill camps map: Hayden wants it off the whole mountain.
+  if(!whole){path(route,5,'#402607c9');path(route,2.6,gold)}
   if(!r.fighter&&q.route?.length)path(q.route.map(project),2.5,mint)
   if(!whole)for(let j=1;j<route.length;j++){
    const [x,y]=route[j-1],[u,v]=route[j]

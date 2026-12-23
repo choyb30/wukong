@@ -118,7 +118,7 @@ function ringBlocks(dx,dy){
 }
 async function loadCavern(listing){
  const pair=await Promise.all(['cave_back','cave_fangs_overlay'].map(async key=>{
-  const name=key+'.png',url='art/'+name
+  const name=key+'.webp',url='art/'+name
   if(listing&&!listing.includes(name))return
   if(!navigator.onLine&&(!window.caches||!await caches.match(url)))return
   const img=SeaMemory.image()
@@ -183,7 +183,7 @@ async function loadArt(){
  }catch{}
  const depths=loadCavern(listing).catch(()=>{})
  await Promise.all(Object.entries({...stems,a:"attacks",e:"enemies",f:"floor",g:"groves"}).map(async ([k,s])=>{
-  const name='bamboo-gorge-'+s+(k==='f'||k==='g'?'.webp':'.png'),url='art/'+name
+  const name='bamboo-gorge-'+s+'.webp',url='art/'+name
   if(listing&&!listing.includes(name))return
   try{
    if(!navigator.onLine&&(!window.caches||!await caches.match(url)))return
@@ -1608,7 +1608,7 @@ function preview(){
  const splash=SeaMemory.image()
  splash.alt='Bamboo Gorge · Flower-Fruit Mountain'
  splash.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:2000;background:#182e28;pointer-events:none;transition:opacity .18s'
- splash.src='art/bamboo-gorge-loading.png'
+ splash.src='art/bamboo-gorge-loading.webp'
  if(!fightNow)splash.decode().then(()=>{
   if(!facingGate(run))return
   document.body.append(splash)
