@@ -9,10 +9,11 @@ const GameMusic=(()=>{
  const FIGHT={loud:.14,fadeIn:.4,fadeOut:3}
  const BREEZE={walk:.12,fight:.05,edge:.35,near:250,far:1100}   // edge: at the lookout, easing off between near and far
  const FADE=1.4                         // seconds for the breeze, and for all sound when the game is paused
- const PIECES=['walk-1','walk-2','walk-3'],SHORT=10   // SHORT: a piece with less than this left is not picked up again after a fight
+ // Two songs in two halves each, taking turns: Peach Mountain Run (1, 3) and Mountain Orchard (2, 4).
+ const PIECES=['walk-1','walk-2','walk-3','walk-4'],SHORT=10   // SHORT: a piece with less than this left is not picked up again after a fight
  // Loops: where the loop starts in the file, its length, and how many equal phrases it can start from.
  const DRUMS={file:'fight',start:.25,length:71.6418,phrases:10},WIND={file:'breeze',start:.25,length:20.5}
- let ctx=null,master=null,open=0,quietSince=0,touched=false,wait=0,piece=null,last=null,fighting=false
+ let ctx=null,master=null,open=0,quietSince=0,touched=false,wait=0,piece=null,turn=Math.floor(Math.random()*4),fighting=false
  const on=()=>{try{return localStorage.wukongMusic!=='off'}catch{return true}}
  const playing=()=>on()&&!document.hidden&&typeof run!=='undefined'&&!!run&&active&&!!run.land?.wild
  // A sound file is loaded once; with no signal it is tried again after 15 seconds.
@@ -35,7 +36,7 @@ const GameMusic=(()=>{
   const t=Math.max(0,Math.min(1,(BREEZE.far-L.lookoutGap(run.px,run.py))/(BREEZE.far-BREEZE.near)))
   return Math.round((BREEZE.walk+(BREEZE.edge-BREEZE.walk)*t)*50)/50
  }
- function another(){const list=PIECES.filter(f=>f!==last);last=list[Math.floor(Math.random()*list.length)];piece={file:last,from:0}}
+ function another(){piece={file:PIECES[turn++%PIECES.length],from:0}}
  function score(){
   const now=ctx.currentTime,fight=!run.travel
   if(load(WIND)){if(WIND.node)level(WIND,breeze(),FADE);else start(WIND,WIND.start,breeze(),FADE)}

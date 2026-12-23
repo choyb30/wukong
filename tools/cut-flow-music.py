@@ -7,7 +7,7 @@ import numpy as np
 SRC=sys.argv[1];OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','art','music');R=48000;PAD=.25
 LOUD=-22.8                                   # LUFS, the loudness of the old forest track
 BPM=134.0;FIRST=1.80;BARS=40                # fight take: speed, first beat, length of the loop
-PIECES=[('walk-1','Misty Mountain',0,60,.4,3.5),('walk-2','Misty Mountain Path',0,60,.4,3.5),('walk-3','Misty Mountain Path',60.2,119.5,.6,4)]   # name, take, from, to, fade in, fade out
+PIECES=[('walk-1','Peach Mountain Run',0,63.6,.1,3.2),('walk-2','Mountain Orchard',0,51,.1,3),('walk-3','Peach Mountain Run',63.12,115,.05,2.5),('walk-4','Mountain Orchard',50.52,115,.05,2.5)]   # name, take, from, to, fade in, fade out; each song is cut in two where its phrase ends
 EVEN='highpass=f=70,bass=g=-4:f=110,acompressor=threshold=-20dB:ratio=2.5:attack=40:release=600:knee=6'
 def read(take,ch):
  raw=subprocess.run(['ffmpeg','-v','error','-i',os.path.join(SRC,take+'.m4a'),'-af',EVEN,'-f','f32le','-ac',str(ch),'-ar',str(R),'-'],capture_output=True,check=True).stdout
