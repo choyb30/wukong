@@ -61,7 +61,7 @@ const CIRCLE_PACE=46              // how fast mobs circle while they wait for th
 const ADAPT_FOLLOW=.75            // how closely mobs follow him: 0 = not at all, 1 = getting stronger changes nothing
 const ADAPT_HITS=[3,6.5,11]       // plain hits to beat a mob: never fewer than, usual, never more than
 const ADAPT_BLOW=[.08,.24,.4]      // share of his health one ordinary blow takes: least, usual, most
-const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest
+const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest (Havoc's guards have their own, in snow-guards.js)
 const ADAPT_EXTRA=1.5             // this many times stronger than the place expects: one more mob may attack at once
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
 const DODGE_DISTANCE=118          // how far one roll carries you (world units)
@@ -834,7 +834,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
    // Honour a retreat from a pre-update fight, even on a converted stage.
    if(run.land.route&&cp.survivors.some(hp=>hp>0)&&camp.pack.some(f=>cp.survivors[f.seed/2]!==f.max))
     run.legacyFight=run.wave
-   for(let i=camp.pack.length;i<7;i++)if(cp.survivors[i]>0&&run.land.id===0)camp.pack.push({...camp.pack[0],skin:null,seed:i*2,slot:1,called:true,role:'punch',boss:false,featured:false,max:Number(cp.survivors[i]),homeX:camp.x+30})
+   if(run.wave<9)for(let i=camp.pack.length;i<7;i++)if(cp.survivors[i]>0&&run.land.id===0)camp.pack.push({...camp.pack[0],skin:null,seed:i*2,slot:1,called:true,role:'punch',boss:false,featured:false,max:Number(cp.survivors[i]),homeX:camp.x+30})
    const alive=camp.pack.filter(f=>Number(cp.survivors[f.seed/2])>0)
    if(alive.length)camp.pack=alive
    for(const f of alive){
@@ -1488,7 +1488,7 @@ const plainHit=r=>stats.atk*(r.power||1)*strikePower()
 function adaptedHealth(r,f,max){
  const armour=r.fighter&&!f.boss?(r.wave>=8?12:r.wave>=6?8:0):0   // camp armour takes this much off every hit (fighter.js)
  const hit=Math.max(1,plainHit(r)-armour)
- if(f.boss)return r.wave>=10?Math.max(max,hit*ADAPT_BOSS[r.fighter?0:1]):max
+ if(f.boss)return r.wave>=10?Math.max(max,hit*(f.plainHits||ADAPT_BOSS[r.fighter?0:1])):max
  return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)
 }
 function beginCombat(r){
@@ -1522,7 +1522,7 @@ function reinforcement(r,foe,hp){
 function engageRoam(r,p){
  const site=r.land.nodes[r.wave].region
  const ax=p.arenaX??p.cx??r.px,ay=p.arenaY??p.cy??r.py,ar=Math.max(ARENA_MIN_R,p.arenaR||ARENA_LOCK_R)
- r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,pack:p}
+ r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,square:!!p.square,pack:p}
  for(const [j,f] of p.foes.entries()){
   Object.assign(f,{homeX:f.x,homeY:f.y,plan:null,returning:false});leash(f,r.roam,ar*.88)
   if(f.roamer&&onFirstMap())f.t=PATROL_FIRST+j*.3
@@ -1587,6 +1587,7 @@ function engage(r,n,follow){
  }
 }
 function leash(body,center,radius){
+ if(center.square){body.x=Math.max(center.x-radius,Math.min(center.x+radius,body.x));body.y=Math.max(center.y-radius,Math.min(center.y+radius,body.y));return}   // the yards of the snow camp
  const distance=dist(body,center)
  if(distance<=radius)return
  body.x=center.x+(body.x-center.x)*radius/distance
@@ -3715,6 +3716,7 @@ function mapBuild(level,forts=false){
    }
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
+  window.SnowCamp?.clear(X,Y,out,nodes)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3780,7 +3782,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.SnowCamp?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -4238,12 +4240,14 @@ function mapBuild(level,forts=false){
  // Painted leaders. Looks only: their health and attacks match the rest of the pack.
  if(wild){
   if(nodes[4]?.pack[0])nodes[4].pack[0].skin='BriarStalker'
-  if(nodes[9]?.pack[1])nodes[9].pack[1].skin='FrostSpirit'
-  if(nodes[9]?.pack[3])nodes[9].pack[3].skin='RavineGatekeeper'
+  // Havoc fights alone: his three bodyguards hold the yards in front of him (snow-camp.js).
+  if(nodes[9])nodes[9].pack.length=1
  }
  const tiles=new Map(),land={id,nodes,peaches,shrines,layout:wild&&layoutTile,paintTile,render,tiles,wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
  // Fresh pictures arrived: a half-painted tile starts again too.
  tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
+ // Lay the scenery out again (snow-camp.js, when a map was already open before that file had loaded).
+ land.relayout=()=>{layouts.clear();blockers.clear();tallKey='';tiles.clear()}
  return land
 }
 // Quiet stretches on Flower-Fruit Mountain. Only the three fruit IDs persist.
@@ -4657,6 +4661,7 @@ function openLand(r){
   r.land.route.offers=storyOffers(r.land)
   r.stops=trailStops(r.land)
   r.land.campShrines=[...CAMP_SHRINES]
+  if(window.SnowCamp){const o=r.land.nodes[9],s=SnowCamp.SHRINE;r.land.campShrines.push({x:o.x+s.x,y:o.y+s.y,name:s.name})}
   if(freeMode)r.campBag=freshSave().satchel
   r.collected=[99]
  }
@@ -4677,7 +4682,7 @@ const mountainStages=[
  ['gate','Three knocks','Wait until the third watch at Subhuti’s back gate, then knock the pattern of the falls.'],
  ['trial','The shrine trial','Dodge three pulses or use Stone to block one at Crescent Moon shrine.'],
  ['stealth','The warning','Slip past two sentries using brush cover or a pebble distraction, then warn camp nine.'],
- ['fight','Rescue the troop','Defeat the Demon King of Havoc and his guard to free the troop.']
+ ['fight','Rescue the troop','Beat Havoc’s three guards in his snow camp, then the Demon King himself, to free the troop.']
 ]
 function mountainRoute(m){
  const w=m.wild,n=m.nodes,b=w.bridge
@@ -6208,6 +6213,7 @@ function propsView(m,r,cy,h,front){
   if(faded)c.restore()
  }
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
+ window.SnowCamp?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
 }
 // An optional overview. The static part is a reduced copy of the real map
@@ -6248,6 +6254,7 @@ function walkView(r){
  const began=performance.now()
  terrain(m,r.px-200,r.py-cy,h)
  speedMeter.ground=performance.now()-began
+ if(window.SnowCamp?.at){c.save();c.translate(200-r.px,cy-r.py);SnowCamp.floor(c,r);c.restore()}
  if(m.wild){
   MountainLedge.valley(c,r.px-200,r.py-cy,h,r.time)
   waterLife(m.wild,r,cy,h);puzzleView(m.wild,r,cy)
@@ -6547,7 +6554,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)
@@ -8392,7 +8399,7 @@ function step(dt){
  if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
  stride(f,f.x-ox,f.y-oy,dt)
  }
- const beaten=r.foes.find(f=>f.hp<=0&&f.hv)
+ const beaten=r.foes.find(f=>f.hp<=0&&(f.hv||f.gv))
  if(beaten)HavocBoss.fall(beaten,r)
  r.foes=r.foes.filter(f=>f.hp>0)
  if(r.fallen&&r.foes.length)HavocBoss.falling(r,dt)
@@ -8445,14 +8452,14 @@ function getCampArena(r){
   return {x:o.x,y:o.y+(o.i===8?40:0),r:Math.max(ARENA_MIN_R,o.i===8?356:(o.r||295)),wide:o.i===8}
  }
  if(r.roam){
-  return {x:r.roam.x,y:r.roam.y,r:Math.max(ARENA_MIN_R,r.roam.r||ARENA_LOCK_R),wide:!!r.roam.wide}
+  return {x:r.roam.x,y:r.roam.y,r:Math.max(ARENA_MIN_R,r.roam.r||ARENA_LOCK_R),wide:!!r.roam.wide,square:!!r.roam.square}
  }
  if(r.fighter){
   const o=goal(r)
   if(o)return {x:o.x,y:o.y-4,r:o.id===3?356:316,wide:o.id===3}
  }
  const n=r.land?.nodes?.[Math.max(0,(r.wave||1)-1)]
- return n?{x:n.x,y:n.y,r:278,wide:false}:null
+ return n?{x:n.x,y:n.y,r:r.wave===10&&n===window.SnowCamp?.at?SnowCamp.ARENA:278,wide:false}:null
 }
 
 // Swirling Mountain Mist Barrier + Spacious Combat Camera Framing + Qi Veil Ignition & Dissolve VFX + Video SFX
@@ -8684,8 +8691,8 @@ const ArenaMist=(()=>{
  function enter(r){
   const arena=getCampArena(r)
   if(!arena)return
-  r.arenaFX={x:arena.x,y:arena.y,r:arena.r,wide:arena.wide,state:'in',t:0,alpha:0,expand:1.14}
-  spawnVeilIgniteRing(arena.x,arena.y,arena.r)
+  r.arenaFX={x:arena.x,y:arena.y,r:arena.r,wide:arena.wide,square:arena.square,state:'in',t:0,alpha:0,expand:1.14}
+  if(!arena.square)spawnVeilIgniteRing(arena.x,arena.y,arena.r)
   playSFX('enter')
   if(!r.cam)r.cam={x:r.px,y:r.py,zoom:1,cy:gameHUD.center()}
  }
@@ -8694,7 +8701,7 @@ const ArenaMist=(()=>{
   if(!r?.arenaFX)return
   if(r.arenaFX.state==='out')return
   r.arenaFX.state='out';r.arenaFX.t=0;r.arenaFX.fromAlpha=r.arenaFX.alpha??1
-  spawnVeilDissolveRing(r.arenaFX.x,r.arenaFX.y,r.arenaFX.r)
+  if(!r.arenaFX.square)spawnVeilDissolveRing(r.arenaFX.x,r.arenaFX.y,r.arenaFX.r)
   playSFX('exit')
  }
 
@@ -8929,7 +8936,7 @@ const ArenaMist=(()=>{
 
  function draw(ctx,r){
   const fx=r?.arenaFX
-  if(!fx||fx.alpha<=.005){
+  if(!fx||fx.square||fx.alpha<=.005){
    drawVeilRings(ctx,r)
    return
   }
