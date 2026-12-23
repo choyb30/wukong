@@ -9,7 +9,7 @@ const WukongForms=(()=>{
  const HEIGHT=[52,58,64,68,72]     // height on screen, feet to hair (plumes come on top)
  const IDLE_FPS=[1.4,3,3,3,2.6]    // breathing speed when standing still
  const RUN_SPEED=[1,.7,.85,.8,.75] // leg speed (1 = matches walking pace)
- const RUN_FROM=[165,135]          // little Wukong breaks into a run above the first speed and drops to a walk below the second (full stick is 210)
+ const RUN_FROM=[170,145]          // he breaks into a run above the first speed and drops to a walk below the second (walk is 125, run 300: MAP_WALK, MAP_RUN in app.js)
  const RUN_SIZE=.97                // size of his running pictures next to the walking ones
  const TURN=[.38,.92]              // how steeply he moves (0-1) before he turns diagonal, then fully front or back
  const LUNGE=[4,4,8,11,14]          // how far he steps into a basic punch

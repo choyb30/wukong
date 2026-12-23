@@ -73,6 +73,12 @@ const ADAPT_BLOW=[.08,.24,.4]      // share of his health one ordinary blow take
 const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest (Havoc's guards have their own, in snow-guards.js)
 const ADAPT_EXTRA=1.5             // this many times stronger than the place expects: one more mob may attack at once
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
+// MOVING ON THE MAP: a small push of the stick walks, a big push runs (on a keyboard: arrows run, hold C to walk)
+const MAP_WALK=125                // walking speed
+const MAP_RUN=300                 // running speed on the open map (it was 210)
+const MAP_RUN_INSIDE=210          // running speed inside trials, caves and other small places
+const STICK_WALK=19               // pushes up to this far walk; the stick reaches 36
+const STICK_RUN=29                // from here on he runs at full speed; in between he speeds up smoothly
 const DODGE_DISTANCE=118          // how far one roll carries you (world units)
 const DODGE_TIME=.35              // seconds the roll lasts; you can't be hit during it
 const DODGE_COOLDOWN=.62          // seconds before you can roll again
@@ -5516,6 +5522,12 @@ function slideStep(r,base,step,angles){
   break
  }
 }
+function mapSpeed(r,push,touch){
+ const top=r.land.wild&&!r.trial&&!r.subzone?MAP_RUN:MAP_RUN_INSIDE
+ if(!touch)return keys.has('creep')?MAP_WALK:top
+ const t=Math.min(1,Math.max(0,(push-STICK_WALK)/(STICK_RUN-STICK_WALK)))
+ return MAP_WALK*Math.min(1,push/12)*(1-t)+top*t
+}
 function explore(r,dt,x,y){
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
  if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
@@ -5566,13 +5578,14 @@ function explore(r,dt,x,y){
  }
  const d=Math.hypot(x,y)
  if(!r.trial?.stone&&!r.charging&&!r.dodge&&d>(drag?6:0)){
-  const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:window.NorthRoad?.speed(r,d,!!drag)||210*Math.min(1,d/(drag?26:1))))
+  const speed=window.NorthRoad?.speed(r,d,!!drag)||mapSpeed(r,d,!!drag)
+  const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:speed))
   // Try the straight step, then slide along whatever is in the way.
   const base=Math.atan2(y,x)
   slideStep(r,base,step,a.auto?AUTO_TURNS:WALK_TURNS)
   if(Math.abs(x)>.1)r.face=Math.sign(x)
   r.heading=base
-  r.walk+=dt*13
+  r.walk+=dt*13*(a.auto?1:.4+.6*speed/210)   // his legs keep up with his speed
  }else r.walk=0
  for(const t of r.land.shrines){
   if(!r.collected.includes(t.id)&&Math.hypot(r.px-t.x,r.py-t.y)<45){
