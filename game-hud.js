@@ -353,7 +353,7 @@ const gameHUD=(()=>{
     text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+stage+'/10 · '+area)
     if(place.title!==area)place.title=area
     const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
-    text(el('damage'),timer+'Damage  '+(r.damage||0))
+    text(el('damage'),(shaken()?'SHAKEN · ':'')+timer+'Damage  '+(r.damage||0))
     combat(r)
    }else if(!campBanner.hidden){
     clearTimeout(bannerTimer);campBanner.hidden=true
@@ -362,7 +362,7 @@ const gameHUD=(()=>{
   note(r,q,len){
    const [title,body]=r.localGoal?[r.localGoal.name,southCamp.detail(r,r.localGoal)]:q?[q.title,q.detail]:quest(r)
    if(place.title)place.removeAttribute('title')
-   text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+Math.round(len/unitsPerMetre)+' m')
+   text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+Math.round(len/unitsPerMetre)+' m'+(shaken()?' · Shaken '+shakenClock():''))
    const follow=action.textContent===GuidingWind.LABEL
    if(hud.classList.contains('follow')!==follow)hud.classList.toggle('follow',follow)
    const f=r.fighter

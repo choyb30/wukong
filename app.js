@@ -34,6 +34,35 @@ const HEAVY_CHARGE=.3             // seconds crouching to charge
 const HEAVY_HIT_AT=.55            // seconds until the slam lands
 const HEAVY_TIME=.78              // total length of the Heavy move
 const HEAVY_COOLDOWN=2.4          // seconds before Heavy can be used again
+// ===== DEFEAT TUNING (first map) =====
+const WAKE_HEALTH=.5              // share of full health Wukong wakes with at the shrine
+const SHAKEN_TIME=120             // seconds of play he stays Shaken after a defeat; a new habit ends it at once
+const SHAKEN_ATTACK=.85           // his damage while Shaken; the missing health comes back over the same time
+// ===== WANDERING PATROLS (first map) =====
+const PATROL_FIRST=.45            // seconds before the first mob of a patrol strikes
+const PATROL_REST=.6              // their rests between blows, compared with ordinary mobs
+const PATROL_PACE=1.7             // their running speed, compared with ordinary mobs
+// ===== COMBAT SKILL (first map) =====
+const PERFECT_WINDOW=.2           // a dodge is perfect when the blow is at most this many seconds away
+const PERFECT_OPEN=.8             // seconds that enemy then stands open
+const PERFECT_DAMAGE=1.5          // your damage to it while it stands open
+const DODGE_REST=1.2              // rolling again sooner than this (seconds) is a tired roll; a perfect dodge resets it
+const TIRED_SAFE=.16              // a tired roll only protects for this long; a rested one for the whole roll
+const TIRED_DISTANCE=.5            // and carries you this share of the normal distance
+const PATROL_POWER=1.15           // blow strength of wandering patrols, compared with ordinary mobs
+const MISS_STUCK=.7               // seconds a mob is stuck after a swing that misses
+const TURN_GAP=.4                 // seconds between the starts of two mobs' swings
+const TURNS_CAMP=[1,1,1,1,2,2,2,2,2,3]    // how many may swing at once, per camp fight 1-10
+const TURNS_QUEST=[2,2,2,2,2,2,2,3,3,3]   // the same for the quest fights 1-10
+const CIRCLE_PACE=46              // how fast mobs circle while they wait for their turn
+// ===== ADAPTING MOBS (first map) =====
+// Every fight measures Wukong's real strength (gear, habits, blessings) and sets the mobs from it. There is no ceiling.
+// Today's headband bonus and Shaken are left out, so ticking a habit today always helps in full.
+const ADAPT_FOLLOW=.75            // how closely mobs follow him: 0 = not at all, 1 = getting stronger changes nothing
+const ADAPT_HITS=[3,6.5,11]       // plain hits to beat a mob: never fewer than, usual, never more than
+const ADAPT_BLOW=[.08,.24,.4]      // share of his health one ordinary blow takes: least, usual, most
+const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest
+const ADAPT_EXTRA=1.5             // this many times stronger than the place expects: one more mob may attack at once
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
 const DODGE_DISTANCE=118          // how far one roll carries you (world units)
 const DODGE_TIME=.35              // seconds the roll lasts; you can't be hit during it
@@ -299,9 +328,52 @@ function pillarBonus(){
 // Total camp heals per fight. fighter.js and the HUD read this.
 function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE_BREWS}}
 // Mind: bonus damage and critical hits. Returns the hit and whether it was critical.
+// First map: mobs take turns, and a swing that misses leaves its mob stuck. Bosses do neither.
+const tireless=f=>f.boss||f.phase2||f.unit==='Chieftain'||f.unit==='Havoc'||f.unit==='PV_Commander'
+const swinging=f=>!!(f.plan||f.dash)
+function mayStrike(f,r){
+ if(!onFirstMap()||tireless(f))return true
+ const turns=(r.fighter?TURNS_CAMP:TURNS_QUEST)[Math.min(9,Math.max(0,r.wave-1))]+(r.combat?.strong?1:0),now=r.fxTime||0
+ if(now-(r.turnAt??-9)<TURN_GAP&&now>=r.turnAt||r.foes.filter(e=>e!==f&&!tireless(e)&&swinging(e)).length>=turns)return false
+ r.turnAt=now
+ return true
+}
+function circle4turn(f,r,dt){
+ const a=Math.atan2(f.y-r.y,f.x-r.x),side=(f.seed||0)%4<2?1:-1
+ f.x=clampX(f.x-Math.sin(a)*side*CIRCLE_PACE*dt);f.y=clampY(f.y+Math.cos(a)*side*CIRCLE_PACE*dt)
+}
+// Runs around one mob's own tick and notices when its swing ended without touching him.
+function foeTick(f,r,dt,tick){
+ if(!onFirstMap())return tick()
+ if(f.open>0)f.open=Math.max(0,f.open-dt)
+ if(f.stuck>0&&!swinging(f)){f.stuck-=dt;return}
+ const busy=swinging(f),flat=!(f.plan||f.dash)?.ground,hp=r.hp
+ tick()
+ if(r.hp<hp)f.touched=true
+ if(!busy||swinging(f))return
+ if(!f.touched&&flat&&!f.combo&&!tireless(f)){
+  if(f.open>0){f.stunned=PERFECT_OPEN;f.open=PERFECT_OPEN;if(f.unit==='Vanguard')f.broken=PERFECT_OPEN}
+  else f.stuck=MISS_STUCK
+ }
+ f.touched=false
+}
+const shaken=()=>db.shaken>0&&onFirstMap()
+const shakenClock=()=>{const s=Math.ceil(db.shaken);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+// Runs down while he plays, in fights too, but not with the game closed. His health only recovers on the trail.
+function shakenTick(r,dt){
+ if(!shaken()||r.ravine||r.dying)return
+ const was=db.shaken
+ db.shaken=Math.max(0,was-dt)
+ if(r.travel&&r.hp<stats.hp){
+  r.wakeHeal=(r.wakeHeal||0)+stats.hp*(1-WAKE_HEALTH)/SHAKEN_TIME*dt
+  const n=Math.floor(r.wakeHeal);r.wakeHeal-=n;r.hp=Math.min(stats.hp,r.hp+n)
+ }
+ if(!db.shaken){delete db.shaken;if(r.travel){r.message='Your spirit is steady again';r.notice=(r.time||0)+3}}
+ if(Math.floor(was/10)!==Math.floor((db.shaken||0)/10))persist()
+}
 function mindStrike(hit){
  const b=pillarBonus()
- hit=Math.round(hit*b.dmg)
+ hit=Math.round(hit*b.dmg*(shaken()?SHAKEN_ATTACK:1))
  if(b.crit>0&&Math.random()<b.crit)return [Math.round(hit*MIND_CRIT_MULT),true]
  return [hit,false]
 }
@@ -396,6 +468,7 @@ function checkHabit(i){
  let coins=0,title='Habit complete'
  if(adding&&n>day.paid){
   day.paid=n;coins=copperRate(n);db.habitQi+=10
+  if(db.shaken){delete db.shaken;if(run?.travel)run.hp=stats.hp;else if(db.checkpoint)db.checkpoint.hp=stats.hp}
   const due=dueVows()
   if(due.length&&n>=due.length&&due.every(r=>day.done.includes(r.title))&&!day.full){
    day.full=n
@@ -1337,7 +1410,7 @@ function roamPack(r,k){
  const nodes=r.land.nodes,i=roamSegments[k],a=nodes[i],b=nodes[i+1]
  const len=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/len,uy=(b.y-a.y)/len
  const s=Math.min(stages,r.wave+1),l=arenaWins()
- const hp=Math.ceil((40+8*l)*(1+.18*(s-1)+.016*(s-1)**2)*.6)
+ const hp=onFirstMap()?28:Math.ceil((40+8*l)*(1+.18*(s-1)+.016*(s-1)**2)*.6)
  const foes=roamFoes(2,hp)
  return {k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ux,uy,reach:Math.min(320,len*.3),phase:k*2.1,foes,gone:false}
 }
@@ -1394,13 +1467,32 @@ function roamTick(r,dt){
 // Headband effect for fights without a combat object (level 2 onwards).
 function headband(k){return freeMode||mountainReplay?1:WukongHabitProgression.getDailyAura(db.days,key)[k]}
 // r.wave counts cleared quests on the trail and is one-based during combat.
-function combatModifiers(stageIndex){
+// Strength from habits. The first map grows steadily (DIFFICULTY TUNING in habit-progression-addon.js);
+// later maps and practice keep the old steps.
+const onFirstMap=()=>db.wins===0&&!freeMode&&!mountainReplay
+const strikePower=()=>onFirstMap()?WukongHabitProgression.strikePower(stats.n):stats.n>=3?2:1
+const damageKept=()=>onFirstMap()?WukongHabitProgression.damageKept(stats.n):stats.n>=12?.5:1
+function combatModifiers(stageIndex,r=run){
  if(db.wins!==0||freeMode||mountainReplay)return null
- const mods=WukongHabitProgression.getCombatModifiers({stageIndex,daysMap:db.days,dateKeyFn:key,freeMode})
- return mods.bypassed?null:mods
+ const mods=WukongHabitProgression.getCombatModifiers({stageIndex,camps:!!r?.fighter,totalHabitsDone:habitsDone(),daysMap:db.days,dateKeyFn:key,freeMode})
+ if(mods.bypassed)return null
+ mods.strong=plainHit(r||{})>ADAPT_EXTRA*WukongHabitProgression.expectedHit(mods.recommendedHabits)*WukongHabitProgression.powerShare(r?.power)
+ const kept=(9+stageIndex)*damageKept()/stats.hp,blow=kept*mods.enemyDmgMult,adapted=follow(blow/mods.over.hurt,ADAPT_BLOW)
+ // Low habits never soften a boss.
+ mods.enemyDmgMult=(stageIndex>=9?Math.max(blow,adapted):adapted)/kept
+ return mods
+}
+// Pulls a value most of the way to the usual one, inside its limits.
+const follow=(v,[least,usual,most])=>Math.min(most,Math.max(least,usual*(v/usual)**(1-ADAPT_FOLLOW)))
+const plainHit=r=>stats.atk*(r.power||1)*strikePower()
+function adaptedHealth(r,f,max){
+ const armour=r.fighter&&!f.boss?(r.wave>=8?12:r.wave>=6?8:0):0   // camp armour takes this much off every hit (fighter.js)
+ const hit=Math.max(1,plainHit(r)-armour)
+ if(f.boss)return r.wave>=10?Math.max(max,hit*ADAPT_BOSS[r.fighter?0:1]):max
+ return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)
 }
 function beginCombat(r){
- r.combat=combatModifiers(r.wave-1)
+ r.combat=combatModifiers(r.wave-1,r)
  if(!r.combat)return
  r.healsUsed=0
  if(typeof HabitQi!=='undefined')HabitQi.refill(r)
@@ -1415,7 +1507,10 @@ function scaleFoe(r,f){
  if(!r.combat)return f
  const fraction=f.hp/f.max
  f.baseMax??=f.max
- f.max=Math.ceil(f.baseMax*r.combat.enemyHpMult)
+ // Wandering mobs keep pace with the player's hits: base 24 is an ordinary one, trail guardians are sturdier.
+ const mult=(f.roamer&&r.combat.patrolHp?r.combat.patrolHp/24:r.combat.enemyHpMult*(f.boss&&!f.unit?r.combat.bossHpMult||1:1))*
+  WukongHabitProgression.powerShare(r.combat.patrolHp?r.power:1)
+ f.max=Math.ceil(onFirstMap()?adaptedHealth(r,f,f.baseMax*mult):f.baseMax*mult)
  const hp=fraction*f.max
  // Drop floating-point noise on a round trip without erasing partial HP.
  f.hp=Math.abs(hp-Math.round(hp))<1e-9?Math.round(hp):hp
@@ -1428,7 +1523,10 @@ function engageRoam(r,p){
  const site=r.land.nodes[r.wave].region
  const ax=p.arenaX??p.cx??r.px,ay=p.arenaY??p.cy??r.py,ar=Math.max(ARENA_MIN_R,p.arenaR||ARENA_LOCK_R)
  r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,pack:p}
- for(const f of p.foes){Object.assign(f,{homeX:f.x,homeY:f.y,plan:null,returning:false});leash(f,r.roam,ar*.88)}
+ for(const [j,f] of p.foes.entries()){
+  Object.assign(f,{homeX:f.x,homeY:f.y,plan:null,returning:false});leash(f,r.roam,ar*.88)
+  if(f.roamer&&onFirstMap())f.t=PATROL_FIRST+j*.3
+ }
  Object.assign(r,{site,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:false,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:p.foes,fallen:null,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
  leash(r,r.roam,ar*.88);r.px=r.x;r.py=r.y
  r.buff.fill(0);r.haste=r.bubble=0
@@ -4543,12 +4641,22 @@ function trailCompass(r,cy){
  mapLabel(200,94,o.name+' · '+Math.round(Math.hypot(dx,dy)/unitsPerMetre)+' m','#aaffdf')
 }
 
+// Camp Shrines of the first map (the Foothills one stands by the campfire). Wukong attunes gear at them
+// and wakes at the closest one after a defeat. Add a line to place another.
+const CAMP_SHRINES=[
+ {x:3968,y:24462,name:'the Hollow Grove Shrine'},
+ {x:5108,y:20991,name:'the Red Ridge Shrine'},
+ {x:16933,y:10762,name:'the Waterfall Shrine'},
+ {x:7382,y:12988,name:'the Lingtai Path Shrine'},
+ {x:9957,y:6200,name:'the Snowline Shrine'}
+]
 function openLand(r){
  r.land=mapBuild(arenaWins(),!freeMode&&arenaWins()===0)
  if(r.land.wild&&(!freeMode||mountainReplay)){
   r.land.route=mountainRoute(r.land)
   r.land.route.offers=storyOffers(r.land)
   r.stops=trailStops(r.land)
+  r.land.campShrines=[...CAMP_SHRINES]
   if(freeMode)r.campBag=freshSave().satchel
   r.collected=[99]
  }
@@ -5421,7 +5529,7 @@ function explore(r,dt,x,y){
  }
  // Advance Directional Dodge Roll outside combat (collision-checked against terrain/water)
  if(r.dodge){
-  const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
+  const v=DODGE_DISTANCE*(r.dodge.tired?TIRED_DISTANCE:1)/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
   const nx=Math.max(0,Math.min(edge,r.px+r.dodge.dx*v)),ny=Math.max(0,Math.min(edge,r.py+r.dodge.dy*v))
   const f=r.land.wild?.falls
   if(!r.land.solid(nx,ny)&&!(f&&cliffSolid(nx-f.x,ny-f.y,has(45)))){r.px=nx;r.py=ny}
@@ -6401,7 +6509,7 @@ function planAttack(f,r){
  const ground=['snare','pit','leap'].includes(type),lane=type==='charge'
  const title=f.featured?['Havoc','Ink','Mirror','Hunt','Gale','Wraith','Flame','Fury','Dive','Moon'][f.region]:
  [['Claw','Bell'],['Rush','Pincer'],['Kick','Drum'],['Swipe','Rush'],['Swipe','Dust'],['Mist','Leap'],['Smoke','Ember'],['Rush','Smash'],['Web','Glare'],['Frost','Heat']][f.region][f.slot-1]
- f.plan={type,label:title,a,arc,power,duration,left:duration,ground,lane,ox:f.x,oy:f.y,
+ f.plan={type,label:title,a,arc,power:power*(f.roamer&&onFirstMap()?PATROL_POWER:1),duration,left:duration,ground,lane,ox:f.x,oy:f.y,
  radius:range*(f.boss&&type!=='charge'?1.18:1),width:f.boss?36:25,
  x:lane?clampX(f.x+d*Math.cos(a)):r.x,y:lane?clampY(f.y+d*Math.sin(a)):r.y}
  if(f.jade){
@@ -6451,14 +6559,14 @@ function monsterTick(f,r,dt,hurt)
  if(f.plan){
   const p=f.plan
   if((p.left-=dt)>0)return
-  f.lastMove=p.type;f.release=.32;f.plan=null;f.t=(1.55-.075*r.wave)*(rage?.48:f.boss?.75:1)
+  f.lastMove=p.type;f.release=.32;f.plan=null;f.t=(1.55-.075*r.wave)*(rage?.48:f.boss?.75:1)*(f.roamer&&onFirstMap()?PATROL_REST:1)
   if(p.lane||p.type==='leap')f.dash={...p,t:0}
   else landAttack(f,r,p,hurt)
   return
  }
  const d=dist(r,f)||1,type=nextMove(f),reach=attacks[type][2]
  const remote=['pit','snare','leap'].includes(type)
- const pace=(64+r.wave*5)*(rage?1.35:1)*(r.drum>0?1.36:1)
+ const pace=(64+r.wave*5)*(f.roamer&&onFirstMap()?PATROL_PACE:1)*(rage?1.35:1)*(r.drum>0?1.36:1)
  if(f.region===2&&f.featured&&r.animal)f.t-=dt*.45
  if(f.region===4&&f.slot===1&&!f.fled&&f.hp<f.max*.6){f.fled=true;f.hop=.45}
  if(f.hop>0&&(f.hop-=dt)>0){f.x+=(f.x-r.x)/d*135*dt;f.y+=(f.y-r.y)/d*135*dt;return}
@@ -6471,7 +6579,7 @@ function monsterTick(f,r,dt,hurt)
   const gap=dist(f,e)||1
   if(gap<46){const push=(46-gap)*dt*4/gap;f.x=clampX(f.x+(f.x-e.x)*push);f.y=clampY(f.y+(f.y-e.y)*push)}
  }
- if((f.t-=dt)<=0&&(remote||d<=reach*.92))planAttack(f,r)
+ if((f.t-=dt)<=0&&(remote||d<=reach*.92)){if(mayStrike(f,r))planAttack(f,r);else circle4turn(f,r,dt)}
 }
 // Burning patches lie flat on the ground, so their burn area is flat too.
 const inHazard=(r,z)=>Math.hypot(r.x-z.x,(r.y-z.y)/(z.flat?MobAnimator.GROUND_FLAT:1))<z.radius
@@ -6926,7 +7034,7 @@ function protection(f){
 }
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
- let [hit,crit]=mindStrike(amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
+ let [hit,crit]=mindStrike((f.open>0?PERFECT_DAMAGE:1)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
  if(run.fighter||run.roam?.pack?.pvCamp)hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
@@ -7252,7 +7360,7 @@ function landPunch(r,dt){
   let landed=false
   for(let e of r.foes){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2?dist(e,r)>72:dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
-   let [damage,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*(stats.n>=3?2:1))
+   let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
    if(r.fighter||r.roam?.pack?.pvCamp)damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:'+'+damage+(crit&&damage?'!':''),life:.52}
    e.flash=.15;landed=true
@@ -7989,9 +8097,41 @@ function heroSprite(r){
 function spareImpSeed(foes){
  return [12,10,8,6,4,2].find(seed=>!foes.some(f=>f.seed===seed))
 }
+// First map: every defeat brings Wukong back at the closest shrine. LoadoutSheet.shrines lists them
+// (Camp Shrines in land.campShrines, the village, Whispering Spring and the shrines he has lit).
+function nearestShrine(r){
+ const at=r.gorgeBattle?.site||(r.travel?{x:r.px,y:r.py}:{x:r.x,y:r.y})
+ const best=LoadoutSheet.shrines(r).reduce((a,b)=>dist(b,at)<dist(a,at)?b:a),spot={x:best.x,y:best.y+58,name:best.name}
+ search:for(let d=0;d<=240;d+=12)for(let k=0;k<(d?24:1);k++){
+  const x=clampX(best.x+Math.sin(k*Math.PI/12)*d),y=clampY(best.y+58+Math.cos(k*Math.PI/12)*d)
+  if(!r.land.solid(x,y)){spot.x=x;spot.y=y;break search}
+ }
+ return spot
+}
+const shrineRises=r=>onFirstMap()&&!!r?.land?.wild&&!r.ravine&&!r.hall&&!r.subzone
+function riseAtShrine(r){
+ const home=nearestShrine(r),pv=r.roam?.pack?.pvCamp
+ panel.innerHTML='';r.dying=null;keys.clear();drag=null
+ if(r.gorgeBattle){const parent=r.gorgeBattle.parent;Fighter.reset(r);panel.innerHTML='';r=parent}
+ else if(r.fighter&&!pv){
+  Object.assign(r.fighter,{drinks:0,wait:0,locked:null,fighting:false})
+  Object.assign(r,{wave:Fighter.target(r).first-1,travel:{},foes:[],combat:null,hazards:[],bursts:[]})
+  r.buff.fill(0);Fighter.prepare(r)
+ }else if(r.roam)roamDone(r,false)
+ else if(!r.travel){
+  // A quest battle: the story, Wukong's finds and his power stay; the camp's enemies are back at full health.
+  saveQuest(r)
+  const cp={...db.checkpoint,wave:r.wave-1};delete cp.survivors;delete cp.summoned
+  db.checkpoint=cp;run=null;startFight();r=run
+ }
+ Object.assign(r,{px:home.x,py:home.y,x:home.x,y:home.y,hp:Math.ceil(stats.hp*WAKE_HEALTH),arenaFX:null,cam:null,fallen:null,message:'Shaken · Weaker until your spirit settles, or keep a habit now',notice:(r.time||0)+5})
+ db.shaken=SHAKEN_TIME
+ saveQuest(r);active=true;last=performance.now();deck();paint()
+}
 function showDefeatCard(r){
  if(!r)return
- const sub='Your spirit returns to the mountain shrine'
+ const rises=shrineRises(r),sub=rises?'Your spirit wakes at '+nearestShrine(r).name:'Your spirit returns to the mountain shrine'
+ // On the first map there is no instant retry: he walks back from the shrine.
  const retryLbl=(r.roam?.pack?.pvCamp||r.fighter||r.gorgeBattle)?'Retry Camp':'Retry Trial'
  panel.innerHTML='<div class="defeatOverlay" role="dialog" aria-label="Defeated">'+
   '<div class="defeatPlaque">'+
@@ -8009,13 +8149,14 @@ function showDefeatCard(r){
     '<svg class="defeatLantern" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2 L22 8 H6 Z" fill="#cfa24f" stroke="#533711" stroke-width="1.2"/><rect x="7" y="8" width="14" height="14" rx="2" fill="#463218" stroke="#e8bd64" stroke-width="1.4"/><rect x="9.5" y="10.5" width="9" height="9" rx="1.2" fill="#ffd966"/><rect x="11.5" y="12.5" width="5" height="5" rx="1" fill="#fff7c4"/><path d="M5 22 H23 L21 26 H7 Z" fill="#b98e40" stroke="#533711" stroke-width="1.2"/><rect x="9" y="26" width="10" height="4" rx="1" fill="#7c6334"/></svg>'+
     '<span>Rest at Shrine</span>'+
    '</button>'+
-   '<button type="button" class="defeatBtn secondary" onclick="defeatRetryCamp()"><span>'+retryLbl+'</span></button>'+
+   (rises?'':'<button type="button" class="defeatBtn secondary" onclick="defeatRetryCamp()"><span>'+retryLbl+'</span></button>')+
   '</div>'+
  '</div>'
  if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
 }
 window.defeatRestAtShrine=function defeatRestAtShrine(){
  const r=run;if(!r){panel.innerHTML='';return}
+ if(shrineRises(r))return riseAtShrine(r)
  const wasPv=r.roam?.pack?.pvCamp
  const wasGorge=r.gorgeBattle
  const wasFighter=!!(r.fighter&&!wasPv)
@@ -8092,6 +8233,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
 }
 function step(dt){
  let r=run,n=stats.n
+ shakenTick(r,dt)
  if(r.dying){
   r.time=(r.time||0)+dt;r.fxTime=(r.fxTime||0)+dt
   if(r.mobFX){r.mobFX.stop=0;MobAnimator.tick(r,dt)}
@@ -8155,7 +8297,7 @@ function step(dt){
  if(move)r.heading=Math.atan2(y,x)
  r.dodgeWait=Math.max(0,(r.dodgeWait||0)-dt)
  if(r.dodge){
-  const v=DODGE_DISTANCE/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
+  const v=DODGE_DISTANCE*(r.dodge.tired?TIRED_DISTANCE:1)/DODGE_TIME*Math.min(dt,DODGE_TIME-r.dodge.t)
   r.x=clampX(r.x+r.dodge.dx*v);r.y=clampY(r.y+r.dodge.dy*v)
   r.dodge.t+=dt;if(r.dodge.t>=DODGE_TIME)r.dodge=null
   move=false
@@ -8180,7 +8322,7 @@ function step(dt){
  }
  function hurt(scale,unblockable=false,lethal=false){
  if(unlimited()||(!unblockable&&(r.stone||r.inv>0))||r.dying)return
- const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*(n>=12?.5:1)*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*(1-pillarBonus().armor))
+ const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*damageKept()*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*(1-pillarBonus().armor))
  r.hp=Math.max(0,r.hp-damage);r.inv=.62;r.hurt=.28;r.charging=0
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
@@ -8224,7 +8366,7 @@ function step(dt){
  if(!near(f)||f.hp<=0)continue
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
  if(formStage!==3&&dot<0)continue
- magicHit(f,stats.atk*r.power*(n>=3?2:1),true);hitAny=true
+ magicHit(f,stats.atk*r.power*strikePower(),true);hitAny=true
  if(formStage===2)break
  }
  if(hitAny)r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
@@ -8242,10 +8384,10 @@ function step(dt){
   const rx=r.x,ry=r.y
   r.x=dec.x;r.y=dec.y
   const decoyHurt=()=>{dec.hp=Math.max(0,dec.hp-1);HabitQi.gain(r,0)}
-  if(f.unit)Fighter.tick(f,r,dt,decoyHurt);else monsterTick(f,r,dt,decoyHurt)
+  foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,decoyHurt):monsterTick(f,r,dt,decoyHurt))
   r.x=rx;r.y=ry
  }else{
-  if(f.unit)Fighter.tick(f,r,dt,hurt);else monsterTick(f,r,dt,hurt)
+  foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,hurt):monsterTick(f,r,dt,hurt))
  }
  if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
  stride(f,f.x-ox,f.y-oy,dt)
@@ -9077,17 +9219,21 @@ function dodgeNow(vx,vy){
  const d=(Number.isFinite(vx)&&Number.isFinite(vy)&&(vx||vy))?{x:vx,y:vy}:fallback
  const len=Math.hypot(d.x,d.y)||1,dx=d.x/len,dy=d.y/len
  const ox=r.travel?r.px:r.x,oy=r.travel?r.py:r.y
- r.dodge={t:0,dx,dy};r.inv=Math.max(r.inv||0,DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
+ const skill=onFirstMap()&&!r.travel,now=r.fxTime||0
+ const threats=r.travel?[]:r.foes.filter(f=>HavocBoss.imminent(f)||(f.plan&&f.plan.left<=(skill?PERFECT_WINDOW:.42)&&dist(f,r)<185)||(f.dash&&dist(f,r)<150))
+ const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<DODGE_REST
+ r.rolledAt=perfect?undefined:now
+ r.dodge={t:0,dx,dy,tired};r.inv=Math.max(r.inv||0,tired?TIRED_SAFE:DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
  r.punch=null;r.chase=false;r.charging=0;r.tapQueued=null;if(dx)r.face=Math.sign(dx)
  r.heading=Math.atan2(dy,dx)
  r.dodgeTrail={ox,oy,dx,dy,t:.42}
- const perfect=!r.travel&&r.foes.some(f=>HavocBoss.imminent(f)||(f.plan&&f.plan.left<=.42&&dist(f,r)<185)||(f.dash&&dist(f,r)<150))
  if(perfect){
   r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
   if(typeof HabitQi!=='undefined')HabitQi.gain(r,8)
+  if(skill)for(const f of threats)f.open=PERFECT_OPEN+(f.plan?.left||0)
   r.callout={text:'PERFECT DODGE! +8 QI',col:'#82ffd6',t:.95,x:ox,y:oy-40}
  }else{
-  r.callout={text:'DODGE!',col:'#ffe684',t:.65,x:ox,y:oy-36}
+  r.callout={text:tired?'TIRED ROLL':'DODGE!',col:tired?'#c9b79a':'#ffe684',t:.65,x:ox,y:oy-36}
  }
  return true
 }

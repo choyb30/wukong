@@ -49,7 +49,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   const s=JSON.parse(localStorage.wukong1),cp=s.checkpoint
   return [s.version,cp.world,cp.wave,s.satchel.tonic,s.fighter.drinks,s.fighter.locked,Math.hypot(fire.x-cp.px,fire.y-cp.py)<110,panel.textContent]
  })
- assert.deepEqual(death.slice(0,7),[2,4,0,2,0,null,true]);assert.match(death[7],/DEFEAT.*Fallen in the Foothills.*Campfire/)
+ assert.deepEqual(death.slice(0,7),[2,4,0,2,0,null,true]);assert.match(death[7],/DEFEAT.*Fallen in the Foothills.*Camp Shrine/)
  console.log('PASS cross-stage HP, 8s cooldown, two-drink cap, death, spent stock and safe respawn')
  await p.evaluate(()=>{
   startFight();active=false

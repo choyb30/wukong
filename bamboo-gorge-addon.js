@@ -1328,12 +1328,13 @@ function battle(parent,o){
  fighter.locked=gameHUD.loadout().slice()
  if(!fighter.locked.includes(selected))selected=fighter.locked.find(k=>k!==null&&k<5)??0
  const z={site:o,parent,poison:0,root:0,pulse:0,immune:0}
- const combat={enemyHpMult:1,enemyDmgMult:1,aura:WukongHabitProgression.getDailyAura(db.days,key),...Fighter.rank()}
+ const combat={...(combatModifiers(parent.wave,parent)||{enemyHpMult:1,enemyDmgMult:1,aura:WukongHabitProgression.getDailyAura(db.days,key)}),...Fighter.rank()}
  run={...parent,gorgeBattle:z,fighter,combat,site:0,travel:null,roam:null,wave:o.i-4,
   x:o.x,y:o.y+62,foes:[unit(o,0),unit(o,1)],animal:null,flare:null,cloudTarget:null,
   buff:Array(6).fill(0),cd:parent.cd.slice(),stone:0,haste:0,bubble:0,chase:false,punch:null,
   swing:0,pending:false,cool:0,inv:.7,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,
   damage:0,healsUsed:0,battleTime:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0}
+ for(const f of run.foes)scaleFoe(run,f)
  MobAnimator.begin(run)
  if(typeof ArenaMist!=='undefined')ArenaMist.enter(run)
  startFight()

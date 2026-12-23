@@ -73,20 +73,55 @@ const WukongHabitProgression = (() => {
     rusty: { ...steady, id: 'rusty', band: 'tight', label: 'Headband tight', dmgTakenMult: HEADBAND.TIGHT_DAMAGE_TAKEN[0][1] }
   };
 
-  // 3. Steep Level 1 Enemy Scaling (0-indexed by mountainStages 0..9)
-  // Designed so skipping habits results in getting slapped on later stages.
-  const STAGE_SCALING = [
-    { stage: 0, recommendedHabits: 0,  enemyHpMult: 1.00, enemyDmgMult: 1.00, label: 'Stone Birth' },
-    { stage: 1, recommendedHabits: 1,  enemyHpMult: 1.05, enemyDmgMult: 1.05, label: 'Build the Raft' },
-    { stage: 2, recommendedHabits: 3,  enemyHpMult: 1.15, enemyDmgMult: 1.20, label: 'The Crossing' },
-    { stage: 3, recommendedHabits: 5,  enemyHpMult: 1.20, enemyDmgMult: 1.25, label: 'Water Curtain Cave' },
-    { stage: 4, recommendedHabits: 7,  enemyHpMult: 1.35, enemyDmgMult: 1.40, label: 'Forest Ambush' },
-    { stage: 5, recommendedHabits: 9,  enemyHpMult: 1.40, enemyDmgMult: 1.45, label: 'A New Name' },
-    { stage: 6, recommendedHabits: 10, enemyHpMult: 1.45, enemyDmgMult: 1.50, label: 'Three Knocks' },
-    { stage: 7, recommendedHabits: 11, enemyHpMult: 1.55, enemyDmgMult: 1.60, label: 'The Shrine Trial' },
-    { stage: 8, recommendedHabits: 13, enemyHpMult: 1.65, enemyDmgMult: 1.70, label: 'The Warning' },
-    { stage: 9, recommendedHabits: 15, enemyHpMult: 1.85, enemyDmgMult: 1.95, label: 'Rescue the Troop (Boss)' }
+  // 3. DIFFICULTY TUNING · the first map only (tweak freely)
+  // The map is meant to take about 45 habit checks. Each row is one stage of the story:
+  // habits = checks a player should have by then, hp and hurt = enemy health and enemy damage
+  // compared with their base numbers. Nothing is locked: fewer habits only makes it harder.
+  const FULL_POWER_HABITS = 45;  // at this many habits Wukong strikes for double and takes half damage
+  // Set backwards from Wukong at his strongest on this map: 45 checks, the best gear it gives, every blessing.
+  const PATROL_HITS = [5, 7];    // plain hits to beat one wandering mob: at the start, and from 20 checks on
+  const MAX_POWER = 3.3;         // all blessings, shrines, charms and trail rewards of the map together
+  const ENEMY_KEEP_UP = .5;      // how far enemies follow those blessings: 0 = not at all, 1 = blessings are worthless
+  const HEAD_START = [3, 1.2];   // checks that still make a stage easier: 3 + 1.2 × the table's number; past that, enemies keep up
+  const LAST_BOSS_HP = 2.3;      // extra health for the Demon King of Havoc in quest 10
+  const CAMP_SCALING = [         // the four Foothill camps
+    { habits: 0,  hp: 1.6, hurt: 1.8, label: 'Smoldering Foothill' },
+    { habits: 1,  hp: 2.2, hurt: 2.7, label: 'Smoldering Foothill' },
+    { habits: 2,  hp: 2.6, hurt: 2.8, label: 'Smoldering Foothill' },
+    { habits: 4,  hp: 3.1, hurt: 3.1, label: 'The Hollow Grove' },
+    { habits: 6,  hp: 3.3, hurt: 3.2, label: 'The Hollow Grove' },
+    { habits: 8,  hp: 2.4, hurt: 2.7, label: 'The Timber Quarry' },
+    { habits: 10, hp: 2.7, hurt: 2.8, label: 'The Timber Quarry' },
+    { habits: 13, hp: 3.6, hurt: 3.5, label: 'Red Ridge Stronghold' },
+    { habits: 15, hp: 3.9, hurt: 3.6, label: 'Red Ridge Stronghold' },
+    { habits: 18, hp: 4.0, hurt: 2.7, label: 'Red Ridge Stronghold (Boss)' }
   ];
+  const STAGE_SCALING = [        // the ten mountain quests; new players join at quest 3, after the camps
+    { habits: 0,  hp: 1.0, hurt: 1.0, label: 'Stone Birth' },
+    { habits: 3,  hp: 2.2, hurt: 1.5, label: 'Build the Raft' },
+    { habits: 20, hp: 5.8, hurt: 4.0, label: 'The Crossing' },
+    { habits: 22, hp: 5.5, hurt: 4.1, label: 'Water Curtain Cave' },
+    { habits: 26, hp: 5.4, hurt: 4.2, label: 'Forest Ambush' },
+    { habits: 29, hp: 5.1, hurt: 4.4, label: 'A New Name' },
+    { habits: 32, hp: 5.0, hurt: 4.5, label: 'Three Knocks' },
+    { habits: 36, hp: 4.9, hurt: 4.6, label: 'The Shrine Trial' },
+    { habits: 40, hp: 4.9, hurt: 4.7, label: 'The Warning' },
+    { habits: 45, hp: 4.9, hurt: 5.0, label: 'Rescue the Troop (Boss)' }
+  ];
+  const patrolHits = n => PATROL_HITS[0] + (PATROL_HITS[1] - PATROL_HITS[0]) * Math.min(1, n / 20);
+  const powerShare = power => Math.max(1, Math.min(MAX_POWER, power || 1)) ** ENEMY_KEEP_UP;
+  // Power from habits grows a little with every check, up to FULL_POWER_HABITS.
+  const growth = n => Math.min(1, Math.max(0, n) / FULL_POWER_HABITS);
+  const strikePower = n => 1 + growth(n);
+  const damageKept = n => 1 - .5 * growth(n);
+  // One plain hit from a player with n habits, wearing the gear those habits earn, headband loose.
+  function typicalHit(n) {
+    const worn = Object.fromEntries(LOADOUT_SLOTS.map(slot => [slot, 4]));
+    const form = n >= 30 ? 2 : n >= 10 ? 1 : 0;
+    return (12 + n + form * 2 + loadoutStats(worn, n, 0).atk) * strikePower(n) * (n ? HEADBAND.LOOSE_ATTACK : 1);
+  }
+
+  const expectedHit = n => typicalHit(n) / (n ? HEADBAND.LOOSE_ATTACK : 1); // without today's headband
 
   // 4. Biome Gear Tier Caps (prevents Day-1 habit grinding from unlocking Ruyi Jingu Bang on Level 1)
   // Matches `gear` indices in app.js:
@@ -222,6 +257,15 @@ const WukongHabitProgression = (() => {
     };
   }
 
+  // How much stronger than the stage expects a player is, once the head start is used up (1 = not at all).
+  function overLevel(n, expected) {
+    const most = HEAD_START[0] + expected * HEAD_START[1];
+    if (n <= most) return { hp: 1, hurt: 1 };
+    const armour = LOADOUT_SLOTS.map(slot => [slot, 4]);
+    const health = k => 100 + k * 3 + loadoutStats(Object.fromEntries(armour), k, 0).def;
+    return { hp: typicalHit(n) / typicalHit(most), hurt: health(n) / damageKept(n) / (health(most) / damageKept(most)) };
+  }
+
   /**
    * Returns effective combat multipliers for the current stage.
    * Automatically returns 1.0x baseline in replay/test modes.
@@ -230,6 +274,8 @@ const WukongHabitProgression = (() => {
     stageIndex = 0,
     daysMap = {},
     dateKeyFn = null,
+    camps = false,
+    totalHabitsDone = 0,
     freeMode = false,
     forceReplay = false
   } = {}) {
@@ -242,22 +288,29 @@ const WukongHabitProgression = (() => {
         cooldownMult: 1.0,
         enemyHpMult: 1.0,
         enemyDmgMult: 1.0,
+        patrolHp: 0,
+        bossHpMult: 1.0,
         recommendedHabits: 0
       };
     }
 
     const aura = getDailyAura(daysMap, dateKeyFn);
-    const scaling = STAGE_SCALING[Math.max(0, Math.min(STAGE_SCALING.length - 1, stageIndex))];
+    const table = camps ? CAMP_SCALING : STAGE_SCALING;
+    const scaling = table[Math.max(0, Math.min(table.length - 1, stageIndex))];
 
+    const over = overLevel(totalHabitsDone, scaling.habits);
     return {
       bypassed: false,
       aura,
       playerAtkMult: aura.atkMult,
       playerDmgTakenMult: aura.dmgTakenMult,
       cooldownMult: aura.cooldownMult,
-      enemyHpMult: scaling.enemyHpMult,
-      enemyDmgMult: scaling.enemyDmgMult,
-      recommendedHabits: scaling.recommendedHabits
+      enemyHpMult: scaling.hp * over.hp,
+      enemyDmgMult: scaling.hurt * over.hurt,
+      patrolHp: patrolHits(scaling.habits) * typicalHit(scaling.habits) * over.hp,
+      bossHpMult: !camps && stageIndex === table.length - 1 ? LAST_BOSS_HP : 1,
+      over, // how much the lines above rose for a player ahead of this stage
+      recommendedHabits: scaling.habits
     };
   }
 
@@ -308,8 +361,8 @@ const WukongHabitProgression = (() => {
       tips.push('Keep 1 vow today to loosen your headband (+25% attack, 15% less damage taken).');
     }
 
-    if (totalHabitsDone < scaling.recommendedHabits) {
-      const gap = scaling.recommendedHabits - totalHabitsDone;
+    if (totalHabitsDone < scaling.habits) {
+      const gap = scaling.habits - totalHabitsDone;
       let gearNote = '';
       if (Array.isArray(gearTable)) {
         const nextWeapon = gearTable[0]?.find((g, idx) => idx <= maxGear && g[1] > totalHabitsDone);
@@ -319,7 +372,7 @@ const WukongHabitProgression = (() => {
           gearNote = ` (${nextUnlock[1] - totalHabitsDone} more for ${nextUnlock[0]})`;
         }
       }
-      tips.push(`${scaling.label} recommends ${scaling.recommendedHabits}+ total habits—you are ${gap} short${gearNote}.`);
+      tips.push(`${scaling.label} recommends ${scaling.habits}+ total habits—you are ${gap} short${gearNote}.`);
     }
 
     if (!tips.length) {
@@ -334,6 +387,13 @@ const WukongHabitProgression = (() => {
     HEADBAND,
     AURAS,
     STAGE_SCALING,
+    CAMP_SCALING,
+    strikePower,
+    damageKept,
+    typicalHit,
+    powerShare,
+    expectedHit,
+    MAX_POWER,
     LEVEL_MAX_GEAR_INDEX,
     LOADOUT,
     LOADOUT_SLOTS,

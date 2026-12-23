@@ -69,6 +69,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    v.faceAngle=0;Fighter.hit(r,v,32,false)
    check(v.broken&&v.anim.state==='HIT','guard break')
    const brute=foe('Brute')
+   r.turnAt=undefined;for(const e of r.foes)e.plan=null   // his turn to strike
    Fighter.tick(brute,r,0,()=>{})
    Fighter.hit(r,brute,20,false)
    check(brute.anim.state==='BLOCKED'&&brute.plan,'poise')
