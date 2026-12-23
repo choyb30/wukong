@@ -874,8 +874,9 @@ paintGround=function(g,X,Y,noise){
  // Both hooks run synchronously during the same 512-unit tile bake.
  moss.target=g
 }
-paintTrail=function(g,X,Y,path,pen,noise,biomeOf,blend,spurs,routes,wild){
- originalTrail.apply(this,arguments)
+paintTrail=function*(g,X,Y,path,pen,noise,biomeOf,blend,spurs,routes,wild){
+ yield* originalTrail.apply(this,arguments)
+ yield
  if(moss?.target!==g||!wild?.gorge)return
  moss.target=null
  const r=moss.rim.getContext('2d')
