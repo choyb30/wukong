@@ -97,6 +97,8 @@ function migrate(x){
  // Character Loadout: 8 slots, tiers 0-4. Older saves held [weapon, armour].
  x.loadout=WukongHabitProgression.normalizeLoadout(x.loadout,Object.values(x.days).reduce((a,d)=>a+d.done.length,0),x.wins)
  x.loreClues=[...new Set(words(x.loreClues))].filter(k=>/^[a-z]+-[2-5]$/.test(k))
+ // Explored squares of the mountain map (2026-12-23): 30 rows of 30 bits. Older saves have none, and bird-map.js fills it from their progress.
+ if(!(Array.isArray(x.seen)&&x.seen.length===30&&x.seen.every(v=>Number.isSafeInteger(v)&&v>=0&&v<2**30)))delete x.seen
  x.version=SAVE_VERSION
  return x
 }
@@ -1891,7 +1893,7 @@ function drawAtlas(m,r){
 
 // Hayden's painted first-map art (Gemini, cut from magenta sheets): props atlas and
 // three repeating ground textures. Props are named; size is the drawn height.
-let props2=asset('art/props2.webp'),texArt={grass:asset('art/tex-grass.webp'),sand:asset('art/tex-sand.webp'),water:asset('art/tex-water.webp'),foothills:asset('art/tex-foothills.webp'),river:asset('art/tex-river.webp'),bamboo:asset('art/tex-bamboo.webp'),pine:asset('art/tex-pine.webp'),ravine:asset('art/tex-ravine.webp'),snow:asset('art/tex-snow.webp'),meadow:asset('art/tex-meadow.webp'),drift:asset('art/tex-drift.webp')}
+let props2=asset('art/props2.webp'),texArt={grass:asset('art/tex-grass.webp'),sand:asset('art/tex-sand.webp'),water:asset('art/tex-water.webp'),foothills:asset('art/tex-foothills.webp'),river:asset('art/tex-river.webp'),bamboo:asset('art/tex-bamboo.webp'),pine:asset('art/tex-pine.webp'),ravine:asset('art/tex-ravine.webp'),snow:asset('art/tex-snow.webp'),meadow:asset('art/tex-meadow.webp'),drift:asset('art/tex-drift.webp'),terrace:asset('art/tex-terrace.webp')}
 let envArt=asset('art/biome-env-clean.png?v=44'),envRects={"env_peach":[4,4,180,176],"env_cherry":[188,4,172,180],"env_terracewall":[364,4,180,134],"env_jujube":[548,4,155,150],"env_silvergrass":[707,4,131,159],"env_wisteriarock":[842,4,159,163],"env_petals":[4,188,135,74],"env_willow":[143,188,178,180],"env_reeds":[325,188,147,180],"env_waterfern":[476,188,173,143],"env_mossboulder":[653,188,180,128],"env_fordstones":[837,188,180,109],"env_pier":[4,372,175,180],"env_bamboogrove":[183,372,180,179],"env_shoots":[367,372,155,180],"env_fungus":[526,372,156,180],"env_ginseng":[686,372,170,151],"env_cliffedge":[860,372,161,180],"env_bamboofence":[4,556,176,176],"env_redpine":[184,556,180,148],"env_cypress":[368,556,87,180],"env_lingzhi":[459,556,180,170],"env_rhododendron":[643,556,180,157],"env_stairriser":[827,556,180,133],"env_stonelantern":[4,740,118,180],"env_dwarfpine":[126,740,165,180],"env_juniper":[295,740,161,180],"env_graniterock":[460,740,151,180],"env_stele":[615,740,140,180],"env_barricade":[759,740,180,167],"snow_redpine":[4,924,180,148],"snow_cypress":[188,924,87,180],"snow_dwarfpine":[279,924,165,180],"snow_juniper":[448,924,161,180],"snow_graniterock":[613,924,151,180],"snow_stele":[768,924,140,180],"snow_stonelantern":[912,924,118,180],"snow_barricade":[4,1108,180,167]}
 // Hayden's painted rocks (Google Flow). They stand in for the older rock pictures everywhere;
 // on Map 1 each rock keeps one of several looks, picked from where it stands.
@@ -1915,7 +1917,8 @@ let biomeArt=asset('art/biome-flora.webp'),biomeRects={"jujube":[4,4,160,131],"s
 const props2Rects={"gate": [0, 0, 240, 308], "wall": [242, 0, 257, 253], "cherry": [501, 0, 240, 222], "bamboo": [743, 0, 198, 216], "pine": [0, 310, 208, 205], "peach": [210, 310, 212, 201], "bridge": [424, 310, 262, 193], "fence": [688, 310, 192, 187], "well": [0, 517, 153, 185], "dummy2": [155, 517, 142, 184], "lantern": [299, 517, 92, 180], "wallshort": [393, 517, 145, 170], "dummy": [540, 517, 100, 165], "shrine": [642, 517, 134, 160], "rack": [778, 517, 123, 147], "log": [0, 704, 184, 134], "signpost": [186, 704, 80, 129], "firewood": [268, 704, 149, 109], "table": [419, 704, 166, 102], "flowerrock": [587, 704, 106, 89], "gong": [695, 704, 52, 79], "pinkflowers": [749, 704, 100, 75], "bucket": [851, 704, 56, 69], "fernrock": [909, 704, 97, 69], "yellowflowers": [0, 840, 94, 66], "rock": [96, 840, 93, 60], "pebble": [191, 840, 75, 45], "step3": [268, 840, 72, 36], "step2": [342, 840, 69, 34], "step1": [413, 840, 60, 33], "step4": [475, 840, 51, 30]}
 const texCache={}
 // Painted ground for the river basin and the snowfield, and how large it is drawn.
-const GROUND={meadow:.5,drift:.5}
+const LANDING=105   // how far from cliff stairs the road starts to widen
+const GROUND={meadow:.5,drift:.5,terrace:.5}
 function groundTex(g,k){return texArt[k]?.naturalWidth?tex(g,k,GROUND[k]):null}
 function tex(g,k,scale=.7){
  const img=texArt[k];if(!img.naturalWidth)return null
@@ -2671,7 +2674,7 @@ function drawAnimalTracks(g,x,y,ang,count,col,hi,split=true){
  g.restore()
 }
 // The new paintings already hold their own pebbles, tufts and drifts.
-const paintedGround=p=>!!(p==='pebble'?texArt.meadow:p==='snowstone'?texArt.drift:null)?.naturalWidth
+const paintedGround=p=>!!(p==='pebble'?texArt.meadow:p==='snowstone'?texArt.drift:p==='stone'?texArt.terrace:null)?.naturalWidth
 function paintGround(g,X,Y,noise,biomeOf,cellAt){
  let k=11
  const R=()=>noise(X,Y,k++)
@@ -2710,7 +2713,7 @@ function paintGround(g,X,Y,noise,biomeOf,cellAt){
     const sg=g.createRadialGradient(x,y,r*.1,x,y,r*.74)
     sg.addColorStop(0,v<.55?'rgba(116,96,58,0.22)':'rgba(46,78,52,0.22)');sg.addColorStop(1,'rgba(46,78,52,0)')
     g.fillStyle=sg;g.beginPath();g.ellipse(x,y,r*.74,ry*.68,ang,0,7);g.fill()
-   }else if(bm.path==='stone'){
+   }else if(bm.path==='stone'&&!paintedGround('stone')){
     // Pine needle beds & patchy high-elevation frost glaze.
     const frost=alt>.64&&v>.55
     const sg=g.createRadialGradient(x,y,r*.1,x,y,r*.72)
@@ -2899,6 +2902,33 @@ function trailStyle(g,biome){
  if(p==='stone')return {lip:'#9ab0be44',outer:'#6d788099',inner:'#a6b2b8',fill:tex(g,'pine',.58)||'#b6bbb4',wash:'#dcecf72e',accent:'stone'}
  if(p==='snowstone')return {lip:'#ffffff88',outer:'#8fa9bf99',inner:'#b9cddd',fill:groundTex(g,'drift')||tex(g,'snow',.55)||'#edf6fc',wash:'#8eabc45c',accent:'snowstone'}
  return {lip:'#9baa6e38',outer:'#ad8d6288',inner:'#cfa977',fill:sand,wash:null,accent:'dirt'}
+}
+// Where a road reaches cliff stairs it widens to their full width, so the two meet square on. Drawn on its own
+// sheet first, so its far end can melt into the road.
+let landingSheet
+function stairLandings(ctx,X,Y,biomeOf){
+ for(const l of MountainLedge.list)for(const q of l.stairs||[]){
+  if(Math.abs(q.x-X-256)>q.len/2+440||Math.abs(q.y-Y-256)>q.len/2+440)continue
+  const w=q.main?[82,76,72,66]:[54,48,44,40]
+  for(const side of [-1,1]){
+   const out=side*(q.len/2+50),biome=biomeOf(q.x+Math.cos(q.a)*out,q.y+Math.sin(q.a)*out)
+   landingSheet??=SeaMemory.canvas();landingSheet.width=220;landingSheet.height=180
+   const g=landingSheet.getContext('2d'),st=trailStyle(g,biome);g.translate(34,90)
+   // Layers 1 to 3 of the road, without its outer glow. The edge wanders a little, like the road's own.
+   for(const [i,col] of [[1,st.outer],[2,st.inner],[3,st.fill],[3,st.wash]]){
+    if(!col)continue
+    const more=(w[i]-w[3])/2,edge=(x,s)=>{const t=Math.min(1,Math.max(0,(x-6)/LANDING)),k=1-t*t*(3-2*t);return s*(w[3]/2+(q.w/2-14-w[3]/2)*k+more+Math.sin(x*.13+q.x+s*2)*2.2+Math.sin(x*.31+q.y*s)*1.2)}
+    g.fillStyle=col;g.beginPath()
+    for(let x=-34;x<=LANDING+60;x+=6)g.lineTo(x,edge(x,-1))
+    for(let x=LANDING+60;x>=-34;x-=6)g.lineTo(x,edge(x,1))
+    g.fill()
+   }
+   const fade=g.createLinearGradient(LANDING*.45,0,LANDING+55,0);fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+   g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(-40,-100,300,200)
+   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a+(side<0?Math.PI:0));ctx.translate(q.len/2,0)
+   ctx.globalAlpha=biome.path==='snowstone'?.6:1;ctx.drawImage(landingSheet,-34,-90);ctx.restore()
+  }
+ }
 }
 function strokePathStyled(ctx,p,st,spur=false){
  const w=spur?[54,48,44,40]:[82,76,72,66]
@@ -3763,7 +3793,7 @@ function mapBuild(level,forts=false){
     bg.fillStyle=pat||'#edf6fc';bg.fillRect(X,Y,512,512)
    }else{
     // Smooth watercolor base for bamboo/pine biomes (detail added via rotated organic splats below).
-    bg.fillStyle=b.ground||'#7d9472';bg.fillRect(X,Y,512,512)
+    bg.fillStyle=b.tex==='pine'&&groundTex(bg,'terrace')||b.ground||'#7d9472';bg.fillRect(X,Y,512,512)
    }
    const some=line?MountainBorders.mask(bg,b.name,X,Y):(ellipseMask(bg,bx,by,rx,ry,X,Y),true)
    bg.restore()
@@ -3782,6 +3812,7 @@ function mapBuild(level,forts=false){
     // Speed: skip splats that land wholly outside this tile (they paint nothing here).
     if(sx+rad<X||sx-rad>X+512||sy+rad<Y||sy-rad>Y+512)continue
     if(bm.tex==='bamboo')splatTex(g,texArt.bamboo,sx,sy,rad,ang,flip,.48)
+    else if(bm.tex==='pine'&&paintedGround('stone')){if(noise(gx,gy,616)<.3)splatTex(g,texArt.drift,sx,sy,rad,ang,flip,.5)}   // loose drifts, so the painting never looks repeated
     else if(bm.tex==='pine')splatTex(g,texArt.pine,sx,sy,rad,ang,flip,.46)
     else if(bm.path==='dirt'||bm.path==='blossom')splatTex(g,texArt.foothills,sx,sy,rad*.9,ang,flip,.24)
     else if(bm.tex==='snow'&&!texArt.drift?.naturalWidth)splatTex(g,texArt.snow,sx,sy,rad,ang,flip,.35)
@@ -3880,7 +3911,8 @@ function mapBuild(level,forts=false){
   const snowTex=groundTex(g,'drift')||tex(g,'snow',.58)||'#edf6fc'
   for(const o of wild.courts){
    if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455)continue
-   const pal=o.snow?[[218,158,'#dcebf588'],[202,143,paintedGround('snowstone')?'#b9cbd866':'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
+   // On the Pine Terrace the yards are paved like its road, with frost round the edge, not a white disc.
+   const pal=biomeOf(o.x,o.y).path==='stone'?[[218,158,'#e6eee95c'],[202,143,'#7d877c88'],[196,137,tex(g,'pine',.58)||'#b6bbb4']]:o.snow?[[218,158,'#dcebf588'],[202,143,paintedGround('snowstone')?'#b9cbd866':'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
    g.save();SunkWater.ashore(g,o,wild.riverLine)
    for(const [rx,ry,col] of pal){
     g.fillStyle=col;g.beginPath();g.ellipse(o.x,o.y,rx,ry,0,0,Math.PI*2);g.fill()
@@ -3907,22 +3939,29 @@ function mapBuild(level,forts=false){
   yield tile
   // Yards again, over the round ends of their roads, so each road runs into the yard. Only the bare
   // earth is repainted, softly at its edge. The camps and the hamlet dress their own yards.
-  const earth=(o,rx,ry,snow)=>{
-   const dirt=snow&&groundTex(g,'drift')||tex(g,snow?'snow':'sand',snow?.58:.5)||(snow?'#edf6fc':'#ecd39d')
+  const earth=(o,rx,ry,snow,paved)=>{
+   const dirt=paved&&tex(g,'pine',.58)||snow&&groundTex(g,'drift')||tex(g,snow?'snow':'sand',snow?.58:.5)||(snow?'#edf6fc':'#ecd39d')
    g.save();SunkWater.ashore(g,o,wild.riverLine);g.fillStyle=dirt
    for(const [k,a] of [[1,.3],[.965,.4],[.93,.5],[.89,1]]){g.globalAlpha=a;g.beginPath();g.ellipse(o.x,o.y,rx*k,ry*k,0,0,7);g.fill()}
+   // A little snow has blown over the paving, thickest at one side.
+   if(paved)for(const [x,y,w,h,a] of [[-.45,-.32,.62,.5,.7],[-.12,-.6,.5,.32,.55],[.5,.4,.55,.42,.65],[.08,.72,.42,.24,.5]]){
+    g.save();g.globalAlpha=a;g.translate(o.x+x*rx,o.y+y*ry);g.scale(w*rx,h*ry)
+    const l=g.createRadialGradient(0,0,0,0,0,1);l.addColorStop(0,'#eaf1f5');l.addColorStop(.5,'#eaf1f599');l.addColorStop(1,'#eaf1f500')
+    g.fillStyle=l;g.fillRect(-1,-1,2,2);g.restore()
+   }
    g.restore()
   }
   const yardNear=(o,x,y)=>Math.abs(o.x-X-256)<x+262&&Math.abs(o.y-Y-256)<y+262
   if(yardNear(wild.village,330,225))earth(wild.village,330,225)
   for(const o of wild.courts){
    if(!yardNear(o,218,158))continue
-   earth(o,196,137,o.snow)
+   earth(o,196,137,o.snow,biomeOf(o.x,o.y).path==='stone')
    for(const [i,dy] of [-3,30,66,98].entries())sprite(g,'step'+(i+1),o.x+Math.sin(i*3.5)*9,o.y+dy,22)
   }
   // The main road ends at the last camp: trodden snow instead of a cut-off strip.
   {const o=nodes.at(-1);if(yardNear(o,230,160)){const a=g.createRadialGradient(0,0,.2,0,0,1);a.addColorStop(0,'#f7fbffff');a.addColorStop(.45,'#f1f7fce6');a.addColorStop(1,'#edf5fc00')
    g.save();g.translate(o.x,o.y);g.scale(230,160);g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore()}}
+  stairLandings(g,X,Y,biomeOf)
   MountainLedge.paint(g,X,Y)
   // Carved mountain stone staircases with granite terrace-ledge shoulders (Mount Tai / Taihang step-faults).
   for(const st of wild.stairs||[]){
