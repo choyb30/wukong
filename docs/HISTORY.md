@@ -756,3 +756,7 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Misty Ravine: the pale blue lip along the walls is gone. The root wall piece (two cut-off trunks) is no longer placed. `seatRock` only puts a wall piece where its foot meets the floor and rock rises behind it.
 - The jade mist ring at shrines is drawn at Wukong's feet (`FEET` in loadout-sheet.js).
 - Start screen: the card names only the next goal, and its text starts below Wukong. Its drawing has its own clock (`frame.idle`); before, phones running at full speed often did not draw him at all.
+
+## Lit cliffs in Misty Ravine (v69, 2026-12-23)
+- The dark rock fill is gone. Painted cliffs stand along both sides of the path, with moss, trees and bushes on top (Google Flow art, cut by tools/cut-ravine-cliffs.py). `seatRock` and the jutting wall pieces are gone.
+- `findRim` traces the floor's edge once; `cliffs` lays the rock along it in thin slices. On the near side only the mossy lip shows. Walls drop away beside the river. The walkable area did not change.
