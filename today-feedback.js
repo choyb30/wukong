@@ -305,6 +305,37 @@
   margin-bottom:1px;
 }
 
+#vowScrollSheet button.vsCell{
+  margin:0;min-height:0;min-width:0;width:100%;
+  font:inherit;color:inherit;box-shadow:none;
+  cursor:pointer;touch-action:manipulation;
+}
+#vowScrollSheet button.vsCell.today{box-shadow:0 0 10px rgba(212,158,54,.36)}
+#vowScrollSheet button.vsCell[aria-pressed="true"]{outline:2.5px solid #1f5a4c;outline-offset:1px;background:#fffdf4}
+#vowScrollSheet [hidden]{display:none!important}
+#vowScrollSheet .vsNav{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;font:600 12px/1 system-ui;color:#5b442b}
+#vowScrollSheet .vsNav button,#vowScrollSheet .vdClose{
+  margin:0;min-height:34px;padding:0 11px;border-radius:9px;
+  background:rgba(255,250,238,.8);border:1px solid rgba(164,132,84,.5);
+  color:#5b442b;font:600 12px/1 system-ui;box-shadow:none;
+}
+#vowScrollSheet .vsNav button:disabled{opacity:.35}
+#vowScrollSheet .vsDay{margin-top:14px;padding:12px;border-radius:12px;background:rgba(255,252,243,.86);border:1px solid rgba(164,132,84,.45);text-align:left;color:#2b2015}
+#vowScrollSheet .vdHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#vowScrollSheet .vdHead strong{display:block;font:700 17px/1.2 Georgia,serif;color:#241c13}
+#vowScrollSheet .vdHead small{display:block;margin-top:3px;font:600 12px/1.3 system-ui;letter-spacing:0;text-transform:none;color:#a03125}
+#vowScrollSheet .vdClose{width:34px;padding:0;flex:none}
+#vowScrollSheet .vdEarned{display:flex;gap:6px;margin-top:9px}
+#vowScrollSheet .vdEarned span{padding:4px 9px;border-radius:999px;background:#183d36;color:#ffe9b0;font:700 11.5px/1.2 system-ui}
+#vowScrollSheet .vdVows{list-style:none;margin:10px 0 0;padding:0;font:500 14px/1.35 system-ui}
+#vowScrollSheet .vdVows li{position:relative;padding:4px 0 4px 22px;overflow-wrap:anywhere}
+#vowScrollSheet .vdVows li::before{content:"✓";position:absolute;left:2px;color:#1f6b57;font-weight:800}
+#vowScrollSheet .vdHealth{margin:9px 0 0;padding-top:8px;border-top:1px solid rgba(164,132,84,.35);font:500 13px/1.4 system-ui}
+#vowScrollSheet .vdHealth div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+#vowScrollSheet .vdHealth dt{color:#755c3e}
+#vowScrollSheet .vdHealth b{color:inherit}
+#vowScrollSheet .vdHealth dd{margin:0;color:#2b2015;text-align:right}
+
 #vowScrollSheet .vsFooter{
   margin-top:14px;
   text-align:center;
@@ -593,7 +624,7 @@
     wrap.appendChild(btn);
   }
 
-  function build30DayCells(save) {
+  function build30DayCells(save, back = 0) {
     const days = save.days || {};
     const todayStr = dateKey(0);
     const allDates = Object.keys(days).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && dayScore(days[k]) > 0).sort();
@@ -605,7 +636,8 @@
       const first = new Date(allDates[0] + 'T12:00:00');
       const diffDays = Math.max(0, Math.floor((startDate - first) / 86400000));
       const cycleStartOffset = Math.floor(diffDays / 30) * 30;
-      startDate = new Date(first.getTime() + cycleStartOffset * 86400000);
+      const cycle = Math.max(0, cycleStartOffset / 30 - back);
+      startDate = new Date(first.getTime() + cycle * 30 * 86400000);
     }
 
     const cells = [];
@@ -633,11 +665,41 @@
       }
 
       const cls = ['vsCell', completed ? 'done' : '', perfect ? 'perfect' : '', isToday ? 'today' : ''].filter(Boolean).join(' ');
-      cells.push(`<div class="${cls}" aria-label="Day ${i + 1}${completed ? ', sealed' : ''}${isToday ? ', today' : ''}">${inner}</div>`);
+      const name = `Day ${i + 1}${completed ? ', sealed' : ''}${isToday ? ', today' : ''}`;
+      // Today and every past day opens its record.
+      cells.push(isFuture ? `<div class="${cls}" aria-label="${name}">${inner}</div>`
+        : `<button type="button" class="${cls}" data-day="${iso}" data-num="${i + 1}" aria-pressed="false" aria-label="${name}, ${niceDate(iso)}">${inner}</button>`);
     }
     // 5 subtle hatched padding slots to complete the 7x5 grid cleanly
     for (let p = 0; p < 5; p++) cells.push('<div class="vsCell pad" aria-hidden="true"></div>');
     return cells.join('');
+  }
+
+  const esc30 = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const niceDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+  // How many full 30-day scrolls lie behind the current one.
+  function pastScrolls(save) {
+    const first = Object.keys(save.days || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && dayScore(save.days[k]) > 0).sort()[0];
+    return first ? Math.max(0, Math.floor((new Date(dateKey(0) + 'T12:00:00') - new Date(first + 'T12:00:00')) / 86400000 / 30)) : 0;
+  }
+
+  // The record of one day. View only: past days cannot be changed.
+  function dayRecord(save, iso, num) {
+    const rec = save.days?.[iso], done = rec?.done || [], log = rec?.log || [], goals = rec?.goals || [];
+    const isToday = iso === dateKey(0);
+    const state = isPerfect(rec) ? 'Perfect day' : done.length ? done.length + (done.length === 1 ? ' vow kept' : ' vows kept')
+      : rec?.grace ? 'Rest day · Grace Scroll' : isToday ? 'Nothing logged yet' : dayScore(rec) ? 'Health logged' : 'Nothing logged';
+    const amount = (v, goal, unit) => `<b>${(+v).toLocaleString('en-US')}</b>${goal ? ' / ' + (+goal).toLocaleString('en-US') : ''} ${unit}`;
+    const health = [
+      log[0] > 0 && ['Sleep', amount(log[0], goals[0], 'h')],
+      log[1] > 0 && ['Calories', amount(log[1], goals[1], 'kcal')],
+      (log[2] > 0 || log[3] > 0 || log[4] > 0) && ['Macros', `<b>${+log[2] || 0}</b>g protein · <b>${+log[3] || 0}</b>g carbs · <b>${+log[4] || 0}</b>g fat`]
+    ].filter(Boolean);
+    return `<div class="vdHead"><div><strong>${niceDate(iso)}</strong><small>Day ${num} · ${state}</small></div><button type="button" class="vdClose" aria-label="Close this day">✕</button></div>
+      ${dayScore(rec) || rec?.copper ? `<div class="vdEarned"><span>+${dayScore(rec)} XP</span><span>+${rec.copper || 0} copper</span></div>` : ''}
+      ${done.length ? `<ul class="vdVows">${done.map(t => `<li>${esc30(t)}</li>`).join('')}</ul>` : ''}
+      ${health.length ? `<dl class="vdHealth">${health.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}`;
   }
 
   function openScroll() {
@@ -665,14 +727,46 @@
           </div>
           <div class="vsSub">${st.streak}-DAY STREAK · ${buffShort}</div>
           <div class="vsRule" aria-hidden="true"><i></i><b>◆</b><i></i></div>
-          <div class="vsGrid">${build30DayCells(save)}</div>
+          <div class="vsNav"${pastScrolls(save) ? '' : ' hidden'}><button type="button" class="vsOlder">‹ Earlier</button><span></span><button type="button" class="vsNewer">Later ›</button></div>
+          <div class="vsGrid"></div>
+          <div class="vsDay" aria-live="polite" hidden></div>
           <div class="vsFooter">
             <div class="vsMilePill">✦ Next Milestone: ${nextMile.full}</div>
-            <p class="vsHint">Swipe down or tap outside to return to Today</p>
+            <p class="vsHint">Tap a past day to see its record<br>Swipe down or tap outside to return to Today</p>
           </div>
         </div>
       </div>
     `;
+
+    // Browse scrolls and open days
+    const grid = overlay.querySelector('.vsGrid'), dayBox = overlay.querySelector('.vsDay');
+    const footer = overlay.querySelector('.vsFooter'), nav = overlay.querySelector('.vsNav');
+    const total = pastScrolls(save);
+    let back = 0;
+    const showDay = (cell) => {
+      grid.querySelectorAll('[aria-pressed="true"]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      dayBox.hidden = !cell;
+      footer.hidden = !!cell;
+      if (!cell) return;
+      cell.setAttribute('aria-pressed', 'true');
+      dayBox.innerHTML = dayRecord(readSave(), cell.dataset.day, cell.dataset.num);
+      dayBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    const showScroll = () => {
+      grid.innerHTML = build30DayCells(save, back);
+      nav.querySelector('.vsOlder').disabled = back >= total;
+      nav.querySelector('.vsNewer').disabled = back <= 0;
+      nav.querySelector('span').textContent = 'Scroll ' + (total - back + 1) + ' of ' + (total + 1);
+      showDay(null);
+    };
+    nav.querySelector('.vsOlder').onclick = () => { back = Math.min(total, back + 1); showScroll(); };
+    nav.querySelector('.vsNewer').onclick = () => { back = Math.max(0, back - 1); showScroll(); };
+    grid.addEventListener('click', (e) => {
+      const cell = e.target.closest('[data-day]');
+      if (cell) showDay(cell.getAttribute('aria-pressed') === 'true' ? null : cell);
+    });
+    dayBox.addEventListener('click', (e) => { if (e.target.closest('.vdClose')) showDay(null); });
+    showScroll();
 
     const close = () => {
       overlay.classList.remove('open');

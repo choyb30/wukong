@@ -746,3 +746,17 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - A vow today = loose (+25% attack, 15% less damage). 1 missed day = snug, no penalty. 2, 3-4, 5+ missed = +30, +40, +50% damage taken. After a tight band the first vow ends the penalty (easing) and finishing the day brings the bonus back. Grace and rest days are skipped. New players start at rest.
 - Before v67 `Fighter.rank` replaced the daily aura in camp fights, so missed days did nothing there. It now uses the headband; 100 Habit XP still pierces armour and staggers. `headband()` covers level 2 onwards.
 - Only Awakening has home poses. Vows moved right under Wukong and the Morning Vow banner was removed (Hayden approved both).
+
+## Calendar records, map names, cleaner ravine (v68, 2026-12-23)
+- The start and pause card fills the screen down to the bottom (`CARD_GAP`, `CARD_MAX` in game-hud.js) and the controls text under it is hidden (Hayden).
+- The path in Misty Ravine fades into the rock (`EDGE`), no outline. Place names on the whole mountain are small (`NAME_SIZE` in bird-map.js).
+- 30-day scroll: today and past days are buttons that open that day's record (vows kept, XP, copper, sleep, food). View only. After day 30 the older scrolls can be browsed. Missed vows are not listed, because the save only keeps what was done.
+- Mountain map: names replace the numbers 1 to 4 and the codes B1-5, BC1-4, C1-4. Under 320 px wide the map shows only the main names. Red dots are enemy camps.
+- Ability slots on the map screen sit in one row with Close.
+- Misty Ravine: the pale blue lip along the walls is gone. The root wall piece (two cut-off trunks) is no longer placed. `seatRock` only puts a wall piece where its foot meets the floor and rock rises behind it.
+- The jade mist ring at shrines is drawn at Wukong's feet (`FEET` in loadout-sheet.js).
+- Start screen: the card names only the next goal, and its text starts below Wukong. Its drawing has its own clock (`frame.idle`); before, phones running at full speed often did not draw him at all.
+
+## Lit cliffs in Misty Ravine (v69, 2026-12-23)
+- The dark rock fill is gone. Painted cliffs stand along both sides of the path, with moss, trees and bushes on top (Google Flow art, cut by tools/cut-ravine-cliffs.py). `seatRock` and the jutting wall pieces are gone.
+- `findRim` traces the floor's edge once; `cliffs` lays the rock along it in thin slices. On the near side only the mossy lip shows. Walls drop away beside the river. The walkable area did not change.

@@ -712,7 +712,9 @@ function route(){
 function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();drag=null;keys.clear();menu()}
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
- panel.innerHTML=(run?'':'<div id=idleSpace></div>')+'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run?.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(run?(mountainReplay?'Quest replay · Paused':'Battle paused'):locationName())+'</h2><small>'+chapter()[2]+'</small><p>♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
+ panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
+  // The place name is already the page heading, so the card only names the next goal.
+  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
@@ -6495,7 +6497,9 @@ function focusHUD(){
  if(box.bottom>innerHeight-6||box.top<0)$('field').scrollIntoView({block:'center',behavior:'instant'})
 }
 function resizeViewport(){
- if(active&&run&&!$('game').hidden)syncViewport(gameHUD.measure(run))
+ if($('game').hidden)return
+ if(active&&run)syncViewport(gameHUD.measure(run))
+ else if(!active)syncViewport(gameHUD.layout(false,run))
 }
 new ResizeObserver(resizeViewport).observe($('field'))
 window.addEventListener('resize',resizeViewport)
@@ -8811,8 +8815,9 @@ const autoSharp={
 }
 function frame(t){
  if(window.JadeSeal?.leaving){requestAnimationFrame(frame);return}
- if(!active&&!run&&!$('game').hidden&&$('idleSpace')&&t-last>33){
- last=t;paint();c.save();c.translate(200,85);c.scale(1.5,1.5)
+ if(!active&&!run&&!$('game').hidden&&$('idleSpace')&&t-(frame.idle||0)>33){
+ // The start screen has its own clock. Sharing `last` meant a fast phone never drew Wukong here.
+ frame.idle=t;paint();c.save();c.translate(200,85);c.scale(1.5,1.5)
  heroSprite({x:0,y:0,time:t/1000,face:1});c.restore()
  }
  try{if(active){if(modal.open)pauseFight();else{if(!gameHUD.picking)step(Math.max(0,Math.min(.04,(t-last)/1000)));paint()}}}
