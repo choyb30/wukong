@@ -16,8 +16,10 @@ const Ravine=(()=>{
  const RAIN=26              // raindrops on screen
  const FLOOR_LIGHT=.34      // how much lighter and warmer the floor is than the walls (0 to 1)
  const EDGE=22             // how wide the soft blend between the path and the rock is
- const WALL=84             // height of the rock wall behind the floor
- const ROCK_GAP=300        // distance between the painted wall pieces that jut out
+ const WALL=132            // height of the cliffs along the path
+ const CLIFF_LEAN=.8       // how far the side walls lean outwards (0 to 1); higher shows more rock on both sides
+ const LIP=40              // height of the mossy lip on the near side, where the cliff face is hidden
+ const PLANT_GAP=120       // distance between trees and bushes on top of the cliffs
  const RIVER=230           // width of the painted river
  const SHARP=1.5            // ground detail (higher is sharper and uses more memory)
  // =========================
@@ -106,33 +108,31 @@ const Ravine=(()=>{
  }
 
  // ---- Art ----
- const walls=SeaMemory.image(),stream=SeaMemory.image(),sheet=SeaMemory.image(),ground=SeaMemory.image()
+ const cliff=SeaMemory.image(),moss=SeaMemory.image(),plants=SeaMemory.image(),stream=SeaMemory.image(),sheet=SeaMemory.image(),ground=SeaMemory.image()
  let wanted=false
  function loadArt(){
   if(wanted)return
   wanted=true
   const redo=()=>{const m=run?.ravine&&run.land;if(m){for(const t of m.tiles.values())t.width=0;m.tiles.clear()}}
-  ground.onload=walls.onload=stream.onload=redo
-  sheet.src='art/ravine-props.webp';walls.src='art/ravine-walls.webp';stream.src='art/ravine-water.webp';ground.src='art/ravine-ground.webp'
+  ground.onload=cliff.onload=moss.onload=stream.onload=redo
+  sheet.src='art/ravine-props.webp';cliff.src='art/ravine-cliff.webp';moss.src='art/ravine-top.webp';plants.src='art/ravine-plants.webp';stream.src='art/ravine-water.webp';ground.src='art/ravine-ground.webp'
   MobAnim.load('misty')
  }
  // Leaving the ravine frees its pictures, tiles and enemy sheet.
  function dropArt(m){
   if(m){for(const t of m.tiles.values())t.width=0;m.tiles.clear()}
-  ground.onload=walls.onload=stream.onload=null;rock.width=0
+  ground.onload=cliff.onload=moss.onload=stream.onload=null
   for(const [k,cut] of spriteCuts)if(k.includes('art/ravine-')){cut.cv.width=0;spriteCuts.delete(k)}
-  for(const i of [sheet,walls,stream])i.removeAttribute('src');ground.removeAttribute('src');lit.width=mask.width=face.width=0
+  for(const i of [sheet,cliff,moss,plants,stream])i.removeAttribute('src');ground.removeAttribute('src');lit.width=mask.width=face.width=tall.width=fringe.width=0
   MobAnim.release('misty');wanted=false
  }
  const R={cave:[0,0,719,560],arch:[725,0,716,564],stele:[0,570,648,538],lantern:[654,570,204,286],cliff:[864,570,706,578],barricade:[0,1154,869,501],bridge:[875,1154,875,509],shrine:[0,1669,523,564]}
  const propSheet=sheet
- // Wall pieces rise from bottom left to top right; flip them where the ravine leans the other way.
- // The root wall is left out of ROCKS: its painting has two sawn-off tree trunks on top.
- const ROCKS=['ledge','pinewall','stonewall'],FOOT=.36 // FOOT: how far a piece's base climbs, as part of its height
- const WALLS={ledge:[0,0,620,367],rootwall:[650,0,620,389],stonewall:[0,410,620,371],pinewall:[650,410,620,390]}
+ // Trees and bushes for the top of the cliffs.
+ const PLANTS={pine:[4,4,312,278],bush:[324,4,312,235],fern:[644,4,312,229],boulder:[4,324,312,226],grass:[324,324,312,247],oak:[644,324,312,280]}
  function piece(g,k,x,y,w,flip){
-  const sheet=WALLS[k]?walls:propSheet
-  const [a,b,p,q]=WALLS[k]||R[k],h=w*q/p
+  const sheet=PLANTS[k]?plants:propSheet
+  const [a,b,p,q]=PLANTS[k]||R[k],h=w*q/p
   if(!sheet.naturalWidth)return
   if(flip){g.save();g.translate(x,0);g.scale(-1,1);cutImage(g,sheet,a,b,p,q,-w/2,y-h,w,h);g.restore()}
   else cutImage(g,sheet,a,b,p,q,x-w/2,y-h,w,h)
@@ -173,36 +173,19 @@ const Ravine=(()=>{
  for(const [x,y] of [[470,1790],[905,1500],[500,470],[790,470]])place('lantern',x,y,42,12)
  for(const [x,y,r] of [[lantern.x+22,lantern.y-22,95],[stele.x+14,stele.y-54,60],[stele.x+39,stele.y-26,95],slide(470,1764,85),slide(905,1474,85),slide(500,444,85),slide(790,444,85),slide(826,870,85),slide(640,235,190)])lamps.push({x,y,r})
  {
-  // Keep tall rock from standing in front of the shrine and the tablet.
-  const hides=(x,y)=>[shrine,stele,lantern,gate].some(o=>Math.abs(x-o.x)<190&&y>o.y-30&&y<o.y+230)
-  // A piece only stands where its whole foot meets the floor and rock rises behind it.
-  // Anywhere else it looks like a slab floating over the drop.
-  function seatRock(kind,x,y,size,flip){
-   const [,,p,q]=WALLS[kind],h=size*q/p
-   for(let lift=-40;lift<=70;lift+=6){
-    let foot=0,back=0
-    for(let u=0;u<=6;u++){
-     const px=x+(u/6-.5)*size*.86*(flip?-1:1),py=y+lift-u/6*h*FOOT
-     const d=clear(px,py);if(d>-34&&d<16)foot++
-     if(clear(px,py-h*.62)>4)back++
-    }
-    if(foot>=6&&back>=6)return {x,y:y+lift}
-   }
-  }
-  let next=[230,400],count=0
+  // Plants stand on the cliff tops, back from the edge, and never hang over the path.
+  const free=(x,y,w,h)=>{for(let u=-1;u<=1;u+=.5)for(let v=0;v<=1;v+=.25)if(clear(x+u*w/2,y-v*h)<34)return false;return true}
+  const kinds=['pine','bush','fern','oak','boulder','grass','bush','fern'],wide={pine:165,oak:150,bush:88,boulder:82,fern:62,grass:62}
+  let next=[60,120],count=0
   for(let i=1;i<S.length-1;i++){
    const p=S[i],a=S[i-1],b=S[i+1],len=Math.hypot(b.x-a.x,b.y-a.y)
-   if(p.s<150||onBridge(p))continue
    for(const side of [0,1]){
     if(p.s<next[side])continue
-    const k=side?1:-1,nx=-(b.y-a.y)/len*k,ny=(b.x-a.x)/len*k
-    // The wall's own direction here decides which way the piece leans.
-    const ex=b.x-a.x+nx*(b.w-a.w),ey=b.y-a.y+ny*(b.w-a.w),flip=ex*ey>0
-    const kind=ROCKS[count%ROCKS.length],size=200+rnd()*40
-    const seat=seatRock(kind,p.x+nx*p.w,p.y+ny*p.w,size,flip)
-    if(!seat||riverGap(seat.x,seat.y-30)<190||hides(seat.x,seat.y))continue
-    next[side]=p.s+ROCK_GAP*(.75+rnd()*.5);count++
-    put(kind,seat.x,seat.y,size,0,flip)
+    const k=side?1:-1,nx=-(b.y-a.y)/len*k,ny=(b.x-a.x)/len*k,kind=kinds[count%kinds.length],size=wide[kind]*(.85+rnd()*.3)
+    const out=p.w+WALL+20+rnd()*60+size*.3,x=p.x+nx*out,y=p.y+ny*out
+    count++
+    if(clear(x,y)<WALL+30||!free(x,y,size,size*.85)||riverGap(x,y)<RIVER/2+50)continue
+    next[side]=p.s+PLANT_GAP*(.7+rnd()*.6);put(kind,x,y,size,0,rnd()<.5)
    }
   }
   for(let i=0;i<S.length;i+=5){
@@ -221,18 +204,98 @@ const Ravine=(()=>{
   const u=430
   for(let j=Math.floor(Y/u);j*u<Y+512;j++)for(let i=Math.floor(X/u);i*u<X+512;i++)g.drawImage(ground,i*u,j*u,u+1,u+1)
  }
- // Rock texture for the wall face, taken from a painted wall and mirrored so it repeats.
- const rock=SeaMemory.canvas(),mask=SeaMemory.canvas(),face=SeaMemory.canvas()
- rock.width=0
- function rocky(g,X,Y){
-  if(!walls.naturalWidth){g.fillStyle='#22323e';g.fillRect(X,Y,512,512);return}
-  const [a,b]=WALLS.ledge,w=330,h=125
-  if(!rock.width){
-   rock.width=w*2;rock.height=h*2
-   const k=rock.getContext('2d')
-   for(const i of [0,1])for(const j of [0,1]){k.save();k.translate(i*w*2,j*h*2);k.scale(i?-1:1,j?-1:1);k.drawImage(walls,a+165,b+125,w,h,0,0,w,h);k.restore()}
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+ const mask=SeaMemory.canvas(),face=SeaMemory.canvas()
+ function mossy(g,X,Y){
+  if(!moss.naturalWidth){g.fillStyle='#525a30';g.fillRect(X,Y,512,512);return}
+  const u=520
+  for(let j=Math.floor(Y/u);j*u<Y+512;j++)for(let i=Math.floor(X/u);i*u<X+512;i++)g.drawImage(moss,i*u,j*u,u+1,u+1)
+ }
+ // The edge of the floor as smooth lines, found once: x, y, outward direction, distance along it.
+ let rim
+ function findRim(){
+  const G=16,x0=-300,y0=0,nx=190,ny=260,F=new Float32Array(nx*ny).fill(999),dots=S.filter(p=>!onBridge(p))
+  for(const p of dots){
+   const r=p.w+90
+   for(let j=Math.max(0,Math.ceil((p.y-r-y0)/G));j<ny&&y0+j*G<p.y+r;j++)for(let i=Math.max(0,Math.ceil((p.x-r-x0)/G));i<nx&&x0+i*G<p.x+r;i++){
+    const d=Math.hypot(x0+i*G-p.x,y0+j*G-p.y)-p.w-22;if(d<F[j*nx+i])F[j*nx+i]=d
+   }
   }
-  for(let j=Math.floor(Y/h);j*h<Y+512;j++)for(let i=Math.floor(X/w);i*w<X+512;i++)g.drawImage(rock,i*w,j*h,w+.5,h+.5)
+  // Walk the zero line of that distance through the grid (marching squares).
+  const at=new Map(),to=new Map()
+  const cut=(i,j,k,l)=>{
+   const a=F[j*nx+i],b=F[l*nx+k];if(a<0===b<0)return
+   const id=(j*nx+i)*2+(l>j?1:0),t=a/(a-b);at.set(id,[x0+(i+(k-i)*t)*G,y0+(j+(l-j)*t)*G]);return id
+  }
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+   const e=[cut(i,j,i+1,j),cut(i,j,i,j+1),cut(i+1,j,i+1,j+1),cut(i,j+1,i+1,j+1)].filter(v=>v!==undefined)
+   if(e.length!==2)continue
+   const [p,q]=e.map(v=>at.get(v)),k=j*nx+i,gx=F[k+1]+F[k+nx+1]-F[k]-F[k+nx],gy=F[k+nx]+F[k+nx+1]-F[k]-F[k+1]
+   // Keep the outside on the left of the walking direction.
+   const out=(q[1]-p[1])*gx-(q[0]-p[0])*gy>0;to.set(e[out?0:1],e[out?1:0])
+  }
+  rim=[]
+  while(to.size){
+   const line=[];let id=to.keys().next().value
+   while(to.has(id)){line.push(at.get(id));const n=to.get(id);to.delete(id);id=n}
+   if(line.length<20)continue
+   line.push(line[0])
+   const pts=[];let s=0,left=0
+   for(let i=1;i<line.length;i++){
+    const [ax,ay]=line[i-1],[bx,by]=line[i],d=Math.hypot(bx-ax,by-ay)
+    while(left<=d&&d){pts.push({x:ax+(bx-ax)*left/d,y:ay+(by-ay)*left/d});left+=6}
+    left-=d;s+=d
+   }
+   const n=pts.length,mean=(i,r,k)=>{let v=0;for(let q=-r;q<=r;q++)v+=pts[(i+q+n)%n][k];return v/(2*r+1)}
+   const soft=pts.map((_,i)=>({x:mean(i,4,'x'),y:mean(i,4,'y')}))
+   const dir=soft.map((_,i)=>{const a=soft[(i-7+n)%n],b=soft[(i+7)%n],l=Math.hypot(b.x-a.x,b.y-a.y)||1;return [(b.y-a.y)/l,-(b.x-a.x)/l]})
+   // The rock repeats a whole number of times round the line, so its ends meet.
+   const span=WALL*1041/256,k=Math.max(1,Math.round(s/span))*span/s
+   soft.forEach((p,i)=>{
+    const [u,v]=dir[i],h=WALL*clamp((riverGap(p.x,p.y)-RIVER/2)/150,0,1),lean=CLIFF_LEAN*(1-.9*clamp((v-.2)/.6,0,1))
+    rim.push({x:p.x,y:p.y,u,v,s:i*6*k,next:0,h,ox:u*h*lean,oy:v*h*lean-h*(1-CLIFF_LEAN)*1.2,step:6*k})
+    rim[rim.length-1].next=rim.length
+   })
+   rim[rim.length-1].next=rim.length-n
+  }
+  rim.forEach(p=>p.next=rim[p.next]);rim.sort((a,b)=>a.y-b.y)
+ }
+ // Two copies of the painted cliff: the whole face with a soft foot, and its mossy top edge alone.
+ const tall=SeaMemory.canvas(),fringe=SeaMemory.canvas()
+ tall.width=fringe.width=0
+ function cutCliff(){
+  const W=cliff.naturalWidth
+  for(const [cv,h,from] of [[tall,256,236],[fringe,56,14]]){
+   cv.width=W;cv.height=h
+   const c=cv.getContext('2d'),v=c.createLinearGradient(0,from,0,h)
+   c.drawImage(cliff,0,0);v.addColorStop(0,'#0000');v.addColorStop(1,'#000');c.globalCompositeOperation='destination-out';c.fillStyle=v;c.fillRect(0,from,W,h-from)
+  }
+ }
+ // The cliff, laid along the edge in thin slices. "lip" draws only the mossy top edge, which
+ // stands in front of the path on the near side.
+ const FOOT_IN=9,BANDS=3
+ function cliffs(g,X,Y,lip){
+  if(!cliff.naturalWidth)return
+  if(!rim)findRim()
+  if(!tall.width)cutCliff()
+  const k=256/WALL,W=tall.width,R=WALL+40
+  for(const p of rim){
+   if(p.x<X-R||p.x>X+512+R||p.y<Y-R||p.y>Y+512+R||p.h<6)continue
+   const q=p.next,dx=q.x-p.x,dy=q.y-p.y,sx=p.s*k%W,fade=clamp(p.h/WALL*2.5,0,1)
+   if(lip){
+    const a=clamp((p.v-.15)/.4,0,1)*fade;if(!a)continue
+    g.save();g.globalAlpha=a;g.translate(p.x-p.u*14,p.y-p.v*14);g.transform(dx/6,dy/6,p.u,p.v,0,0)
+    g.drawImage(fringe,sx,0,Math.min(7*k,W-sx),56,-.5,0,7,LIP);g.restore();continue
+   }
+   if(p.ox*p.u+p.oy*p.v<10)continue // the face is hidden from here
+   const tx=q.ox-p.ox,ty=q.oy-p.oy,fx=p.x-p.u*FOOT_IN,fy=p.y-p.v*FOOT_IN,ox=p.ox+p.u*FOOT_IN,oy=p.oy+p.v*FOOT_IN
+   // Each slice is drawn in bands, because its top is wider or narrower than its foot.
+   for(let b=0;b<BANDS;b++){
+    const t=1-b/BANDS,m=1-(b+.5)/BANDS
+    g.save();g.globalAlpha=fade;g.translate(fx+ox*t,fy+oy*t);g.transform((dx+tx*m)/6,(dy+ty*m)/6,-ox/WALL,-oy/WALL,0,0)
+    g.drawImage(tall,sx,b*256/BANDS,Math.min(p.step*k+1.5,W-sx),256/BANDS,-.4,0,6.8,WALL/BANDS+.6);g.restore()
+   }
+  }
  }
  // The floor's outline, grown by "more". The mask reaches past the tile: walls rise from
  // floor further down, and shadows fall from walls further up.
@@ -250,8 +313,8 @@ const Ravine=(()=>{
  function render(X,Y){
   const tile=SeaMemory.canvas();tile.width=tile.height=512*SHARP
   const g=tile.getContext('2d');g.scale(SHARP,SHARP);g.translate(-X,-Y)
-  // The mountain above the gorge: the same rock, dark and cold.
-  rocky(g,X,Y);g.fillStyle='#0c1820a8';g.fillRect(X,Y,512,512)
+  // The mossy top of the cliffs.
+  mossy(g,X,Y)
   g.lineCap=g.lineJoin='round'
   if(river.some(([x,y])=>x>X-420&&x<X+930&&y>Y-420&&y<Y+930)){
    const near=q=>q.x>X-260&&q.x<X+772&&q.y>Y-260&&q.y<Y+772
@@ -276,21 +339,8 @@ const Ravine=(()=>{
    }
    g.globalAlpha=1
   }
-  // Walls: the floor's outline pulled upwards. First a soft shadow round it, then the rock face.
   const H=512+REACH+ABOVE,shape=(more,colour)=>{const m=fresh(mask,X,Y-ABOVE,H);m.fillStyle=colour;floorShape(m,X,Y,more)}
   const lay=(g,k)=>g.drawImage(mask,X,Y-ABOVE-k,512,H)
-  for(const more of [EDGE*1.5,EDGE,EDGE*.5]){
-   const v=fresh(face,X,Y);shape(more,'#070d13');for(let k=0;k<=WALL;k+=12)lay(v,k)
-   g.globalAlpha=.2;g.drawImage(face,X,Y,512,512)
-  }
-  g.globalAlpha=1
-  shape(0,'#04090e')
-  const f=fresh(face,X,Y)
-  for(let k=0;k<=WALL;k+=6)lay(f,k)
-  f.globalCompositeOperation='source-atop';rocky(f,X,Y)
-  // The face gets darker towards the floor.
-  f.globalAlpha=.13;for(const k of [12,24,38,54])lay(f,k)
-  g.drawImage(face,X,Y,512,512)
   // Floor, with the wall's shadow falling on its top edge.
   // Its rim fades out in steps, so the path melts into the rock with no line between them.
   const q=fresh(lit,X,Y)
@@ -308,13 +358,15 @@ const Ravine=(()=>{
   // Where the floor's outline, moved down, no longer covers the floor, the wall is right above.
   const d=fresh(face,X,Y)
   for(const k of [7,15,25]){
-   d.globalCompositeOperation='source-over';d.fillStyle='#0a10163d';d.clearRect(X,Y,512,512);d.fillRect(X,Y,512,512)
+   d.globalCompositeOperation='source-over';d.fillStyle='#0a101626';d.clearRect(X,Y,512,512);d.fillRect(X,Y,512,512)
    d.globalCompositeOperation='destination-out';lay(d,-k);q.drawImage(face,X,Y,512,512)
   }
   g.drawImage(lit,X,Y,512,512)
+  // The cliffs stand round the floor, with their mossy lip in front of it on the near side.
+  cliffs(g,X,Y);cliffs(g,X,Y,true)
   g.globalAlpha=.5
   for(const o of props){
-   const w=o.size*(WALLS[o.kind]?.55:.42)
+   const w=o.size*.42
    if(o.x+w<X||o.x-w>X+512||o.y+40<Y||o.y-40>Y+512)continue
    g.drawImage(shade,o.x-w,o.y-w*.3,w*2,w*.55)
   }
@@ -532,7 +584,7 @@ const Ravine=(()=>{
     if(x<-padX-o.size*.6||x>400+padX+o.size*.6||y<-padY||y>h+padY+o.size)continue
     c.save()
     if(front&&r.travel&&Math.abs(o.x-r.px)<o.size*.45&&o.y-r.py<o.size*.85)c.globalAlpha=.45
-    if(R[o.kind]||WALLS[o.kind])piece(c,o.kind,x,y,o.size,o.flip);else sprite(c,o.kind,x,y,o.size,o.flip)
+    if(R[o.kind]||PLANTS[o.kind])piece(c,o.kind,x,y,o.size,o.flip);else sprite(c,o.kind,x,y,o.size,o.flip)
     c.restore()
    }
    const barrier=!z.open&&(gate.y+10>r.py)===front

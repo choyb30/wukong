@@ -87,7 +87,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | habit-progression-addon.js | 357 | Habit-based difficulty and cultivation |
 | habits-first-w25-addon.js | 320 | Vow list and New Vow sheet |
 | today-feedback.js, profile-button-addon.js | 867, 196 | Check-off effects, 30-day scroll; profile button |
-| ravine-tutorial.js | 704 | Misty Ravine tutorial: map, steps, fights, art loading |
+| ravine-tutorial.js | 756 | Misty Ravine tutorial: map, steps, fights, art loading |
 | onboarding.js, splash-screen.js, loading-screen.js | 1121, 220, 185 | Tutorial; launch crown; area loading screens |
 | sw.js, style.css, index.html | 21, 973, 169 | Offline cache list; layout; page and script order |
 <!-- files:end -->
