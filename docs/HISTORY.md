@@ -829,3 +829,10 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - Speed: the lookouts froze the game for about 3 seconds on arrival (a canvas filter on every cliff slice). The lookout is now one picture, built a strip per frame from far away (`build`).
 - Speed: ground tiles only draw roads near them (`roadsHere`), and the next tile is painted in steps over several frames (`paintTile`, `tileStep`, TILE_MS, TILE_AHEAD). A tile needed sooner is finished on the spot. Bamboo Gorge uses the same terrain function now; it used to paint whole rows at once.
 - Same 2,300-frame walk, on a computer without a graphics chip: frames over 33 ms went from 75 to 17. Not measured on an iPhone.
+
+## Smoother gorge and snow, v78 (2026-12-23)
+- Hayden, on v77: "some stuttering as i walk through gorge and snowo".
+- Flakes and petals are small pictures (`dot`), not shapes. On big screens clouds, mist and sky tint go on together from a sheet 4 times smaller (`VEIL`, mountain-render.js).
+- `paintTrail` is painted in steps too, and each step is really drawn (`touch`). The lookout build does the same.
+- Pictures unpack in the background (`unpack`), and new trees and props are cut out one a frame before they are needed (`cutAhead`). More tiles are kept on wide screens.
+- Computer without a graphics chip, Mac size: snow frame 66 to 51 ms, worst 121 to 69; gorge worst 102 to 68. Phone size: gorge hitches 11 to 3, snow about the same.

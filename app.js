@@ -1659,9 +1659,11 @@ function fieldTheme(id,x,y){
  if(id===9&&v>.64)return ['#a58757','#eec487','#8a4337','#ffab46',[1,2,3,7],13]
  return t
 }
+// Speed: unpack a picture in the background, so its first appearance doesn't stop the game.
+function unpack(img){if(img?.naturalWidth&&img.decode)img.decode().catch(()=>{})}
 function asset(src){
  const img=SeaMemory.image()
- img.onload=()=>{if(run?.land)run.land.tiles.clear();paint()}
+ img.onload=()=>{unpack(img);if(run?.land)run.land.tiles.clear();paint()}
  img.src=src;return img
 }
 let places=asset('art/landmarks.webp'),panels=[asset('art/east.webp'),asset('art/west.webp')],castSheets=[asset('art/cast1.webp'),asset('art/cast2.webp')]
@@ -1977,7 +1979,8 @@ function terrain(m,x,y,h){
  let painted=false
  const shown=[]
  // tileBonus: extra tiles kept for the area loading screens (loading-screen.js).
- const cacheLimit=m.cacheLimit=8+Math.max(12,(1+Math.ceil((gameHUD.width+padX*2)/512))*(1+Math.ceil((h+padY*2)/512)))+(m.tileBonus||0)
+ const ahead=(1+Math.ceil((gameHUD.width+2*TILE_AHEAD)/512))*(1+Math.ceil((h+2*TILE_AHEAD)/512))   // room for the tiles painted early, or they push each other out
+ const cacheLimit=m.cacheLimit=8+Math.max(m.paintTile?ahead:12,(1+Math.ceil((gameHUD.width+padX*2)/512))*(1+Math.ceil((h+padY*2)/512)))+(m.tileBonus||0)
  c.save();c.resetTransform()
  for(let j=Math.floor((top-padY)/512);j*512<top+h+padY;j++)
  for(let i=Math.floor((left-gameHUD.wing-padX)/512);i*512<left+400+gameHUD.wing+padX;i++){
@@ -2016,6 +2019,7 @@ function terrain(m,x,y,h){
  const [i,j]=best,key=i+','+j
  // Work out where its trees stand first, one tile a frame, so no single frame does it all.
  if(m.warm&&!m.warm(i,j))return
+ if(!cutAhead(m,i,j))return
  if(m.paintTile){m.job={key,it:m.paintTile(i*512,j*512)};return}
  keepTile(m,key,m.render(i*512,j*512),shown,cacheLimit)
 }
@@ -2023,15 +2027,30 @@ function terrain(m,x,y,h){
 // before they are needed. One that is needed sooner is finished on the spot.
 const TILE_MS=5,TILE_AHEAD=300
 let dab=null
+// Makes the browser draw what a sheet has so far, instead of saving it all up for one frame.
+function touch(sheet){
+ if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
+ dab.getContext('2d').drawImage(sheet,0,0,1,1,0,0,1,1)
+}
 function tileStep(m,shown,limit){
  const from=performance.now();let step
  do{
   step=m.job.it.next()
-  // Touching the tile makes the browser draw what it has so far, instead of saving it all for one frame.
-  if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
-  if(step.value)dab.getContext('2d').drawImage(step.value,0,0,1,1,0,0,1,1)
+  if(step.value)touch(step.value)
  }while(!step.done&&performance.now()-from<TILE_MS)
  if(step.done){const key=m.job.key;m.job=null;keepTile(m,key,step.value,shown,limit)}
+}
+// Cuts out the trees and props of a coming tile, at most one new kind a frame. True when there are none left.
+const cutKinds=new Set()
+function cutAhead(m,i,j){
+ for(const o of m.layout?.(i,j)||[]){
+  if(o.pv||o.fort)continue
+  const look=rockLook(o);if(cutKinds.has(look))continue
+  cutKinds.add(look)
+  if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
+  sprite(dab.getContext('2d'),look,-900,-900,o.size,false);return false
+ }
+ return true
 }
 function finishTile(m){
  const it=m.job.it;m.job=null;let step;do step=it.next();while(!step.done)
@@ -3060,12 +3079,14 @@ function ellipseMask(bg,bx,by,rx,ry,X,Y){
  bg.fillRect((X-bx)/rx,(Y-by)/ry,512/rx,512/ry)
  bg.restore()
 }
-function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild,main=true){
+// In steps, like paintTile: each `yield` leaves the shared sheets free to be used again.
+function* paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild,main=true){
  if(!main&&spurs&&!spurs.length)return   // no road on this tile
  // Base dirt path first, then smoothly blend each biome's path style with ELLIPTICAL masks (zero tile seams).
  const baseSt=trailStyle(g,firstMap.biomes[0])
  if(spurs)for(const sp of spurs)strokePathStyled(g,sp.path,baseSt,true)
  strokePathStyled(g,path,baseSt,false)
+ yield
  if(blendTile){
   const bg=blendTile.getContext('2d')
   for(const b of firstMap.biomes){
@@ -3081,10 +3102,11 @@ function paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild,mai
    strokePathStyled(bg,path,st,false)
    const some=line?MountainBorders.mask(bg,b.name,X,Y):(ellipseMask(bg,bx,by,rx,ry,X,Y),true)
    bg.restore()
-   if(some)g.drawImage(blendTile,X,Y)
+   if(some){g.drawImage(blendTile,X,Y);yield}
   }
  }
  if(routes&&wild)paintCarvedBanks(g,X,Y,routes,biomeOf,noise,wild,path,spurs,blendTile)
+ yield
  // Soften straight road edges with organic overlapping verge tufts & stones along the path rim.
  let ke=601
  const Re=()=>noise(X,Y,ke++)
@@ -3841,7 +3863,7 @@ function mapBuild(level,forts=false){
  if(wild){
   yield tile
   const roads=roadsHere(X,Y)
-  if(south!==1){paintTrail(g,X,Y,roads.path,pen,noise,biomeOf,blendTile,roads.spurs,wild.bankRoutes,wild,roads.any);yield tile;groundEdges(g,X,Y,wild.bankRoutes,noise,wild,underTile,biomeOf)}
+  if(south!==1){for(const _ of paintTrail(g,X,Y,roads.path,pen,noise,biomeOf,blendTile,roads.spurs,wild.bankRoutes,wild,roads.any))yield tile;yield tile;groundEdges(g,X,Y,wild.bankRoutes,noise,wild,underTile,biomeOf)}
   yield tile
   if(south===1)foothills.trails(g,X,Y,wild,roads.path,roads.spurs)
   else if(south)foothills.mask(g,X,Y,ctx=>foothills.trails(ctx,X,Y,wild,roads.path,roads.spurs))
@@ -4028,7 +4050,7 @@ function mapBuild(level,forts=false){
   if(nodes[9]?.pack[1])nodes[9].pack[1].skin='FrostSpirit'
   if(nodes[9]?.pack[3])nodes[9].pack[3].skin='RavineGatekeeper'
  }
- const tiles=new Map(),land={id,nodes,peaches,shrines,paintTile,render,tiles,wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
+ const tiles=new Map(),land={id,nodes,peaches,shrines,layout:wild&&layoutTile,paintTile,render,tiles,wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
  // Fresh pictures arrived: a half-painted tile starts again too.
  tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
  return land

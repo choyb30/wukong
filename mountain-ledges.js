@@ -239,33 +239,33 @@ const MountainLedge=(()=>{
   const x0=VALLEY.x0-20,x1=VALLEY.x1+20
   if(!low){
    const [cv,g]=sheet()
-   for(let k=0;k<PARTS;k++){cliff(g,part(x0,x1,k),part(x0,x1,k+1),.2,.84,HEIGHT*.3,1.6,310);yield}
+   for(let k=0;k<PARTS;k++){cliff(g,part(x0,x1,k),part(x0,x1,k+1),.2,.84,HEIGHT*.3,1.6,310);yield cv}
    // Darker, in one go. A filter on every slice froze the game for seconds.
    g.globalCompositeOperation='source-atop';g.fillStyle='#00000042';g.fillRect(OX,OY,OW,OH)
    const along=(drop,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.beginPath();for(let x=VALLEY.x0-60;x<=VALLEY.x1+60;x+=10)g[x===VALLEY.x0-60?'moveTo':'lineTo'](x,lip(x)+drop);g.stroke()}
    for(let i=0;i<14;i++)along(HEIGHT*.98+i*7+80,160,LEDGE.snow?'rgba(178,198,206,.075)':'rgba(150,178,168,.075)')
-   yield
+   yield cv
    for(let i=0;i<6;i++)along(HEIGHT*.72,24+i*17,'rgba(18,26,24,.06)')
    g.globalCompositeOperation='destination-out'
    for(let i=0;i<16;i++)along(HEIGHT*1.02+i*6.4+90,180,'rgba(0,0,0,'+(.05+i*.022)+')')
-   low=cv;yield
+   low=cv;yield cv
   }
   const [cv,g]=sheet()
   g.save();g.clip(hole);g.drawImage(low,OX,OY,OW,OH)
   g.lineJoin='round';for(const [w,a] of [[70,.1],[40,.14],[18,.22]]){g.strokeStyle='rgba(20,38,34,'+a+')';g.lineWidth=w;g.beginPath();rim.forEach((p,i)=>g[i?'lineTo':'moveTo'](p.x,p.y));g.stroke()}
-  g.restore();yield
+  g.restore();yield cv
   // The near edge: the grass of the cliff picture, hanging over the drop.
   const W=face.naturalWidth;let s=0
   for(let i=1;i<rim.length;i++){
    const p=rim[i-1],q=rim[i],len=Math.hypot(q.x-p.x,q.y-p.y)
-   if(i%20===0)yield
+   if(i%20===0)yield cv
    if(len<.1)continue
    const ux=(q.x-p.x)/len,uy=(q.y-p.y)/len
    for(let d=0;d<len;d+=6){
     const n=Math.min(6,len-d),sx=s*2%(W-16),wide=mix(30,15,Math.abs(uy)),out=wide*.42;g.save();g.transform(ux,uy,uy,-ux,p.x+ux*d-uy*out,p.y+uy*d+ux*out);g.drawImage(face,sx,4,n*2+1.6,60,-.4,0,n+.8,wide);g.restore();s+=n
    }
   }
-  for(let k=0;k<PARTS;k++){front(g,part(x0,x1,k),part(x0,x1,k+1));yield}
+  for(let k=0;k<PARTS;k++){front(g,part(x0,x1,k),part(x0,x1,k+1));yield cv}
   terrace(g);over=cv
  }
  // Ready now, whatever it takes. Normally valley() has long finished it.
@@ -285,7 +285,7 @@ const MountainLedge=(()=>{
  function valley(c,vx,vy,h,time){
   if(!world||!VALLEY)return
   if(vx+200<OX-2600||vx+200>OX+OW+2600||Math.abs(vy+h/2-OY)>3000){over=making=null;return}
-  if(!over&&face.naturalWidth&&deck.naturalWidth){making||=build();if(making.next().done)making=null}
+  if(!over&&face.naturalWidth&&deck.naturalWidth){making||=build();const step=making.next();if(step.value)touch(step.value);if(step.done)making=null}
   const wing=(window.gameHUD?.wing||0)+40
   if(vx-wing>OX+OW||vx+400+wing<OX||vy-60>OY+OH||vy+h+60<OY||!face.naturalWidth||!deck.naturalWidth||!view.naturalWidth)return
   mist||=buildMist()

@@ -14,7 +14,9 @@ const MountainRender=(()=>{
   let cells=cache.get(img)
   if(!cells){cells=new Map();cache.set(img,cells)}
   if(cells.has(id))return cells.get(id)
-  const tile=surface(w,h),g=tile.getContext('2d')
+  // Work on a sheet kept in plain memory: reading pixels back from the graphics chip stalls the game.
+  const tile=surface(w,h),raw=document.createElement('canvas');raw.width=w;raw.height=h
+  const g=raw.getContext('2d',{willReadFrequently:true})
   g.drawImage(img,x,y,w,h,0,0,w,h)
   const pixels=g.getImageData(0,0,w,h),p=pixels.data
   const ivory=/fence|barricade|spikes|^pal$|^cage$|^rope$|^rack$/.test(id)
@@ -50,7 +52,7 @@ const MountainRender=(()=>{
     p[j]*=.8;p[j+1]*=.8;p[j+2]*=.8
    }
   }
-  g.putImageData(pixels,0,0);cells.set(id,tile)
+  tile.getContext('2d').putImageData(pixels,0,0);cells.set(id,tile)
   return tile
  }
  function stamp(center,mid){
@@ -99,10 +101,51 @@ const MountainRender=(()=>{
   seed=(Math.imul(1664525,seed)+1013904223)>>>0;phaseY[i]=seed/4294967296
  }
  const wrap=(x,n)=>x-n*Math.floor(x/n)
+ // Speed: a flake or petal is a small picture, not a shape. Shapes spread over the whole screen are slow on graphics chips.
+ function dot(col,rx,ry){const s=surface(24,24),g=s.getContext('2d');g.fillStyle=col;g.beginPath();g.ellipse(12,12,rx,ry,0,0,7);g.fill();return s}
+ const flake=dot('#f8fcff',10,10),petals={},petalOf=(col,ry)=>petals[col+ry]||=dot(col,10,ry)
+ // Drifting petals and snowflakes. The clouds and mist are in veil().
  function weather(g,r,b,W,H){
   const t=r.time,period=t%95,front=Math.max(0,Math.min(1,(period-70)/4,(95-period)/4))
   const snow=b?.snow||0,density=Math.min(4,Math.max(1,W*H/360000))
   const x0=r.px,y0=r.py
+  g.globalAlpha=1
+  const blossom=b?.detail==='blossom'||b?.detail==='petals'
+  const dust=fieldTheme(r.land.id,x0,y0)[3]+'cc'
+  for(let i=0;i<(blossom?39:25)*density;i++){
+   const petal=blossom&&i%3===0
+   const x=wrap(phaseX[i+300]*(W+12)+t*(13+i%5)+Math.sin(i+t)*9-x0*.35,W+12)-6
+   const y=wrap(phaseY[i+300]*(H+12)+t*(18+i%7)-y0*.4,H+12)-6
+   const s=(petal?3.2:2.8)/10,a=i+t,q=petal?petalOf(i%2?'#f8bfd0aa':'#fff2f6bb',5):petalOf(dust,4.3)
+   g.save();g.translate(x,y);g.rotate(a);g.drawImage(q,-12*s,-12*s,24*s,24*s);g.restore()
+  }
+  if(!front&&snow<.35)return
+  const flurry=snow>=.35
+  if(!flurry){
+   g.strokeStyle='#d2e6ff';g.globalAlpha=.45*front;g.lineWidth=1.2;g.beginPath()
+   for(let i=0;i<90*density;i++){
+    const x=wrap(phaseX[i]*(W+20)+t*60-x0*.2,W+20)-10,y=wrap(phaseY[i]*(H+40)+t*620,H+40)-20
+    g.moveTo(x,y);g.lineTo(x-5,y+16)
+   }
+   g.stroke()
+  }
+  if(!snow)return
+  const count=(flurry?55+snow*95+front*55:24)*density
+  for(let z=0;z<3;z++){
+   const speed=(z===0?28:z===1?52:82)+front*32,rad=1.1+z*.82
+   g.globalAlpha=flurry?Math.min(1,snow*.82+front*.38)*(.45+z*.21):.4*front
+   for(let i=z;i<count;i+=3){
+    const sway=Math.sin(t*(1.1+z*.45)+i*1.9)*(10+z*8)
+    const x=wrap(phaseX[i]*(W+12)-(16+z*12+front*26)*t+sway-x0*(.16+z*.08),W+12)-6
+    const y=wrap(phaseY[i]*(H+12)+t*speed-y0*(.12+z*.05),H+12)-6
+    g.drawImage(flake,x-rad*1.2,y-rad*1.2,rad*2.4,rad*2.4)
+   }
+  }
+ }
+ // The soft layers, on a small sheet: clouds, mist and the pale air of a snowfall.
+ function mistInto(g,r,b,W,H){
+  const t=r.time,period=t%95,front=Math.max(0,Math.min(1,(period-70)/4,(95-period)/4))
+  const snow=b?.snow||0,density=Math.min(4,Math.max(1,W*H/360000)),x0=r.px,y0=r.py
   if(!trailNight()){
    g.globalAlpha=.83
    for(let i=0;i<3*density;i++){
@@ -121,46 +164,15 @@ const MountainRender=(()=>{
     g.drawImage(fog,x-rx,y-ry,rx*2,ry*2)
    }
   }
-  g.globalAlpha=1
-  const blossom=b?.detail==='blossom'||b?.detail==='petals'
-  const dust=fieldTheme(r.land.id,x0,y0)[3]+'cc'
-  for(let i=0;i<(blossom?39:25)*density;i++){
-   const petal=blossom&&i%3===0
-   const x=wrap(phaseX[i+300]*(W+12)+t*(13+i%5)+Math.sin(i+t)*9-x0*.35,W+12)-6
-   const y=wrap(phaseY[i+300]*(H+12)+t*(18+i%7)-y0*.4,H+12)-6
-   g.beginPath();g.ellipse(x,y,petal?3.2:2.8,petal?1.6:1.2,i+t,0,7)
-   g.fillStyle=petal?(i%2?'#f8bfd0aa':'#fff2f6bb'):dust;g.fill()
-  }
-  if(!front&&snow<.35)return
+  if(!front&&snow<.35){g.globalAlpha=1;return}
   const flurry=snow>=.35
   g.fillStyle=flurry?'#daeaf8':'#283c55'
   g.globalAlpha=flurry?snow*.12+front*.10:.22*front;g.fillRect(0,0,W,H)
-  if(!flurry){
-   g.strokeStyle='#d2e6ff';g.globalAlpha=.45*front;g.lineWidth=1.2;g.beginPath()
-   for(let i=0;i<90*density;i++){
-    const x=wrap(phaseX[i]*(W+20)+t*60-x0*.2,W+20)-10,y=wrap(phaseY[i]*(H+40)+t*620,H+40)-20
-    g.moveTo(x,y);g.lineTo(x-5,y+16)
-   }
-   g.stroke()
-  }
-  if(!snow)return
-  const count=(flurry?55+snow*95+front*55:24)*density
-  g.fillStyle='#f8fcff'
-  for(let z=0;z<3;z++){
-   const speed=(z===0?28:z===1?52:82)+front*32,rad=1.1+z*.82
-   g.globalAlpha=flurry?Math.min(1,snow*.82+front*.38)*(.45+z*.21):.4*front
-   g.beginPath()
-   for(let i=z;i<count;i+=3){
-    const sway=Math.sin(t*(1.1+z*.45)+i*1.9)*(10+z*8)
-    const x=wrap(phaseX[i]*(W+12)-(16+z*12+front*26)*t+sway-x0*(.16+z*.08),W+12)-6
-    const y=wrap(phaseY[i]*(H+12)+t*speed-y0*(.12+z*.05),H+12)-6
-    g.moveTo(x+rad,y);g.arc(x,y,rad,0,Math.PI*2)
-   }
-   g.fill()
-  }
+  g.globalAlpha=1
  }
  // Screen-space passes are independent of arena shake, the legacy 400-unit
  // camera origin and any world translation. One radial wash includes vignette.
+ const VEIL=4,veil=surface(1,1)
  const wash=surface(1,1),shade=wash.getContext('2d')
  let prevColor,prevAlpha,prevY,prevScale,prevW,prevH,prevTravel
  function sky(g,r,cy,mix){
@@ -189,8 +201,18 @@ const MountainRender=(()=>{
    tint.addColorStop(1,'rgba('+color+','+edge+')')
    shade.clearRect(0,0,w,h);shade.fillStyle=tint;shade.fillRect(0,0,w,h)
   }
-  if(d===1)g.drawImage(wash,-1,-1)
-  else g.drawImage(wash,-d,-d,wash.width*d,wash.height*d)
+  const biome=r.land.biomeOf?.(r.px,r.py)
+  if(d===1){   // phone-sized screens: straight on
+   if(!r.subzone){g.save();g.scale(s,s);mistInto(g,r,biome,W/s,H/s);g.restore()}
+   g.drawImage(wash,-1,-1);g.restore();return
+  }
+  // Clouds, mist and the sky's tint go on in one go, from a sheet VEIL times smaller. All of it is soft, so it looks the same.
+  const vw=Math.ceil(W/VEIL)+2,vh=Math.ceil(H/VEIL)+2,v=veil.getContext('2d')
+  if(veil.width!==vw||veil.height!==vh){veil.width=vw;veil.height=vh}else v.clearRect(0,0,vw,vh)
+  v.save();v.translate(1,1);v.scale(1/VEIL,1/VEIL)
+  if(!r.subzone){v.save();v.scale(s,s);mistInto(v,r,biome,W/s,H/s);v.restore()}
+  v.drawImage(wash,-d,-d,wash.width*d,wash.height*d);v.restore()
+  g.imageSmoothingEnabled=true;g.drawImage(veil,-VEIL,-VEIL,vw*VEIL,vh*VEIL)
   g.restore()
  }
  return {cutout,prop,shadow,shrine,sky,wildlife}
