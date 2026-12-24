@@ -1011,3 +1011,9 @@ Hayden: "can you do a complete redesign of lingtai mountain", areas 1 and 3 bigg
 
 ## The way home from Lingtai (v99, 2026-12-24)
 Hayden played the #lingtai link: the scenes after it never came and he stood on the northern ridge. Quest replays kept all self-starting scenes silent; story replays now play them with their own list. On every save he now lands in the burnt village beside the scout, not up the north road.
+
+## v102 (2026-12-24): the Dragon Palace on the first map
+- Quests 11 to 13 after Havoc and the wolf: dive under the falls, beat the Crab General, try three weapons, shrink the iron pillar, beat the sea serpent, armour from four dragon kings, home on the current. Map, rooms and wolf companion: dragon-sea.js; quests and scenes: palace-quests.js; fights: sea-fights.js. From the novel, chapter 3; the two fights, the serpent, the wolf and the layout are invented.
+- The old East Sea page (dragon_palace.html) is no longer linked. Its six painted rooms are used again. `db.palace` is new; saves without it work.
+- Agreed order of the later maps: 2 the Underworld, 3 Heaven. Not built. Map 2 in the game is still the old one, which tells the palace story a second time.
+- Fixed on the way: with the wolf beaten, the Guiding wind went round in circles east of the snow camp.

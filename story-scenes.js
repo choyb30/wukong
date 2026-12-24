@@ -4,7 +4,7 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
@@ -20,11 +20,12 @@ const StoryScenes=(()=>{
  const FORMS=[null,['infant',[48,11,333,235]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
  const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den],
-  pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai']},extra={}
+  pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai'],
+  king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace']},extra={}
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',pale:()=>'Young Monkey'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey'}
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
  const quiet=navigator.webdriver&&!/[?&]scenes\b/.test(location.search)
@@ -441,7 +442,7 @@ const StoryScenes=(()=>{
  // foe: only for a scene in the middle of a fight, the one it is about.
  function play(id,then,must,foe){
   const r=run,scene=SCENES[id]
-  if(job||film||!scene||!r?.land?.route||(scene.here?r.travel||!foe:!r.travel)||(scene.lingtai?r.subzone!=='lingtai':!r.land.wild))return false
+  if(job||film||!scene||!r?.land?.route||(scene.here?r.travel||!foe:!r.travel)||(scene.zone||scene.lingtai?r.subzone!==(scene.zone||'lingtai'):!r.land.wild))return false
   build()
   const form=FORMS[formStage]?.[0]
   if(!form)own=null;else if(own?.form!==form){own=SeaMemory.image();own.form=form;own.src='art/portrait-'+form+'.webp'}
@@ -467,7 +468,7 @@ const StoryScenes=(()=>{
  // Paint the ground under the black screen, a few milliseconds per frame. True when nothing is missing.
  function ground(){
   const r=job.r,m=r.land,cy=gameHUD.center(),began=performance.now()
-  if(r.den)return true
+  if(r.den||r.room)return true
   for(let j=Math.floor((r.py-cy)/512);j*512<r.py-cy+gameHUD.height;j++)for(let i=Math.floor((r.px-200-gameHUD.wing)/512);i*512<r.px+200+gameHUD.wing;i++){
    const k=i+','+j;if(m.tiles.has(k))continue
    if(performance.now()-began>20)return false
@@ -857,6 +858,7 @@ const StoryScenes=(()=>{
   if(m[1]==='seal'){   // the start of the game: from the first step, with the camps still standing
    run.fighter=Fighter.normalize();run.wave=0;Fighter.prepare(run);const o=run.land.wild.fortRoad[0];run.px=o.x;run.py=o.y
   }
+  if(SCENES[m[1]].zone){const s={crabdone:'crab',throne:'king',light:'yard'}[m[1]]||m[1];PalaceQuests.preview(s);if(s==='king')DragonSea.room(run,1)}
   if(SCENES[m[1]].lingtai&&!run.subzone){run.wave={taps:6,lesson:7,farewell:7}[m[1]]||5;run.collected.push(100+run.wave);if(m[1]==='farewell')run.collected.push(134);if(m[1]==='lesson')mountainTime.set('third watch');lingtai.enter(run)}
   // The village looks different before the lion, after it and after the raid.
   const wave={stay:4,empty:8,ruins:8}[m[1]];if(wave)run.wave=wave

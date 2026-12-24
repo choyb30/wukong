@@ -1053,3 +1053,6 @@ body.mini #field>:not(canvas):not(#panel):not(#vgBar){display:none!important}
 .lingFade{position:fixed;inset:0;background:#050a0d;z-index:60;animation:lingIn .5s both;pointer-events:none}
 .lingFade.gone{opacity:0;transition:opacity .45s;animation:none}
 @keyframes lingIn{from{opacity:0}to{opacity:1}}
+/* Dark water over the screen while the Dragon Palace loads (dragon-sea.js) */
+.seaCurtain{position:fixed;inset:0;z-index:60;display:grid;place-content:center;background:radial-gradient(ellipse at top,#23687a,#092736 68%);font:22px 'Wukong Wei',Georgia,serif;letter-spacing:.12em;color:#ffe3a0;pointer-events:none}
+.seaCurtain.gone{opacity:0;transition:opacity .5s}

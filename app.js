@@ -157,6 +157,8 @@ function migrate(x){
  if(x.bridges!==true)delete x.bridges
  // The Frost Wolf King (2026-12-24): since when he walks with Wukong, and how many full days he has seen. Older saves have none.
  if(x.wolf)x.wolf={won:x.wolf.won===true,from:/^\d{4}-\d{2}-\d{2}$/.test(x.wolf.from)?x.wolf.from:key(0),trust:Number.isSafeInteger(x.wolf.trust)&&x.wolf.trust>0?x.wolf.trust:0,step:[1,2,3].includes(x.wolf.step)?x.wolf.step:1}
+ // The Dragon Palace (2026-12-24): quest step, weapons tried, and whether he is down there and where. Older saves have none.
+ if(x.palace)x.palace={step:Number.isInteger(x.palace.step)&&x.palace.step>=0&&x.palace.step<9?x.palace.step:0,in:x.palace.in===true,at:Number.isFinite(x.palace.at?.x)&&Number.isFinite(x.palace.at?.y)?{x:x.palace.at.x,y:x.palace.at.y}:null,tried:Array.isArray(x.palace.tried)?[0,1,2].filter(i=>x.palace.tried.includes(i)):[]}
  // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
  if(x.village)x.village=VillageGames.clean(x.village)
  x.version=SAVE_VERSION
@@ -5424,7 +5426,7 @@ function nearestLeg(path,pos){
 }
 // Point along trail bends even when travelling manually. Leave the last few steps to the clue.
 function routePoint(r,q){
- if(r.subzone)return lingtai.follow(r,q)
+ if(r.subzone)return zoneMap(r).follow(r,q)
  const a=r.travel,k=r.land.route,n=r.land.nodes
  if(!a.path||a.target!==q.point||a.route!==q.route){
   const back=({4:k.falls,6:k.training,7:k.door,8:k.shrine})[r.wave]||[]
@@ -6377,8 +6379,8 @@ function walkView(r){
  const m=r.land,n=goal(r),h=gameHUD.height,cy=gameHUD.center(),q=mission(r)
  signCount=0;collectSigns=!!m.wild&&!r.subzone
  if(r.subzone){
-  lingtai.view(r,q,cy,h)
-  return r.travel&&travelHUD(r,m,n,h,cy,q)
+  zoneMap(r).view(r,q,cy,h)
+  return r.travel&&!r.room&&travelHUD(r,m,n,h,cy,q)
  }
  const began=performance.now()
  terrain(m,r.px-200,r.py-cy,h)
@@ -6579,7 +6581,7 @@ function travelHUD(r,m,n,h,cy,q){
  if(r.mini){if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}return}
  if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
  if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
- if(r.subzone&&r.travel.full)return lingtai.atlasView(r,q,h)
+ if(r.subzone&&r.travel.full)return zoneMap(r).atlasView(r,q,h)
  if(!gameHUD.live&&r.localGoal)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
  else if(q){
   objectiveView(r,q,cy)
@@ -6688,7 +6690,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.guard||f.den||f.pupil||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.den||f.pupil||f.sea||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)
@@ -8590,7 +8592,9 @@ function circle(x,y,r,color,outline=false){c.beginPath();c.arc(x,y,r,0,7);c.fill
 const courts=SeaMemory.image(),arms=SeaMemory.image()
 courts.src='art/courts.webp'
 arms.src='art/arms.webp'
-function locationName(){return run?.subzone?LingtaiInterlude.MAP_LAYOUT.name:chapter()[0]}
+// The painted map he is on inside the first map: Mount Lingtai (lingtai.js) or the Dragon Palace (dragon-sea.js).
+const zoneMap=r=>r.subzone==='palace'?DragonSea:lingtai
+function locationName(){return run?.subzone?(run.subzone==='palace'?DragonSea.NAME:LingtaiInterlude.MAP_LAYOUT.name):chapter()[0]}
 function scenery(){
  const winter=arenaWins()%2
  if(courts.naturalWidth)c.drawImage(courts,winter?819:0,0,815,962,0,0,400,470)
@@ -9212,7 +9216,6 @@ function releaseMountain(){
  return counts
 }
 function paint(){
- if(window.JadeSeal?.leaving)return
  let r=run;MobAnim.tick(r);gameHUD.frame(r);if(BirdMap.frame(r))return;c.clearRect(-gameHUD.wing,0,gameHUD.width,gameHUD.height)
  if(r?.vista){ridgeView(r);return}
  if(r?.hall){$('player').style.display='none';hallView(r);return}
@@ -9334,7 +9337,7 @@ canvas.onpointerdown=e=>{
  if(!active||drag||e.button!==0)return
  if(run?.travel&&!run.travel.full&&!run.hall){
   const p=point(e),q=guidePoint(run);p.y-=gameHUD.center()-260
-  if(run.subzone&&lingtai.inspect(run,p)){e.preventDefault();return}
+  if(run.subzone&&zoneMap(run).inspect(run,p)){e.preventDefault();return}
   if(run.vista||(nearPeak(run)&&p.x<100&&Math.abs(p.y-(gameHUD.live?148:68))<22)){
    e.preventDefault();togglePeak(run);return
   }
@@ -9559,7 +9562,6 @@ const speedMeter={
 }
 function frame(t){
  const began=performance.now()
- if(window.JadeSeal?.leaving){requestAnimationFrame(frame);return}
  if(!active&&!run&&!$('game').hidden&&$('idleSpace')&&t-(frame.idle||0)>33){
  // The start screen has its own clock. Sharing `last` meant a fast phone never drew Wukong here.
  frame.idle=t;paint();c.save();c.translate(200,85);c.scale(1.5,1.5)

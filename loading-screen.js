@@ -86,6 +86,7 @@ const LoadingScreen=(()=>{
  function area(r){
   if(r.ravine)return 'ravine'
   if(r.subzone==='lingtai')return 'lingtai'
+  if(r.subzone)return null   // the Dragon Palace has its own curtain (dragon-sea.js)
   const m=r.land
   if(!m?.wild||!m.biomeOf)return null
   return BIOME_AREA[m.biomeOf(r.px,r.py)?.name]||null

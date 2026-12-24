@@ -16,7 +16,8 @@ const PART=process.env.PART||''
    history.replaceState(null,'','#game')
    window.fit=()=>{const n=45;db.days={};for(let i=0;i*3<n;i++)db.days[key(i+1)]={...day,log:[0,0,0,0,0],done:['a','b','c']};for(const s of WukongHabitProgression.LOADOUT_SLOTS)db.loadout={...db.loadout,[s]:4};refreshStats()}
    window.begin=cp=>{run=null;fit();db.wins=0;db.fighter=null;db.alternateStory=null;db.bridges=true;db.scenes=['rematch','rage','fall','troop'];db.checkpoint={level:0,world:4,wave:9,hp:100,power:3.3,speed:1,collected:[...Array(10).keys()].map(i=>100+i).concat(99,180,181,182),px:0,py:0,...cp};startFight();active=true;return run}
-   window.walk=(done,secs=100)=>{let i=0;for(;i<60*secs&&!done();i++){const [x,y]=routeAim(run),m=Math.hypot(x,y)||1;keys.clear();if(x/m>.38)keys.add('ArrowRight');if(x/m<-.38)keys.add('ArrowLeft');if(y/m>.38)keys.add('ArrowDown');if(y/m<-.38)keys.add('ArrowUp');step(1/60)}keys.clear();return i/60}
+   // He only has arrow keys here, so against a rock he steps sideways for a moment.
+   window.walk=(done,secs=100)=>{let i=0,at=[0,0],side=0;for(;i<60*secs&&!done();i++){let [x,y]=routeAim(run);if(i%30===0){if(run.travel&&Math.hypot(run.px-at[0],run.py-at[1])<4)side=25;at=[run.px,run.py]}if(side-->0)[x,y]=[y,-x];const m=Math.hypot(x,y)||1;keys.clear();if(x/m>.38)keys.add('ArrowRight');if(x/m<-.38)keys.add('ArrowLeft');if(y/m>.38)keys.add('ArrowDown');if(y/m<-.38)keys.add('ArrowUp');step(1/60)}keys.clear();return i/60}
    window.win=()=>{const f=WolfFight.king(run);f.hp=0;for(let i=0;i<60*12&&run&&!run.travel;i++){run.hp=stats.hp;step(1/60)}return !!run?.travel}
   })
   return [p,errors]
