@@ -180,12 +180,13 @@ const lingtai=(()=>{
    const g=cells(),at=(x,y)=>Math.max(0,Math.min(GH-1,y/CELL|0))*GW+Math.max(0,Math.min(GW-1,x/CELL|0))
    const from=new Int32Array(GW*GH).fill(-1),start=at(r.px,r.py),goal=q.point,ring=[start];from[start]=start
    let best=start,near=Infinity
+   const beds=LingtaiQuests.night(r)?LingtaiQuests.SLEEPERS:[],wakes=(i,j)=>beds.some(([x,y])=>Math.hypot((i+.5)*CELL-x,(j+.5)*CELL-y)<70)   // never lead him into a sleeper
    for(let n=0;n<ring.length&&near>CELL*.8;n++){
     const k=ring[n],i=k%GW,j=k/GW|0,d=Math.hypot((i+.5)*CELL-goal.x,(j+.5)*CELL-goal.y)
     if(d<near){near=d;best=k}
     for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
      const x=i+u,y=j+v,t=y*GW+x
-     if(x<0||y<0||x>=GW||y>=GH||from[t]>=0||g[t]||u&&v&&(g[j*GW+x]||g[y*GW+i]))continue
+     if(x<0||y<0||x>=GW||y>=GH||from[t]>=0||g[t]||u&&v&&(g[j*GW+x]||g[y*GW+i])||beds.length&&wakes(x,y))continue
      from[t]=k;ring.push(t)
     }
    }

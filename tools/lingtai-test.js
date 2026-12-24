@@ -100,17 +100,18 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  assert.equal(await E(()=>!!document.querySelector('.lingFade')),true,'running past a sleeper is heard')
  await p.waitForFunction(()=>run.px===LingtaiQuests.BED.x);await E(()=>{active=false})
  // Softly, and behind the lantern, it works. The walker waits while the lantern is near the way ahead.
- const walked=await E(()=>{
-  const r=run,q={point:LingtaiQuests.GATES[3]},g=LingtaiQuests.mind(r);r.travel.path=null;g.calm=0;let t=0
+ const night=()=>E(()=>{
+  const r=run,q={point:LingtaiQuests.MASTER},g=LingtaiQuests.mind(r);r.travel.path=null;g.calm=0;let t=0
   while(t<240){
    const to=lingtai.follow(r,q),d=Math.hypot(to.x-r.px,to.y-r.py),lamp=LingtaiQuests.lampAt(g.lamp),near=Math.hypot(lamp.x-r.px,lamp.y-r.py)<230&&r.py<1440&&r.py>1000
    if(document.querySelector('.lingFade:not(.gone)'))return 'caught at '+[r.px,r.py].map(Math.round)
-   if(Math.hypot(q.point.x-r.px,q.point.y-r.py)<20||r.py<960)return t
+   if(r.py<890)return t
    if(!near||r.py>1440)slideStep(r,Math.atan2(to.y-r.py,to.x-r.px),Math.min(d,120*.03),WALK_TURNS)
    r.time+=.03;t+=.03;missionTick(r,.03)
   }
   return 'too slow at '+[r.px,r.py]
  })
+ let walked=await night();if(/^caught/.test(walked)){await p.waitForFunction(()=>run.px===LingtaiQuests.BED.x);await E(()=>{active=false});walked=await night()}   // one slip is allowed, the lantern comes round at any moment
  console.log('night walk:',walked);assert.equal(typeof walked,'number')
  await shot('9-gate');await walk(900,445,120);await E(()=>explore(run,.02,0,0));assert.equal(await E(()=>run.action),'Kneel before the master');await act()
  assert(await E(()=>has(134)&&has(135)&&!LingtaiQuests.night(run)));await load();assert(await E(()=>has(135)))

@@ -172,7 +172,7 @@ def cliff(foot, h=112, gaps=(), flip=False):
 
 # Stairs that plainly go up. The painted flight has 18 thin steps between two dark inner walls: squeezed to the size
 # of a cliff that read as a way down (Hayden spotted it). So only its lowest three steps are used, the ones that show a
-# light top and a dark front, stacked eight high between low rails, with a shadow where the flight stands on the path.
+# light top and a dark front, stacked eight high. The rails are as wide as the stone kerbs of the path and run straight on from them.
 raw = tone(load('cliffs'))
 STEPS = 8
 TREADS = [(1073, 1090, 1120, 897, 1268), (1120, 1141, 1173, 885, 1282), (1173, 1197, 1227, 872, 1294)]    # top, edge, foot, left, right
@@ -186,7 +186,7 @@ def quad(src, to, w, h):
 def flight(w0, w1, h, z=3):
     """Drawn z times too big, then shrunk. w0 and w1 are the widths at the top and at the foot, in dots."""
     w0, w1, h = w0 * z, w1 * z, h * z
-    rail, post = s(11) * z, s(17) * z
+    rail, post = round(10.5 * S) * z, s(14) * z
     W2, H2 = w1 + 2 * post, h + s(10) * z
     out = np.zeros((H2, W2, 4), np.float32)
     half = lambda y: (w0 + (w1 - w0) * y / h) / 2
@@ -214,17 +214,17 @@ def flight(w0, w1, h, z=3):
             put(quad([[l, a], [r, a], [r, b], [l, b]], box, W2, H2)[0], box, light)
         line((mid - half(y1), y1), (mid + half(y1), y1), .9)
         line((mid - half(y2), y2), (mid + half(y2), y2), 1.3)
-    for side in (-1, 1):                             # the rails: the light top face only, then the post in front
-        x0, x1, foot = mid + side * half(0), mid + side * half(h), h - s(17) * z
-        box = [[x0, -2], [x0 + side * rail, -2], [x1 + side * rail, foot], [x1, foot]]
-        put(quad([[962, 700], [936, 700], [822, 1074], [862, 1074]], box, W2, H2)[0], box, .98)
+    warm = np.array([.96, .90, .86], np.float32)     # the kerbs are warmer than the steps
+    for side in (-1, 1):                             # the rails: the light top face, then the front end at the foot
+        x0, x1, foot = mid + side * half(0), mid + side * half(h), h - s(12) * z
+        box = [[x0, 0], [x0 + side * rail, 0], [x1 + side * rail, foot], [x1, foot]]
+        put(quad([[962, 700], [936, 700], [822, 1074], [862, 1074]], box, W2, H2)[0], box, .97 * warm)
+        end = [[x1, foot], [x1 + side * rail, foot], [x1 + side * rail, h], [x1, h]]
+        put(quad([[846, 1115], [797, 1115], [799, 1200], [848, 1200]], end, W2, H2)[0], end, .9 * warm)
         for k in (0, 1):
-            line(box[0 + k], box[3 - k], 1.3)
-        a, b = x1 - side * s(1) * z, x1 + side * (post - s(2) * z)
-        box = [[a, foot - s(3) * z], [b, foot - s(3) * z], [b, H2 - z * 2], [a, H2 - z * 2]]
-        put(quad([[866, 1080], [787, 1080], [796, 1246], [850, 1246]], box, W2, H2)[0], box, 1.02)
-        for k in range(4):
-            line(box[k], box[(k + 1) % 4], 1.2)
+            line((box[k][0], 0), (box[k][0], h), 1.2)
+        line(end[0], end[1], 1.2)
+        line(end[3], end[2], 1.3)
     al = out[..., 3:] / 255
     small = lambda v: cv2.resize(v, (W2 // z, H2 // z), interpolation=cv2.INTER_AREA)
     a = small(al)
@@ -234,21 +234,22 @@ def flight(w0, w1, h, z=3):
 
 
 def stairs(x, foot, h=128):
-    f = flight(s(88), s(104), s(h))
+    f = flight(s(77), s(77), s(h))
     dark = np.zeros((s(26), f.shape[1], 4), np.float32)      # its shadow on the path
     dark[..., :3] = (38, 44, 44)
     dark[..., 3] = np.linspace(120, 0, s(26))[:, None]
     y = s(foot) - s(h) + s(4)
-    lay(page, dark, s(x) - f.shape[1] / 2, y + f.shape[0] - s(12))
+    dark[:, :s(4)] = dark[:, -s(4):] = 0
+    lay(page, dark, s(x) - f.shape[1] / 2, y + s(h) - s(1))
     lay(page, f, s(x) - f.shape[1] / 2, y)
 
 
 BACK, FRONT, MOON = 796, 1572, 2438      # where the three cliffs touch the ground
-cliff(BACK, gaps=[(902, 56)])
-stairs(902, BACK + 6)
-cliff(FRONT, gaps=[(902, 56), (SIDE, 56)], flip=True)
-stairs(902, FRONT + 6)
-stairs(SIDE, FRONT + 6)
+cliff(BACK, gaps=[(900, 49)])
+stairs(900, BACK + 6)
+cliff(FRONT, gaps=[(900, 49), (SIDE, 49)], flip=True)
+stairs(900.7, FRONT + 6)
+stairs(SIDE - .5, FRONT + 6)
 cliff(MOON, 118, gaps=[(902, 70)])
 
 # The stone bridge over the gorge
