@@ -30,7 +30,7 @@ const StaffMoves=(()=>{
  let always=false                  // test links: he has the staff whatever the save says
  function owns(r){
   if(always)return true
-  if(mountainReplay&&!mountainReplay.home)return false
+  if(!r?.seaTest&&mountainReplay&&!mountainReplay.home)return false
   return ((r?.seaTest||db.palace)?.step||0)>=(window.PalaceQuests?.STEP.serpent??5)
  }
  // ---- The clock. True while he is still drawing it: the fight waits for him. ----
@@ -86,11 +86,12 @@ const StaffMoves=(()=>{
    if(p.t<down)return {key:'leap',y:-14*Math.sin((p.t-HEAVY_CHARGE)/(down-HEAVY_CHARGE)*Math.PI)}
    return p.t<HEAVY_TIME-.08?{key:'slam',sy:p.t<HEAVY_HIT_AT+.05?.95:1}:{key:'rest'}
   }
-  // The four hits: thrust, side sweep, a swing over his head into a wide sweep, and a long thrust from a deep pull back.
-  if(p)return p.t<.05?{key:['back','over','over','charge'][p.id%4]}:p.t<.17?hit(p.id%4,step):{key:'guard',x:2}
+  // The four hits: 1 thrust, 2 side sweep, 3 the staff whirls around his fist and hits everyone close, 4 over his head and down.
+  if(p){const n=p.id%4;return n===2?{key:'up',long:1,spin:clamp(p.t/.21),blur:.3}:p.t<(n===3?.06:.05)?{key:WIND[n]}:p.t<(n===3?.21:.17)?hit(n,step):{key:'guard',x:2}}
   if(r.swing>0){
-   const q=1-Math.min(1,r.swing),n=(r.combo||0)%4,[a,b]=n>1?[.36,.78]:SWING_AT
-   return q<a?{key:['back','back','over','charge'][n],x:-3*q/a}:q<b?hit(n,step):{key:n===2?'shout':'guard',x:step*.4}
+   const q=1-Math.min(1,r.swing),n=(r.combo||0)%4,[a,b]=n===3?[.36,.84]:SWING_AT
+   if(n===2)return q<.84?{key:'up',long:1,spin:q/.84,blur:.3,x:step*.6}:{key:'guard',x:step*.3}
+   return q<a?{key:WIND[n],x:-3*q/a,y:n===3?-7*Math.sin(q/a*Math.PI*.5):0}:q<b?hit(n,step):{key:'guard',x:step*.4}
   }
   if(r.hitAnim)return {key:r.hitAnim.t<r.hitAnim.dur*.7?'hurt':'guard'}
   if(r.walk)return {back:true}
@@ -98,7 +99,7 @@ const StaffMoves=(()=>{
   const breathe={sy:1+.012*Math.sin(t*2.8)}
   return {...breathe,key:r.hp>0&&r.hp<=maxHp*.25?'rest':'guard'}      // worn out: he leans on it
  }
- const hit=(n,step)=>n===1||n===2?{key:'sweep',x:step*(n===2?1.2:.8)}:{key:'thrust',x:step*(n===3?1.9:1),sx:n===3?1.05:1}
+ const WIND=['back','charge','up','over'],hit=(n,step)=>n===1?{key:'sweep',x:step*.8}:n===3?{key:'slam',x:step*1.5}:{key:'thrust',x:step}
  // ---- Drawing. His feet are on (0, 0) and he faces right. ----
  // The loose staff, standing up around its middle. The gold ends keep their shape while it grows.
  function rod(ctx,form,long,turn,thick=1){
@@ -121,7 +122,7 @@ const StaffMoves=(()=>{
    ctx.save();ctx.translate(fist[0]*k,fist[1]*k)
    const spin=p.spin==null?0:Math.PI*2*(p.spin*p.spin*(3-2*p.spin))
    if(p.flash>0)glow(ctx,16+26*p.flash,.8*p.flash)
-   if(p.spin>0)for(let j=3;j>0;j--){ctx.globalAlpha=.13;rod(ctx,form,1,spin-j*.22*Math.sin(p.spin*Math.PI))}
+   if(p.spin>0)for(let j=5;j>0;j--){ctx.globalAlpha=(p.blur||.13)*(1-j/7);rod(ctx,form,1,spin-j*.24*Math.sin(p.spin*Math.PI))}
    ctx.globalAlpha=1;rod(ctx,form,p.long,spin,Math.min(1,.55+.45*p.long));ctx.restore()
   }
   figure(ctx,form,p.key)
