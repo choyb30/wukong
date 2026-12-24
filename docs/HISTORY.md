@@ -9,6 +9,8 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## Softer, darker shadow under Wukong (2026-12-24)
+The hard flat oval became one soft dark pad (`SHADOW` and `shade` in wukong-forms.js), painted once and sized to his form. Hayden picked it over a stronger one; no glow, ring or outline.
 ## The ice cave (v96, 2026-12-24)
 Hayden's idea: one last bonus quest after Havoc, for a demon king. He also follows to the next map (Hayden: "He can be a companion for next map"), the story map and the East Sea floor. Havoc had chained the Frost Wolf King; free, he bows to no one and attacks. Beaten and spared, he follows Wukong on the first map and slowly stops resenting him (days with every vow kept, never lost again). In the novel the 72 kings submit without a fight and have no names, so the wolf and his fight are invented. Havoc's death now sets id 190 and offers the quest before `finish` closes the map; saves already past it get "Return to the mountain". No XP, Qi or copper. Art from Google Flow, cut by tools/cut-wolf-cave.py. The snow camp's cages stand empty once Havoc is dead.
 

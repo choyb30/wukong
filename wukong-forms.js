@@ -15,6 +15,7 @@ const WukongForms=(()=>{
  const LUNGE=[4,4,8,11,14]          // how far he steps into a basic punch
  const PUNCH_AT=[.18,.68]          // part of a basic attack (0-1) when the arm is out
  const DEATH_FALL=[.25,.6]         // seconds: when he starts to fall, when he is flat on his back
+ const SHADOW={dark:.64,wide:.5,tall:.145} // shadow under his feet: darkness 0-1, then half its width and half its depth as parts of his height
 
  const names=['awakening','infant','disciple','warrior','monkeyking']
  const packed=[208,253,252,222,222]    // the same heights inside the art files
@@ -78,7 +79,17 @@ const WukongForms=(()=>{
   if(dt){p.x=x;p.y=y;p.t=t}
   return p.run
  }
- const shade=(ctx,y=-2,w=19)=>{ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,y,w,4.4,0,0,7);ctx.fill()}
+ // His shadow: one soft dark pad, painted once and stretched to the size of his form.
+ let pad=null
+ const softPad=()=>{
+  if(pad?.width)return pad
+  pad=typeof SeaMemory!=='undefined'?SeaMemory.canvas():document.createElement('canvas');pad.width=pad.height=128
+  const g=pad.getContext('2d'),v=g.createRadialGradient(64,64,0,64,64,64)
+  for(const [at,k] of [[0,1],[.42,.88],[.7,.42],[1,0]])v.addColorStop(at,'rgba(24,20,14,'+SHADOW.dark*k+')')
+  g.fillStyle=v;g.fillRect(0,0,128,128)
+  return pad
+ }
+ const shade=(ctx,form,grow=1)=>{const x=HEIGHT[form]*SHADOW.wide*grow,y=HEIGHT[form]*SHADOW.tall*grow;ctx.drawImage(softPad(),-x,-2-y,x*2,y*2)}
  const clamp=v=>Math.max(0,Math.min(1,v))
  // Extra art: a form gets eight walking directions, a fighting crouch, punches and
  // a painted defeat as soon as its table has those frames.
@@ -178,7 +189,7 @@ const WukongForms=(()=>{
   // Disciple and Monkey King sink to one knee instead: on their backs, the staff
   // would stand on end.
   const painted=has(form,'fall3'),kneel=form===2||form===4,q=clamp((s-a)/(b-a)),fall=kneel||painted?0:q*q,lift=clamp((s-1)/(d.dur-1)),H=HEIGHT[form]
-  shade(ctx,-2,19+9*fall)
+  shade(ctx,form,1+.47*fall)
   ctx.scale(r.face||1,1)
   if(painted&&has(form,'hook')){
    // Older forms: knocked back, down on his knees, onto his hands, then flat on the ground.
@@ -214,10 +225,10 @@ const WukongForms=(()=>{
   ctx.save();ctx.translate(r.x,r.y+25)
   try{
    if(r.dying){death(ctx,r,form);return true}
-   if(r.carved){shade(ctx);ctx.scale(r.face||1,1);frame(ctx,form,'stone');return true}
+   if(r.carved){shade(ctx,form);ctx.scale(r.face||1,1);frame(ctx,form,'stone');return true}
    const p=pose(r,form,maxHp)
    if(r.charging>0)chargeGlow(ctx,r.charging,r.time||0)
-   shade(ctx)
+   shade(ctx,form)
    if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
    const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)}
    if(p.dash!=null)for(const k of [2,1]){ctx.save();ctx.globalAlpha=(1-p.dash)*.3/k;place(k*11);ctx.restore()}
