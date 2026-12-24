@@ -16,10 +16,11 @@ const Underworld=(()=>{
  const FADE=.4                                            // how solid a thing is with Wukong behind it
  const TREES=170,SPIRES=[190,430]                         // height of a tree, and of the rock spires
  // =============================
- const BOX={gate:[0,0,623,567],tower:[627,0,207,524],inn:[838,0,788,508],hall:[0,571,1049,491],spire:[1053,571,216,444],tree:[1273,571,343,424],thin:[0,1066,176,374],wall:[180,1066,1040,325],wheel:[1224,1066,363,307],house:[0,1444,401,300],stall:[405,1444,320,299],hut:[729,1444,398,296],mirror:[1131,1444,208,294],banner:[1343,1444,93,281],shrine:[1440,1444,187,271],lantern:[0,1748,88,244],grave:[92,1748,155,217],boulder:[251,1748,313,191],lily:[568,1748,225,177]}
+ const BOX={gate:[0,0,623,567],tower:[627,0,207,524],inn:[838,0,788,508],hall:[0,571,1049,491],spire:[1053,571,216,444],tree:[1273,571,343,424],thin:[0,1066,176,374],wall:[180,1066,1040,325],wheel:[1224,1066,363,307],house:[0,1444,401,300],stall:[405,1444,320,299],hut:[729,1444,398,296],mirror:[1131,1444,208,294],banner:[1343,1444,93,281],shrine:[1440,1444,187,271],grave:[0,1748,155,217],boulder:[159,1748,313,191],lily:[476,1748,225,177]}
  // The first area's own sheet, art/underworld-springs.webp. railL and railR are the terrace's front railings: they stand before him.
- const SPRINGS={terrace:[0,0,1033,525],railL:[0,205,386,197],railR:[648,205,385,197],home:[1037,0,326,471],spring:[0,529,664,399],well:[668,529,269,370],table:[941,529,451,315],cart:[0,932,379,300],burner:[383,932,156,297],rope:[543,932,283,245],jars:[830,932,259,241],wood:[1093,932,223,169]}
+ const SPRINGS={terrace:[0,0,1033,525],home:[1037,0,326,471],spring:[0,529,664,399],shrineT:[668,529,246,340],wood:[918,529,482,340],well:[0,932,258,340],lantern:[262,932,99,300],table:[365,932,539,300],lanternT:[908,932,109,300],burner:[1021,932,156,297],cart:[0,1276,520,277],rope:[524,1276,283,245],jars:[811,1276,259,241],railL:[0,205,386,197],railR:[648,205,385,197]}
  for(const [k,b] of Object.entries(SPRINGS))BOX[k]=[...b,'springs']
+ const TURNED={lantern:'lanternT',shrine:'shrineT'},TURN=[20,70],TURN_REACH=7   // turned drawings, used where the nearest road (in metres) slants between these degrees
  const FLAT=['rope','terrace']                            // these lie on the ground: he is always drawn over them
  const pt=(x,y)=>({x,y})
  function hash(a,b,c=0){let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296}
@@ -74,7 +75,7 @@ const Underworld=(()=>{
   const roadAt=(x,y,but)=>{let d=1e9;for(const r of roads)if(r!==but)for(const q of r.pts){const n=Math.hypot(q[0]-x,q[1]-y)-r.half;if(n<d)d=n}return d}
   const HOUSES=['hall','inn','house','hut','tower','wheel']
   const things=[],feet=[],moved=[]
-  const DEEP={gate:0,hall:9,inn:7,house:6,hut:6,tower:4,stall:3,shrine:3,home:2,table:3.4,jars:2,well:3,cart:3,burner:1.4,wood:2,wheel:4,mirror:3,grave:1,boulder:4,spire:3,tree:1.4,thin:1.2,banner:.6,lantern:1.1,lily:0}
+  const DEEP={gate:0,hall:9,inn:7,house:6,hut:6,tower:4,stall:3,shrine:3,home:2,table:3.4,jars:2,well:3,cart:3,burner:1.4,wood:2,wheel:4,mirror:3,grave:1,boulder:4,spire:3,tree:1.4,thin:1.2,banner:.6,lantern:1.1,lanternT:1.1,shrineT:3,lily:0}
   const width=(k,h)=>BOX[k][2]/BOX[k][3]*h/M
   const free=(k,x,y,h,own)=>{
    const w=width(k,h)*(k==='tree'||k==='thin'?.12:.47),d=DEEP[k]
@@ -130,12 +131,21 @@ const Underworld=(()=>{
    for(let i=1;i<r.pts.length;i++){
     const a=r.pts[i-1],b=r.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);since+=l;if(since<LAMPS[r.kind]||l>9)continue
     const u=(b[0]-a[0])/l,v=(b[1]-a[1])/l
-    for(const s of [side,-side]){const x=b[0]-v*s*(r.half+1.9),y=b[1]+u*s*(r.half+1.9);if(inYard(x,y)||roadAt(x,y)<1.3||roadAt(x,y,r)<4||wet(x,y)<2||feet.some(f=>x>f[0]-2&&x<f[2]+2&&y>f[1]-2&&y<f[3]+2)||things.some(o=>o.k==='lantern'&&Math.hypot(o.x/M-x,o.y/M-y)<16))continue;add('lantern',x,y,100);since=0;side=-s;break}
+    for(const s of [side,-side]){const x=b[0]-v*s*(r.half+2.6),y=b[1]+u*s*(r.half+2.6);if(inYard(x,y)||roadAt(x,y)<1.3||roadAt(x,y,r)<4||wet(x,y)<2||feet.some(f=>x>f[0]-2&&x<f[2]+2&&y>f[1]-2&&y<f[3]+2)||things.some(o=>(o.k==='lantern'||o.k==='shrine')&&Math.hypot(o.x/M-x,o.y/M-y)<16||o.k==='burner'&&Math.hypot(o.x/M-x,o.y/M-y)<5))continue;add('lantern',x,y,100);since=0;side=-s;break}
    }
   }
+  // What stands beside a slanting road is turned with it: its foot runs along the road's edge and its front looks at the road.
   for(const o of things){
-   if(o.k==='lantern')lamp(o.x,o.y,300,LAMP_LIGHT,o.h*.75)
-   else if(o.k==='shrine')lamp(o.x,o.y,230,LAMP_LIGHT,o.h*.4)
+   if(!TURNED[o.k]||o.y/M<0)continue
+   const x=o.x/M,y=(o.y-6)/M;let d=TURN_REACH,q=null
+   for(const w of roads)for(let i=1;i<w.pts.length;i++){const a=w.pts[Math.max(0,i-2)],b=w.pts[Math.min(w.pts.length-1,i+1)],n=Math.hypot(w.pts[i][0]-x,w.pts[i][1]-y)-w.half;if(n<d&&Math.hypot(b[0]-a[0],b[1]-a[1])<30){d=n;q=[a,b]}}
+   if(!q||inYard(x,y)&&!o.free)continue
+   const u=q[1][0]-q[0][0],v=q[1][1]-q[0][1],lean=Math.abs(Math.atan(v/(u||1e-6)))*57.3
+   if(lean>TURN[0]&&lean<TURN[1]){o.k=TURNED[o.k];o.w=BOX[o.k][2]/BOX[o.k][3]*o.h;o.flip=u*v<0}
+  }
+  for(const o of things){
+   if(o.k==='lantern'||o.k==='lanternT')lamp(o.x,o.y,300,LAMP_LIGHT,o.h*.75)
+   else if(o.k==='shrine'||o.k==='shrineT')lamp(o.x,o.y,230,LAMP_LIGHT,o.h*.4)
    else if(o.k==='inn')for(const q of [-.44,-.19,.16,.43])lamp(o.x+o.w*q,o.y,200,GOLD,o.h*.3)
    else if(o.k==='home')lamp(o.x,o.y,430,GOLD,o.h*.65)
    else if(o.k==='mirror')lamp(o.x,o.y,460,GOLD,o.h*.6)
@@ -201,6 +211,7 @@ const Underworld=(()=>{
  function cell(i,j){
   const id=i+','+j;let k=cells.get(id);if(k)return k
   const list=[],feet=[],X=i*512,Y=j*512,put=(k,x,y,h,flip,foot)=>{list.push({k,x,y,h,w:BOX[k][2]/BOX[k][3]*h,flip});if(foot)feet.push([x,y-foot*.35,foot,foot*.55])}
+  const keep=P.things.filter(o=>/^(lantern|shrine|burner)/.test(o.k)&&o.x>X-90&&o.x<X+602&&o.y>Y-60&&o.y<Y+780),covers=(x,y)=>keep.some(o=>Math.abs(o.x-x)<62&&y>o.y-24&&y-o.y<190)   // no tree grows up in front of a light
   const near=(x,y,d)=>bit(x-d,y,2)||bit(x+d,y,2)||bit(x,y-d,2)||bit(x,y+d,2)
   const hides=(x,y)=>[60,110,160,220,290].some(d=>bit(x-40,y-d,2)||bit(x+40,y-d,2))   // a tall rock south of a road or a yard would stand in front of him
   for(let v=0;v<8;v++)for(let u=0;u<8;u++){
@@ -215,7 +226,7 @@ const Underworld=(()=>{
    }
    const o=landAt(x,y),field=D.FIELDS.some(f=>((x/M-f[0])/f[2])**2+((y/M-f[1])/f[3])**2<1)
    if(field&&q<.62){put('lily',x,y,44+s*20,flip,0);continue}
-   let t=o.trees*(hash(a>>2,b>>2,8)<.5?1.7:.35);if(q<t){if(!near(x,y,16))put(s<.6?'tree':'thin',x,y,TREES*(.75+s*.7),flip,11);continue}
+   let t=o.trees*(hash(a>>2,b>>2,8)<.5?1.7:.35);if(q<t){if(!near(x,y,16)&&!covers(x,y))put(s<.6?'tree':'thin',x,y,TREES*(.75+s*.7),flip,11);continue}
    t+=o.rocks*(hash(a>>2,b>>2,9)<.4?1.6:.4);if(q<t){const big=s>.82&&!hides(x,y);if(!near(x,y,big?56:24+s*30)){put(big?'spire':'boulder',x,y,big?150+s*90:30+s*55,flip,big?34:14+s*24)}continue}
    t+=o.lilies||0;if(q<t){put('lily',x,y,38+s*16,flip,0);continue}
    if(q<t+(o.graves||0)&&!near(x,y,16))put('grave',x,y,54+s*24,flip,14)
