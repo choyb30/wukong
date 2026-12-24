@@ -18,7 +18,8 @@ const MountainLedge=(()=>{
   {name:'basin',x0:14950,x1:27240,y:11200,way:[[14950,0],[17500,20],[21700,-60],[24500,-900],[27240,-2000]]},
   {name:'pine',x0:500,x1:11800,y:10870,way:[[500,-1170],[3000,-470],[6173,0],[9000,230],[11800,330]]},
   {name:'ravine',x0:1200,x1:12150,y:6500,snow:true,way:[[1200,-1900],[5000,-620],[8684,0],[10300,100],[12150,1180]]},
-  {name:'summit',x0:14900,x1:25600,y:6500,way:[[14900,1150],[16700,250],[17900,0],[19500,0],[21500,-350],[25600,-2000]],snow:true,lookout:{x:18680,size:310},valley:{x0:18205,x1:19155,deep:450},from:{x:18300,y:5478}}
+  {name:'summit',x0:14900,x1:25600,y:6500,way:[[14900,1150],[16700,250],[17900,0],[19500,0],[21500,-350],[25600,-2000]],snow:true,lookout:{x:18680,size:310},valley:{x0:18205,x1:19155,deep:450},from:{x:18300,y:5478}},
+  {name:'den',x0:23620,x1:25900,y:3180,way:[[23620,170],[24300,0],[25100,0],[25900,-190]],snow:true,straight:true}   // the ice cave is in this one (wolf-cave.js)
  ]
  // Side roads added so that the long cliffs have stairs people would use: from, through, to.
  const PASSES=[

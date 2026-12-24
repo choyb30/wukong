@@ -59,14 +59,13 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   r.hp=73;r.foes=[];step(.03);r.regroup=0;step(.03)
   if(r.hp!==73||r.wave!==2)throw Error('carry after reset')
   withdraw(r,goal(r))
-  if(run||db.checkpoint.wave!==0)throw Error('retreat')
-  startFight();active=false
+  if(!run?.travel||run.hp!==73||db.checkpoint.wave!==0)throw Error('retreat')
   run.travel.auto=true
   for(let i=0;i<900&&run.travel;i++)step(.03)
   if(!run.fighter.fighting)throw Error('missing combat marker')
  })
  await p.reload()
- assert(await p.evaluate(()=>{startFight();return !run&&db.checkpoint.wave===0&&!db.fighter.fighting}))
+ assert(await p.evaluate(()=>{startFight();return !!run?.travel&&db.checkpoint.wave===0&&!db.fighter.fighting}))
  console.log('PASS retreat and combat reload reset')
  const stages=await p.evaluate(()=>{
   startFight();active=false

@@ -27,6 +27,11 @@ const SLOW_FRAME=26               // milliseconds; more than half the frames slo
 // ===== ATTACK TUNING · young forms (Awakening, Infant): Basic combo + Heavy slam =====
 const BASIC_COMBO_POWER=[.85,1,1,1.6]      // damage × for combo hits 1-4 (hit 3 hits everyone close, hit 4 knocks back)
 const BASIC_COMBO_DELAY=[.32,.36,.42,.62]  // seconds before the next combo hit
+// Disciple, Warrior and Monkey King: the same four hits. Power and pace add up to the same total (4.2),
+// so he hurts as much per second as with even punches. Change one list, change the other.
+const GROWN_COMBO_POWER=[.8,.9,.9,1.6]     // damage × for hits 1-4 (hit 3 hits everyone close, hit 4 knocks back)
+const GROWN_COMBO_PACE=[.85,.9,1,1.45]     // time each hit takes, compared with a plain punch
+const GROWN_SWEEP=72                       // reach of hit 3 (longer for the bigger forms)
 const COMBO_RESET=1.1             // seconds without a hit before the combo starts again at hit 1
 const HEAVY_POWER=3.2             // Heavy slam damage × (hits everything around you)
 const HEAVY_RADIUS=82             // Heavy slam reach (world units)
@@ -150,6 +155,8 @@ function migrate(x){
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
+ // The Frost Wolf King (2026-12-24): since when he walks with Wukong, and how many full days he has seen. Older saves have none.
+ if(x.wolf)x.wolf={won:x.wolf.won===true,from:/^\d{4}-\d{2}-\d{2}$/.test(x.wolf.from)?x.wolf.from:key(0),trust:Number.isSafeInteger(x.wolf.trust)&&x.wolf.trust>0?x.wolf.trust:0,step:[1,2,3].includes(x.wolf.step)?x.wolf.step:1}
  // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
  if(x.village)x.village=VillageGames.clean(x.village)
  x.version=SAVE_VERSION
@@ -349,6 +356,15 @@ function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE
 const tireless=f=>f.boss||f.phase2||f.unit==='Chieftain'&&!f.captain||f.unit==='Havoc'||f.unit==='PV_Commander'
 const fortFight=(r,f)=>!!(r.fighter||r.roam?.pack?.pvCamp||f.roamer&&f.unit)   // shields and armour count
 const swinging=f=>!!(f.plan||f.dash)
+// The moment when a roll away from this enemy counts as perfect. dodgeNow uses it, and MobAnim lights him up in jade for exactly as long.
+// A faker who is holding his blow does not count, nor does anyone who is stunned or trapped.
+function dodgeOpens(f,r){
+ if(r.travel||r.dying||f.hp<=0||f.stunned>0||!Fighter.sturdy(f)&&(f.trap>0||r.buff[2]>0))return false
+ const first=onFirstMap(),p=f.plan
+ if(HavocBoss.imminent(f))return true
+ if(first&&f.hold>0&&p&&p.left<=FEINT_AT)return false
+ return !!p&&p.left<=(first?PERFECT_WINDOW:.42)&&dist(f,r)<185||!!f.dash&&!f.dash.hit&&dist(f,r)<150
+}
 function mayStrike(f,r){
  if(!onFirstMap()||tireless(f))return true
  const turns=(r.fighter?TURNS_CAMP:TURNS_QUEST)[Math.min(9,Math.max(0,r.wave-1))]+(r.combat?.strong?1:0),now=r.fxTime||0
@@ -880,7 +896,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
   if(cp.blessing){
    if(run.subzone&&run.wave===5)run.journeyCard=LingtaiInterlude.TRANSITIONS.departToLingtai
    run.blessing=true;deck();paint();blessings();return}
- }if(run.fighter){if(run.fighter.fighting)return Fighter.reset(run);Fighter.prepare(run);if(!cp)saveQuest(run)} }
+ }if(run.fighter){if(run.fighter.fighting)Fighter.leave(run);else{Fighter.prepare(run);if(!cp)saveQuest(run)}} }
  active=true;panel.innerHTML='';last=performance.now();deck();focusHUD()
 }
 const stages=10
@@ -1570,7 +1586,7 @@ function engageRoam(r,p){
  beginCombat(r);ArenaMist.enter(r);deck()
 }
 function roamDone(r,won){
- if(r.fighter&&!won&&!r.roam?.pack?.pvCamp)return Fighter.reset(r); r.combat=null
+ if(r.fighter&&!won&&r.hp<=0&&!r.roam?.pack?.pvCamp)return Fighter.reset(r); r.combat=null
  if(r.hall)return settleLion(r,won)
  const p=r.roam.pack
  ArenaMist.leave(r)
@@ -1636,7 +1652,7 @@ function leash(body,center,radius){
  body.y=center.y+(body.y-center.y)*radius/distance
 }
 function withdraw(r,n){
- if(r.fighter)return Fighter.reset(r); r.combat=null
+ if(r.fighter)return Fighter.leave(r); r.combat=null
  ArenaMist.leave(r)
  n.pack=r.foes
  for(const f of n.pack)Object.assign(f,{plan:null,dash:null,trap:0,venom:0,t:1,flash:0,release:0,hop:0,returning:true})
@@ -3530,6 +3546,7 @@ function mapBuild(level,forts=false){
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild)MapMatch.tidy(wild)
  if(wild)window.MonkeyVillage?.roads(wild)   // the monkey village: its lanes, floors and buildings
+ if(wild)window.WolfCave?.roads(wild,nodes)   // the track from Havoc's broken back fence to the ice cave
  if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
@@ -3832,7 +3849,7 @@ function mapBuild(level,forts=false){
    const land=biomeOf(o.x,o.y);if(land.snow>=.5?COLD[o.kind]:land.snow<.3&&WARM[o.kind])o.kind=swap
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
-  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes);window.MonkeyVillage?.clear(X,Y,out,wild)
+  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes);window.MonkeyVillage?.clear(X,Y,out,wild);window.WolfCave?.clear(X,Y,out)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3893,7 +3910,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -5544,8 +5561,9 @@ function mapSpeed(r,push,touch){
  return MAP_WALK*Math.min(1,push/12)*(1-t)+top*t
 }
 function explore(r,dt,x,y){
+ if(r.den)return WolfCave.explore(r,dt,x,y)   // inside the ice cave (wolf-cave.js)
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
- if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
+ if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.leave(r,true);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
  r.time+=dt;r.fxTime+=dt
  ArenaMist.tick(r,dt)
@@ -6276,6 +6294,7 @@ function propsView(m,r,cy,h,front){
  if(front!==undefined)window.OpeningTrail?.draw(c,r,cy,h,front)
  window.SnowCamp?.draw(c,r,cy,h,front)
  window.NorthRoad?.draw(c,r,cy,h,front)
+ window.WolfCave?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
  if(r.mini&&front!==undefined)VillageGames.draw(c,r,cy,front)
  if(front)window.MonkeyVillage?.haze(c,r,h)
@@ -6308,6 +6327,7 @@ function ridgeView(r){
  c.restore()
 }
 function walkView(r){
+ if(r.den)return WolfCave.view(r)
  if(window.JadeSeal?.atBank(r))return JadeSeal.paintBank(r)
  const m=r.land,n=goal(r),h=gameHUD.height,cy=gameHUD.center(),q=mission(r)
  signCount=0;collectSigns=!!m.wild&&!r.subzone
@@ -6374,7 +6394,7 @@ function walkView(r){
   if(face)c.drawImage(face,guide.x-36,guide.y-41+Math.sin(r.time*3)*2,72,72)
   mapLabel(guide.x,guide.y+47,'Talk · '+atlas[m.id][3].split('|')[0],'#92ffdc')
  }
- if(m.tall)propsView(m,r,cy,h,false)
+ if(m.tall)propsView(m,r,cy,h,false);else window.WolfCave?.draw(c,r,cy,h,false)
  if(m.wild&&window.PeachValley)PeachValley.drawWorld(r,cy,h)
  if(r.stops){drawTrailStops(r,cy,h);southCamp.draw(r,cy,h)}
  if(q?.type==='rescue')childrenView(r,cy)
@@ -6478,7 +6498,7 @@ function walkView(r){
    c.strokeStyle='#ffe276';c.lineWidth=8*q;c.beginPath();c.arc(0,8,rad,0,Math.PI*2);c.stroke()
    c.fillStyle='rgba(255,212,84,'+(q*.22)+')';c.beginPath();c.arc(0,8,rad,0,Math.PI*2);c.fill()
   }else{
-   c.rotate(s.a);c.strokeStyle='#fff3ba';c.lineWidth=7*q;c.lineCap='round'
+   c.rotate(s.a);if(s.big)c.scale(1.45,1.45);c.strokeStyle='#fff3ba';c.lineWidth=7*q;c.lineCap='round'
    c.beginPath();c.arc(0,0,28,-1.05,1.05);c.stroke()
    c.strokeStyle='#ffb938';c.lineWidth=3.5*q;c.beginPath();c.arc(2,0,32,-.85,.85);c.stroke()
   }
@@ -6499,7 +6519,7 @@ function walkView(r){
    c.strokeText(r.callout.text,cx,cy2);c.fillText(r.callout.text,cx,cy2);c.restore()
   }
  }
- if(m.tall)propsView(m,r,cy,h,true)
+ if(m.tall)propsView(m,r,cy,h,true);else window.WolfCave?.draw(c,r,cy,h,true)
  if(m.wild){
   if(m.biomeOf){
    const b=m.biomeOf(r.px,r.py)
@@ -6623,7 +6643,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.guard||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.den||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)
@@ -7121,6 +7141,7 @@ function magicHit(f,amount,basic=false){
  if(fortFight(run,f))hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
+ return hit
 }
 function cast(i){
  let r=run
@@ -7328,8 +7349,9 @@ function retreatFight(){
  const r=run
  if(!r||r.travel)return
  combatTouch=null;drag=null;keys.clear();r.charging=0;r.dying=null;r.hitAnim=null
- if(r.fighter&&!r.roam?.pack?.pvCamp)return Fighter.reset(r)
- active=true;panel.innerHTML=''
+ // Beaten already: leaving is no way out of a defeat.
+ if(r.hp<=0&&shrineRises(r))return riseAtShrine(r)
+ active=true;panel.innerHTML='';last=performance.now()
  if(r.roam){
   if(r.roam.pack?.pvCamp)r.pvGraceUntil=(r.time||0)+4.5
   return roamDone(r,false)
@@ -7353,6 +7375,12 @@ function drinkBrewNow(){
  deck()
  return true
 }
+// Grown forms: which of the four hits comes next, and which fist it uses.
+function nextHit(r){
+ const step=r.time-(r.comboAt??-99)<COMBO_RESET?((r.combo??-1)+1)%4:0
+ r.combo=step;r.comboAt=r.time;r.hand=step%2?-1:1
+ return step
+}
 function triggerBasicTap(r){
  if(!active||!r||r.stone||r.dying||r.dodge||r.cloudTarget||r.animal)return false
  r.charging=0
@@ -7369,8 +7397,9 @@ function triggerBasicTap(r){
    r.cool=BASIC_COMBO_DELAY[step]*.85
   }else{
    r.aim=Math.atan2(Math.sin(a),Math.abs(Math.cos(a)))
-   r.swing=1;r.swingDuration=.36;r.cool=.36;r.hand=-(r.hand||1)
-   r.slashFX={x:r.px+Math.cos(a)*32,y:r.py+Math.sin(a)*26,a,t:.20,heavy:false}
+   const step=nextHit(r)
+   r.swing=1;r.swingDuration=r.cool=.36*GROWN_COMBO_PACE[step]
+   r.slashFX={x:r.px+Math.cos(a)*32,y:r.py+Math.sin(a)*26,a,t:.20,heavy:false,big:step>1}
   }
   return true
  }
@@ -7844,6 +7873,8 @@ const HabitQi=(()=>{
    r.pop={x:f.x,y:f.y-12,value:'-'+dmg+(crit?' CRIT!':''),life:.65}
   }
  }
+ // One Sunder Slam is free in the first foothill camp, once per save, so everyone gets a taste of what habits pay for.
+ const free=(r,keyName)=>keyName==='sunder'&&!!r?.fighter&&!r.fighter.taste&&!r.travel&&!r.roam&&!r.gorgeBattle&&!r.ravine&&!unlimited()&&Fighter.index(r.fighter)===0
  function cast(r,keyName){
   const spec=SKILLS[keyName]
   if(!r||!spec||!active||r.travel||r.stone||r.dying||r.cloudTarget||r.animal)return false
@@ -7851,11 +7882,13 @@ const HabitQi=(()=>{
   const cap=max(r)
   if(r.qi==null)r.qi=cap
   if((r.qiCd[keyName]||0)>0)return false
-  if(r.qi<spec.cost){
+  const gift=free(r,keyName)
+  if(!gift&&r.qi<spec.cost){
    r.callout={text:'NEED '+spec.cost+' QI',col:'#8ce9cc',t:.7,x:r.x,y:r.y-40}
    return false
   }
-  r.qi=Math.max(0,r.qi-spec.cost)
+  if(gift){r.fighter.taste=true;Fighter.checkpoint(r)}
+  else r.qi=Math.max(0,r.qi-spec.cost)
   r.qiCd[keyName]=unlimited()?1.5:spec.cd
   r.punch=null;r.charging=0;r.chase=false;r.tapQueued=null;r.dodge=null
   const near=r.foes.find(f=>f.hp>0)
@@ -8113,7 +8146,7 @@ const HabitQi=(()=>{
    }
   }
  }
- return {SKILLS,max,refill,gain,cast,stoneShellBurst,tick,drawGround,drawProps}
+ return {SKILLS,max,refill,gain,free,cast,stoneShellBurst,tick,drawGround,drawProps}
 })()
 function heroSprite(r){
  if(!r.legacyStrip&&WukongForms.draw(c,r,formStage,stats?.hp))return
@@ -8442,18 +8475,22 @@ function step(dt){
  r.pending=true;r.chase=false;r.tapQueued=null
  const target=r.foes[0]
  r.face=target.x<r.x?-1:1;r.aim=Math.atan2(target.y-r.y,Math.abs(target.x-r.x))
- r.swing=1;r.swingDuration=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1);r.hand=-(r.hand||1)
- r.cool=r.fighter?.38:r.swingDuration}
+ const pace=GROWN_COMBO_PACE[nextHit(r)],even=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1)
+ r.swing=1;r.swingDuration=even*pace
+ r.cool=(r.fighter?.38:even)*pace}
  if(r.pending&&r.swing<=.55){
  r.pending=false
  let hitAny=false
+ const step=r.combo||0,sweep=step===2,a=Math.atan2(Math.sin(r.aim),r.face*Math.cos(r.aim))
  for(const f of r.foes){
- if(!near(f)||f.hp<=0)continue
+ if(!(near(f)||sweep&&dist(f,r)<=GROWN_SWEEP)||f.hp<=0)continue
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
- if(formStage!==3&&dot<0)continue
- magicHit(f,stats.atk*r.power*strikePower(),true);hitAny=true
- if(formStage===2)break
+ if(formStage!==3&&!sweep&&dot<0)continue
+ const hurt=magicHit(f,stats.atk*r.power*strikePower()*GROWN_COMBO_POWER[step],true);hitAny=true
+ if(step===3&&hurt&&!f.boss&&!Fighter.sturdy(f)){f.x=clampX(f.x+Math.cos(a)*26);f.y=clampY(f.y+Math.sin(a)*26)}
+ if(formStage===2&&!sweep)break
  }
+ r.slashFX={x:r.x+Math.cos(a)*32,y:r.y+Math.sin(a)*26,a,t:.20,heavy:false,big:step>1}
  if(hitAny)window.FightSounds?.hit()
  if(hitAny)r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
  }
@@ -9174,7 +9211,7 @@ function paint(){
    c.strokeStyle='#ffe276';c.lineWidth=8*q;c.beginPath();c.arc(0,8,rad,0,Math.PI*2);c.stroke()
    c.fillStyle='rgba(255,212,84,'+(q*.22)+')';c.beginPath();c.arc(0,8,rad,0,Math.PI*2);c.fill()
   }else{
-   c.rotate(s.a);c.strokeStyle='#fff3ba';c.lineWidth=7*q;c.lineCap='round'
+   c.rotate(s.a);if(s.big)c.scale(1.45,1.45);c.strokeStyle='#fff3ba';c.lineWidth=7*q;c.lineCap='round'
    c.beginPath();c.arc(0,0,28,-1.05,1.05);c.stroke()
    c.strokeStyle='#ffb938';c.lineWidth=3.5*q;c.beginPath();c.arc(2,0,32,-.85,.85);c.stroke()
   }
@@ -9307,7 +9344,7 @@ function dodgeNow(vx,vy){
  const len=Math.hypot(d.x,d.y)||1,dx=d.x/len,dy=d.y/len
  const ox=r.travel?r.px:r.x,oy=r.travel?r.py:r.y
  const skill=onFirstMap()&&!r.travel,now=r.fxTime||0
- const threats=r.travel?[]:r.foes.filter(f=>HavocBoss.imminent(f)||(f.plan&&f.plan.left<=(skill?PERFECT_WINDOW:.42)&&dist(f,r)<185)||(f.dash&&dist(f,r)<150))
+ const threats=r.travel?[]:r.foes.filter(f=>dodgeOpens(f,r))
  const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<DODGE_REST
  r.rolledAt=perfect?undefined:now
  r.dodge={t:0,dx,dy,tired};r.inv=Math.max(r.inv||0,tired?TIRED_SAFE:DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN

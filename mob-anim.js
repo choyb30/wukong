@@ -155,6 +155,28 @@ const MobAnim=(()=>{
  function shadow(g,foot,w){
   g.fillStyle='#21112852';g.beginPath();g.ellipse(0,foot,w,w*.2,0,0,7);g.fill()
  }
+ // Draws one frame. While a dodge would be perfect the enemy himself lights up jade, the colour of the PERFECT DODGE words (gold was lost on the sand);
+ // a hit is a plain white blink, so the two never look alike. No marks on the ground (Hayden's rule).
+ const GLOW='#12f0c0',GLOW_FILL=.11,GLOW_RIM=.05,GLOW_EDGE=.016   // colour, how strongly it covers him, how strong the edge is, its width as a share of the picture. Keep it faint: Hayden found .7 far too obvious
+ let veil=null,veiled=''
+ function lit(g,on,img,sx,sy,sw,sh,dx,dy,dw,dh){
+  if(!on)return g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh)
+  const w=Math.ceil(sw),h=Math.ceil(sh)
+  veil??=SeaMemory.canvas()
+  if(veil.width<w||veil.height<h){veil.width=Math.max(veil.width,w);veil.height=Math.max(veil.height,h);veiled=''}
+  const key=(img.src||img.width+'x'+img.height)+sx+','+sy
+  if(key!==veiled||veil.of!==img){
+   veiled=key;veil.of=img
+   const v=veil.getContext('2d');v.globalCompositeOperation='source-over';v.clearRect(0,0,veil.width,veil.height)
+   v.drawImage(img,sx,sy,sw,sh,0,0,w,h);v.globalCompositeOperation='source-in';v.fillStyle=GLOW;v.fillRect(0,0,veil.width,veil.height)
+  }
+  const e=dh*GLOW_EDGE
+  g.save();g.globalAlpha*=GLOW_RIM
+  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]])g.drawImage(veil,0,0,w,h,dx+u*e,dy+v*e,dw,dh)
+  g.restore()
+  g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh)
+  g.save();g.globalAlpha*=GLOW_FILL;g.drawImage(veil,0,0,w,h,dx,dy,dw,dh);g.restore()
+ }
  // g is already moved to the enemy's position. Returns false when art is not ready.
  function draw(g,f,r,size){
   const m=entry(f)
@@ -177,7 +199,7 @@ const MobAnim=(()=>{
   g.scale(P.face*scale*(1-breath*.6),scale*(1+breath))
   g.rotate(P.lean+(!P.legs&&m.move==null&&!m.boss?Math.sin(f.gait||0)*moving*.035:0))
   const x=P.frame*s.frameW,y=P.row*s.frameH
-  g.drawImage(s.tile,x,y,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH)
+  lit(g,!!r.foes&&!r.travel&&dodgeOpens(f,r),s.tile,x,y,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH)
   if(P.flash){
    g.globalCompositeOperation='lighter';g.globalAlpha*=.75
    g.drawImage(s.tile,x,y,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH)
@@ -220,6 +242,6 @@ const MobAnim=(()=>{
   g.restore()
   return true
  }
- return {MOB_SHEETS,FILES,key,draw,painted,top,tick,load,release,prop,shot,gale,live,get area(){return area}}
+ return {MOB_SHEETS,FILES,key,draw,lit,painted,top,tick,load,release,prop,shot,gale,live,get area(){return area}}
 })()
 window.MobAnim=MobAnim

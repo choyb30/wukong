@@ -74,7 +74,7 @@ startFight();active=false;check(r.wave===8,'pulses')
 take();check(has(86),'scout')
 NorthRoad.setup(m);check(mission(r).label==='Follow the drag marks','trail')
 r.collected.push(...NorthRoad.FREED);{const o=NorthRoad.at;go({x:o.x+NorthRoad.W+90,y:o.y+NorthRoad.EAST+6})}check(r.wave===9,'road north')
-fight(10);check(db.wins===1&&!db.checkpoint,'victory')
+fight(10);check(db.wins===0&&/broken chain/.test(panel.textContent)&&run.collected.includes(190),'the ice cave offer');WolfCave.moveOn();check(db.wins===1&&!db.checkpoint,'victory')
 return steps
 })
  )

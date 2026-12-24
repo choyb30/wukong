@@ -49,7 +49,9 @@ async function one(b,id){
  assert(said>=3,id+' played')
  await p.waitForFunction(()=>!StoryScenes.busy);await p.waitForTimeout(300)
  if(id==='farewell'){assert(await p.evaluate(()=>StoryScenes.filming),'the raid film follows');await p.click('#storyFilm .ssSkip');await p.waitForTimeout(300)}
- if(id==='fall'){assert(await p.evaluate(()=>window.alone),'he fights alone');await p.waitForFunction(()=>db.wins===1)}
+ if(id==='fall'){assert(await p.evaluate(()=>window.alone),'he fights alone')}
+ if(id==='fall'||id==='troop'){   // Havoc is down: the ice cave is offered first, then the next map
+  await p.waitForFunction(()=>/broken chain/.test(document.body.textContent));await p.evaluate(()=>WolfCave.moveOn());await p.waitForFunction(()=>db.wins===1)}
  if(id.endsWith('rage'))assert.deepEqual(await p.evaluate(()=>[active,K.hv.roared,K.phase2,!run.travel]),[true,true,true,true],'the fight goes on with his roar')
  if(id==='seal'){   // nobody is moved, the road to the first camp is on the map, and the first gust blows by itself without using up the tip
   await p.waitForFunction(()=>run.wind,null,{timeout:20000})

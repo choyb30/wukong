@@ -9,6 +9,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## The ice cave (v96, 2026-12-24)
+Hayden's idea: one last bonus quest after Havoc, for a demon king. He also follows to the next map (Hayden: "He can be a companion for next map"), the story map and the East Sea floor. Havoc had chained the Frost Wolf King; free, he bows to no one and attacks. Beaten and spared, he follows Wukong on the first map and slowly stops resenting him (days with every vow kept, never lost again). In the novel the 72 kings submit without a fight and have no names, so the wolf and his fight are invented. Havoc's death now sets id 190 and offers the quest before `finish` closes the map; saves already past it get "Return to the mountain". No XP, Qi or copper. Art from Google Flow, cut by tools/cut-wolf-cave.py. The snow camp's cages stand empty once Havoc is dead.
+
 ## Monkey village and five games (v92, 2026-12-24)
 Hayden's idea: a big village as training camp and temporary home while the Jade Lion holds the cave. monkey-village.js draws it in three looks that follow the story. village-games.js holds Painted Tiles (his idea), peach dodge, camp race, sparring and fishing. Only for fun: trophies, best scores and tales, never XP, Qi, copper or power. In quest 9 Elder Gibbon and the tea vendor are gone, and the orchard, race and sparring games are closed until the troop is back. After the story the village can be visited in practice mode, in its full look. Old village scenery is removed in `clear`, not in the lists that made it.
 
@@ -980,3 +983,10 @@ Tiles, peach dodge, camp race and sparring made harder on request; fishing untou
 
 ## A clear start on Map 1 (v95, 2026-12-24)
 Hayden: "after the cut scene you kinda just get placed randomly at the start. we get told to go red ridge but we dont know what direction that is". The opening scene (`seal`) now happens at the starting spot; the view flies to the sealed bridge and to the first camp and back (`fly` steps). The elder names Smoldering Foothill, west. Havoc walks off down the west road. opening-trail.js: footprints, toys, a burnt cart, a cold campfire, smoke over the camp, the first gust for free, the map cleared along the road. All gone after camp 1. No guide, arrow or marker, on purpose. #start plays it unsaved: replays can now hold the four camps, and `Fighter.checkpoint` does nothing in a replay.
+
+## Combat fixes: retreat, combo, dodge flash, free Sunder (2026-12-24, on v95)
+- The dodge flash went from 70% cover to 11% with a faint edge: Hayden found it too obvious and asked for a subtle tell.
+- Retreat from a foothill camp or patrol showed DEFEAT and gave full health at a shrine. Now he stands on the road outside with the health he had; the camp starts over and used brews stay used. Closing the game mid-fight does the same.
+- Disciple, Warrior and Monkey King have the four-hit combo (hit 3 reaches everyone close, hit 4 is the big one and knocks back). Damage per second measured within 2% of v95.
+- An enemy lights up jade for exactly the moment a roll counts as perfect. Gold was tried first and got lost on the sand. Havoc's gales and thrown blade now count only when they are about to hit, not for their whole flight.
+- One free Sunder Slam in the first camp, put into an empty slot.

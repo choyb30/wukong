@@ -97,7 +97,7 @@ const MobAnimator=(()=>{
   a.hold=Math.max(a.hold,delay);s.stop=Math.max(s.stop,delay)
   const hero=s.hero
   hero.time=r.time;hero.walk=r.walk;hero.swing=r.swing;hero.face=r.face;hero.aim=r.aim
-  hero.hand=r.hand;hero.carved=r.carved;hero.hitAnim=r.hitAnim;hero.dying=r.dying
+  hero.hand=r.hand;hero.combo=r.combo;hero.carved=r.carved;hero.hitAnim=r.hitAnim;hero.dying=r.dying
   hero.punch=r.punch?Object.assign(s.punch,r.punch):null
   if(heavy)shake(s,(f.unit==='Havoc'||f.unit==='PV_Commander')&&f.phase2?4:2.8)
  }
@@ -211,7 +211,7 @@ const MobAnimator=(()=>{
   g.save()
   oval(g,0,foot,size*.4,6,'#3A2B203d');oval(g,0,foot,size*.29,3.7,'#3A2B2044')
   g.translate(a.face*a.dx,foot+a.dy);g.scale(a.face,1);g.rotate(a.tilt*deg);g.scale(a.sx,a.sy)
-  g.drawImage(a.flash?art.white:art.tile,frame*art.W,0,art.W,art.H,-w/2,-h,w,h)
+  MobAnim.lit(g,run&&dodgeOpens(f,run),a.flash?art.white:art.tile,frame*art.W,0,art.W,art.H,-w/2,-h,w,h)
   a.flash=false
   g.restore()
   return true

@@ -3,6 +3,7 @@ const Fighter=(()=>{
  // BOSS PHASE TUNING · below half health (camp chiefs, the Peach Valley commander, the gorge warlord).
  // The Demon King of Havoc has his own numbers in havoc-boss.js.
  const STAGGER_REST=4      // seconds before the same mob can be staggered again
+ const LEAVE_AT=300         // how far from the middle of a camp Retreat puts Wukong down
  const PHASE2_SPEED=1.9     // how much faster they move, think and strike
  const PHASE2_CHAIN=3       // blows in a row before they leave an opening
  const PHASE2_WARNING=.62   // warning before each chained blow, in seconds before the speed-up
@@ -25,7 +26,7 @@ const Fighter=(()=>{
   while(cleared<4&&f.cleared?.[cleared]===true&&f.materials?.includes(camps[cleared].item))cleared++
   return {cleared:camps.map(o=>o.id<cleared),materials:camps.slice(0,cleared).map(o=>o.item),
    drinks:Math.min((typeof brewLimit==='function'?brewLimit():2),Math.max(0,Math.floor(+f.drinks||0))),wait:Math.min(8,Math.max(0,+f.wait||0)),
-   fighting:!!f.fighting,built:cleared===4&&!!f.built,
+   fighting:!!f.fighting,taste:!!f.taste,built:cleared===4&&!!f.built,
    locked:Array.isArray(f.locked)&&f.locked.length===5&&f.locked.some(k=>Number.isInteger(k)&&k>=0&&k<5)&&
     f.locked.every(k=>k===null||(Number.isInteger(k)&&k>=0&&k<18))?f.locked:null}
  }
@@ -182,6 +183,36 @@ const Fighter=(()=>{
   const overlay=panel.lastChild
   setTimeout(()=>{if(!run&&overlay.isConnected&&!freeMode&&location.hash==='#game'&&!modal.open)startFight()},2400)
  }
+ // Leaving a camp alive (Retreat, walking out between waves, or closing the game mid-fight). He keeps the health
+ // he had and stands on the road outside. The camp starts again from its first wave and used brews stay used,
+ // so leaving never heals him or wears a camp down.
+ function leave(r,walked){
+  if(r.gorgeBattle||r.ravine)return Fighter.reset(r)
+  const f=r.fighter,o=target(r)
+  if(!r.travel){r.px=r.x;r.py=r.y}
+  Object.assign(f,{locked:null,fighting:false})
+  Object.assign(r,{wave:o.first-1,travel:{},combat:null,mobFX:null,foes:[],fallen:null,stone:0,animal:null,cloudTarget:null,haste:0,bubble:0,punch:null,pending:false,
+   swing:0,hazards:[],bursts:[],drum:0,haze:0,bound:0,hurt:0,pop:null,callout:null,slashFX:null,dodge:null,dodgeTrail:null,qiCast:null,qiPillar:null,qiDecoy:null,action:'',regroup:0,
+   message:'You left the camp · Its fighters are back at full strength',notice:(r.time||0)+4})
+  r.buff.fill(0);drag=null;keys.clear()
+  prepare(r)
+  if(!walked){
+   const spot=outside(r,o)
+   Object.assign(r,{px:spot.x,py:spot.y,x:spot.x,y:spot.y,arenaFX:null,cam:null})
+  }
+  if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
+  checkpoint(r);deck()
+ }
+ // The nearest open spot back along the road that leads to the camp.
+ function outside(r,o){
+  const path=r.fortPath,open=p=>dist(p,o)>=LEAVE_AT&&!r.land.solid(p.x,p.y)
+  for(let i=path.length-1;i>0;i--){
+   const a=path[i],b=path[i-1],n=Math.max(1,Math.ceil(dist(a,b)/20))
+   for(let k=0;k<=n;k++){const p={x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n};if(open(p))return p}
+  }
+  for(let k=0;k<32;k++){const p={x:o.x+Math.sin(k*Math.PI/16)*LEAVE_AT*1.05,y:o.y+Math.cos(k*Math.PI/16)*LEAVE_AT*1.05};if(open(p))return p}
+  return {x:r.px,y:r.py}
+ }
  function cleared(r){
   const o=target(r),f=r.fighter
   o.pack=[]
@@ -214,6 +245,7 @@ const Fighter=(()=>{
   r.healsUsed=f.drinks;r.battleTime=0
   MobAnimator.begin(r)
   if(!r.roam){
+   if(HabitQi.free(r,'sunder'))gameHUD.lend(15)   // the free Sunder Slam goes into an empty slot
    f.locked??=gameHUD.loadout()
    if(!f.locked.includes(selected))selected=f.locked.find(k=>k!==null&&k<5)??0
   }
@@ -342,5 +374,5 @@ const Fighter=(()=>{
    c.strokeStyle='#ffdc88';c.lineWidth=4;c.beginPath();c.arc(0,0,34,f.faceAngle-1.39,f.faceAngle+1.39);c.stroke()
   }
  }
- return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,install,prepare,target,objective,launch,checkpoint,reset,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
+ return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,install,prepare,target,objective,launch,checkpoint,reset,leave,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
 })()
