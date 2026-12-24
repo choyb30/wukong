@@ -28,7 +28,7 @@
  let depth,bed,props,cast,hero,shadow,shine,vortex,stone,stairs,roadShade,rooms,tide
  function release(){
   closing=true;cancelAnimationFrame(raf);resize.disconnect()
-  tide?.release();SeaMemory.release()
+  tide?.release();window.DragonPalace?.wolf.release();SeaMemory.release()
   rooms?.release();rooms=null;tide=null
   depth=bed=props=cast=hero=shadow=shine=vortex=stone=stairs=roadShade=null
   canvas.width=canvas.height=0
@@ -264,6 +264,7 @@
   for(const p of visible)if(p.name==='gate')depth.gateBack(p)
   if(!economy)tide.light(t,l,b,width,height)
   tide.trail()
+  if(wolf.at)visible.push(wolf.at)
   visible.push(player);visible.sort((a,z)=>(a.z??a.y)-(z.z??z.y))
   for(const p of visible){
    if(p===player){
@@ -274,6 +275,7 @@
      depth.nearEdge(item,item.w*uv[3]/uv[2])
     }
    }
+   else if(p===wolf.at)wolf.draw(t)
    else if(p.name==='gate')depth.gateFront(p,t)
    else{
     const dz=(p.z??p.y)-y
@@ -351,6 +353,7 @@
  $('mapBtn').onclick=()=>menu(true);$('quickPause').onclick=()=>menu(false)
  // Drop the secondary reflection and fish shadows after sustained slow frames.
  // The pass above the props stays active. Require steady recovery to avoid toggling.
+ const wolf=SeaWolf(ctx,player)
  let slow=0,fast=0,economy=false
  function frame(t){
   if(closing)return
@@ -363,7 +366,7 @@
     if(fast>=120)economy=false
    }
    step(dt)
-   if(!rooms.inside)tide.move(player,dt)
+   if(!rooms.inside){tide.move(player,dt);wolf.step(dt)}   // he waits outside the palace doors
    if(rooms.inside)rooms.paint(t/1000,width,height,economy)
    else scene(t/1000)
    const nearest=target||sites.reduce((a,b)=>distance(a)<distance(b)?a:b)
@@ -380,6 +383,6 @@
   }
   raf=requestAnimationFrame(frame)
  }
- window.DragonPalace={id:'dragon_palace',get room(){return rooms?.name},get position(){return {x:player.x/side,y:player.y/side}}}
+ window.DragonPalace={id:'dragon_palace',wolf,get room(){return rooms?.name},get position(){return {x:player.x/side,y:player.y/side}}}
  raf=requestAnimationFrame(frame)
 })()

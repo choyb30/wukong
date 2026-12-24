@@ -6380,7 +6380,7 @@ function walkView(r){
   if(face)c.drawImage(face,guide.x-36,guide.y-41+Math.sin(r.time*3)*2,72,72)
   mapLabel(guide.x,guide.y+47,'Talk · '+atlas[m.id][3].split('|')[0],'#92ffdc')
  }
- if(m.tall)propsView(m,r,cy,h,false)
+ if(m.tall)propsView(m,r,cy,h,false);else window.WolfCave?.draw(c,r,cy,h,false)
  if(m.wild&&window.PeachValley)PeachValley.drawWorld(r,cy,h)
  if(r.stops){drawTrailStops(r,cy,h);southCamp.draw(r,cy,h)}
  if(q?.type==='rescue')childrenView(r,cy)
@@ -6505,7 +6505,7 @@ function walkView(r){
    c.strokeText(r.callout.text,cx,cy2);c.fillText(r.callout.text,cx,cy2);c.restore()
   }
  }
- if(m.tall)propsView(m,r,cy,h,true)
+ if(m.tall)propsView(m,r,cy,h,true);else window.WolfCave?.draw(c,r,cy,h,true)
  if(m.wild){
   if(m.biomeOf){
    const b=m.biomeOf(r.px,r.py)

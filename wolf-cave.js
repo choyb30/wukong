@@ -18,6 +18,7 @@ const WolfCave=(()=>{
  const FOLLOW=[185,105,58]                                   // how far behind he walks
  const HELP={howl:3.5,freeze:2,leap:[3,5.5],bite:1.6}        // a fight's howl: after this many seconds, for this long; loyal: seconds between leaps, his bite in Wukong's hits
  const TALL=92                                               // his height on the map (Wukong is about 55)
+ const ALONG=[1]                                             // the later maps he follows to (1 is the Dragon Palace; its sea floor is sea-wolf.js)
  const PUPS=[[-345,250,8,1],[-306,268,10,-1],[-392,262,11,1]]   // in the village, from the middle of the square: x, y, picture, facing
  // ====================================
  const mouthArt=SeaMemory.image(),den=SeaMemory.image()
@@ -50,6 +51,8 @@ const WolfCave=(()=>{
  const here=r=>!!(M&&r?.land?.id===0&&r.land.wild&&r.land.route&&!r.ravine&&!r.subzone&&!r.hall&&!r.fighter)
  const quest=r=>here(r)&&r.collected.includes(190)
  const beaten=r=>quest(r)&&r.collected.includes(191)
+ // He also comes along to the next map, the Dragon Palace. Further maps: add their numbers here.
+ const friend=r=>beaten(r)||!!db.wolf?.won&&ALONG.includes(r?.land?.id)&&!r.subzone&&!r.hall&&!r.ravine
  const home=()=>!!mountainReplay?.home
  const hole=(u,v)=>{const a=Math.atan2(v,u);return a>HOLE[0]&&a<HOLE[1]&&!!run&&quest(run)}
  function solid(x,y){
@@ -137,7 +140,7 @@ const WolfCave=(()=>{
  }
  function afterCard(r){
   active=false;keys.clear();drag=null;deck();paint()
-  panel.innerHTML='<small>THE ICE CAVE · COMPLETE</small><h2>He walks with you now</h2><p>The Frost Wolf King follows you on this mountain. He doesn’t like you yet. Every day you keep all your vows, he trusts you a little more, and a missed day never takes it back.</p><button class="gold" onclick="WolfCave.stay()">Walk the mountain with him</button>'+(home()?'':'<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
+  panel.innerHTML='<small>THE ICE CAVE · COMPLETE</small><h2>He walks with you now</h2><p>The Frost Wolf King follows you now, here and on the next map. He doesn’t like you yet. Every day you keep all your vows, he trusts you a little more, and a missed day never takes it back.</p><button class="gold" onclick="WolfCave.stay()">Walk the mountain with him</button>'+(home()?'':'<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
  }
  function stay(){panel.innerHTML='';startFight();if(run){run.message='Take the wolf home to the monkey village';run.notice=run.time+4}}
  function moveOn(){const r=run;if(!r)return;panel.innerHTML='';if(r.den)leave(r);r.goOn=true;r.wave=stages;finish(true)}
@@ -170,13 +173,15 @@ const WolfCave=(()=>{
  menu=function(){
   menuWas.apply(this,arguments)
   if(!run&&!mountainReplay&&db.wins>0&&!panel.querySelector('.giftCard')&&panel.querySelector('.gold'))panel.insertAdjacentHTML('beforeend','<button onclick="WolfCave.goBack()">Return to the mountain</button><p>'+(db.wolf?.won?'Walk Flower-Fruit Mountain with the wolf':'One quest is left there: the ice cave')+'</p>')
+  if(run&&run.land.id&&friend(run))trustLine()
   if(!run||!quest(run)||!run.travel&&!run.den)return
   if(home())for(const b of panel.querySelectorAll('button'))if(/exitMountainReplay/.test(b.getAttribute('onclick')||''))b.textContent='Leave the mountain'
   if(home()){const h=panel.querySelector('h2');if(h)h.textContent='Flower-Fruit Mountain · Paused'
    for(const q of panel.querySelectorAll('p,small'))if(/Story saves XP|LEVEL|Rescue the troop|Quest replay/i.test(q.textContent)&&!q.querySelector('button'))q.textContent=/XP/.test(q.textContent)?'Your story save stays as it is. Only the wolf’s trust is kept.':''}
   else if(run.travel)panel.insertAdjacentHTML('beforeend','<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
-  if(db.wolf?.won){const t=TRUST[step()];panel.insertAdjacentHTML('beforeend','<p>Frost Wolf King · '+STEPS[step()-1]+(t?' · '+Math.min(db.wolf.trust,t)+' of '+t+' full days to the next step':'')+'</p>')}
+  if(db.wolf?.won)trustLine()
  }
+ function trustLine(){const t=TRUST[step()];panel.insertAdjacentHTML('beforeend','<p>Frost Wolf King · '+STEPS[step()-1]+(t?' · '+Math.min(db.wolf.trust,t)+' of '+t+' full days to the next step':'')+'</p>')}
  // ---- Where to go ----
  const missionWas=mission
  mission=function(r){
@@ -213,7 +218,7 @@ const WolfCave=(()=>{
  // The camp's own way in would lead back to Havoc's ring.
  const exploreWas=explore
  explore=function(r,dt){
-  if(!here(r))return exploreWas.apply(this,arguments)
+  if(!here(r)){const out=exploreWas.apply(this,arguments);if(run===r&&r.travel&&friend(r))follow(r,dt);return out}
   if(quest(r)&&!r.den){
    shrine(r)
    for(const f of r.land.nodes[9].pack)f.gone=true;r.land.nodes[9].pack=[]
@@ -252,8 +257,9 @@ const WolfCave=(()=>{
  }
  function join(r,f){pal={x:f.x,y:f.y,face:-1,path:[],walk:0,still:9,idle:0};count(r)}
  function follow(r,dt){
-  if(!beaten(r)||r.wolf||r.mini)return
-  count(r);pal??={x:r.px-(r.face||1)*130,y:r.py+10,face:r.face||1,path:[],walk:0,still:0,idle:0}
+  if(!friend(r)||r.wolf||r.mini)return
+  count(r);if(!pal&&r.land.id&&!r.notice){r.message='The wolf came along. He says he was going this way anyway.';r.notice=r.time+5}
+  pal??={x:r.px-(r.face||1)*130,y:r.py+10,face:r.face||1,path:[],walk:0,still:0,idle:0}
   const gap=FOLLOW[step()-1],P=pal.path,tail=P.at(-1)
   if(!tail||Math.hypot(tail.x-r.px,tail.y-r.py)>14)P.push({x:r.px,y:r.py});if(P.length>70)P.shift()
   const d=Math.hypot(r.px-pal.x,r.py-pal.y);pal.sheet=step()===3?'wolfFree':'wolfKing'
@@ -286,7 +292,7 @@ const WolfCave=(()=>{
  }
  // In other fights on this mountain he stays at the edge, and helps once he has decided to.
  function help(r,dt){
-  if(!pal||!beaten(r)||r.roam?.pack?.den||r.travel)return
+  if(!pal||!friend(r)||r.roam?.pack?.den||r.travel)return
   const o=getCampArena(r);if(!o)return
   if(pal.fight!==r.foes&&!pal.busy){pal.fight=r.foes;pal.busy=true;pal.t=0;pal.howled=false;pal.next=HELP.leap[0]}
   pal.t+=dt;pal.moving=0;pal.howl=Math.max(0,(pal.howl||0)-dt)
@@ -317,8 +323,9 @@ const WolfCave=(()=>{
  }
  // ---- Drawing on the map ----
  function draw(g,r,cy,h,front){
-  if(!M||!here(r)||!r.land.wild)return
   const ox=200-r.px,oy=cy-r.py
+  if(pal&&r.land.id&&friend(r)&&r.travel&&front!==undefined&&(pal.y>r.py)===front)drawPal(g,ox,oy)
+  if(!M||!here(r)||!r.land.wild)return
   if(Math.hypot(r.px-M.x,r.py-M.y)<1300){
    load()
    if(mouthArt.naturalWidth&&(front===undefined||(M.y-8>r.py+14)===front)){
@@ -391,7 +398,7 @@ const WolfCave=(()=>{
  // ---- His help in other fights ----
  const flightWas=HavocBoss.flight,groundWas=HavocBoss.ground,airWas=HavocBoss.air
  HavocBoss.flight=(r,dt,hurt)=>{flightWas(r,dt,hurt);help(r,dt)}
- const inFight=r=>pal&&!r.travel&&beaten(r)&&!r.roam?.pack?.den
+ const inFight=r=>pal&&!r.travel&&friend(r)&&!r.roam?.pack?.den
  HavocBoss.ground=(g,r)=>{groundWas(g,r);if(!inFight(r))return;const w=pal.wave;if(w){g.save();g.globalAlpha=Math.max(0,1-w.d/640);g.strokeStyle='#e6fbff';g.lineWidth=5;g.beginPath();g.arc(w.x,w.y+16,w.d,0,7);g.stroke();g.restore()}if(pal.y<=r.y)drawPal(g,0,0)}
  HavocBoss.air=(g,r)=>{airWas(g,r);if(inFight(r)&&pal.y>r.y)drawPal(g,0,0)}
  const endFight=f=>function(){if(pal){pal.busy=false;pal.leap=null;pal.up=0;pal.howl=0;pal.wave=null;pal.path=[]}return f.apply(this,arguments)}
