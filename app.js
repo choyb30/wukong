@@ -577,9 +577,10 @@ let practiceGift=null
 // A separate replay lets later saves and Unlimited players visit the story
 // without changing the selected arena, saved checkpoint or practice preference.
 let mountainReplay=null
-function startMountainReplay(){
+// camps: with the four foothill camps, as at the very start of the game.
+function startMountainReplay(camps=false){
  if(run||mountainReplay)return
- mountainReplay={freeMode,practice,practiceGift}
+ mountainReplay={freeMode,practice,practiceGift,camps}
  practice=0;practiceGift=null;freeMode=true
  refreshStats();startFight()
 }
@@ -3892,7 +3893,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -4771,7 +4772,7 @@ const CAMP_SHRINES=[
 ]
 function openLand(r){
  window.MonkeyVillage?.open(r)
- r.land=mapBuild(arenaWins(),!freeMode&&arenaWins()===0)
+ r.land=mapBuild(arenaWins(),(!freeMode||!!mountainReplay?.camps)&&arenaWins()===0)
  if(r.land.wild&&(!freeMode||mountainReplay)){
   r.land.route=mountainRoute(r.land)
   r.land.route.offers=storyOffers(r.land)
@@ -6272,6 +6273,7 @@ function propsView(m,r,cy,h,front){
   if(faded)c.restore()
  }
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
+ if(front!==undefined)window.OpeningTrail?.draw(c,r,cy,h,front)
  window.SnowCamp?.draw(c,r,cy,h,front)
  window.NorthRoad?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)

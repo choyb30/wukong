@@ -22,6 +22,13 @@ const BirdMap=(()=>{
    db.seen[j]|=1<<i;unsaved=true
   }
  }
+ // Clears the clouds around a list of places, such as the road to the first camp after the opening scene.
+ function uncover(r,places,far){
+  if(freeMode||mountainReplay)return
+  explored(r);if(!db.seen)return
+  for(const o of places)reveal(o.x,o.y,far)
+  save()
+ }
  function explored(r){
   if(freeMode||mountainReplay||!r?.travel||r.land?.id!==0||!r.land.wild?.forts||r.subzone||r.hall||r.vista||r.ravine)return
   if(!db.seen){
@@ -294,7 +301,7 @@ const BirdMap=(()=>{
   }
   map.names=names
  }
- const map={frame,shrine,places,names:[]}
+ const map={frame,uncover,shrine,places,names:[]}
  // Use the same CSS pixel coordinates for fast travel and rendering.
  function shrine(e){
   return shrines.find(p=>Math.hypot(e.clientX-p.x,e.clientY-p.y)<18)?.t
