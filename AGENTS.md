@@ -67,7 +67,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 |---|---|---|
 | fighter.js | 378 | Foothills camps: camp list, enemy numbers, hits, ranks |
 | fort-art.js, mob-animator.js | 350, 584 | Camp buildings; enemy fight poses and effects |
-| mob-anim.js | 245 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
+| mob-anim.js | 247 | Painted enemy sheets: `FILES`, `MOB_SHEETS` (size, rows), loading per area, thrown weapons |
 | havoc-boss.js | 515 | Demon King of Havoc: moves, timings, phases, danger zones, Gale Slash (tuning at the top) |
 | snow-guards.js | 444 | Snow camp: the three bodyguards' fights, two phases each (tuning at the top) |
 | snow-camp.js | 336 | Snow camp: yards, walls, doors, cages, floor, throne, order of the fights (tuning at the top) |
@@ -137,7 +137,7 @@ Subhuti's walled yard: `COURT` and `LODGE` in app.js, floor in `courtFloor`, str
 - Havoc boss: HAVOC TUNING and `MOVES` in havoc-boss.js. Two different fights: Red Ridge (`f.unit` is 'Havoc') uses `PLANS`; quest 10 (no `f.unit`) uses `NORTH_PLANS`, `CHAINS` and the NORTHERN FIGHT ONLY numbers (black wind, thrown blade, three gales). Blade art: tools/cut-havoc-blade.py. Throw, bare-handed, catch and defeat poses: `havoc3` (tools/cut-havoc-fall.py). When he dies `HavocBoss.fall` moves him to `r.fallen` and the battle ends only when `HavocBoss.falling` returns false; timings are `FALL` and `FALL_NORTH`. Test: `node tools/havoc-test.js`. His old attack in fighter.js is only used by the debug preview.
 - Walking and running speed on the map: MAP_WALK, MAP_RUN, STICK_WALK, STICK_RUN at the top of app.js, used by `mapSpeed`. Small push walks, big push runs, C walks on a keyboard. The guard post of quest 9 has its own slower numbers in north-road.js.
 - Attack feel: ATTACK and DODGE TUNING at the top of app.js, then `triggerBasicTap`, `triggerHeavyRelease`, `dodgeNow`. Disciple and up use GROWN_COMBO_POWER and GROWN_COMBO_PACE (keep their sums equal, or he gets stronger), poses in wukong-forms.js.
-- Dodge flash: `dodgeOpens` in app.js is the only rule for a perfect dodge; `MobAnim.lit` paints the enemy jade while it is true. A boss answers through `HavocBoss.imminent`. No shapes on the ground.
+- Dodge flash: `dodgeOpens` in app.js is the only rule for a perfect dodge; `MobAnim.lit` gives the enemy a faint jade tint while it is true (`GLOW_FILL`; Hayden found a strong flash too obvious, keep it subtle). A boss answers through `HavocBoss.imminent`. No shapes on the ground.
 - Leaving a camp alive (Retreat, walking out, closing the game): `Fighter.leave`, tuning `LEAVE_AT`. A defeat is `Fighter.reset` or `riseAtShrine`. Free Sunder Slam: `HabitQi.free`, saved as `db.fighter.taste`. Test for all four: `node tools/combat-test.js`.
 - Qi attacks: costs and cooldowns in `HabitQi` SKILLS, buttons in game-hud.js.
 - Stuck while walking, or the wind points wrong: `routeAim`, `explore`, `trailBearing`, `solids`.
