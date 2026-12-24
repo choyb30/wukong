@@ -45,6 +45,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.deepEqual(out[7].reload,[180,181]);assert.deepEqual(out[9].got,[180,181,182])
   assert(await p.evaluate(()=>{const n=run.land.nodes[9];for(let a=-2.4;a<2.4;a+=.02)if(![373,379,385,391,397].some(d=>run.land.solid(n.x+Math.cos(a)*d,n.y+Math.sin(a)*d)))return false;return true}),'a gap in the wall round Havoc')
   const last=out.at(-1);assert(last.free&&last.camp===1&&last.old[0]<-1400,'old save')
+  // Long before quest 10 the camp's walls already block him, so its art must load as he comes near.
+  await p.reload();await p.waitForFunction(()=>window.SnowCamp&&typeof startFight==='function',null,{polling:200})
+  assert(await p.evaluate(async()=>{db.bridges=true;db.checkpoint=null;startFight();run.foes=[];run.fighter=null;run.wave=1;const n=run.land.nodes[9];run.px=n.x-1880;run.py=n.y+700;SnowCamp.tick(run);for(let i=0;i<50&&!SnowCamp.kit.ready();i++)await new Promise(f=>setTimeout(f,100));return SnowCamp.kit.ready()}),'the camp is invisible before quest 10')
   console.log('PASS the snow camp: three guards in order, death, reload, Havoc and old saves')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

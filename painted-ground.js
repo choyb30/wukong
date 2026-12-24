@@ -204,8 +204,9 @@ window.PaintedGround=(()=>{
    }
    if(t>.18&&t<.7)continue
    if(t<.18*MOSS&&drift(x/110,y/110,77)>-.2){
-    const [mx,mw,mh]=TUFT[Math.floor(hash(a,b,22)*TUFT.length)],k=.3+hash(a,b,23)*.16
-    g.save();g.translate(x+u*mh*k*.3,y+v*mh*k*.3);if(hash(a,b,24)<.5)g.scale(-1,1);g.drawImage(moss,mx,0,mw,mh,-mw*k/2,-mh*k/2,mw*k,mh*k);g.restore()
+    const [mx,mw,mh]=TUFT[Math.floor(hash(a,b,22)*TUFT.length)],k=Math.min(.3+hash(a,b,23)*.16,60/mw)   // no wider than EDGE allows
+    const off=Math.abs(u)*mw*k/2+Math.abs(v)*mh*k/2-6   // it lies on the grass and only its tip touches the road
+    g.save();g.translate(x+u*off,y+v*off);if(hash(a,b,24)<.5)g.scale(-1,1);g.drawImage(moss,mx,0,mw,mh,-mw*k/2,-mh*k/2,mw*k,mh*k);g.restore()
    }else if(t>1-.3*TUFTS)blades(g,x+u*2-3,y+v*2+2,hash(a,b,25),'#2c4a1cdd')
    else if(t>.7&&t<.72)stone(g,x-u*7,y-v*7,2+hash(a,b,26)*2.4)
    if(++n%60===0)yield

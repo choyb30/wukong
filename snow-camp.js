@@ -127,8 +127,8 @@ const SnowCamp=(()=>{
  function tick(r){
   if(!here(r))return
   setup(r.land)
+  if(near(r,900))load()   // its walls always stand in his way, so they must always be seen
   if(!quest(r)||!r.travel||r.travel.full||!near(r,300))return
-  load()
   const i=turn(r),u=r.px-N.x,v=r.py-N.y
   if(i<0){if(solid(r.px,r.py))put(r,...doorway(3));return}
   SnowGuards.prepare(GUARDS[i].kind)
@@ -239,8 +239,11 @@ const SnowCamp=(()=>{
  const BARS=[[22,6],[38,6],[54,6],[71,7],[87,13],[108,10],[125,6],[140,6],[156,10],[173,14]]   // where the front bars are in the cage picture
  const freed=(r,o)=>o.yard<3&&beaten(r,o.yard)||empty(r)
  const empty=r=>!!window.WolfCave?.quest(r)   // Havoc is dead: everyone has gone home
+ // Until the village is raided nobody has been caught: the camp stands there with open, empty cages.
+ const held=r=>quest(r)||past(r)||window.MonkeyVillage?.stage(r)===3
  // A caged child sits behind the bars. Once the yard is won the door stands open and they jump about outside.
  function cage(g,o,r,t){
+  if(!held(r))return caged(g,o,true,9,t,null,true)
   const fell=r.camp?.fell
   caged(g,o,freed(r,o),fell?.guard===o.yard?r.time-fell.t:9,t,null,empty(r))
  }
