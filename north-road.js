@@ -465,7 +465,7 @@ const NorthRoad=(()=>{
    if(o.kind==='pine'){
     const deep=r.travel&&Math.hypot(o.x-r.px,o.y-r.py)<=HIDE      // he is in it: half behind him, half in front
     if(front===undefined||deep){if(front!==true)pine(g,o,false);if(front!==false)pine(g,o,true)}
-    else if((o.y>r.py+14)===front){pine(g,o,false);pine(g,o,true)}
+    else if((o.y>r.py+14)===front)pine(g,o,false)
     continue
    }
    if(front!==undefined&&(o.y>r.py+14)!==front)continue
