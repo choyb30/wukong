@@ -27,9 +27,12 @@ const StaffMoves=(()=>{
  // Running, his fist is down at his right hip and the staff slants across his back, from his left shoulder to his right knee
  // (Hayden's drawing). slant in degrees from upright, long = how much of its length shows, grip as above
  // (away: seen from behind; near: seen from the front or the side, where his body hides the upper half).
- const RUN={slant:54,long:.82,away:.04,near:-.12,small:-.2}   // small: the first form, seen from behind, so it stays off his big head
+ const RUN={slant:54,long:.82,away:.04,near:-.12,side:.03}
+ // The first form, also from his drawings: from the side it slants the other way, over his leg, down to his front foot.
+ const RUN_SMALL={slant:51,long:.92,away:-.1,near:-.12,side:.03}
+ const OVER_LEG=[1,0,0,0,0]       // which forms run with it over the leg like that (1 = yes)
  const ARM=4                       // degrees the staff rocks with his arm
- const FINGERS=8.5                 // size of the patch of hand painted over the staff (in his pictures)
+ const FINGERS=[11,8.5,8.5,8.5,8.5]               // size of the patch of hand painted over the staff (in his pictures)
  const SETTLE=14                   // how quickly the staff swings to a new slant when he turns
  // ==============================
  const names=['awakening','infant','disciple','warrior','monkeyking']
@@ -46,7 +49,7 @@ const StaffMoves=(()=>{
  // His right hand in the map pictures, from his feet. A third number 1: the staff goes behind him, because the hand is hidden.
  // Two more numbers: where the hand is when it slides along the staff. No entry at all: the staff goes across his back.
  const hands={
-  awakening:{"idle0":[-50,-49],"idle3":[-52,-51],"down0":[-44,-63],"down1":[-40,-77],"down2":[-56,-63],"down3":[-16,-89],"up0":[54,-61],"up1":[43,-59],"up2":[43,-61],"up3":[38,-61],"run0":[-56,-77],"run1":[-40,-83],"run2":[-54,-81],"run3":[-60,-79],"upright0":[66,-83],"upright1":[66,-88],"upright2":[66,-86],"upleft0":[-65,-85],"upleft1":[-64,-89],"upleft3":[-70,-83],"downright0":[-64,-67],"downright1":[-60,-69],"downright2":[-61,-65,0,22,-65],"downright3":[-64,-63],"downleft0":[58,-63],"downleft1":[58,-63],"downleft2":[60,-64,0,-22,-67],"downleft3":[62,-65],"dash0-0":[-63,-90],"dash0-1":[-62,-91],"dash0-2":[-58,-93],"dash0-3":[-60,-92],"dash1-0":[-61,-90],"dash1-1":[-59,-82],"dash1-2":[-12,-97],"dash1-3":[-59,-82],"dash2-0":[55,-83,1],"dash2-1":[54,-81,1],"dash2-2":[52,-82,1],"dash2-3":[52,-82,1],"dash3-0":[-66,-89],"dash3-1":[-64,-88],"dash3-2":[-65,-89,0,29,-95],"dash3-3":[-61,-86],"dash4-0":[61,-122],"dash4-1":[49,-118],"dash4-2":[60,-118],"dash4-3":[48,-115]},
+  awakening:{"idle0":[-50,-49],"idle3":[-52,-51],"down0":[-44,-63],"down1":[-40,-77],"down2":[-56,-63],"down3":[-16,-89],"up0":[54,-61],"up1":[43,-59],"up2":[43,-61],"up3":[38,-61],"run0":[-56,-77],"run1":[-40,-83],"run2":[-54,-81],"run3":[-60,-79],"upright0":[66,-83],"upright1":[66,-88],"upright2":[66,-86],"upleft0":[-65,-85],"upleft1":[-64,-89],"upleft3":[-70,-83],"downright0":[-64,-67],"downright1":[-60,-69],"downright2":[-61,-65,0,22,-65],"downright3":[-64,-63],"downleft0":[58,-63],"downleft1":[58,-63],"downleft2":[60,-64,0,-22,-67],"downleft3":[62,-65],"dash0-0":[-62.5,-91],"dash0-1":[-59,-86],"dash0-2":[-58,-93],"dash0-3":[-61,-85],"dash1-0":[-60,-88],"dash1-1":[-59,-80.5],"dash1-2":[-12,-97],"dash1-3":[-58,-83],"dash2-0":[56,-83],"dash2-1":[54,-81.5],"dash2-2":[52,-82,1],"dash2-3":[52,-82,1],"dash3-0":[-65.5,-92],"dash3-1":[-62.5,-85.5],"dash3-2":[-65,-89,0,29,-95],"dash3-3":[-61,-85],"dash4-0":[61,-122],"dash4-1":[49,-118],"dash4-2":[60,-118],"dash4-3":[48,-115]},
   infant:{"walk0":[-54,-106],"walk1":[-9,-101],"walk2":[-51,-106],"walk3":[-10,-102],"walkdown0":[-46,-109],"walkdown1":[-50,-106],"walkdown2":[-48,-110],"walkdown3":[-51,-105],"walkup1":[51,-104],"walkup2":[49,-111],"walkup3":[51,-104],"walkdownright0":[-48,-101],"walkdownright1":[-34,-99],"walkdownright2":[-47,-99],"walkdownright3":[-27,-99],"walkupright0":[56,-105],"walkupright1":[56,-102],"walkupright2":[55,-104],"walkupright3":[56,-100],"run0":[-63,-123],"run1":[-44,-115],"run2":[-67,-123],"run3":[-38,-115],"rundown0":[-21,-147],"rundown1":[-58,-118],"rundown2":[-27,-146],"rundown3":[-58,-122],"runup1":[59,-113],"runup2":[55,-118],"runup3":[58,-112],"rundownright0":[-65,-123],"rundownright1":[-48,-116],"rundownright2":[-68,-122],"rundownright3":[-39,-114],"runupright0":[74,-170],"runupright1":[74,-156],"runupright2":[73,-169],"runupright3":[73,-161],"idle0":[-36,-100],"idle1":[-36,-100],"idle2":[-36,-100],"idle3":[-35,-99],"walkup0":[54,-107],"runup0":[59,-113,1]},
   disciple:{"walk0":[-53,-105],"walk1":[-10,-101],"walk2":[-51,-107],"walk3":[-10,-102],"walkdown0":[-46,-108],"walkdown1":[-50,-105],"walkdown2":[-48,-110],"walkdown3":[-50,-104],"walkup1":[54,-104],"walkup2":[49,-112],"walkup3":[52,-104],"walkdownright0":[-47,-101],"walkdownright1":[-32,-99],"walkdownright2":[-45,-99],"walkdownright3":[-26,-99],"walkupright0":[57,-105],"walkupright1":[57,-102],"walkupright2":[57,-105],"walkupright3":[57,-101],"run0":[-60,-122],"run1":[-44,-115],"run2":[-65,-123],"run3":[-38,-114],"rundown0":[-21,-147],"rundown1":[-57,-118],"rundown2":[-27,-146],"rundown3":[-57,-121],"runup1":[59,-113],"runup2":[54,-118],"runup3":[59,-112],"rundownright0":[-69,-124],"rundownright1":[-58,-122],"rundownright2":[-74,-126],"rundownright3":[-36,-114],"runupright0":[74,-172],"runupright1":[75,-155],"runupright2":[74,-169],"runupright3":[73,-161],"idle0":[-35,-100],"idle1":[-36,-102],"idle2":[-35,-100],"idle3":[-34,-100],"walkup0":[56,-108],"runup0":[59,-113,1]},
   warrior:{"walk0":[-47,-98],"walk1":[-25,-95],"walk2":[-48,-97],"walk3":[-14,-94],"walkdown0":[-49,-104],"walkdown1":[-43,-104],"walkdown2":[-48,-103],"walkdown3":[-46,-103],"walkup1":[51,-103],"walkup2":[53,-103],"walkup3":[49,-103],"walkdownright0":[-43,-99],"walkdownright1":[-39,-99],"walkdownright2":[-44,-98],"walkdownright3":[-20,-92],"walkupright0":[54,-98],"walkupright1":[51,-95],"walkupright2":[51,-96],"walkupright3":[51,-94],"run0":[-62,-115],"run1":[-52,-116],"run2":[-64,-116],"run3":[-50,-114],"rundown0":[-23,-145],"rundown1":[-20,-142],"rundown2":[-53,-113],"rundown3":[-21,-144],"runup1":[53,-109],"runup2":[56,-109],"runup3":[56,-109,1],"rundownright0":[-58,-116],"rundownright1":[-53,-114],"rundownright2":[-56,-114],"rundownright3":[-51,-111],"runupright0":[75,-149],"runupright1":[72,-113],"runupright2":[73,-140],"runupright3":[68,-139],"idle0":[-34,-96],"idle1":[-36,-99],"idle2":[-34,-98],"idle3":[-34,-96],"walkup0":[49,-108],"runup0":[53,-109,1]},
@@ -54,8 +57,9 @@ const StaffMoves=(()=>{
  }
  // Running pictures where that hand swings up in front of him: the arm of another picture is laid over them.
  // [picture with the low arm, moved right by, the patch as x,y corners from his feet]
- const chest=[-3,-205,-3,-98,-150,-98,-150,-205],arms={
-  awakening:{'dash1-2':['dash1-1',0,[-3,-118,-3,-72,-150,-72,-150,-118]]},
+ const chest=[-3,-205,-3,-98,-150,-98,-150,-205],lowArm=[22,-142,74,-142,74,-70,42,-70,36,-93,24,-93],arms={
+  awakening:{'dash0-2':['dash0-0',0,[-78,-260,150,-260,150,-74,10,-74,-42,-94,-48,-80,-78,-80]],'dash1-2':['dash1-0',0,[-150,-260,150,-260,150,-56,41,-56,36,-91,24,-81,-24,-81,-34,-91,-39,-56,-150,-56]],
+   'dash2-2':['dash2-1',0,lowArm],'dash2-3':['dash2-1',0,lowArm],'dash3-2':['dash3-0',0,[-79,-260,150,-260,150,-76,18,-76,0,-79,-20,-85,-42,-96,-50,-82,-79,-82]],'dash4-':['dash2-1',-4,[20,-125,36,-125,46,-140,74,-140,74,-84,64,-69,38,-69,30,-93,22,-93]]},
   infant:{rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright3',4,[30,-192,39,-192,43,-196,150,-196,150,-90,48,-90,48,-128,30,-138]]},
   disciple:{rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright1',4,[30,-192,39,-192,43,-196,150,-196,150,-90,47,-90,47,-128,30,-138]]},
   warrior:{rundown0:['rundown2',0,chest],rundown1:['rundown2',0,chest],rundown3:['rundown2',0,chest],runupright:['walkupright1',4,[34,-194,43,-194,47,-198,150,-198,150,-88,43,-88,43,-128,34,-138]]},
@@ -235,9 +239,11 @@ const StaffMoves=(()=>{
  // His picture while he carries it: draw(key) draws one of his pictures.
  function body(ctx,form,key,draw){
   const swap=arm(form,key);if(!swap)return draw(key)
-  const k=size(form),edge=()=>{const c=swap[2];ctx.moveTo(c[0]*k,c[1]*k);for(let i=2;i<c.length;i+=2)ctx.lineTo(c[i]*k,c[i+1]*k);ctx.closePath()}
-  ctx.save();ctx.beginPath();ctx.rect(-400,-400,800,800);edge();ctx.clip('evenodd');draw(key);ctx.restore()
-  ctx.save();ctx.beginPath();edge();ctx.clip();ctx.translate(swap[1]*k,0);draw(swap[0]);ctx.restore()
+  const k=size(form),c=swap[2],n=c.length/2;let mx=0,my=0;for(let i=0;i<n;i++){mx+=c[2*i]/n;my+=c[2*i+1]/n}
+  // less = the same patch a little smaller, so the two pictures overlap and no seam shows
+  const edge=less=>{for(let i=0;i<n;i++){const x=c[2*i],y=c[2*i+1];ctx[i?'lineTo':'moveTo']((x+Math.sign(mx-x)*less)*k,(y+Math.sign(my-y)*less)*k)}ctx.closePath()}
+  ctx.save();ctx.beginPath();ctx.rect(-400,-400,800,800);edge(1.5);ctx.clip('evenodd');draw(key);ctx.restore()
+  ctx.save();ctx.beginPath();edge(0);ctx.clip();ctx.translate(swap[1]*k,0);draw(swap[0]);ctx.restore()
  }
  function held(ctx,r,form,key,again,under){
   const swap=arm(form,key),own=hands[names[form]][swap?.[0]||key];if(!sheet(form))return
@@ -245,17 +251,17 @@ const StaffMoves=(()=>{
   if(!hand){if(under)slung(ctx,form);return}
   const left=/left\d$/.test(key),row=/^dash(\d)/.exec(key)?.[1],fast=row!=null||form>0&&key.startsWith('run')
   const kind=row!=null?['side','down','up','downright','upright'][row]:key.replace(/^(walk|run)|\d$/g,'').replace('left','right')||'side'
-  const away=kind.startsWith('up'),halves=fast&&!away
+  const away=kind.startsWith('up'),across=away||fast&&OVER_LEG[form]&&kind!=='down',halves=fast&&!across,R=form?RUN:RUN_SMALL
   if(!halves&&under!==(!fast&&!!hand[2]))return
   const [walk,grip]=CARRY[kind],k=size(form),side=left?-1:1
-  const want=fast?(away?-1:1)*RUN.slant:side*walk
-  const low=fast?RUN[!away?'near':form?'away':'small']:kind==='idle'?.5+hand[1]/LONG[form]:grip   // standing still, it rests on the ground
-  const s=settle(r,want+(r.walk?side*ARM*Math.sin(r.walk*.75):0),low,fast?RUN.long:1,(r.face||1)*side)
+  const want=fast?(across?-1:1)*R.slant:side*walk
+  const low=fast?R[away?'away':across?'side':'near']:kind==='idle'?.5+hand[1]/LONG[form]:grip   // standing still, it rests on the ground
+  const s=settle(r,want+(r.walk?side*ARM*Math.sin(r.walk*.75):0),low,fast?R.long:1,(r.face||1)*side)
   ctx.save();ctx.translate(hand[0]*k,hand[1]*k)
   if(halves&&!under){ctx.beginPath();ctx.rect(-400,-400,400,800);ctx.clip()}   // the end behind him passes in front of his cape
   rod(ctx,form,s.long,s.at*RAD,1,s.grip);ctx.restore()
   if(under)return
-  ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS*k,0,7);ctx.clip();again();ctx.restore()
+  ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS[form]*k,0,7);ctx.clip();again();ctx.restore()
  }
  // Beaten: it slips out of his hand and lies in front of him.
  function dropped(ctx,r,form){
