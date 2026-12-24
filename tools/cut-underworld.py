@@ -1,0 +1,72 @@
+"""Cuts the Underworld's props and buildings out of the Google Flow sheets and makes its ground picture.
+Usage: python3 -I tools/cut-underworld.py folder-with-the-sheets   (Hayden's copy: wukong/underworld/art-src in the project files)
+Each sheet was captured in two halves, -a (top) and -b (bottom). Writes art/underworld-props.webp and
+art/underworld-ground.webp, and prints BOX for underworld.js: x, y, width, height."""
+import os, sys
+import numpy as np
+from scipy import ndimage
+from PIL import Image
+
+SRC = sys.argv[1]
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art')
+# In reading order on each sheet, and the height each is stored at in picture dots.
+NAMES = {'props': ['gate', 'spire', 'tree', 'thin', 'banner', 'lantern', 'boulder', 'lily', 'wall'],
+         'buildings': ['hall', 'inn', 'tower', 'house', 'hut', 'shrine', 'wheel', 'mirror', 'stall', 'grave']}
+SPOT = {'gate': (.5, .22), 'spire': (.85, .5), 'tree': (.2, .5), 'thin': (.55, .52), 'banner': (.85, .69), 'lantern': (.14, .7), 'boulder': (.38, .72), 'lily': (.66, .71), 'wall': (.5, .9),
+        'hall': (.5, .16), 'inn': (.36, .46), 'tower': (.84, .46), 'house': (.21, .71), 'hut': (.57, .71), 'shrine': (.86, .71), 'wheel': (.18, .9), 'mirror': (.45, .9), 'stall': (.84, .9), 'grave': (.63, .92)}
+
+
+def sheet(name):
+    a, b = [np.asarray(Image.open(os.path.join(SRC, f'{name}-{k}.jpg')).convert('RGB')).astype(np.float32)[:, :1184] for k in 'ab']
+    a = a[:908]
+    best = min(range(870, 905), key=lambda o: np.abs(a[o:, 100:1100] - b[:908 - o, 100:1100]).mean())
+    return np.concatenate([a[:best], b[:872]])
+
+
+def key(a):
+    back = np.median(a[14:30, 40:1100].reshape(-1, 3), 0)
+    green = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+    full = back[1] - max(back[0], back[2])
+    alpha = np.clip(1 - (green - full * .3) / (full * .62), 0, 1)
+    alpha[alpha < .12] = 0
+    pale = np.minimum(a[..., 0], a[..., 2])
+    alpha = np.maximum(alpha, np.clip((pale - 120) / 45, 0, 1))      # ghost flames and lit paper
+    rgb = np.clip((a - back * (1 - alpha[..., None])) / np.maximum(alpha, .08)[..., None], 0, 255)
+    edge = (ndimage.minimum_filter(alpha, 9) < .98) & ~(np.minimum(a[..., 0], a[..., 2]) > 120)
+    rgb[..., 1] = np.where(edge, np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2])), rgb[..., 1])
+    return rgb, alpha
+
+
+cuts = {}
+for name, list_ in NAMES.items():
+    a = sheet(name); rgb, alpha = key(a); H, W = alpha.shape
+    alpha[:8] = alpha[-10:] = 0; alpha[:, :10] = alpha[:, -8:] = 0
+    lab, n = ndimage.label(ndimage.binary_dilation(alpha > .3, iterations=5))
+    size = ndimage.sum(alpha > .3, lab, range(n + 1)); boxes = ndimage.find_objects(lab)
+    pieces = {k: [] for k in list_}
+    for i, s in enumerate(boxes, 1):                                # every bit belongs to the nearest named thing
+        if size[i] < 14: continue
+        y, x = (s[0].start + s[0].stop) / 2 / H, (s[1].start + s[1].stop) / 2 / W
+        pieces[min(list_, key=lambda k: (SPOT[k][0] - x) ** 2 + ((SPOT[k][1] - y) * 1.5) ** 2)].append(i)
+    for k, ids in pieces.items():
+        m = np.isin(lab, ids) * alpha; ys, xs = np.where(m > .25); s = np.s_[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        if k == 'lily':                                             # the green shone through the thin petals
+            c, v = rgb[s], rgb[s].max(-1, keepdims=True) / 255
+            petal = np.arange(c.shape[0])[:, None, None] < c.shape[0] * .78
+            petal = petal & (c[..., :1] > 105)
+            c[:] = np.where(petal, v ** .8 * np.array([226, 62, 44], np.float32), c * np.array([.75, .8, .6], np.float32))
+        cuts[k] = Image.fromarray(np.dstack([rgb[s], m[s] * 255]).astype(np.uint8))
+x = y = row = 0; box = {}; W = 1700; spots = []
+for k, im in sorted(cuts.items(), key=lambda t: -t[1].height):
+    if x + im.width > W: x, y, row = 0, y + row + 4, 0
+    box[k] = [x, y, im.width, im.height]; spots.append((im, x, y)); x += im.width + 4; row = max(row, im.height)
+out = Image.new('RGBA', (W, y + row))
+for im, x, y in spots: out.paste(im, (x, y))
+out.save(os.path.join(ART, 'underworld-props.webp'), quality=86, method=6)
+print('BOX=' + str(box).replace("'", '').replace(' ', ''), out.size)
+
+# The ground: the lawn's own brush strokes and specks, turned to ash and dust.
+g = np.asarray(Image.open(os.path.join(ART, 'tex-lawn.webp')).convert('RGB')).astype(np.float32)
+t = (g @ np.array([.3, .59, .11], np.float32))[..., None]; t = (t - t.mean()) / t.std()
+ash = np.array([146, 134, 118], np.float32) + t * np.array([13, 12.5, 11.5], np.float32) + (g - g.mean((0, 1))) * .10
+Image.fromarray(ash.clip(0, 255).astype(np.uint8)).save(os.path.join(ART, 'underworld-ground.webp'), quality=80, method=6)

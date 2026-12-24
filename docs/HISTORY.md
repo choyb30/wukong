@@ -10,6 +10,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## The Underworld laid out (map 2, 2026-12-24, not released)
+Hayden: "build layout of the map first then we focus on one area". 1750 x 1750 m, 44 places, all roads, river, seven bridges and three walls, walkable, with no quests, enemies or saves.
+underworld-map.js holds the places, underworld.js draws and walks it. The picture is painted by day, then a small dark layer with holes for the lamps goes over it.
+Only #underworld opens it. The link builds Map 1 first; when the game gets a real way in, skip that. Rough on purpose until each area gets its turn: one gate, one hall and one hut picture stand everywhere (the ox-head gate belongs only at the Ghost Gate).
+
 ## New ground on Map 1 (v100, 2026-12-24)
 Hayden: "I think we need a graphics rework". The ground was painted at one pixel per map unit while everything on it is
 twice as sharp, under a yellow haze. painted-ground.js paints the south of Map 1 from the Lingtai paintings, with an inked

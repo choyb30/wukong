@@ -2216,7 +2216,7 @@ function terrain(m,x,y,h){
  // have to paint two or three tiles in the same frame. Up to 8 extra tiles are kept.
  const last=m.tileLook||{x:left,y:top},vx=left-last.x,vy=top-last.y,wing=gameHUD.wing
  m.tileLook={x:left,y:top}
- if(painted||run?.subzone||Math.abs(vx)>200||Math.abs(vy)>200)return
+ if(painted||run?.subzone&&!m.paintTile||Math.abs(vx)>200||Math.abs(vy)>200)return
  // What is still to paint around the view, and how many frames until the first of it is needed.
  let best=null,soonest=Infinity,near=Infinity,missing=0
  for(let j=Math.floor((top-TILE_AHEAD)/512);j*512<top+h+TILE_AHEAD;j++)
@@ -5602,7 +5602,7 @@ function slideStep(r,base,step,angles){
  }
 }
 function mapSpeed(r,push,touch){
- const top=r.land.wild&&!r.trial&&!r.subzone?MAP_RUN:MAP_RUN_INSIDE
+ const top=r.land.wild&&!r.trial&&!r.subzone||r.subzone==='underworld'?MAP_RUN:MAP_RUN_INSIDE
  if(!touch)return keys.has('creep')?MAP_WALK:top
  const t=Math.min(1,Math.max(0,(push-STICK_WALK)/(STICK_RUN-STICK_WALK)))
  return MAP_WALK*Math.min(1,push/12)*(1-t)+top*t
@@ -8593,8 +8593,8 @@ const courts=SeaMemory.image(),arms=SeaMemory.image()
 courts.src='art/courts.webp'
 arms.src='art/arms.webp'
 // The painted map he is on inside the first map: Mount Lingtai (lingtai.js) or the Dragon Palace (dragon-sea.js).
-const zoneMap=r=>r.subzone==='palace'?DragonSea:lingtai
-function locationName(){return run?.subzone?(run.subzone==='palace'?DragonSea.NAME:LingtaiInterlude.MAP_LAYOUT.name):chapter()[0]}
+const zoneMap=r=>r.subzone==='palace'?DragonSea:r.subzone==='underworld'?Underworld:lingtai
+function locationName(){return run?.subzone?(run.subzone==='palace'?DragonSea.NAME:run.subzone==='underworld'?Underworld.NAME:LingtaiInterlude.MAP_LAYOUT.name):chapter()[0]}
 function scenery(){
  const winter=arenaWins()%2
  if(courts.naturalWidth)c.drawImage(courts,winter?819:0,0,815,962,0,0,400,470)
@@ -9354,7 +9354,7 @@ canvas.onpointerdown=e=>{
   if(q.y>35&&q.y<450&&Math.abs(q.x-p.x)<53&&p.y>q.y-43&&p.y<q.y+61){e.preventDefault();talkGuide();return}
  }
  if(run?.travel?.full){
-  if(run.subzone){toggleMap();return}
+  if(run.subzone){if(!zoneMap(run).tap?.(run,point(e)))toggleMap();return}
   const p=point(e)
   if(!run.land.wild?.forts&&run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
   const t=run.land.wild?.forts?BirdMap.shrine(e):run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
