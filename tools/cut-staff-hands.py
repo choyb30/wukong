@@ -1,88 +1,83 @@
 #!/usr/bin/env python3
-"""Cuts his painted hand closed around the staff into art/staff-hands.webp: two rows of five cells of 60 x 60,
+"""Cuts his painted hand closed around the staff into art/staff-hands.webp: two rows of five cells of CELL x CELL,
 one per form, in the order of FORMS. staff-moves.js lays them over the staff while he runs.
-Row 0, seen from behind: the back of his hand, from his own running pictures seen from the side (art/form-*.webp).
-Row 1, seen from the front: the palm side with the fingers curled over the staff, from the fighting sheets (Flow),
-the pose with the staff over his head.
-Usage: python3 -I tools/cut-staff-hands.py <folder with <form>-moves.png>   (from the game folder)"""
-import sys, os, re, json
+Row 0, seen from behind: the back of his hand. Row 1, seen from the front: the palm side with the fingers over the staff.
+Source: tools/art-src/staff-hands.webp, painted in Google Flow. Usage: python3 -I tools/cut-staff-hands.py   (from the game folder)"""
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from PIL import Image, ImageDraw, ImageFilter
 
 FORMS = ['awakening', 'infant', 'disciple', 'warrior', 'monkeyking']
-CELL = 60
-# Back of the hand: [picture, middle of the fist in it, outline from that middle], in the picture's own pixels.
+CELL = 96
+WIDE = 108                              # how many pixels of the painting fill a cell
+LINE = (44, 28, 18)                     # the thin dark line around the cut edge
+# Per form: [where the staff goes through the hand, outline of the hand], in pixels of the painting.
+# The outline starts just under the cuff.
 BACK = {
-  'awakening':  ('awakening-run', (337, 385.5), [(-13.7, -2), (-12, -6.5), (-7.5, -9.5), (0, -10.5), (6, -9.5), (9, -6), (10.2, -1.5), (9.4, 3.1), (5.6, 7.5), (.6, 9), (-6.2, 6.9), (-11.9, 3.1)]),
-  'infant':     ('infant', None, [(-11.5, -6.5), (-9.5, -13), (-8.5, -16), (4.5, -16), (6.5, -11.5), (9.5, -5.5), (9.5, 1.5), (5.7, 8.6), (.7, 9.6), (-5.7, 8), (-11.3, 3), (-11.9, -3)]),
-  'disciple':   ('disciple', None, [(-13.3, -12.8), (2.6, -12.8), (5, -10), (8.2, -3), (8, 3), (3.6, 9.4), (-1.4, 10.2), (-8.6, 8), (-14.4, 3.6), (-14.7, -3), (-13.7, -8.5)]),
-  'warrior':    ('warrior', None, [(-8.9, -9.3), (5.7, -9.3), (8, -7), (10.6, -1.4), (9.4, 3.6), (5.7, 8), (0, 8.8), (-7.2, 6.4), (-10.5, 0), (-10.5, -4.3)]),
-  'monkeyking': ('monkeyking', None, [(-9.3, -10.7), (3.6, -10.7), (5.8, -8.5), (8, -2.8), (8, 4.3), (4.3, 10.4), (-1.4, 11), (-8.6, 8.7), (-11.6, 3.6), (-11.6, -2), (-10, -7)]),
+  'awakening':  [(114, 250), [(80, 211), (76, 240), (76, 253), (85, 271), (96, 280), (115, 284), (131, 287), (140, 280), (147, 268), (156, 256), (157, 242), (156, 229), (148, 216), (141, 208)]],
+  'infant':     [(324, 250), [(298, 200), (288, 222), (284, 245), (288, 261), (306, 277), (322, 283), (341, 291), (352, 285), (357, 269), (367, 257), (371, 242), (367, 224), (358, 206), (356, 196)]],
+  'disciple':   [(530, 250), [(496, 198), (490, 222), (488, 250), (491, 266), (504, 279), (524, 286), (545, 290), (554, 284), (560, 269), (571, 257), (574, 242), (571, 229), (559, 209), (556, 196)]],
+  'warrior':    [(734, 250), [(698, 195), (691, 222), (687, 242), (690, 260), (703, 276), (726, 284), (745, 291), (757, 285), (763, 270), (772, 258), (774, 240), (771, 222), (760, 203), (758, 195)]],
+  'monkeyking': [(937, 250), [(903, 195), (896, 216), (890, 242), (893, 258), (909, 276), (926, 284), (952, 291), (961, 284), (967, 270), (977, 258), (980, 240), (976, 222), (966, 203), (965, 196)]],
 }
-# The dark gap of the empty fist, between his thumb and fingers: painted over, because the staff fills it. In cell pixels.
+PALM = {
+  'awakening':  [(124, 654), [(88, 618), (84, 641), (86, 661), (94, 682), (101, 685), (109, 682), (109, 697), (115, 706), (130, 703), (132, 693), (145, 688), (148, 679), (161, 672), (164, 653), (158, 640), (149, 635), (141, 638), (134, 627), (145, 615), (138, 604)]],
+  'infant':     [(332, 654), [(293, 614), (285, 638), (286, 661), (293, 680), (302, 685), (312, 682), (312, 700), (319, 709), (335, 703), (346, 696), (348, 685), (364, 675), (369, 661), (364, 641), (354, 636), (348, 640), (343, 630), (353, 615), (341, 609)]],
+  'disciple':   [(540, 654), [(497, 614), (488, 641), (489, 657), (495, 664), (496, 683), (507, 688), (522, 683), (519, 700), (525, 709), (540, 703), (542, 696), (556, 695), (566, 680), (578, 661), (576, 644), (564, 633), (554, 636), (550, 625), (558, 614)]],
+  'warrior':    [(745, 654), [(709, 614), (698, 641), (699, 657), (701, 679), (712, 688), (727, 685), (724, 700), (732, 709), (747, 703), (748, 696), (763, 693), (771, 679), (784, 659), (781, 644), (769, 634), (761, 636), (753, 628), (764, 614)]],
+  'monkeyking': [(945, 654), [(903, 618), (890, 654), (891, 669), (898, 683), (909, 690), (927, 685), (924, 700), (934, 710), (948, 703), (964, 695), (971, 680), (984, 661), (981, 644), (968, 634), (960, 636), (953, 628), (965, 615)]],
+}
+# Seen from behind the staff leaves between thumb and finger. That part is painted over with skin, so no dark gap shows: the game's own staff lies under the hand.
 GAP = {
-  'awakening':  [(36, 22), (39.5, 23), (40, 29), (38, 35), (35, 37.5), (31.5, 37), (31, 32), (33, 26)],
-  'infant':     [(37, 24), (40.5, 25), (41.5, 31), (40.5, 37), (37, 38), (35.5, 32)],
-  'disciple':   [(33, 23), (37, 22), (37.5, 30), (36, 37), (31.5, 40), (30, 34), (31, 27)],
-  'warrior':    [(36, 22), (39, 22), (40, 28), (39, 33), (36, 38), (33.5, 36), (33.5, 28)],
-  'monkeyking': [(35, 26), (38.5, 27), (39, 34), (36.5, 41), (33.5, 41), (33, 34)],
+  'awakening':  [(133, 235), (142, 235), (158, 260), (148, 278), (139, 278), (134, 262)],
+  'infant':     [(349, 244), (357, 243), (369, 262), (359, 282), (352, 282), (349, 264)],
+  'disciple':   [(549, 238), (558, 238), (573, 262), (563, 282), (554, 282), (550, 264)],
+  'warrior':    [(752, 239), (761, 239), (775, 264), (765, 284), (757, 284), (752, 264)],
+  'monkeyking': [(956, 239), (965, 239), (980, 262), (970, 282), (961, 282), (956, 264)],
 }
-WIDE = 40                               # how many of those pixels fill a cell
-PALM_AT = (1273, 1154)
-PALM = [(11, 27), (12, 18), (20, 13), (28, 9), (38, 8), (46, 9.5), (50, 15), (50.5, 21), (53.5, 28), (51, 36), (46, 43), (40, 47), (32, 49), (22, 48), (15, 46.5), (14, 39), (13, 33)]
-PALM_DOWN = {'disciple': 1.5}           # in his picture the hand is this much lower
-LIGHT = 1.13                            # the sheets are a little darker than the running pictures
-LINE = (44, 28, 18)                     # the thin dark line around it, like the rest of the drawing
+# The guard or bandage on the back of the hand, and how bright it should be next to the arms in the game.
+GUARD = {
+  'infant':     [.86, [(276, 186), (362, 186), (370, 222), (353, 252), (318, 244), (280, 239)]],
+  'disciple':   [.85, [(484, 186), (549, 186), (549, 222), (541, 240), (520, 247), (486, 237)]],
+  'warrior':    [.66, [(684, 176), (752, 176), (748, 220), (738, 235), (712, 245), (686, 231)]],
+  'monkeyking': [.78, [(886, 176), (958, 176), (955, 225), (941, 239), (915, 246), (888, 233)]],
+}
+SKIN = {'awakening': (236, 174, 146), 'infant': (190, 142, 102), 'disciple': (198, 150, 112), 'warrior': (192, 145, 106), 'monkeyking': (200, 146, 108)}   # his skin in the running pictures
 
 def mask(points, grow=0):
-    big = Image.new('L', (CELL * 8, CELL * 8))
-    ImageDraw.Draw(big).polygon([(x * 8, y * 8) for x, y in points], fill=255)
-    big = big.filter(ImageFilter.GaussianBlur(12)).point(lambda v: 255 if v > 127 else 0)      # round corners
-    if grow: big = big.filter(ImageFilter.MaxFilter(grow * 16 + 1))
+    big = Image.new('L', (CELL * 6, CELL * 6))
+    ImageDraw.Draw(big).polygon([(x * 6, y * 6) for x, y in points], fill=255)
+    big = big.filter(ImageFilter.GaussianBlur(10)).point(lambda v: 255 if v > 127 else 0)      # round corners
+    if grow: big = big.filter(ImageFilter.MaxFilter(int(grow * 6) * 2 + 1))
     return np.asarray(big.resize((CELL, CELL), Image.LANCZOS), float) / 255
 
-def cell(sheet, at, points):
-    x, y = at
-    rgb = np.asarray(sheet.crop((x, y, x + CELL, y + CELL)), float)
-    green = np.clip((rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) - 4) / 30, 0, 1)[..., None]
-    ink = mask(points)[..., None] * (1 - green)
-    rgb = np.clip(rgb * LIGHT, 0, 255) * ink + np.array(LINE) * (1 - ink)
-    return Image.fromarray(np.dstack([rgb, mask(points, 1) * 255]).round().astype('uint8'), 'RGBA')
-
-def fill(rgb, points):
-    """Paints an area over with the skin around it: every pixel in it becomes the average of its neighbours."""
-    inside = mask(points) > .5
-    for _ in range(600):
-        near = (np.roll(rgb, 1, 0) + np.roll(rgb, -1, 0) + np.roll(rgb, 1, 1) + np.roll(rgb, -1, 1)) / 4
-        rgb[inside] = near[inside]
-
-def back(form):
-    """His fist from the first running picture; where that is comes from the tables in the game."""
-    name, middle, outline = BACK[form]
-    if middle is None:
-        frame = json.loads(re.search(r'\n  ' + form + r':(\{.*?"runup0".*?\})', open('wukong-forms.js').read()).group(1))['run0']
-        moves = open('staff-moves.js').read()
-        hand = json.loads(re.search(r'\n  ' + form + r':(\{.*?\})', moves[moves.index('const hands={'):]).group(1))['run0']
-        middle = (frame[0] + frame[4] + hand[0], frame[1] + frame[5] + hand[1])
+def cell(sheet, form, middle, outline, back):
     x, y = middle[0] - WIDE / 2, middle[1] - WIDE / 2
-    big = Image.open('art/form-' + name + '.webp').convert('RGBA').transform((CELL, CELL), Image.AFFINE, (WIDE / CELL, 0, x, 0, WIDE / CELL, y), Image.BICUBIC)
-    big = np.asarray(big, float).copy()
-    points = [((px + WIDE / 2) * CELL / WIDE, (py + WIDE / 2) * CELL / WIDE) for px, py in outline]
-    fill(big[..., :3], GAP[form])
-    if form == 'awakening':             # drawn with a clear line all round, so his hand gets one too
-        ink = (mask([(x + (30 - x) * .07, y + (30 - y) * .07) for x, y in points]) * big[..., 3] / 255)[..., None]
-        big[..., :3] = big[..., :3] * ink + np.array(LINE) * (1 - ink)
-        big[..., 3] = mask(points) * 255
-    else: big[..., 3] *= mask(points)
-    return Image.fromarray(big.round().astype('uint8'), 'RGBA')
+    rgb = np.asarray(sheet.transform((CELL, CELL), Image.AFFINE, (WIDE / CELL, 0, x, 0, WIDE / CELL, y), Image.BICUBIC), float).copy()
+    place = lambda points: [((px - x) * CELL / WIDE, (py - y) * CELL / WIDE) for px, py in points]
+    points, guard = place(outline), np.zeros((CELL, CELL))
+    green = np.clip((rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) - 4) / 40, 0, 1)
+    if back:
+        gap = mask(place(GAP[form]))
+        known = (gap < .05) * (green < .05) * (rgb.max(2) > 95) * (mask(points) > .9)
+        for c in range(3):
+            soft = gaussian_filter(rgb[..., c] * known, 4) / np.maximum(gaussian_filter(known * 1., 4), 1e-3)
+            rgb[..., c] = rgb[..., c] * (1 - gap) + soft * gap
+        green = green * (1 - gap)
+        if form in GUARD: guard = mask(place(GUARD[form][1]))
+    ink = mask(points) * (1 - green)
+    # Bring his skin to the colour it has in the running pictures; the guard only gets darker.
+    skin = (ink > .95) & (guard < .05) & (rgb.max(2) > 130)
+    tone = np.array(SKIN[form]) / np.median(rgb[skin], 0)
+    light = tone * (1 - guard[..., None]) + GUARD.get(form, [1])[0] * guard[..., None]
+    rgb = np.clip(rgb * light, 0, 255)
+    rgb[..., 2] = np.where(guard > .05, rgb[..., 2], np.minimum(rgb[..., 2], rgb[..., 0] * .66))       # no pink patches
+    rgb = rgb * ink[..., None] + np.array(LINE) * (1 - ink[..., None])
+    return Image.fromarray(np.dstack([rgb, mask(points, .7) * 255]).round().astype('uint8'), 'RGBA')
 
-def main(folder):
-    out = Image.new('RGBA', (CELL * len(FORMS), CELL * 2))
-    for i, form in enumerate(FORMS):
-        out.paste(back(form), (i * CELL, 0))
-        sheet = Image.open(os.path.join(folder, form + '-moves.png')).convert('RGB')
-        down = PALM_DOWN.get(form, 0)
-        out.paste(cell(sheet, PALM_AT, [(x, y + down) for x, y in PALM]), (i * CELL, CELL))
-    out.save('art/staff-hands.webp', quality=92, method=6)
-
-main(sys.argv[1])
+sheet = Image.open('tools/art-src/staff-hands.webp').convert('RGB')
+out = Image.new('RGBA', (CELL * len(FORMS), CELL * 2))
+for i, form in enumerate(FORMS):
+    out.paste(cell(sheet, form, *BACK[form], True), (i * CELL, 0))
+    out.paste(cell(sheet, form, *PALM[form], False), (i * CELL, CELL))
+out.save('art/staff-hands.webp', quality=92, method=6)

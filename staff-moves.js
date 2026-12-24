@@ -37,10 +37,10 @@ const StaffMoves=(()=>{
  const FINGERS=[11,8.5,8.5,8.5,8.5]               // size of the patch of hand painted over the staff (in his pictures)
  // His hand closed around the staff while he runs (art/staff-hands.webp, tools/cut-staff-hands.py). Seen from the front it is the
  // palm side with the fingers over the staff, seen from behind the back of his hand. Sizes: how wide a cell is in his pictures, per form.
- // palm = how the staff slants in the first picture, in degrees. Seen from behind, the smallest form's hand turns with the staff; the others'
- // runs straight on from the forearm: lean = the slant of that forearm in degrees, aside = moved toward his body. flat = its height next to its width.
+ // cell = size of a picture in the file. palm, behind = how the staff slants in those two pictures, in degrees from upright. The smallest form's
+ // hand turns with the staff; seen from behind, the others' runs straight on from the forearm: lean = its slant, aside = moved toward his body.
  // WRIST = the patch of his arm drawn over the top edge of that hand: half its width, its top, its bottom.
- const GRASP={front:[35,28,28,28,28],palm:255,back:[46,37,38,38,38],lean:{up:-5,upright:-20},aside:[0,1.2,3.2,-.6,.6],flat:.95},WRIST=[14,24,8.5]
+ const GRASP={cell:96,front:[29,25,25,25,25],back:[28,25.5,25.5,25,25],palm:33,behind:-33,lean:{up:-5,upright:-20},aside:[0,.8,0,0,0]},WRIST=[14,24,8.5]
  const SETTLE=14                   // how quickly the staff swings to a new slant when he turns
  // ==============================
  const names=['awakening','infant','disciple','warrior','monkeyking']
@@ -270,19 +270,20 @@ const StaffMoves=(()=>{
   rod(ctx,form,s.long,s.at*RAD,1,s.grip);ctx.restore()
   if(under)return
   ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS[form]*k,0,7);ctx.clip();again();ctx.restore()
-  const tilt=form?(GRASP.lean[kind]||0)*RAD:(s.at-Math.sign(s.at)*90)*RAD   // the smallest form's hand turns with the staff, the others' runs on from the forearm
-  if(fast&&(away||kind==='down'))grasp(ctx,form,hand[0]*k,hand[1]*k,s.at*RAD,kind,tilt)
+  const tilt=form?(GRASP.lean[kind]||0)*RAD:(s.at-(slant?-1:1)*GRASP.behind)*RAD   // the smallest form's hand turns with the staff, the others' runs on from the forearm
+  if(fast&&(away||kind==='down'))grasp(ctx,form,hand[0]*k,hand[1]*k,s.at*RAD,kind,tilt,slant)
   if(fast&&away){   // his wrist lies over the top edge of that hand
    ctx.save();ctx.translate(hand[0]*k,hand[1]*k);ctx.rotate(tilt);ctx.beginPath();ctx.rect(-WRIST[0]*k,-WRIST[1]*k,2*WRIST[0]*k,(WRIST[1]-WRIST[2])*k);ctx.restore();ctx.save();ctx.clip();again();ctx.restore()
   }
  }
  // The painted hand over the staff, turned with it, so the staff runs through his fist and not behind it.
- function grasp(ctx,form,x,y,turn,kind,tilt){
+ function grasp(ctx,form,x,y,turn,kind,tilt,mirror){
   if(!gripImg?.naturalWidth)return
-  const palm=kind==='down',w=GRASP[palm?'front':'back'][form]*size(form),side=palm?1:-1
+  const palm=kind==='down',w=GRASP[palm?'front':'back'][form]*size(form),c=GRASP.cell
   ctx.save();ctx.translate(x,y);ctx.rotate(palm?turn-GRASP.palm*RAD:tilt)
-  if(!palm){ctx.translate(-GRASP.aside[form]*size(form),0);ctx.scale(1,GRASP.flat)}
-  ctx.scale(side,1);ctx.drawImage(gripImg,form*60,palm?60:0,60,60,-w/2,-w/2,w,w);ctx.restore()
+  if(!palm)ctx.translate(-GRASP.aside[form]*size(form),0)
+  if(mirror)ctx.scale(-1,1)
+  ctx.drawImage(gripImg,form*c,palm?c:0,c,c,-w/2,-w/2,w,w);ctx.restore()
  }
  // Beaten: it slips out of his hand and lies in front of him.
  function dropped(ctx,r,form){
