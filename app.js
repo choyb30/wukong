@@ -2343,7 +2343,8 @@ function setup(w,n,a){
  const zones=[],hares=[]
  function zone(ref,rad,items,low=[]){
   const scene={ref,rad,items:[],low}
-  for(const [kind,dx,dy,size,flip] of items){
+  for(const [was,dx,dy,size,flip] of items){
+   const kind=was==='env_terracewall'?'rock_trio':was==='env_bamboofence'?'wood_bush':was   // no loose bits of wall or fence
    const x=ref.x+dx,y=ref.y+dy
    if(kind==='hare'){
     hares.push({x,y,kind:'fauna',species:kind,seed:seed(x,y)()*6})
@@ -2443,7 +2444,7 @@ function* slope(g,X,Y,w,a){
    const x=o.x+22,wide=o.size*.96,room=north?Math.min(...north.map(p=>Math.hypot((p.x-x),(p.y-o.y)*2)))-16:wide
    if(room>20)glow(g,x-ref.x,o.y-ref.y,Math.min(wide,room),o.size*.35*Math.min(1,room/wide),'#123b2e9d',.22)
   }
-  if(ref===w.village){
+  if(ref===w.village&&!painted){
    glow(g,0,-84,251,189,'#ffefd789')
    for(let row=0;row<11;row++){if(row%3===0)yield;for(let col=-1;col<2;col++){
     let x=col*35-16,y=-220+row*18
@@ -2460,7 +2461,7 @@ function* slope(g,X,Y,w,a){
    }
   }
   if(ref===a[0]){
-   glow(g,0,16,98,66,'#8a6347ef')
+   if(!painted)glow(g,0,16,98,66,'#8a6347ef')
    for(let i=0;i<5;i++){
     let y=i*9+3,width=80-i*6
     g.lineWidth=1;g.fillStyle='#685c4d';g.beginPath();g.roundRect(-width/2,y,width,11,3);g.fill()
@@ -2470,7 +2471,8 @@ function* slope(g,X,Y,w,a){
    }
    if(!painted)for(let [x,y] of [[0,84],[1,115],[2,145],[4,178],[8,214],[12,244],[12,276],[17,311]])sprite(g,'step'+(Math.floor(y/17)%4+1),x+(y%3-1)*5,y,12+y%7)
   }
-  if(ref===w.stone){
+  if(ref===w.stone&&painted)sprite(g,4,-18,-4,85)
+  else if(ref===w.stone){
    glow(g,0,40,203,159,'#af9f75ff')
    glow(g,0,43,203,157,'#95836eff')
    glow(g,0,40,176,148,'#e2ca89dd')
@@ -2734,7 +2736,7 @@ function firstMapFeatures(nodes,path,shrines){
   put({x:c0.x-158,y:c0.y-12},ms.trees[0],106)
   put({x:c0.x+158,y:c0.y-12},ms.trees[1],102)
   put({x:c0.x-132,y:c0.y+46},ms.snow?'snow_graniterock':'env_mossboulder',44)
-  put({x:c0.x+132,y:c0.y+46},ms.snow?'snow_stele':'env_terracewall',56)
+  put({x:c0.x+132,y:c0.y+46},ms.snow?'snow_stele':'env_stele',50)
   for(const dx of [-88,88])put({x:c0.x+dx,y:c0.y+66},ms.snow?'snow_stonelantern':'lantern',56)
  }
  // Central Falls Outlet Stream: visually links the central Water Curtain plunge pool south into the Jade River.
@@ -2829,7 +2831,7 @@ function firstMapFeatures(nodes,path,shrines){
  // Southern Foothills & Peach Blossom Valley: terraced stone retaining walls, wisteria boulders & flowering peach/cherry trees.
  for(let i=0;i<3;i++){
   const p=seg(0,520+i*620,(i%2?-1:1)*235)
-  addBiomeProp(p.x,p.y,'env_terracewall',68,i%2===1)
+  addBiomeProp(p.x,p.y,'rock_trio',58,i%2===1)
   addBiomeProp(p.x-74,p.y+26,i%2?'env_cherry':'env_peach',104,i%2===0)
   addBiomeProp(p.x+68,p.y+22,i%2?'env_wisteriarock':'env_jujube',48)
  }
@@ -2849,7 +2851,7 @@ function firstMapFeatures(nodes,path,shrines){
  for(let i=0;i<4;i++){
   const p=seg(3,360+i*460,(i%2?-1:1)*215)
   addBiomeProp(p.x,p.y,'env_bamboogrove',116,i%2===1)
-  addBiomeProp(p.x-58,p.y+20,i%2?'env_cliffedge':'env_bamboofence',58)
+  addBiomeProp(p.x-58,p.y+20,i%2?'env_cliffedge':'env_wisteriarock',58)
   addBiomeProp(p.x+52,p.y+26,'env_shoots',38)
  }
  // Pine Terrace: snow-dusted red pines, cypresses, stone lanterns & lingzhi brackets.
@@ -4034,7 +4036,7 @@ function mapBuild(level,forts=false){
  const K=wild?TILE_SHARP:1,tile=SeaMemory.canvas();tile.width=tile.height=512*K
  const g=tile.getContext('2d')
  g.scale(K,K);g.translate(-X,-Y)
- const south=wild?foothills.coverage(X,Y):0
+ const south=wild?window.PaintedGround?.ready()?1:foothills.coverage(X,Y):0
  const theme=fieldTheme(id,X+256,Y+256),painted=south===1&&!!window.PaintedGround?.ready()   // the painted ground covers everything below it
  if(!painted){
  // Layer 1: Smooth seamless watercolor ground base (zero wallpaper grid!).
@@ -4165,6 +4167,7 @@ function mapBuild(level,forts=false){
   const water=tex(g,'water',.45)
   SunkWater.paint(g,X,Y,water)
   yield tile
+  if(!painted){
   const V=wild.village
   g.fillStyle='#a7865a';g.beginPath();g.ellipse(V.x,V.y,368,258,0,0,7);g.fill()
   g.fillStyle='#d9bb84';g.beginPath();g.ellipse(V.x,V.y,360,250,0,0,7);g.fill()
@@ -4189,6 +4192,7 @@ function mapBuild(level,forts=false){
   const yard=wild.yard
   for(const [rx,ry,color] of [[265,191,'#82915d99'],[254,182,'#ba975e'],[246,175,tex(g,'sand',.55)||'#e7c485']]){
    g.fillStyle=color;g.beginPath();g.ellipse(yard.x,yard.y,rx,ry,0,0,Math.PI*2);g.fill()
+  }
   }
   for(const f of wild.fords){
    if(f.bridged)continue
@@ -4219,8 +4223,8 @@ function mapBuild(level,forts=false){
    g.restore()
   }
   const yardNear=(o,x,y)=>Math.abs(o.x-X-256)<x+262&&Math.abs(o.y-Y-256)<y+262
-  if(yardNear(wild.village,330,225))earth(wild.village,330,225)
-  if(yardNear(wild.yard,200,140))earth(wild.yard,200,140)
+  if(!painted&&yardNear(wild.village,330,225))earth(wild.village,330,225)
+  if(!painted&&yardNear(wild.yard,200,140))earth(wild.yard,200,140)
   {const o=wild.features.find(f=>f.kind==='snow_yardgate');if(o&&yardNear({x:o.x,y:o.y-COURT.deep/2},COURT.half+30,COURT.deep/2+30))courtFloor(g,o,tex(g,'pine',.58))}
   for(const o of wild.courts){
    if(!yardNear(o,218,158)||window.PaintedGround?.own(o))continue
@@ -4230,7 +4234,7 @@ function mapBuild(level,forts=false){
   // The main road ends at the last camp: trodden snow instead of a cut-off strip.
   {const o=nodes.at(-1);if(yardNear(o,230,160)){const a=g.createRadialGradient(0,0,.2,0,0,1);a.addColorStop(0,'#f7fbffff');a.addColorStop(.45,'#f1f7fce6');a.addColorStop(1,'#edf5fc00')
    g.save();g.translate(o.x,o.y);g.scale(230,160);g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore()}}
-  stairLandings(g,X,Y,biomeOf)
+  if(!painted)stairLandings(g,X,Y,biomeOf)
   MountainLedge.paint(g,X,Y)
   // Carved mountain stone staircases with granite terrace-ledge shoulders (Mount Tai / Taihang step-faults).
   for(const st of wild.stairs||[]){
@@ -9615,7 +9619,7 @@ const southCamp=(()=>{
    // Two lanterns where the road leaves the camp.
    [7,-236,874,61],[7,-104,874,61],
    ['env_jujube',52,780,51],['env_silvergrass',6,846,46],['pinkflowers',-368,790,30],['wood_bush',-352,846,34],['env_cherry',-1396,-470,123],
-   ['env_petals',-1446,-393,58],['firewood',-1270,105,58],['env_bamboofence',-1070,57,74]
+   ['env_petals',-1446,-393,58],['firewood',-1270,105,58],['wood_log',-1070,57,44]
   ])w.features.push({kind,x:n.x+dx,y:n.y+dy,size,localProp:true})
  }
  // The camp has one road in and one road out, both through its yard. The road south used to run beside the

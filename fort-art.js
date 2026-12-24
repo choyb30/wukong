@@ -237,6 +237,8 @@ const FortArt=(()=>{
     l.addColorStop(0,col+'ed');l.addColorStop(.57,col+'c4');l.addColorStop(1,col+'00')
     g.fillStyle=l;g.fillRect(-1,-1,2,2);g.restore()
    }
+   const painted=window.PaintedGround?.ready()   // the yard is already there
+   if(!painted){
    g.globalAlpha=.81
    const soil=['#e3c488','#c7ab70','#baac91','#ba6441'][id]
    wash(0,0,462,378,['#a89e50','#496334','#928575','#a75234'][id])
@@ -256,6 +258,7 @@ const FortArt=(()=>{
      for(const [k,col] of [[0,'#edc88900'],[.36,'#f5d79f65'],[.63,'#ffdcac66'],[1,'#e6b47600']])l.addColorStop(k,col)
      g.fillStyle=l;g.fillRect(0,-34,399,68);g.restore()
     }
+   }
    }
    if(id===3){
     // The low southern face follows the palisade and tapers off at each trail.
@@ -283,7 +286,7 @@ const FortArt=(()=>{
      }
     }
     // Worn fighting circle with segmented stone curb and a low rope at the sides.
-    ellipse(0,4,156,114,'#6d321da8');ellipse(0,0,155,114,'#e5b97f')
+    ellipse(0,4,156,114,'#6d321da8');if(painted)PaintedGround.ring(g,0,0,155,114);else ellipse(0,0,155,114,'#e5b97f')
     for(let j=0;j<44;j++){
      const t=j*Math.PI/22
      g.beginPath();g.ellipse(0,0,151,110,0,t,t+.135)
@@ -304,7 +307,7 @@ const FortArt=(()=>{
      }
     }
    }
-   for(let j=0;j<1420;j++){
+   if(!painted)for(let j=0;j<1420;j++){
     const a=rand()*6.28,d=Math.sqrt(rand()),x=Math.cos(a)*d*340,y=Math.sin(a)*d*245
     const s=rand()
     ellipse(x,y,1+s*8,.4+s*2.2,j%3?'#76412016':'#fff7c931',(rand()-.5)*.6)

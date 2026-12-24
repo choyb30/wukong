@@ -47,7 +47,7 @@ const MountainBorders=(()=>{
   return false
  }
  // Keep only this region's share of what is drawn on a 512 tile. False if none of it is here.
- function mask(g,name,X,Y){
+ function mask(g,name,X,Y,k=1){   // k: pixels per map unit of that sheet
   if(!snowY)build()
   const n=35,data=new Uint8ClampedArray(n*n*4),f=WEIGHT[name];let most=0,least=1
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=f(X+(i-1)*16,Y+(j-1)*16);if(v>most)most=v;if(v<least)least=v;data[4*(j*n+i)+3]=Math.round(255*v)}
@@ -55,7 +55,7 @@ const MountainBorders=(()=>{
   if(least>=1)return true
   if(!small){small=document.createElement('canvas');small.width=small.height=n}
   small.getContext('2d').putImageData(new ImageData(data,n,n),0,0)
-  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(small,-24,-24,560,560);g.restore()
+  g.save();g.setTransform(k,0,0,k,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(small,-24,-24,560,560);g.restore()
   return true
  }
  const has=name=>name in WEIGHT

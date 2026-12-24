@@ -334,14 +334,15 @@ const NorthRoad=(()=>{
   if(stage(r)===8){
    const pts=trail(r.land).filter(([x,y])=>x>x0-40&&x<xEnd+40&&Math.abs(y-r.py)<gameHUD.height)
    g.save();g.lineCap='round';g.lineJoin='round'
+   const tint=window.PaintedGround?.ready()?'#6f6156':'#4f7392'   // brown on the trodden road
    // Two soft grooves with a bright lower lip, blown over here and there.
    for(const side of [-13,13]){
     const line=(dy)=>{g.beginPath();pts.forEach(([x,y,a],i)=>{const u=x-Math.sin(a)*side,v=y+Math.cos(a)*side*.7+dy;i?g.lineTo(u,v):g.moveTo(u,v)})}
     g.setLineDash([95,13,150,17,60,11]);g.lineDashOffset=(pts[0]?.[0]||0)+side*5
-    line(0);g.strokeStyle='#4f739238';g.lineWidth=8;g.stroke();g.strokeStyle='#4f739255';g.lineWidth=4;g.stroke()
+    line(0);g.strokeStyle=tint+'38';g.lineWidth=8;g.stroke();g.strokeStyle=tint+'55';g.lineWidth=4;g.stroke()
     line(4);g.strokeStyle='#ffffff9c';g.lineWidth=1.4;g.stroke()
    }
-   g.setLineDash([]);g.fillStyle='#4f739259'
+   g.setLineDash([]);g.fillStyle=tint+'59'
    pts.forEach(([x,y,a])=>{const n=Math.round(x/12);if(n%3)return;const w=n%2?5:-5;g.beginPath();g.ellipse(x-Math.sin(a)*w,y+Math.cos(a)*w*.7,4,2.4,a,0,7);g.fill()})
    g.restore()
   }

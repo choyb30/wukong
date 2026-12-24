@@ -1,10 +1,12 @@
 # Makes the painted ground of Map 1 (painted-ground.js) from Hayden's Lingtai paintings: grass and bare earth,
-# each a picture that repeats without a seam. Run: python3 -I tools/build-painted-ground.py SOURCE_FOLDER art
+# each a picture that repeats without a seam. Snow and frosted grass come from the painting snow.jpg, and the paving is
+# laid stone by stone in the colours of the Lingtai yard.
+# Run: python3 -I tools/build-painted-ground.py LINGTAI_SOURCES SNOW_JPG art
 import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
-SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+SRC, SNOW, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 
 def ramp(n, m):
     t = np.clip(np.arange(n) / m, 0, 1)
@@ -69,7 +71,51 @@ for n in range(150):
     p = p + (np.array([222, 180, 116]) - (p * k).sum((0, 1)) / (k.sum() + 1)) * .5
     ix = (np.arange(w) + rng.integers(EARTH[0])) % EARTH[0]; iy = (np.arange(h) + rng.integers(EARTH[1])) % EARTH[1]
     at = np.ix_(iy, ix); earth[at] = earth[at] * (1 - k) + p * k
-for name, a in (('lawn', grass), ('earth', earth)):
+# Snow: the painting, as large as the grass, with a little more depth in its drifts.
+snow = Image.open(SNOW).convert('RGB').resize((1500 + M, round((1500 + M) * 1512 / 2688)), Image.LANCZOS)
+snow = wrap(level(np.asarray(snow, np.float32), 200, .4), M)
+mid = snow.mean((0, 1)); snow = mid - np.array([9, 5, 1]) + (snow - mid) * 1.35
+
+def smooth_noise(w, h, cells, seed):
+    """Soft noise from 0 to 1 that repeats without a seam."""
+    small = np.random.default_rng(seed).random((max(2, h // cells), max(2, w // cells)))
+    big = Image.fromarray((np.tile(small, (3, 3)) * 255).astype(np.uint8)).resize((w * 3, h * 3), Image.BICUBIC)
+    return np.asarray(big, np.float32)[h:2 * h, w:2 * w] / 255
+
+# Frosted grass for the Pine Terrace: the grass gone cold, with patches of snow lying on it.
+grey = grass.mean(2, keepdims=True)
+cold = (grey + (grass - grey) * .55) * np.array([.84, .96, 1.06]) + np.array([52, 56, 60])
+H2, W2 = cold.shape[:2]
+lie = .68 * smooth_noise(W2, H2, 150, 3) + .24 * smooth_noise(W2, H2, 60, 4) + .08 * smooth_noise(W2, H2, 14, 5)
+over = np.asarray(Image.fromarray(snow.clip(0, 255).astype(np.uint8)).resize((W2, H2), Image.LANCZOS), np.float32)
+LIE = .47   # higher: less snow
+k = np.clip((lie - LIE + .07) / .2, 0, 1); k = (np.round(k * 6) / 6 * .5 + k * .5)[..., None]   # brushed on in a few layers
+under = np.clip(1 - np.abs(np.roll(lie, -7, 0) - LIE - .02) / .03, 0, 1)[..., None] * (1 - k)   # a little shade under the edge
+frost = cold * (1 - under * .05) * (1 - k) + over * k
+
+# Paving: uneven flagstones with inked joints.
+P, CELL = 640, 80
+rng = np.random.default_rng(11)
+n = P // CELL
+seeds = np.array([((i + .5 + (j % 2) * .5 + (rng.random() - .5) * .55) * CELL % P, (j + .5 + (rng.random() - .5) * .5) * CELL) for j in range(n) for i in range(n)])
+yy, xx = np.mgrid[0:P, 0:P].astype(np.float32)
+bend = lambda c, s: (smooth_noise(P, P, 40, s) - .5) * 16
+qx, qy = xx + bend(0, 21), yy + bend(0, 22)
+dist = np.stack([np.hypot((qx - a + P / 2) % P - P / 2, ((qy - b + P / 2) % P - P / 2) * 1.25) for a, b in seeds])
+order = np.argsort(dist, 0)[:2]
+d1, d2 = np.take_along_axis(dist, order, 0); who = order[0]; joint = d2 - d1
+paint = (smooth_noise(P, P, 90, 31) * .5 + smooth_noise(P, P, 30, 32) * .3 + smooth_noise(P, P, 9, 33) * .2)[..., None]
+shade = rng.random(len(seeds))[who][..., None]; warm = rng.random(len(seeds))[who][..., None]
+base = np.array([150, 146, 134]) + (shade - .5) * 34 + (warm - .5) * np.array([16, 2, -16])
+paving = base + (np.round(paint * 7) / 7 - .5) * 46
+lit = np.clip((joint - 5) / 4, 0, 1) * np.clip(1 - (joint - 9) / 10, 0, 1)
+top = np.roll(joint, -6, 0) > joint   # the upper left edge of a stone catches the light
+paving += (lit * np.where(top, 20, -20))[..., None]
+gap = np.clip((6 - joint) / 2, 0, 1)[..., None]
+paving = paving * (1 - gap) + np.array([92, 100, 78]) * gap
+ink = np.clip(1 - np.abs(joint - 5.5) / 1.8, 0, 1)[..., None]
+paving = paving * (1 - ink * .8) + np.array([48, 46, 42]) * ink * .8
+for name, a in (('lawn', grass), ('earth', earth), ('snowfield', snow), ('frost', frost), ('paving', paving)):
     im = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     im.save(OUT / f'tex-{name}.webp', quality=84, method=6)
     print(name, im.size, (OUT / f'tex-{name}.webp').stat().st_size)
