@@ -142,6 +142,7 @@ const Fighter=(()=>{
   panel.insertAdjacentHTML('beforeend','<button id="changeStory" onclick="Fighter.alternate()">'+label+'</button>')
  }
  function launch(r){
+  if(freeMode)return false
   if(!ready(r.fighter)||!inReach(r,r.land.route.raftLanding,68))return false
   // A new story has only the camps so far. They stand in for quest 1 and gathering the raft's
   // materials, so the mountain quests pick up at the raft and carry on with quest 3.
@@ -162,6 +163,7 @@ const Fighter=(()=>{
   return false
  }
  function checkpoint(r){
+  if(freeMode)return   // a replay or practice never touches the player's own quest
   const f=r.fighter
   f.fighting=!r.travel
   db.checkpoint={world:4,level:0,fighter:true,wave:r.wave-(r.travel?0:1),px:r.px,py:r.py,

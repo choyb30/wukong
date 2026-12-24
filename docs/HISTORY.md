@@ -977,3 +977,6 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 
 ## Four village games harder (v94, 2026-12-24)
 Tiles, peach dodge, camp race and sparring made harder on request; fishing untouched. All numbers in GAME TUNING (village-games.js). Tricksters swap twice, some bad fruit is thrown where he is running, scouts creep in and shrug off a light punch late in their warning.
+
+## A clear start on Map 1 (v95, 2026-12-24)
+Hayden: "after the cut scene you kinda just get placed randomly at the start. we get told to go red ridge but we dont know what direction that is". The opening scene (`seal`) now happens at the starting spot; the view flies to the sealed bridge and to the first camp and back (`fly` steps). The elder names Smoldering Foothill, west. Havoc walks off down the west road. opening-trail.js: footprints, toys, a burnt cart, a cold campfire, smoke over the camp, the first gust for free, the map cleared along the road. All gone after camp 1. No guide, arrow or marker, on purpose. #start plays it unsaved: replays can now hold the four camps, and `Fighter.checkpoint` does nothing in a replay.

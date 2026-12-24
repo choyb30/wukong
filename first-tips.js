@@ -18,7 +18,7 @@ const FirstTips=(()=>{
    {id:'mob'+kind,fight:true,text,when:r=>!!r&&!r.travel&&!!r.roam&&r.foes.some(f=>f.kindOf===kind)})),
   {id:'satchel',text:'Hurt? Open your <b>Satchel</b> and eat something.',when:r=>walking(r)&&hurt(r)&&db.satchel.berries+db.satchel.lingzhi+db.satchel.ginseng+db.satchel.tonic>0},
   {id:'loadout',text:'New gear is ready. Tap <b>his portrait</b> to put it on.',when:r=>walking(r)&&LoadoutSheet.canUpgrade()&&LoadoutSheet.atShrine(),used:()=>LoadoutSheet.shown},
-  {id:'wind',text:'Not sure where to go? Tap <b>Guiding wind</b>.',when:r=>walking(r)&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
+  {id:'wind',text:'Lost the way? Tap <b>Guiding wind</b> and it blows again.',when:r=>walking(r)&&!r.firstWind&&!r.wind&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
   {id:'grace',today:true,text:'You earned a <b>Grace Scroll</b>. Use it on a day you need to rest, and your streak is safe.',when:()=>!$('today').hidden&&db.grace.scrolls>0}
  ]
  // Automated tests drive the game directly, so tips only start there with ?tips.

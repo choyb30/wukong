@@ -984,6 +984,7 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 #storyScene{position:fixed;inset:0;z-index:2147482000;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;--ssb:calc(env(safe-area-inset-bottom) + 14px)}
 #storyScene[hidden]{display:none}
 body.storyOn .tabs,body.storyOn #field>:not(canvas){visibility:hidden!important}
+#storyScene .ssMist{position:absolute;inset:0;background:radial-gradient(120% 60% at 30% 35%,#f4f7f3,#dde7e2 60%,#cddbd6);opacity:0;pointer-events:none}
 #storyScene .ssBlack{position:absolute;inset:0;background:#0b1611;opacity:0;pointer-events:none}
 #storyScene canvas,#storyScene .ssBox{visibility:hidden}
 #storyScene.talk canvas,#storyScene.talk .ssBox{visibility:visible}
