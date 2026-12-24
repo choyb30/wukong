@@ -10,7 +10,7 @@ from PIL import Image
 
 SRC = sys.argv[1]
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art')
-CELL, FOOT = (400, 320), (190, 296)
+CELL, FOOT = (440, 330), (205, 306)
 MARKS = {'ghost': 60, 'white': 60, 'black': 60, 'ox': 60}     # small loose strokes under this many dots (surprise lines) go
 
 
@@ -82,11 +82,13 @@ for name in ('ghost', 'white', 'black', 'ox'):
 
 a = load('faces')[54:862, 47:1130]; p = key(a); p[:3] = p[-3:] = 0; p[:, :3] = p[:, -3:] = 0
 p[:12, :12, 3] = p[:12, -12:, 3] = p[-12:, :12, 3] = p[-12:, -12:, 3] = 0
-W = [(0, 366), (370, 716), (722, 1083)]; bottom = [520, 560, 590]   # cut at the waist, above the rope's loop
-out = Image.new('RGBA', (1200, 440))
+W = [(0, 366), (370, 716)]; bottom = [520, 560]   # cut at the waist, above the rope's loop
+ox = key(load('ox-face')[54:862, 47:1130]); W.append((0, 555)); bottom.append(500)   # Ox-Head: top half of the big standing figure on his own sheet
+ox[:3] = 0; ox[:, :3] = 0; ox[:12, :12, 3] = 0
+out = Image.new('RGBA', (1500, 440)); at = [200, 560, 1100]
 for i, ((x0, x1), low) in enumerate(zip(W, bottom)):
-    q = p[:low, x0:x1].copy(); fade = np.clip((low - np.arange(low)) / 46, 0, 1); q[..., 3] *= fade[:, None]
+    q = (ox if i == 2 else p)[:low, x0:x1].copy(); fade = np.clip((low - np.arange(low)) / 46, 0, 1); q[..., 3] *= fade[:, None]
     im = Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'); im = im.crop(im.getbbox())
-    im = im.resize((round(im.width * 430 / im.height), 430), Image.LANCZOS); print('face', i, im.size)
-    out.paste(im, (i * 400 + (400 - im.width) // 2, 10))
+    im = im.resize((round(im.width * 430 / im.height), 430), Image.LANCZOS); print('face', i, at[i] - im.width // 2, im.size)
+    out.paste(im, (at[i] - im.width // 2, 10))
 out.save(os.path.join(ART, 'underworld-faces.webp'), quality=88, method=6)
