@@ -2241,6 +2241,7 @@ function terrain(m,x,y,h){
 }
 // Tiles ahead are painted a step at a time, for up to TILE_MS and TILE_STEPS in each frame, starting TILE_AHEAD units
 // before they are needed. One that is needed sooner is finished on the spot.
+const TILE_SHARP=1.5             // sharpness of the ground: canvas pixels per map unit (1 = the old blur). Memory grows with its square
 const TILE_MS=5,TILE_STEPS=2,TILE_AHEAD=380
 // The most steps in one frame when in a hurry, about how many steps a piece takes, and how far past the screen's edge is out of sight.
 const TILE_RUSH=6,TILE_WORK=42,TILE_EDGE=6
@@ -2342,7 +2343,8 @@ function setup(w,n,a){
  const zones=[],hares=[]
  function zone(ref,rad,items,low=[]){
   const scene={ref,rad,items:[],low}
-  for(const [kind,dx,dy,size,flip] of items){
+  for(const [was,dx,dy,size,flip] of items){
+   const kind=was==='env_terracewall'?'rock_trio':was==='env_bamboofence'?'wood_bush':was   // no loose bits of wall or fence
    const x=ref.x+dx,y=ref.y+dy
    if(kind==='hare'){
     hares.push({x,y,kind:'fauna',species:kind,seed:seed(x,y)()*6})
@@ -2396,9 +2398,9 @@ function setup(w,n,a){
  ['env_silvergrass',67,63,29],['fernrock',146,74,37],['env_terracewall',187,221,81],
  ['env_redpine',202,137,118],['env_wisteriarock',98,231,69],['env_silvergrass',74,244,57],['env_silvergrass',100,234,41],
  ['env_jujube',166,280,42],['yellowflowers',101,258,18],['hare',20,195,30],['env_dwarfpine',84,353,136],
- ['env_jujube',-196,180,45],['env_jujube',-184,195,31],['yellowflowers',-178,228,20],['env_silvergrass',-155,176,39],
- ['env_wisteriarock',-211,162,65],['pine',-219,35,131],['env_silvergrass',-209,37,32],['fernrock',-189,55,38],
- ['env_peach',-215,-77,139],['fernrock',-105,-66,36],['env_redpine',-254,248,115]
+ ['env_jujube',-226,190,45],['env_jujube',-208,200,31],['yellowflowers',-236,212,20],['env_silvergrass',-268,186,39],
+ ['env_wisteriarock',-236,170,65],['pine',-219,35,131],['env_silvergrass',-209,37,32],['fernrock',-189,55,38],
+ ['env_peach',-215,-77,139],['fernrock',-105,-66,36],['env_redpine',-330,226,115]
  ],[[113,-5,159,100],[148,202,112,66],[-158,-38,116,74],[-194,187,95,58],[85,327,198,56]])
  zone(V,342,[
  [6,0,-217,160],[6,244,-150,124],[6,-256,-169,123],['env_cherry',181,-210,139],['env_peach',-142,-206,155],
@@ -2416,10 +2418,11 @@ function setup(w,n,a){
 }
 // Paints in steps like the others, and skips planted patches that don't reach this tile.
 function* slope(g,X,Y,w,a){
+ const painted=!!window.PaintedGround?.ready()   // the new ground needs none of the old haze and shade
  for(let {ref,low,items} of w.south.zones){
   if(Math.hypot(ref.x-X-256,ref.y-Y-256)>960)continue
   g.save();g.translate(ref.x,ref.y)
-  for(let [x,y,rx,ry,b] of low){
+  if(!painted)for(let [x,y,rx,ry,b] of low){
    const reach=Math.max(rx,ry)*1.25+80
    if(Math.abs(ref.x+x-X-256)>256+reach||Math.abs(ref.y+y-Y-256)>256+reach)continue
    yield
@@ -2437,11 +2440,11 @@ function* slope(g,X,Y,w,a){
   yield
   // Shade under the big plants and halls. In the village it stops short of the north road, or it hides it.
   const north=ref===w.village&&w.spurs.find(s=>s.to==='shortcut')?.pts
-  for(let o of items)if(o.size>80){
+  if(!painted)for(let o of items)if(o.size>80){
    const x=o.x+22,wide=o.size*.96,room=north?Math.min(...north.map(p=>Math.hypot((p.x-x),(p.y-o.y)*2)))-16:wide
    if(room>20)glow(g,x-ref.x,o.y-ref.y,Math.min(wide,room),o.size*.35*Math.min(1,room/wide),'#123b2e9d',.22)
   }
-  if(ref===w.village){
+  if(ref===w.village&&!painted){
    glow(g,0,-84,251,189,'#ffefd789')
    for(let row=0;row<11;row++){if(row%3===0)yield;for(let col=-1;col<2;col++){
     let x=col*35-16,y=-220+row*18
@@ -2458,7 +2461,7 @@ function* slope(g,X,Y,w,a){
    }
   }
   if(ref===a[0]){
-   glow(g,0,16,98,66,'#8a6347ef')
+   if(!painted)glow(g,0,16,98,66,'#8a6347ef')
    for(let i=0;i<5;i++){
     let y=i*9+3,width=80-i*6
     g.lineWidth=1;g.fillStyle='#685c4d';g.beginPath();g.roundRect(-width/2,y,width,11,3);g.fill()
@@ -2466,9 +2469,10 @@ function* slope(g,X,Y,w,a){
     g.fillStyle='#f9e2af';g.fillRect(-width/2+1,y,width-2,1.5)
     g.fillStyle='#71625087';g.fillRect(i%2?-11:13,y,1.5,8)
    }
-   for(let [x,y] of [[0,84],[1,115],[2,145],[4,178],[8,214],[12,244],[12,276],[17,311]])sprite(g,'step'+(Math.floor(y/17)%4+1),x+(y%3-1)*5,y,12+y%7)
+   if(!painted)for(let [x,y] of [[0,84],[1,115],[2,145],[4,178],[8,214],[12,244],[12,276],[17,311]])sprite(g,'step'+(Math.floor(y/17)%4+1),x+(y%3-1)*5,y,12+y%7)
   }
-  if(ref===w.stone){
+  if(ref===w.stone&&painted)sprite(g,4,-18,-4,85)
+  else if(ref===w.stone){
    glow(g,0,40,203,159,'#af9f75ff')
    glow(g,0,43,203,157,'#95836eff')
    glow(g,0,40,176,148,'#e2ca89dd')
@@ -2546,6 +2550,7 @@ function patch(i){
  return patches[i]=b
 }
 function* meadow(g,X,Y){
+ if(window.PaintedGround?.ready()){yield* PaintedGround.meadow(g,X,Y);return}
  g.fillStyle='#66823578';g.fillRect(X,Y,512,512)
  for(let i=X/128-2;i<X/128+6;i++){if(i%2===0)yield;for(let j=Y/128-2;j<Y/128+6;j++){
   const R=seed(i,j),x=i*128+R()*128,y=j*128+R()*128
@@ -2574,6 +2579,7 @@ function* paths(X,Y,w,fn){
  }
 }
 function* trails(g,X,Y,w,path,spurs=w.spurs){
+ if(window.PaintedGround?.ready()){yield* PaintedGround.trails(g,X,Y,w);return}
  g.save();g.lineCap='round';g.lineJoin='round'
  for(const [k,c] of [[44,'#60532616'],[31,'#5e4f241b'],[19,'#795a3030'],[11,'#7453335c'],[6,'#ce985e8c'],[0,'#ddb477'],[-8,'#ebc990'],[-17,'#f4d798']]){
   g.strokeStyle=c
@@ -2606,7 +2612,7 @@ function* trails(g,X,Y,w,path,spurs=w.spurs){
  })
  g.restore()
 }
-return {setup,slope,meadow,trails,coverage,mask}
+return {setup,slope,meadow,trails,coverage,mask,glow}
 })()
 
 function firstMapFeatures(nodes,path,shrines){
@@ -2730,7 +2736,7 @@ function firstMapFeatures(nodes,path,shrines){
   put({x:c0.x-158,y:c0.y-12},ms.trees[0],106)
   put({x:c0.x+158,y:c0.y-12},ms.trees[1],102)
   put({x:c0.x-132,y:c0.y+46},ms.snow?'snow_graniterock':'env_mossboulder',44)
-  put({x:c0.x+132,y:c0.y+46},ms.snow?'snow_stele':'env_terracewall',56)
+  put({x:c0.x+132,y:c0.y+46},ms.snow?'snow_stele':'env_stele',50)
   for(const dx of [-88,88])put({x:c0.x+dx,y:c0.y+66},ms.snow?'snow_stonelantern':'lantern',56)
  }
  // Central Falls Outlet Stream: visually links the central Water Curtain plunge pool south into the Jade River.
@@ -2825,7 +2831,7 @@ function firstMapFeatures(nodes,path,shrines){
  // Southern Foothills & Peach Blossom Valley: terraced stone retaining walls, wisteria boulders & flowering peach/cherry trees.
  for(let i=0;i<3;i++){
   const p=seg(0,520+i*620,(i%2?-1:1)*235)
-  addBiomeProp(p.x,p.y,'env_terracewall',68,i%2===1)
+  addBiomeProp(p.x,p.y,'rock_trio',58,i%2===1)
   addBiomeProp(p.x-74,p.y+26,i%2?'env_cherry':'env_peach',104,i%2===0)
   addBiomeProp(p.x+68,p.y+22,i%2?'env_wisteriarock':'env_jujube',48)
  }
@@ -2845,7 +2851,7 @@ function firstMapFeatures(nodes,path,shrines){
  for(let i=0;i<4;i++){
   const p=seg(3,360+i*460,(i%2?-1:1)*215)
   addBiomeProp(p.x,p.y,'env_bamboogrove',116,i%2===1)
-  addBiomeProp(p.x-58,p.y+20,i%2?'env_cliffedge':'env_bamboofence',58)
+  addBiomeProp(p.x-58,p.y+20,i%2?'env_cliffedge':'env_wisteriarock',58)
   addBiomeProp(p.x+52,p.y+26,'env_shoots',38)
  }
  // Pine Terrace: snow-dusted red pines, cypresses, stone lanterns & lingzhi brackets.
@@ -3638,6 +3644,7 @@ function mapBuild(level,forts=false){
  // every woods candidate; canvas stroke tests were too slow for streaming tiles).
  const lines=[]
  if(wild){
+  southCamp.roads(wild)
   const o=nodes[0],bend=-170,b0={x:o.x+bend,y:o.y+650},b1={x:o.x+bend,y:o.y+330},b2={x:o.x,y:o.y+280},b3={x:o.x,y:o.y+178},pts=[]
   for(let k=0;k<=16;k++){const t=k/16,u=1-t;pts.push({x:u*u*u*b0.x+3*u*u*t*b1.x+3*u*t*t*b2.x+t*t*t*b3.x,y:u*u*u*b0.y+3*u*u*t*b1.y+3*u*t*t*b2.y+t*t*t*b3.y})}
   const mainPts=[...pts,...(wild.mainLine||nodes)]
@@ -4026,11 +4033,12 @@ function mapBuild(level,forts=false){
  // One tile of ground, painted in steps, so terrain() can spread the next tile over several frames.
  // Never pause while a shared sheet (blendTile, underTile) is half used: only at the yields below.
  function* paintTile(X,Y){
- const tile=SeaMemory.canvas();tile.width=tile.height=512
+ const K=wild?TILE_SHARP:1,tile=SeaMemory.canvas();tile.width=tile.height=512*K
  const g=tile.getContext('2d')
- g.translate(-X,-Y)
- const south=wild?foothills.coverage(X,Y):0
- const theme=fieldTheme(id,X+256,Y+256)
+ g.scale(K,K);g.translate(-X,-Y)
+ const south=wild?window.PaintedGround?.ready()?1:foothills.coverage(X,Y):0
+ const theme=fieldTheme(id,X+256,Y+256),painted=south===1&&!!window.PaintedGround?.ready()   // the painted ground covers everything below it
+ if(!painted){
  // Layer 1: Smooth seamless watercolor ground base (zero wallpaper grid!).
  g.fillStyle=wild&&(groundTex(g,'meadow')||tex(g,'grass',.72))||(wild?'#b3c191':themes[id][0]);g.fillRect(X,Y,512,512)
  if(wild&&blendTile){
@@ -4085,10 +4093,13 @@ function mapBuild(level,forts=false){
   yield tile
   paintGround(g,X,Y,noise,biomeOf,cellAt)
   yield tile
+  }
+  }
+ if(wild){
   if(south!==1)paintMountainTerraces(g,X,Y)
-  if(south)for(const _ of south===1?foothills.meadow(g,X,Y):foothills.mask(g,X,Y,ctx=>foothills.meadow(ctx,X,Y)))yield tile
+  const fresh=!!window.PaintedGround?.ready();if(south&&!fresh)for(const _ of south===1?foothills.meadow(g,X,Y):foothills.mask(g,X,Y,ctx=>foothills.meadow(ctx,X,Y)))yield tile
   // Northern China vertical elevation biome washes (elliptical, staying strictly inside each belt).
-  for(const b of firstMap.biomes){
+  if(!painted)for(const b of firstMap.biomes){
    const bx=b.u*edge/100,by=b.v*edge/100,rx=b.rx*edge/100*1.1,ry=b.ry*edge/100*1.1
    if(MountainBorders.has(b.name)&&blendTile){
     if(!MountainBorders.touches(b.name,X,Y))continue
@@ -4102,9 +4113,11 @@ function mapBuild(level,forts=false){
    g.fillStyle=wash;g.fillRect((X-bx)/rx,(Y-by)/ry,512/rx,512/ry)
    g.restore()
   }
+  // The painted meadow goes over the colour washes, so its whole tiles and its fading ones match.
+  if(south&&fresh)for(const _ of south===1?foothills.meadow(g,X,Y):foothills.mask(g,X,Y,ctx=>foothills.meadow(ctx,X,Y)))yield tile
   yield tile
   const tileBiome=biomeOf(X+256,Y+256)
-  for(let i=0,k=420;i<26&&!paintedGround(tileBiome.path);i++){
+  for(let i=0,k=420;i<26&&!(fresh&&south)&&!paintedGround(tileBiome.path);i++){
    const gx=X+noise(X,Y,k++)*512,gy=Y+noise(X,Y,k++)*512,t=noise(X,Y,k++)
    if(tileBiome.detail==='blossom'||tileBiome.detail==='petals'){
     g.fillStyle=t<.65?'#f4b5c699':'#fff0f4aa'
@@ -4150,10 +4163,11 @@ function mapBuild(level,forts=false){
   g.setLineDash([4,14]);g.lineWidth=9;g.strokeStyle='#ffdf99aa';g.stroke();g.setLineDash([])
  }
  if(wild){
-  if(south!==1){if(!underTile){underTile=document.createElement('canvas');underTile.width=underTile.height=512}const u=underTile.getContext('2d');u.clearRect(0,0,512,512);u.drawImage(tile,0,0)}
+  if(south!==1){if(!underTile){underTile=document.createElement('canvas');underTile.width=underTile.height=512}const u=underTile.getContext('2d');u.clearRect(0,0,512,512);u.drawImage(tile,0,0,512,512)}
   const water=tex(g,'water',.45)
   SunkWater.paint(g,X,Y,water)
   yield tile
+  if(!painted){
   const V=wild.village
   g.fillStyle='#a7865a';g.beginPath();g.ellipse(V.x,V.y,368,258,0,0,7);g.fill()
   g.fillStyle='#d9bb84';g.beginPath();g.ellipse(V.x,V.y,360,250,0,0,7);g.fill()
@@ -4166,7 +4180,7 @@ function mapBuild(level,forts=false){
   const sand=tex(g,'sand',.5)||'#ecd39d'
   const snowTex=groundTex(g,'drift')||tex(g,'snow',.58)||'#edf6fc'
   for(const o of wild.courts){
-   if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455)continue
+   if(Math.abs(o.x-X-256)>510||Math.abs(o.y-Y-256)>455||window.PaintedGround?.own(o))continue
    // On the Pine Terrace the yards are paved like its road, with frost round the edge, not a white disc.
    const pal=biomeOf(o.x,o.y).path==='stone'?[[218,158,'#e6eee95c'],[202,143,'#7d877c88'],[196,137,tex(g,'pine',.58)||'#b6bbb4']]:o.snow?[[218,158,'#dcebf588'],[202,143,paintedGround('snowstone')?'#b9cbd866':'#9eb2c0'],[196,137,snowTex]]:[[218,158,'#81915b80'],[202,143,'#b19769'],[196,137,sand]]
    g.save();SunkWater.ashore(g,o,wild.riverLine)
@@ -4178,6 +4192,7 @@ function mapBuild(level,forts=false){
   const yard=wild.yard
   for(const [rx,ry,color] of [[265,191,'#82915d99'],[254,182,'#ba975e'],[246,175,tex(g,'sand',.55)||'#e7c485']]){
    g.fillStyle=color;g.beginPath();g.ellipse(yard.x,yard.y,rx,ry,0,0,Math.PI*2);g.fill()
+  }
   }
   for(const f of wild.fords){
    if(f.bridged)continue
@@ -4208,18 +4223,18 @@ function mapBuild(level,forts=false){
    g.restore()
   }
   const yardNear=(o,x,y)=>Math.abs(o.x-X-256)<x+262&&Math.abs(o.y-Y-256)<y+262
-  if(yardNear(wild.village,330,225))earth(wild.village,330,225)
-  if(yardNear(wild.yard,200,140))earth(wild.yard,200,140)
+  if(!painted&&yardNear(wild.village,330,225))earth(wild.village,330,225)
+  if(!painted&&yardNear(wild.yard,200,140))earth(wild.yard,200,140)
   {const o=wild.features.find(f=>f.kind==='snow_yardgate');if(o&&yardNear({x:o.x,y:o.y-COURT.deep/2},COURT.half+30,COURT.deep/2+30))courtFloor(g,o,tex(g,'pine',.58))}
   for(const o of wild.courts){
-   if(!yardNear(o,218,158))continue
+   if(!yardNear(o,218,158)||window.PaintedGround?.own(o))continue
    earth(o,196,137,o.snow,biomeOf(o.x,o.y).path==='stone')
    for(const [i,dy] of [-3,30,66,98].entries())sprite(g,'step'+(i+1),o.x+Math.sin(i*3.5)*9,o.y+dy,22)
   }
   // The main road ends at the last camp: trodden snow instead of a cut-off strip.
   {const o=nodes.at(-1);if(yardNear(o,230,160)){const a=g.createRadialGradient(0,0,.2,0,0,1);a.addColorStop(0,'#f7fbffff');a.addColorStop(.45,'#f1f7fce6');a.addColorStop(1,'#edf5fc00')
    g.save();g.translate(o.x,o.y);g.scale(230,160);g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore()}}
-  stairLandings(g,X,Y,biomeOf)
+  if(!painted)stairLandings(g,X,Y,biomeOf)
   MountainLedge.paint(g,X,Y)
   // Carved mountain stone staircases with granite terrace-ledge shoulders (Mount Tai / Taihang step-faults).
   for(const st of wild.stairs||[]){
@@ -4505,6 +4520,20 @@ function trailFish(x,y,t,side,age){
  }
  c.restore()
 }
+// One painted wing pair of each colour, drawn once and mirrored: inked edge, lighter middle, pale spots.
+const butterflies=[]
+function butterfly(i){
+ if(butterflies[i])return butterflies[i]
+ const s=SeaMemory.canvas();s.width=40;s.height=64;const g=s.getContext('2d');g.scale(4,4);g.translate(0,8)
+ const [edge,body,light]=i?['#5a230f','#e8782c','#ffc35c']:['#6b5a48','#fff3cf','#ffffff']
+ for(const [k,col] of [[1,edge],[.8,body],[.42,light]]){
+  g.fillStyle=col
+  g.beginPath();g.moveTo(0,0);g.bezierCurveTo(2*k,-8*k,10*k,-9*k,9.4*k,-4.6*k);g.bezierCurveTo(9*k,-1*k,4*k,.6*k,0,0);g.fill()
+  g.beginPath();g.moveTo(0,0);g.bezierCurveTo(5*k,-.6*k,8.4*k,2*k,6.6*k,5.4*k);g.bezierCurveTo(5*k,8*k,1.4*k,5*k,0,0);g.fill()
+ }
+ g.fillStyle='#fffbe8';for(const [x,y] of [[8,-6],[8.3,-4.2],[5.9,5]]){g.beginPath();g.arc(x,y,.5,0,7);g.fill()}
+ return butterflies[i]=s
+}
 function trailWings(x,y,t,distance){
  const lift=Math.max(0,1-distance/125)*30
  const hour=mountainTime.hour
@@ -4515,11 +4544,12 @@ function trailWings(x,y,t,distance){
   const px=x+Math.cos(phase)*(18+lift*.55),py=y-21-lift+Math.sin(phase*1.7)*10
   c.globalAlpha=1-dark
   const wing=1+Math.abs(Math.sin(t*10+i))*4
-  c.fillStyle=i?'#e57831':'#fff4c3'
-  for(const side of [-1,1]){
-   c.beginPath();c.ellipse(px+side*wing*.63,py,wing*.68,4.3,side*.53,0,7);c.fill()
-  }
-  circle(px,py+1,1.2,'#664227')
+  const art=butterfly(i),turn=Math.sin(phase*.9)*.35
+  c.save();c.translate(px,py);c.rotate(turn)
+  for(const side of [-1,1]){c.save();c.scale(side*wing/5,1);c.drawImage(art,0,-8,10,16);c.restore()}
+  c.strokeStyle='#2b1c14';c.lineWidth=1.5;c.lineCap='round';c.beginPath();c.moveTo(0,-3);c.lineTo(0,4);c.stroke()
+  c.lineWidth=.6;c.beginPath();c.moveTo(0,-3);c.lineTo(-2.2,-6.4);c.moveTo(0,-3);c.lineTo(2.2,-6.4);c.stroke()
+  c.restore()
   if(dark){
    c.globalAlpha=dark*(.65+.35*Math.sin(phase*2))
    c.drawImage(goldLight,px-15,py-15,30,30)
@@ -9567,10 +9597,10 @@ const southCamp=(()=>{
    w.keep.push({x:o.x,y:o.y,r:id==='den'?175:70})
    if(['lin','pot','mei','board'].includes(id))w.features.push({...o,kind:'camp'+art})
   }
-  place('lin',-270,548,'Herbalist Lin','Talk to Lin',4,72)
-  place('pot',-52,563,'Campfire','Brew tonic',3,56)
-  place('mei',-280,745,'Mei’s caravan','Trade · Mei',0,107)
-  place('board',-47,740,'Bounty board','Read bounty',5,77)
+  place('lin',-285,562,'Herbalist Lin','Talk to Lin',4,72)
+  place('pot',-14,672,'Campfire','Brew tonic',3,56)
+  place('mei',-292,752,'Mei’s caravan','Trade · Mei',0,107)
+  place('board',-50,796,'Bounty board','Read bounty',5,77)
   place('track1',-546,664,'Torn red sash','Read tracks')
   place('track2',-824,332,'Muddy prints','Read tracks')
   place('den',-1150,160,'Bandit camp','Confront')
@@ -9580,13 +9610,27 @@ const southCamp=(()=>{
    spots['plant'+i].patch=i
   })
   for(const [kind,dx,dy,size] of [
-   ['env_cherry',-363,484,133],['env_bamboofence',-277,426,72],['pinkflowers',-328,565,26],
-   ['env_petals',-270,601,39],['env_dwarfpine',-416,685,143],['env_peach',53,525,110],
-   ['log',20,599,44],['env_petals',-8,642,43],['env_terracewall',-314,850,74],
-   ['env_terracewall',-41,863,74],['env_silvergrass',-91,872,50],['pinkflowers',-350,807,33],
-   ['env_jujube',47,747,51],[7,-178,882,61],['env_cherry',-1396,-470,123],
-   ['env_petals',-1446,-393,58],['firewood',-1270,105,58],['env_bamboofence',-1070,57,74]
+   // Lin's herb patch, with a low fence behind it.
+   ['villagerail',-352,474,37],['villagerail',-291,474,37],['villagerail',-230,474,37],
+   ['pinkflowers',-352,500,22],['wood_fern',-328,494,22],['wood_gold',-236,498,24],['wood_fern',-214,508,20],
+   ['env_cherry',-392,440,133],['env_dwarfpine',-416,685,143],['env_peach',74,500,110],
+   // A seat and firewood by the pot.
+   ['wood_log',38,700,34],['firewood',34,650,30],
+   // Two lanterns where the road leaves the camp.
+   [7,-236,874,61],[7,-104,874,61],
+   ['env_jujube',52,780,51],['env_silvergrass',6,846,46],['pinkflowers',-368,790,30],['wood_bush',-352,846,34],['env_cherry',-1396,-470,123],
+   ['env_petals',-1446,-393,58],['firewood',-1270,105,58],['wood_log',-1070,57,44]
   ])w.features.push({kind,x:n.x+dx,y:n.y+dy,size,localProp:true})
+ }
+ // The camp has one road in and one road out, both through its yard. The road south used to run beside the
+ // road in and straight under Lin and Mei.
+ function roads(w){
+  const n=w.localOrigin,sp=w.spurs.find(s=>s.to==='map-southroad');if(!n||!sp)return
+  w.campYard={x:n.x-165,y:n.y+672,rx:172,ry:160}
+  const from=sp.pts.findIndex(p=>p.y>n.y+950);if(from<0)return
+  let pts=[[-170,650],[-170,700],[-170,750],[-170,800],[-168,850],[-158,900],[-120,945]].map(([x,y])=>({x:n.x+x,y:n.y+y})).concat(sp.pts.slice(from))
+  for(let pass=0;pass<4;pass++)for(let i=1;i<12;i++)pts[i]={x:(pts[i-1].x+pts[i].x*2+pts[i+1].x)/4,y:(pts[i-1].y+pts[i].y*2+pts[i+1].y)/4}
+  sp.pts=pts;sp.path=new Path2D();pts.forEach(p=>sp.path.lineTo(p.x,p.y))
  }
  function art(g,i,x,y,h){
   if(!sheet.naturalWidth)return
@@ -9598,6 +9642,7 @@ const southCamp=(()=>{
  }
  function ground(g,m,X,Y){
   const n=m.localOrigin
+  if(window.PaintedGround?.ready())return
   if(Math.abs(X+256-n.x+160)>640||Math.abs(Y+256-n.y-648)>610)return
   function wash(dx,dy,w,h,color){
    g.save();g.translate(n.x+dx,n.y+dy);g.scale(w,h)
@@ -9906,7 +9951,7 @@ const southCamp=(()=>{
   else r.message='Regroup · Retry at the hideout'
   r.localJob=1;r.localGoal=target(r,1);r.action=''
  }
- return {available,art,setup,ground,draw,sync,near,guide,action,prompt,detail,steer,stop,afterFight,count}
+ return {roads,available,art,setup,ground,draw,sync,near,guide,action,prompt,detail,steer,stop,afterFight,count}
 })()
 
 const satchel=(()=>{

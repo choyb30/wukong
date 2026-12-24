@@ -750,8 +750,10 @@ function yardPatch(g,color){
 }
 function garden(g,o,line){
  g.save()
- if(o===hamlet){SunkWater.ashore(g,o,line);yardPatch(g,'#c3ac7ed0')}
+ const painted=window.PaintedGround?.ready()   // its yard is already there
+ if(o===hamlet&&!painted){SunkWater.ashore(g,o,line);yardPatch(g,'#c3ac7ed0')}
  g.translate(o.x,o.y)
+ if(!painted){
  fade(g,0,0,o.r,o.r*.84,'#70835246')
  if(o===hamlet||o===glade||o.i===5){
   // Dissolve the trail's round end into trampled earth at the meeting point.
@@ -767,6 +769,7 @@ function garden(g,o,line){
   if(o.i===8&&d<140)continue
   fade(g,x,y,28+j%9,10+j%6,j%3?'#453e2413':'#fce4a820')
   path(g,`M${x} ${y}q3 -3 9 ${j%6-3}q-6 2 -9 ${3-j%6}`,j%3?'#7374366e':'#fdef976e')
+ }
  }
  for(const [id,x,y,h] of plans[o.i]){
   if(heights[id]&&id[0]!=='c'&&id!=='b8'&&id!=='l1'&&id!=='t8'){
@@ -927,7 +930,10 @@ mapBuild=function(){
  if(!z)return m
  ensureArt()
  mountainBamboo(m)
+ // No bamboo standing in a road.
+ for(let i=w.features.length;i--;){const o=w.features[i];if(o.kind==='bg_l3'&&w.bankRoutes.some(r=>r.pts.some((q,k)=>{const p=r.pts[k-1];if(!p||Math.min(p.x,q.x)>o.x+70||Math.max(p.x,q.x)<o.x-70||Math.min(p.y,q.y)>o.y+70||Math.max(p.y,q.y)<o.y-70)return false;const x=q.x-p.x,y=q.y-p.y,t=Math.max(0,Math.min(1,((o.x-p.x)*x+(o.y-p.y)*y)/(x*x+y*y||1)));return Math.hypot(p.x+x*t-o.x,p.y+y*t-o.y)<(r.spur?42:54)})))w.features.splice(i,1)}
  const paintTile=m.paintTile,solid=m.solid
+ z.yards=sites.flatMap(o=>o===hamlet?YARD.map(([x,y,rx,ry])=>({x:o.x+x,y:o.y+y,rx:rx*.86,ry:ry*.86})):[{x:o.x,y:o.y,rx:o.r*(o.pay?.7:.6),ry:o.r*(o.pay?.56:.46)}])
  m.solid=(x,y)=>solid(x,y)||inGorge(x,y)&&(
   ringBlocks(x-cavern.x,y-cavern.y)||
   ((x-pool.x)/111)**2+((y-pool.y)/69)**2<1||
@@ -937,15 +943,15 @@ mapBuild=function(){
   if(!inGorge(X+256,Y+256))return tile
   yield tile
   const g=tile.getContext('2d')
-  g.save();g.setTransform(1,0,0,1,-X,-Y)
+  const K=tile.width/512;g.save();g.setTransform(K,0,0,K,-X*K,-Y*K)
   g.lineCap='round'
   const near=(p,d)=>p.x>X-d&&p.y>Y-d&&p.x<X+512+d&&p.y<Y+512+d
   for(const road of [...z.paths,z.ramp]){
    if(!road.pts.some(p=>near(p,140)))continue
+   if(road===z.ramp&&window.PaintedGround?.ready())continue
    // The original north-south trail already spans the approach.
    if(moss&&road===z.ramp)continue
-   g.strokeStyle=road===z.ramp?'#b7a3689a':'#84964c26'
-   g.lineWidth=48;g.stroke(road.path)
+   if(!window.PaintedGround?.ready()){g.strokeStyle=road===z.ramp?'#b7a3689a':'#84964c26';g.lineWidth=48;g.stroke(road.path)}
    if(moss)for(let j=2;j<40;j+=3+(road.a.i+j)%5){
     const p=road.pts[j],q=road.pts[j+1]
     if(!near(p,52)||sites.some(o=>dist(o,p)<140))continue
@@ -962,7 +968,7 @@ mapBuild=function(){
     }
     g.restore()
    }
-   for(const [j,p] of road.pts.entries())if(j%3&&near(p,25)&&!sites.some(o=>dist(o,p)<155)){
+   if(!window.PaintedGround?.ready())for(const [j,p] of road.pts.entries())if(j%3&&near(p,25)&&!sites.some(o=>dist(o,p)<155)){
     const dx=10*Math.cos(j*9+road.a.i),dy=5*Math.sin(j*4)
     oval(g,p.x+dx,p.y+dy,6+j%4,3+j%3,'#b4b194b3','#6b6b5866')
    }

@@ -9,6 +9,15 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+
+## New ground on Map 1 (v100, 2026-12-24)
+Hayden: "I think we need a graphics rework". The ground was painted at one pixel per map unit while everything on it is
+twice as sharp, under a yellow haze. painted-ground.js paints the south of Map 1 from the Lingtai paintings, with an inked
+edge, at 1.5 pixels per unit (TILE_SHARP). A tile takes about half the time to paint; ground memory goes from about 29 to 66 MB.
+Start camp: one road through a real yard, shrine and pot on its east side, Lin's fenced herb patch, two lanterns at the
+way out; loose walls, slanted fence, petal piles and stepping stones removed.
+- Then the rest of the map (same release): Bamboo Gorge, Pine Terrace (frost and paved roads), snow (trodden earth-grey roads with footprints), and the floors of all camps, the village and the birth stone circle. Loose bits of wall and fence are gone, and no bamboo stands in a road. Fixed on the way: Bamboo Gorge drew its sites at the wrong size on the sharper tiles.
+
 ## Softer, darker shadow under Wukong (2026-12-24)
 The hard flat oval became one soft dark pad (`SHADOW` and `shade` in wukong-forms.js), painted once and sized to his form. Hayden picked it over a stronger one; no glow, ring or outline.
 ## The ice cave (v96, 2026-12-24)

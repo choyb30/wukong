@@ -34,7 +34,7 @@ const LoadoutSheet=(()=>{
  const canUpgrade=()=>!freeMode&&SLOTS.some(k=>cap(k)>worn(k))
  const fighting=()=>!!(run&&!run.travel&&!run.hall)
  // Shrines you can see on the map. Forts, villages and lit shrines have their own art.
- const SHRINE_SIZE=118,SHRINE_BY_FIRE=[-150,-10]
+ const SHRINE_SIZE=118,SHRINE_BY_FIRE=[74,-70]
  const camps=r=>[...(r.land.wild?.safeFire?[{x:r.land.wild.safeFire.x+SHRINE_BY_FIRE[0],y:r.land.wild.safeFire.y+SHRINE_BY_FIRE[1]}]:[]),...(r.land.campShrines||[])]
  // Called from propsView, once behind the hero (front=false) and once in front.
  let glow=0,ringsLeft=0,ringsAt=0
@@ -45,7 +45,7 @@ const LoadoutSheet=(()=>{
    const x=s.x-r.px+200,y=s.y-r.py+cy
    if(x<-260||x>660||y<-80||y>1100)continue
    loadArt();if(!shrineArt.naturalWidth)continue
-   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;c.drawImage(shrineArt,x-w/2,y-h*.72,w,h)
+   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;MountainRender.shadow(c,x+4,y+h*.2,w*1.12,h*1.5);c.drawImage(shrineArt,x-w/2,y-h*.72,w,h)
   }
   if(front)return
   const near=r.travel&&atShrine();glow+=((near?1:0)-glow)*.08

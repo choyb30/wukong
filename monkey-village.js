@@ -239,13 +239,15 @@ const MonkeyVillage=(()=>{
   const s=blots[n]=SeaMemory.canvas();s.width=s.height=48;const g=s.getContext('2d'),l=g.createRadialGradient(24,24,0,24,24,24),col=pale?'#dcab61':'#a77b46'
   l.addColorStop(0,col+(pale?'a5':'99'));l.addColorStop(1,col+'00');g.fillStyle=l;g.fillRect(0,0,48,48);return s
  }
+ const yards=w=>w.village===V?(look>1?FLOORS:FLOORS.slice(0,7)).filter(f=>f[3]>24).map(([x,y,rx,ry])=>({x:V.x+x,y:V.y+y,rx,ry})):null
  function* ground(g,w,X,Y){
   if(!V||w.village!==V||Math.abs(X+256-V.x)>1700||Math.abs(Y+256-V.y)>1200)return
   if(ground.made?.look!==look){const it=plan(w);let s;while(!(s=it.next()).done)yield;if(s.value.look===look)ground.made=s.value;else return}
   const {F,shapes,seg,marks,slabs}=ground.made,x0=X-V.x,y0=Y-V.y,hit=(x,y,rx,ry)=>x+rx>x0&&x-rx<x0+512&&y+ry>y0&&y-ry<y0+512
   const here=F.map((f,i)=>i).filter(i=>hit(F[i][0],F[i][1],F[i][2]*1.12+8,F[i][3]*1.12+8)),bits=marks.get(X/512+','+Y/512)
   if(!here.length&&!bits)return
-  if(here.length){
+  const painted=window.PaintedGround?.ready()   // the floors are already there
+  if(here.length&&!painted){
    const on=n=>{const s=pad(n);s.translate(-x0,-y0);s.lineCap=s.lineJoin='round';return s}
    // One surface for the floors and the roads inside them. Its edge is softened by a few see-through shapes, one inside the other.
    const top=on(0),lines=seg.filter(([a,b,p,q])=>hit(a+p/2,b+q/2,Math.abs(p)/2+40,Math.abs(q)/2+40))
@@ -259,9 +261,9 @@ const MonkeyVillage=(()=>{
   }
   g.save();g.translate(V.x,V.y);g.lineCap=g.lineJoin='round'
   // Big yards are a little more trodden in the middle.
-  g.fillStyle=tex(g,'sand',.5)||'#ecd39d';for(const i of here)if(F[i][4]>.03||!i)for(let k=0;k<7;k++){g.globalAlpha=.13;g.fill(shapes[i](Math.min(F[i][3]*.8,22+k*12)))}
+  g.fillStyle=tex(g,'sand',.5)||'#ecd39d';if(!painted)for(const i of here)if(F[i][4]>.03||!i)for(let k=0;k<7;k++){g.globalAlpha=.13;g.fill(shapes[i](Math.min(F[i][3]*.8,22+k*12)))}
   g.globalAlpha=1;g.restore();yield
-  if(bits)for(let i=0;i<bits.length;i+=160){g.save();g.translate(V.x,V.y);for(const m of bits.slice(i,i+160))m(g);g.restore();yield}
+  if(bits&&!painted)for(let i=0;i<bits.length;i+=160){g.save();g.translate(V.x,V.y);for(const m of bits.slice(i,i+160))m(g);g.restore();yield}
   g.save();g.translate(V.x,V.y)
   if(hit(0,30,120,215))for(const s of slabs){
    const p=(o)=>{g.beginPath();s.q.forEach((a,i)=>{const b=s.q[(i+1)%s.q.length],z=s.q[(i+s.q.length-1)%s.q.length],t=.16;g[i?'lineTo':'moveTo'](a[0]+(z[0]-a[0])*t,a[1]+o+(z[1]-a[1])*t);g.quadraticCurveTo(a[0],a[1]+o,a[0]+(b[0]-a[0])*t,a[1]+o+(b[1]-a[1])*t)});g.closePath()}
@@ -288,6 +290,6 @@ const MonkeyVillage=(()=>{
  }
  // The look has to be right before the first tile of a new map is laid out.
  function open(r){look=stage(r);gone=elderAway(r)}
- return {stage,roads,clear,blocks,drawProp,shadow,ground,haze,sync,open,hides,near,floorAt,LOOP,curve,get at(){return V},get look(){return look},get elderAway(){return gone},refresh(r){change(r,look,gone)}}
+ return {stage,yards,roads,clear,blocks,drawProp,shadow,ground,haze,sync,open,hides,near,floorAt,LOOP,curve,get at(){return V},get look(){return look},get elderAway(){return gone},refresh(r){change(r,look,gone)}}
 })()
 window.MonkeyVillage=MonkeyVillage

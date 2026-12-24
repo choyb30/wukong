@@ -314,6 +314,10 @@ const PeachValley = (() => {
  }
 
  // Painterly ground rendering directly into 512px cached tiles — matching Foothills brushwork & organic texture!
+ // The bare earth of each place, for painted-ground.js: place, offset, half width and height, tint.
+ const YARDS = [['L2', 0, 12, 165, 112], ['L3', 0, 60, 205, 92], ['L3', 0, -44, 62, 84], ['L4', -74, -4, 158, 110], ['L5', 58, 16, 124, 92], ['C1', 0, 0, 262, 192], ['C2', 0, 0, 280, 206, '#6d553e70'], ['C3', 12, 20, 232, 162], ['C4', 0, 6, 350, 264, '#a0602f60']]
+ const yards = pv => YARDS.map(([id, x, y, rx, ry, tint]) => ({ x: pv.byId[id].x + x, y: pv.byId[id].y + y, rx, ry, tint }))
+
  function ground(g, w, X, Y) {
   const pv = w.peachValley
   if (!pv) return
@@ -345,6 +349,7 @@ const PeachValley = (() => {
   function dirtClearing(cx, cy, rx, ry, rimCol, soilCol, seedId, petals = true) {
    const R = makeRand(seedId)
    g.save(); g.globalAlpha = 0.82
+   if (!window.PaintedGround?.ready()) {   // else the yard is already there
    wash(cx, cy, rx * 1.18, ry * 1.18, rimCol)
    wash(cx, cy - 4, rx, ry, soilCol)
    for (let j = 0; j < 34; j++) {
@@ -363,6 +368,8 @@ const PeachValley = (() => {
      dot(x - 0.8, y - 1.9, 1.9, 0.8, '#ecd9b2')
     }
    }
+   }
+   g.globalAlpha = 1
    if (petals) {
     for (let j = 0; j < 85; j++) {
      const a = R() * 6.28, d = 0.22 + R() * 0.82
@@ -533,7 +540,8 @@ const PeachValley = (() => {
    wash(C4.x + 242, C4.y, 26, 175, 'rgba(126,90,54,0.32)')
    // Hand-carved circular stone fighting ring (same weathered segmented stone block craft as Red Ridge!)
    dot(C4.x, C4.y + 38, 138, 96, 'rgba(92,58,34,0.44)')
-   dot(C4.x, C4.y + 34, 134, 92, '#dec090')
+   if (window.PaintedGround?.ready()) PaintedGround.ring(g, C4.x, C4.y + 34, 134, 92)
+   else dot(C4.x, C4.y + 34, 134, 92, '#dec090')
    for (let j = 0; j < 44; j++) {
     const t = j * Math.PI / 22
     g.beginPath(); g.ellipse(C4.x, C4.y + 34, 130, 88, 0, t, t + 0.132)
@@ -1070,7 +1078,7 @@ const PeachValley = (() => {
  }
  BirdMap.places.push(mapPlaces)
 
- return {
+ return { yards,
   setup, ground, blocks, drawProp, drawWorld,
   sync, checkEntry, prompt, action, steer, afterFight,
   openGuide, walkTo, warp, startCampBattle, mapPlaces,
