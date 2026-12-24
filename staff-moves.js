@@ -37,10 +37,10 @@ const StaffMoves=(()=>{
  const FINGERS=[11,8.5,8.5,8.5,8.5]               // size of the patch of hand painted over the staff (in his pictures)
  // His hand closed around the staff while he runs (art/staff-hands.webp, tools/cut-staff-hands.py). Seen from the front it is the
  // palm side with the fingers over the staff, seen from behind the back of his hand. Sizes: how wide a cell is in his pictures, per form.
- // cell = size of a picture in the file. palm, behind = how the staff slants in those two pictures, in degrees from upright. The smallest form's
- // hand turns with the staff; seen from behind, the others' runs straight on from the forearm: lean = its slant, aside = moved toward his body.
- // WRIST = the patch of his arm drawn over the top edge of that hand: half its width, its top, its bottom.
- const GRASP={cell:96,front:[29,25,25,25,25],back:[28,25.5,25.5,25,25],palm:33,behind:-33,lean:{up:-5,upright:-20},aside:[0,.8,0,0,0]},WRIST=[14,24,8.5]
+ // cell = size of a picture in the file. palm = how the staff slants in the front view, in degrees from upright. behind = the slant of a staff that
+ // lies along the knuckles in the back view, so the row of knuckles always follows the staff. slide = moved up along the staff, to stay under his wrist.
+ // WRIST = the patch of his arm drawn over the top edge of that hand: half its width, its top, its bottom; lean = the slant of the forearm there.
+ const GRASP={cell:96,front:[29,25,25,25,25],back:[28,25.5,25.5,25,25],palm:33,behind:-75,slide:[1.2,2.2,1.6,2.2,2.2],lean:{up:-5,upright:-20}},WRIST=[14,24,8.5]
  const SETTLE=14                   // how quickly the staff swings to a new slant when he turns
  // ==============================
  const names=['awakening','infant','disciple','warrior','monkeyking']
@@ -69,7 +69,7 @@ const StaffMoves=(()=>{
   awakening:{'dash0-2':['dash0-0',0,[-78,-260,150,-260,150,-74,10,-74,-42,-94,-48,-80,-78,-80]],'dash1-2':['dash1-0',0,[-150,-260,150,-260,150,-50,40,-50,38,-91,24,-81,-24,-81,-34,-91,-39,-62,-43,-50,-150,-50]],
    'dash2-0':['dash2-1',0,[22,-142,112,-142,112,-46,-10,-46,-10,-84,24,-84]],'dash2-2':['dash2-1',0,lowArm],'dash2-3':['dash2-1',0,lowArm],'dash3-2':['dash3-0',0,[-79,-260,150,-260,150,-76,18,-76,0,-79,-20,-85,-42,-96,-50,-82,-79,-82]],'dash4-':['dash2-1',-4,[20,-125,36,-125,46,-140,74,-140,74,-88,50,-72.5,40,-72,30,-93,22,-93],2]},
   infant:{runup0:['runup2',0,back],rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright3',4,[30,-192,39,-192,43,-196,150,-196,150,-90,48,-90,48,-128,30,-138]]},
-  disciple:{runup0:['runup2',0,back],rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright1',4,[30,-192,39,-192,43,-196,150,-196,150,-94,47,-94,47,-128,30,-138]]},
+  disciple:{runup0:['runup2',0,back],rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright1',4,[30,-192,39,-192,43,-196,150,-196,150,-99,47,-99,47,-128,30,-138]]},
   warrior:{runup0:['runup1',0,back],runup3:['runup2',0,back],rundown0:['rundown2',0,plate],rundown1:['rundown2',0,plate],rundown3:['rundown2',0,plate],runupright:['walkupright1',4,[34,-194,43,-194,47,-198,150,-198,150,-90.5,43,-90.5,43,-128,34,-138]]},
   monkeyking:{rundown0:['rundown1',0,plateKing],rundown3:['rundown2',0,plateKing],runupright:['walkupright1',4,[34,-186,43,-186,47,-200,150,-200,150,-87.5,46,-87.5,46,-128,34,-138]]},
  }
@@ -270,18 +270,17 @@ const StaffMoves=(()=>{
   rod(ctx,form,s.long,s.at*RAD,1,s.grip);ctx.restore()
   if(under)return
   ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS[form]*k,0,7);ctx.clip();again();ctx.restore()
-  const tilt=form?(GRASP.lean[kind]||0)*RAD:(s.at-(slant?-1:1)*GRASP.behind)*RAD   // the smallest form's hand turns with the staff, the others' runs on from the forearm
+  const lean=(slant?-1:1)*(GRASP.lean[kind]||0)*RAD,tilt=(s.at-(slant?-1:1)*GRASP.behind)*RAD   // the smallest form's hand turns with the staff, the others' runs on from the forearm
   if(fast&&(away||kind==='down'))grasp(ctx,form,hand[0]*k,hand[1]*k,s.at*RAD,kind,tilt,slant)
   if(fast&&away){   // his wrist lies over the top edge of that hand
-   ctx.save();ctx.translate(hand[0]*k,hand[1]*k);ctx.rotate(tilt);ctx.beginPath();ctx.rect(-WRIST[0]*k,-WRIST[1]*k,2*WRIST[0]*k,(WRIST[1]-WRIST[2])*k);ctx.restore();ctx.save();ctx.clip();again();ctx.restore()
+   ctx.save();ctx.translate(hand[0]*k,hand[1]*k);ctx.rotate(lean);ctx.beginPath();ctx.rect(-WRIST[0]*k,-WRIST[1]*k,2*WRIST[0]*k,(WRIST[1]-WRIST[2])*k);ctx.restore();ctx.save();ctx.clip();again();ctx.restore()
   }
  }
  // The painted hand over the staff, turned with it, so the staff runs through his fist and not behind it.
  function grasp(ctx,form,x,y,turn,kind,tilt,mirror){
   if(!gripImg?.naturalWidth)return
   const palm=kind==='down',w=GRASP[palm?'front':'back'][form]*size(form),c=GRASP.cell
-  ctx.save();ctx.translate(x,y);ctx.rotate(palm?turn-GRASP.palm*RAD:tilt)
-  if(!palm)ctx.translate(-GRASP.aside[form]*size(form),0)
+  ctx.save();ctx.translate(x,y);if(!palm&&!mirror)ctx.translate(Math.sin(turn)*GRASP.slide[form]*size(form),-Math.cos(turn)*GRASP.slide[form]*size(form));ctx.rotate(palm?turn-GRASP.palm*RAD:tilt)
   if(mirror)ctx.scale(-1,1)
   ctx.drawImage(gripImg,form*c,palm?c:0,c,c,-w/2,-w/2,w,w);ctx.restore()
  }
