@@ -17,6 +17,10 @@ const Underworld=(()=>{
  const TREES=170,SPIRES=[190,430]                         // height of a tree, and of the rock spires
  // =============================
  const BOX={gate:[0,0,623,567],tower:[627,0,207,524],inn:[838,0,788,508],hall:[0,571,1049,491],spire:[1053,571,216,444],tree:[1273,571,343,424],thin:[0,1066,176,374],wall:[180,1066,1040,325],wheel:[1224,1066,363,307],house:[0,1444,401,300],stall:[405,1444,320,299],hut:[729,1444,398,296],mirror:[1131,1444,208,294],banner:[1343,1444,93,281],shrine:[1440,1444,187,271],lantern:[0,1748,88,244],grave:[92,1748,155,217],boulder:[251,1748,313,191],lily:[568,1748,225,177]}
+ // The first area's own sheet, art/underworld-springs.webp. railL and railR are the terrace's front railings: they stand before him.
+ const SPRINGS={terrace:[0,0,1033,525],railL:[0,205,386,197],railR:[648,205,385,197],home:[1037,0,326,471],spring:[0,529,664,399],well:[668,529,269,370],table:[941,529,451,315],cart:[0,932,379,300],burner:[383,932,156,297],rope:[543,932,283,245],jars:[830,932,259,241],wood:[1093,932,223,169]}
+ for(const [k,b] of Object.entries(SPRINGS))BOX[k]=[...b,'springs']
+ const FLAT=['rope','terrace']                            // these lie on the ground: he is always drawn over them
  const pt=(x,y)=>({x,y})
  function hash(a,b,c=0){let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296}
  // A smooth line through the points, one point about every `gap` metres.
@@ -70,7 +74,7 @@ const Underworld=(()=>{
   const roadAt=(x,y,but)=>{let d=1e9;for(const r of roads)if(r!==but)for(const q of r.pts){const n=Math.hypot(q[0]-x,q[1]-y)-r.half;if(n<d)d=n}return d}
   const HOUSES=['hall','inn','house','hut','tower','wheel']
   const things=[],feet=[],moved=[]
-  const DEEP={gate:0,hall:9,inn:7,house:6,hut:6,tower:4,stall:3,shrine:3,wheel:4,mirror:3,grave:1,boulder:4,spire:3,tree:1.4,thin:1.2,banner:.6,lantern:1.1,lily:0}
+  const DEEP={gate:0,hall:9,inn:7,house:6,hut:6,tower:4,stall:3,shrine:3,home:2,table:3.4,jars:2,well:3,cart:3,burner:1.4,wood:2,wheel:4,mirror:3,grave:1,boulder:4,spire:3,tree:1.4,thin:1.2,banner:.6,lantern:1.1,lily:0}
   const width=(k,h)=>BOX[k][2]/BOX[k][3]*h/M
   const free=(k,x,y,h,own)=>{
    const w=width(k,h)*(k==='tree'||k==='thin'?.12:.47),d=DEEP[k]
@@ -89,6 +93,16 @@ const Underworld=(()=>{
   }
   const sites=D.PLACES.map(o=>({...o}));
   for(const o of sites.slice().sort((a,b)=>(b.main||0)-(a.main||0)))for(const [k,dx,dy,h,flip] of o.things.slice().sort((a,b)=>b[3]-a[3]))add(k,o.at[0]+dx,o.at[1]+dy,h,flip,k==='gate'?undefined:o)
+  for(const [k,x,y,h,flip] of D.DRESS)add(k,x,y,h,flip)
+  // A terrace he can walk up on: x and y are the foot of its steps, then its width in metres.
+  const floors=[]
+  for(const [x,y,wide] of D.TERRACES){
+   const q=wide/BOX.terrace[2],u=v=>x-wide/2+v*q,top=y-BOX.terrace[3]*q,v=n=>top+n*q,piece=(k,cx,base)=>things.push({k,x:u(cx)*M,y:v(base)*M,h:BOX[k][3]*q*M,w:BOX[k][2]*q*M,flip:false})
+   piece('terrace',516,525);piece('railL',193,402);piece('railR',840,402);piece('home',518,135);const m=things[things.length-1];m.h=205;m.w=205*BOX.home[2]/BOX.home[3]
+   feet.push([u(0),v(40),u(1033),v(402)],[u(318),v(300),u(716),v(525)])
+   floors.push({open:[[235,115],[800,115],[930,262],[646,262],[646,560],[392,560],[392,262],[105,262]].map(([a,b])=>[u(a),v(b)]),shut:[x-m.w/M*.42,v(135)-1.6,m.w/M*.84,1.9]})
+  }
+  for(const [x,y,a,b,k] of D.POOLS)if(k==='gold'){const h=a*2*M*BOX.spring[3]/BOX.spring[2];things.push({k:'spring',x:x*M,y:y*M+h*.41,h,w:a*2*M,flip:x%2>=1})}
   // Walls, open where a road comes through.
   const walls=[]
   for(const side of D.WALLS.flatMap(w=>w.curve?[w]:w.pts.slice(1).map((b,i)=>({...w,pts:[w.pts[i],b],middle:w.pts.slice(0,4).reduce((s,o)=>s+o[0]/4,0)})))){
@@ -123,6 +137,7 @@ const Underworld=(()=>{
    if(o.k==='lantern')lamp(o.x,o.y,300,LAMP_LIGHT,o.h*.75)
    else if(o.k==='shrine')lamp(o.x,o.y,230,LAMP_LIGHT,o.h*.4)
    else if(o.k==='inn')for(const q of [-.44,-.19,.16,.43])lamp(o.x+o.w*q,o.y,200,GOLD,o.h*.3)
+   else if(o.k==='home')lamp(o.x,o.y,430,GOLD,o.h*.65)
    else if(o.k==='mirror')lamp(o.x,o.y,460,GOLD,o.h*.6)
    else if(o.k==='wheel')lamp(o.x,o.y,900,GOLD,o.h*.5)
    else if(o.k==='gate')lamp(o.x,o.y,420,LAMP_LIGHT,o.h*.25)
@@ -138,6 +153,7 @@ const Underworld=(()=>{
   // The bridges and the roads are always open.
   g.globalCompositeOperation='multiply'
   for(const b of bridges)stroke([[b.x-Math.cos(b.a)*b.len/2,b.y-Math.sin(b.a)*b.len/2],[b.x+Math.cos(b.a)*b.len/2,b.y+Math.sin(b.a)*b.len/2]],b.half*2-1.4,'#0ff')
+  for(const o of floors){g.fillStyle='#0ff';g.fill(trace(o.open,1,true));g.globalCompositeOperation='lighter';g.fillStyle='#f00';g.fillRect(...o.shut);g.globalCompositeOperation='multiply'}
   px=g.getImageData(0,0,SIZE,SIZE).data;cv.width=0
   const mask=new Uint8Array(SIZE*SIZE);for(let i=0;i<mask.length;i++)mask[i]=(px[i*4]>90?1:0)|(px[i*4+1]>90?2:0)|(px[i*4+2]>90?4:0)
   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(x<e[0]||y<e[0]||x>=SIZE-e[0]||y>=SIZE-e[0])mask[y*SIZE+x]|=1
@@ -158,12 +174,12 @@ const Underworld=(()=>{
    return out
   }
   const oval=(x,y,a,b,seed,extra)=>{const p=[];for(let i=0;i<13;i++){const t=i/13*6.2832,k=1+(hash(i,seed,7)-.5)*.07;p.push([x*M+Math.cos(t)*(a*M*k+extra),y*M+Math.sin(t)*(b*M*k+extra)])}return {path:trace(sunwise(curve(p,14,true)),1,true),x0:x*M-a*M*1.1-20,x1:x*M+a*M*1.1+20,y0:y*M-b*M*1.1-20,y1:y*M+b*M*1.1+20}}
-  const layers={river:[],bank:[],ink:[],rim:[],road:[],paved:[],pools:[]}
+  const layers={river:[],bank:[],ink:[],rim:[],core:[],road:[],paved:[],pools:[]}
   rivers.forEach((r,i)=>{layers.river.push(...ribbon(r.pts,r.half*M,900+i,0,46));layers.bank.push(...ribbon(r.pts,r.half*M,900+i,9,46))})
   // Roads don't run on under the water.
   roads.forEach((r,i)=>{let part=[];const cut=[];r.pts.forEach((q,k)=>{if(k&&Math.hypot(q[0]-r.pts[k-1][0],q[1]-r.pts[k-1][1])>9){cut.push(part);part=[]}part.push(q)});cut.push(part)
-   for(const p of cut)if(p.length>1){layers.ink.push(...ribbon(p,r.half*M,i,9,12));layers.rim.push(...ribbon(p,r.half*M,i,6.5,12));layers.road.push(...ribbon(p,r.half*M,i,0,12))}})
-  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,q=e=>oval(o.at[0],o.at[1],a,b,i,e);layers.ink.push(q(9));layers.rim.push(q(6.5));layers.road.push(q(0));if(kind==='paved')layers.paved.push({...q(-26),x:o.at[0]*M,y:o.at[1]*M,a:a*M-26,b:b*M-26})})
+   for(const p of cut)if(p.length>1){layers.ink.push(...ribbon(p,r.half*M,i,16,12));layers.rim.push(...ribbon(p,r.half*M,i,7,12));layers.core.push(...ribbon(p,r.half*M,i,-9,12));layers.road.push(...ribbon(p,r.half*M,i,0,12))}})
+  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,q=e=>oval(o.at[0],o.at[1],a,b,i,e);layers.ink.push(q(16));layers.rim.push(q(7));layers.core.push(q(-9));layers.road.push(q(0));if(kind==='paved')layers.paved.push({...q(-26),x:o.at[0]*M,y:o.at[1]*M,a:a*M-26,b:b*M-26})})
   D.POOLS.forEach(([x,y,a,b,kind],i)=>layers.pools.push({...oval(x,y,a,b,500+i,0),edge:oval(x,y,a,b,500+i,13).path,kind,x:x*M,y:y*M,a:a*M,b:b*M}))
   // The colour of the country, small and soft: one dot is eight metres.
   const K=8,tint=SeaMemory.canvas();tint.width=tint.height=Math.ceil(SIZE/K)
@@ -186,20 +202,21 @@ const Underworld=(()=>{
   const id=i+','+j;let k=cells.get(id);if(k)return k
   const list=[],feet=[],X=i*512,Y=j*512,put=(k,x,y,h,flip,foot)=>{list.push({k,x,y,h,w:BOX[k][2]/BOX[k][3]*h,flip});if(foot)feet.push([x,y-foot*.35,foot,foot*.55])}
   const near=(x,y,d)=>bit(x-d,y,2)||bit(x+d,y,2)||bit(x,y-d,2)||bit(x,y+d,2)
+  const hides=(x,y)=>[60,110,160,220,290].some(d=>bit(x-40,y-d,2)||bit(x+40,y-d,2))   // a tall rock south of a road or a yard would stand in front of him
   for(let v=0;v<8;v++)for(let u=0;u<8;u++){
    const a=i*8+u,b=j*8+v,x=X+(u+.15+hash(a,b,1)*.7)*64,y=Y+(v+.15+hash(a,b,2)*.7)*64
    if(x<20||y<20||x>W-20||y>W-20||bit(x,y,2)||bit(x,y,1)&&!bit(x,y,4))continue
    const q=hash(a,b,3),s=hash(a,b,4),flip=hash(a,b,5)<.5
    if(bit(x,y,4)){   // rock masses
     if(near(x,y,40)||near(x,y,q<.42?74+s*40:64))continue
-    if(q<.42)put('spire',x,y,SPIRES[0]+s*s*(SPIRES[1]-SPIRES[0]),flip,46+s*34)
+    if(q<.42&&!hides(x,y))put('spire',x,y,SPIRES[0]+s*s*(SPIRES[1]-SPIRES[0]),flip,46+s*34)
     else if(q<.6)put('boulder',x,y,70+s*60,flip,44)
     continue
    }
    const o=landAt(x,y),field=D.FIELDS.some(f=>((x/M-f[0])/f[2])**2+((y/M-f[1])/f[3])**2<1)
    if(field&&q<.62){put('lily',x,y,44+s*20,flip,0);continue}
    let t=o.trees*(hash(a>>2,b>>2,8)<.5?1.7:.35);if(q<t){if(!near(x,y,16))put(s<.6?'tree':'thin',x,y,TREES*(.75+s*.7),flip,11);continue}
-   t+=o.rocks*(hash(a>>2,b>>2,9)<.4?1.6:.4);if(q<t){const big=s>.82;if(!near(x,y,big?56:24+s*30)){put(big?'spire':'boulder',x,y,big?150+s*90:30+s*55,flip,big?34:14+s*24)}continue}
+   t+=o.rocks*(hash(a>>2,b>>2,9)<.4?1.6:.4);if(q<t){const big=s>.82&&!hides(x,y);if(!near(x,y,big?56:24+s*30)){put(big?'spire':'boulder',x,y,big?150+s*90:30+s*55,flip,big?34:14+s*24)}continue}
    t+=o.lilies||0;if(q<t){put('lily',x,y,38+s*16,flip,0);continue}
    if(q<t+(o.graves||0)&&!near(x,y,16))put('grave',x,y,54+s*24,flip,14)
   }
@@ -221,6 +238,23 @@ const Underworld=(()=>{
 
  // ---------- The ground, one tile of 512 steps at a time ----------
  const fill=(g,img,k)=>{const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix([k,0,0,k,0,0]));return p}
+ // Shapes with a soft, uneven edge: drawn small (one dot is four steps) and blown up. `whole` is never eaten away.
+ const SOFT=4,RIM=6
+ function softly(X,Y,edge,whole,ragged){
+  const m=SeaMemory.canvas();m.width=m.height=512/SOFT+RIM*2
+  const g=m.getContext('2d');g.setTransform(1/SOFT,0,0,1/SOFT,RIM-X/SOFT,RIM-Y/SOFT);g.fillStyle='#000'
+  for(const o of edge)g.fill(o.path)
+  if(ragged){g.globalCompositeOperation='destination-out';for(let a=Math.floor(X/26)-2;a<X/26+22;a++)for(let b=Math.floor(Y/18)-2;b<Y/18+31;b++)if(hash(a,b,101)<.5){g.globalAlpha=.45+hash(a,b,102)*.5;g.beginPath();g.ellipse((a+hash(a,b,103))*26,(b+hash(a,b,104))*18,9+hash(a,b,105)*15,5+hash(a,b,106)*7,(hash(a,b,107)-.5)*.9,0,7);g.fill()}g.globalCompositeOperation='source-over';g.globalAlpha=1}
+  for(const o of whole)g.fill(o.path)
+  const n=m.width,h=SeaMemory.canvas();h.width=h.height=n;const k=h.getContext('2d');k.globalAlpha=1/9;k.globalCompositeOperation='lighter';for(const u of [-1,0,1])for(const v of [-1,0,1])k.drawImage(m,u,v);m.width=0
+  return h
+ }
+ let layer=null
+ function lay(g,mask,X,Y,draw){
+  const K=TILE_SHARP;if(!layer){layer=SeaMemory.canvas();layer.width=layer.height=512*K}
+  const q=layer.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,layer.width,layer.height);q.setTransform(K,0,0,K,-X*K,-Y*K);draw(q)
+  q.globalCompositeOperation='destination-in';q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(mask,X-RIM*SOFT,Y-RIM*SOFT,mask.width*SOFT,mask.width*SOFT);mask.width=0;g.drawImage(layer,X,Y,512,512)
+ }
  function* paintTile(X,Y){
   const K=TILE_SHARP,tile=SeaMemory.canvas();tile.width=tile.height=512*K
   const g=tile.getContext('2d');g.setTransform(K,0,0,K,-X*K,-Y*K);g.lineJoin=g.lineCap='round'
@@ -258,6 +292,7 @@ const Underworld=(()=>{
    g.restore();yield
   }
   for(const o of here(L.pools,20)){
+   if(o.kind==='gold')continue   // painted springs stand there
    const c={gold:['#7a6a58','#d9a430','#f6d778'],ice:['#8fa6b8','#a9d2e4','#eefaff'],lava:['#2e2226','#c94a1c','#ffb14a'],marsh:['#3c4640','#3f5a50','#7f9c88']}[o.kind]
    g.fillStyle='#1c171d';g.save();g.lineWidth=5;g.strokeStyle='#1c171d';g.stroke(o.edge);g.fillStyle=c[0];g.fill(o.edge);g.restore()
    g.fillStyle=c[1];g.fill(o.path);g.save();g.clip(o.path)
@@ -265,18 +300,18 @@ const Underworld=(()=>{
    g.strokeStyle=c[2]+(o.kind==='marsh'?'66':'bb');g.lineWidth=o.kind==='lava'?3:1.8
    for(let i=0;i<o.a/9;i++){const x=o.x+(hash(i,o.x|0,71)*2-1)*o.a,y=o.y+(hash(i,o.x|0,72)*2-1)*o.b,l=10+hash(i,3,73)*26;g.beginPath();g.moveTo(x-l,y);o.kind==='ice'||o.kind==='lava'?(g.lineTo(x-l*.2,y+(hash(i,1,74)-.5)*20),g.lineTo(x+l,y+(hash(i,2,74)-.5)*18)):g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}
    g.restore()
-   if(o.kind==='gold'){g.strokeStyle='#2a2428';g.lineWidth=1.6;for(let i=0;i<30;i++){const t=i/30*6.283,s=9+hash(i,o.x|0,75)*5;g.fillStyle=i%3?'#8d857c':'#a59b8e';g.beginPath();g.ellipse(o.x+Math.cos(t)*(o.a+7),o.y+Math.sin(t)*(o.b+7),s,s*.72,t,0,7);g.fill();g.stroke()}}
   }
   // Roads and yards.
   const road=here(L.road,30)
   if(road.length){
-   g.fillStyle='#231d2060';g.save();g.translate(0,4);for(const o of here(L.ink,30))g.fill(o.path);g.restore()
-   g.fillStyle='#2c2522';for(const o of here(L.ink,30))g.fill(o.path)
-   g.fillStyle='#6b5a48';for(const o of here(L.rim,30))g.fill(o.path)
-   const all=new Path2D();for(const o of road)all.addPath(o.path)
-   g.save();g.clip(all);g.fillStyle='#b7a184';g.fillRect(X,Y,512,512);g.globalAlpha=.55;g.globalCompositeOperation='luminosity';g.fillStyle=fill(g,loaded(art.earth)?art.earth:art.ground,.5);g.fillRect(X,Y,512,512);g.globalCompositeOperation='source-over';g.globalAlpha=1;yield
-   for(let a=Math.floor(X/120)-1;a<X/120+6;a++)for(let b=Math.floor(Y/80)-1;b<Y/80+8;b++){const s=hash(a,b,81);foothills.glow(g,(a+hash(a,b,82))*120,(b+hash(a,b,83))*80,50+s*40,12+s*14,s<.5?'#5c493838':'#e8d6b438',hash(a,b,84)-.5)}
-   g.restore();yield
+   // Trodden dust: solid in the middle, brushed out unevenly at the sides, with a little shade round it. No outline.
+   const ring=softly(X,Y,here(L.ink,30),here(L.road,30),0),dust=softly(X,Y,here(L.rim,30),here(L.core,30),1)
+   g.globalAlpha=.3;lay(g,ring,X,Y,(q)=>{q.fillStyle='#2e2524';q.fillRect(X,Y,512,512)});g.globalAlpha=1;yield
+   lay(g,dust,X,Y,q=>{
+    q.fillStyle='#b7a184';q.fillRect(X,Y,512,512);q.globalAlpha=.55;q.globalCompositeOperation='luminosity';q.fillStyle=fill(q,loaded(art.earth)?art.earth:art.ground,.5);q.fillRect(X,Y,512,512);q.globalCompositeOperation='source-over';q.globalAlpha=1
+    for(let a=Math.floor(X/120)-1;a<X/120+6;a++)for(let b=Math.floor(Y/80)-1;b<Y/80+8;b++){const s=hash(a,b,81);foothills.glow(q,(a+hash(a,b,82))*120,(b+hash(a,b,83))*80,50+s*40,12+s*14,s<.5?'#5c493838':'#e8d6b438',hash(a,b,84)-.5)}
+   })
+   yield
    for(const o of here(L.paved,30)){
     g.fillStyle='#2c2522';g.save();g.lineWidth=5;g.strokeStyle='#2c2522cc';g.stroke(o.path);g.clip(o.path)
     if(loaded(art.paving)){g.fillStyle=fill(g,art.paving,.42);g.fillRect(X,Y,512,512);g.fillStyle='#b9b2bc50';g.fillRect(X,Y,512,512)}
@@ -310,7 +345,7 @@ const Underworld=(()=>{
  const loaded=i=>!!i&&i.complete&&i.naturalWidth>0,cuts=new Map()
  function loadArt(){
   if(art)return
-  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['ground','underworld-ground'],['paving','tex-paving'],['earth','tex-earth']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
+  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['earth','tex-earth']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
  }
  function freeArt(){
   for(const k of cuts.values())k.width=0
@@ -321,13 +356,14 @@ const Underworld=(()=>{
  // Every picture is cut from the sheet once, about as large as it is ever drawn.
  function cutOut(k,h){
   const b=BOX[k],s=Math.min(1,Math.ceil(h*2/b[3]*4)/4),id=k+s;let o=cuts.get(id);if(o)return o
-  if(!art||!loaded(art.props))return null
-  o=SeaMemory.canvas();o.width=Math.ceil(b[2]*s);o.height=Math.ceil(b[3]*s);const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(art.props,b[0],b[1],b[2],b[3],0,0,o.width,o.height);cuts.set(id,o);return o
+  const from=art?.[b[4]||'props'];if(!loaded(from))return null
+  o=SeaMemory.canvas();o.width=Math.ceil(b[2]*s);o.height=Math.ceil(b[3]*s);const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,b[0],b[1],b[2],b[3],0,0,o.width,o.height);cuts.set(id,o);return o
  }
+ const NOSHADE=['lily','gate','terrace','railL','railR','rope','spring','home']
  function thing(g,o,x,y,h=o.h){
   const p=cutOut(o.k,h);if(!p)return
   const w=BOX[o.k][2]/BOX[o.k][3]*h
-  if(o.k!=='lily'&&o.k!=='gate'){g.fillStyle='#120e1866';g.beginPath();g.ellipse(x,y-2,w*(o.k==='tree'||o.k==='thin'?.2:.5),Math.min(16,4+h*.05),0,0,7);g.fill()}
+  if(!NOSHADE.includes(o.k)){g.fillStyle='#120e1866';g.beginPath();g.ellipse(x,y-2,w*(o.k==='tree'||o.k==='thin'?.2:.5),Math.min(16,4+h*.05),0,0,7);g.fill()}
   if(o.flip){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(p,-w/2,y-h,w,h);g.restore()}else g.drawImage(p,x-w/2,y-h,w,h)
  }
  // A length of wall: its top seen from above, and its face towards us.
@@ -376,22 +412,34 @@ const Underworld=(()=>{
   for(let i=0;i<7;i++){const s=170+i%3*70,x=((i*263+t*(7+i%3*4)-r.px*.9)%(w+2*s)+(w+2*s))%(w+2*s)-s+left,y=((i*397-r.py*.9)%(h+240)+(h+240))%(h+240)-120;c.globalAlpha=.13;c.drawImage(glow('#c3cde0'),x-s,y-s*.3,s*2,s*.6)}
   c.restore()
  }
+ // Steam and incense: pale puffs that rise, widen and fade.
+ function smoke(x,y,wide,n,size,t,a){c.save();for(let i=0;i<n;i++){const k=(t*.16+i/n)%1,s=size*(.5+k);c.globalAlpha=a*Math.sin(k*Math.PI);c.drawImage(glow('#f2ead8'),x+Math.sin(i*2.6)*wide+Math.sin(t*.7+i*2)*8*k-s,y-k*85-s*1.5,s*2,s*3)}c.restore()}
+ // Spirit money, burnt for the dead, drifts over the first area.
+ function money(r,h,t){
+  const left=-gameHUD.wing,w=gameHUD.width;c.save()
+  for(let i=0;i<9;i++){const x=((i*173+t*(16+i%4*5)-r.px)%(w+60)+w+60)%(w+60)-30+left,y=((i*229+t*(9+i%3*6)+Math.sin(t*.8+i)*18-r.py)%(h+60)+h+60)%(h+60)-30,k=Math.sin(t*1.3+i*1.9);c.save();c.translate(x,y);c.rotate(i+t*.35);c.scale(1,.35+.65*Math.abs(k));c.globalAlpha=.62;c.fillStyle='#c9bfa4';c.fillRect(-4.5,-4.5,9,9);c.fillStyle='#77684e';c.fillRect(-1.5,-1.5,3,3);c.restore()}
+  c.restore()
+ }
  const hero=(r,cy)=>heroSprite({...r,x:200,y:cy})
  function view(r,q,cy,h){
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
   terrain(m,-ox,-oy,h)
   const {list,lamps}=around(ox,oy,h),line=r.py+20;let done=!r.travel
+  for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>-8&&y-o.h<h)thing(c,o,x,y)}
   for(const o of list){
+   if(FLAT.includes(o.k))continue
    if(!done&&o.y>line){hero(r,cy);done=true}
    const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<-8||y-o.h>h+8)continue
    if(o.wall){const veil=o.y>line&&o.y-r.py<WALL.tall+30&&Math.abs(o.x-r.px)<o.w/2+10;if(veil)c.globalAlpha=FADE;rampart(c,o,ox,oy);c.globalAlpha=1;continue}
-   if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
+   if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&!NOSHADE.slice(3,7).includes(o.k)&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
    thing(c,o,x,y);c.globalAlpha=1
+   if(o.k==='spring')smoke(x,y-o.h*.5,o.w*.3,4,30,t+o.x,.2);else if(o.k==='burner')smoke(x,y-o.h*.95,4,5,13,t+o.x,.26)
   }
   if(!done)hero(r,cy)
   mist(r,ox,oy,h,t)
   night(r,ox,oy,h,lamps.filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
   if(!r.travel)hero(r,cy)
+  if(landAt(r.px,r.py).money)money(r,h,t)
  }
 
  // ---------- Finding the way: over the roads where it can (a grid of 4 metres) ----------
