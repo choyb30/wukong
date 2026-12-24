@@ -71,7 +71,7 @@ const LingtaiInterlude = (() => {
     ],
     8: [
       'Monkey Scout',
-      'You’re back from across the sea! The Demon King of Havoc raided our valley while you were gone—hide in the brush, distract the guard with a pebble, and warn camp nine!'
+      'You’re back from across the sea! I followed the marks of Havoc’s cages up the north road, to a fence full of guards. Some of ours are still locked inside. Go in quietly. If a guard sees you, he rings his bell.'
     ]
   };
 

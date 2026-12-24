@@ -25,6 +25,7 @@ const MobAnim=(()=>{
   imp:     {src:'art/mob-imp.webp',biome:'every',rows:6,anchorX:146/300,anchorY:236/256}, // imps turn up in every area; last row: the bell sentry running
   foothillRun:{src:'art/mob-foothill-run.webp',biome:'foothills',rows:4,anchorX:146/300,anchorY:236/256},
   peachRun:{src:'art/mob-peach-run.webp',biome:'peach',rows:3,anchorX:146/300,anchorY:236/256},
+  watch:   {src:'art/mob-watchman.webp',biome:'any',rows:7,anchorX:146/300,anchorY:236/256}, // quest 9's guards; north-road.js draws the patrol, bell and knocked-out rows
   props:   {src:'art/mob-props.webp',biome:'any',rows:1,cols:5,anchorX:.5,anchorY:.5},
   gale:    {src:'art/havoc-gale-slash.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5},
   blade:   {src:'art/havoc-blade.webp',biome:'ridge',rows:1,cols:1,anchorX:.5,anchorY:.5}
@@ -43,6 +44,7 @@ const MobAnim=(()=>{
   PV_Brute:strip('blossom',0,223,76),PV_Commander:strip('blossom',1,258,86,{rage:2}),
   BambooWarlord:sheet('boar',242,86,{charge:2}),
   JadeLion:strip('ravine',0,212,100),RavineGatekeeper:strip('ravine',1,270,86),BellBearer:strip('ravine',2,190,56,{run:['imp',5,210]}),
+  Watchman:strip('watch',0,194,57,{run:['watch',1,194]}),
   CrabGeneral:sheet('crab',248,84,{alt:2}),FrostSpirit:sheet('frost',234,82,{alt:2}),
   BriarStalker:sheet('briar',220,76,{move:1,attack:2,fps:5,stun:2}),
   Imp:sheet('imp',222,54,{move:1,attack:2,alt:3,hit:4,stun:2}),

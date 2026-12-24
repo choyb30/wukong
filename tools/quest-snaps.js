@@ -67,15 +67,16 @@ fs.mkdirSync(outDir, { recursive: true })
       mountainTime.set('dawn')
       pose(7, run.land.shrines[2], [], 18, 25)
     })
-    await snap('q9-stealth-pebble', () => {
+    await page.evaluate(() => { window.post = (u, v) => { NorthRoad.setup(run.land); const o = NorthRoad.at; return { x: o.x + u, y: o.y + v } } })
+    await snap('q9-hiding', () => {
       mountainTime.set('day')
-      pose(8, run.land.route.pebbleSpot, [86])
-      if (run.action !== 'Toss pebble') throw Error('Missing pebble')
+      pose(8, post(...NorthRoad.HIDES[0]), [86])
+      if (!run.action.startsWith('Hidden')) throw Error('Not hidden')
     })
-    await snap('q9-distraction', () => {
-      missionAction(run)
-      explore(run, .02, 0, 0)
-      if (!run.sentryDistract) throw Error('Distraction failed')
+    await snap('q9-cage', () => {
+      const q = NorthRoad.CAGES[0]
+      pose(8, post(q.x, q.y + 24), [86])
+      if (run.action !== 'Break the lock') throw Error('No lock to break')
     })
     await snap('q10-phase-two', () => {
       const n = run.land.nodes[9]

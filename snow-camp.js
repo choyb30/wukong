@@ -14,6 +14,7 @@ const SnowCamp=(()=>{
  const LEFT=YARDS[0]-HALF,RIGHT=YARDS[2]+HALF,GATES=[YARDS[0]+HALF,YARDS[1]+HALF,RIGHT]
  // Boxes on art/snow-camp.webp, printed by the cut tool.
  const BOX={banner:[0,0,120,265],gate:[353,0,275,242],brazier:[630,0,161,238],rack:[0,267,236,233],cage:[238,267,198,209],cageOpen:[438,267,233,209],tent:[673,267,295,208],tentSmall:[0,502,260,197],crates:[262,502,268,181],fence:[532,502,260,170],bones:[0,701,267,156]}
+ const GATE={post:[0,0,235,492],leaf:[250,0,243,426,56,86],skull:[250,436,150,120],beam:[500,0,60,304],edge:[570,0,46,400],reach:46,tall:130,wide:62}   // boxes in the sheet (the leaf's own size after its box), half the way through, post size
  const SIZE={banner:.42,gate:.56,brazier:.3,rack:.31,cage:.38,cageOpen:.38,tent:.5,tentSmall:.45,crates:.31,bones:.3}
  const BLOCK={brazier:13,rack:26,cage:34,tent:56,tentSmall:46,crates:32,banner:8}   // how wide each piece is to walk into
  // [piece, x, y, who sits in the cage]
@@ -25,9 +26,10 @@ const SnowCamp=(()=>{
   ['throne',0,-274],['banner',-124,-300],['banner',124,-300],['tentSmall',246,-226],['cage',-222,-244,['pale']],['cage',326,-112,['brown','brown']],['crates',338,78],['rack',304,172],['cage',222,232,['scout']]
  ]
  const art=SeaMemory.image(),ground=SeaMemory.image(),gates=SeaMemory.image(),loaded=i=>i.complete&&i.naturalWidth>0   // half-loaded art would be kept as empty walls
+ const load=()=>{if(!art.src){art.src='art/snow-camp.webp';ground.src='art/snow-floor.webp';gates.src='art/snow-gate.webp'}}
  let N=null,land=null,list=[],floorArt=null
  const here=r=>!!(r?.land?.id===0&&r.land.wild&&r.land.nodes?.[9]&&!r.ravine&&!r.subzone&&!r.hall)
- const quest=r=>here(r)&&!r.fighter&&!!r.land.route&&(r.wave===9||r.wave===10&&(!r.travel||!!r.roam))
+ const quest=r=>here(r)&&!r.fighter&&!!r.land.route&&(r.wave===9||r.wave===10&&(!r.travel||!!r.roam)||window.StoryScenes?.id==='camp')   // that scene looks at the guards before their quest
  const past=r=>!!(db.wins>0&&!freeMode)||r.wave>10
  const beaten=(r,i)=>past(r)||r.collected.includes(GUARDS[i].id)
  const turn=r=>GUARDS.findIndex((_,i)=>!beaten(r,i))         // the guard still to beat, or -1
@@ -126,7 +128,7 @@ const SnowCamp=(()=>{
   if(!here(r))return
   setup(r.land)
   if(!quest(r)||!r.travel||r.travel.full||!near(r,300))return
-  if(!art.src){art.src='art/snow-camp.webp';ground.src='art/snow-floor.webp';gates.src='art/snow-gate.webp'}
+  load()
   const i=turn(r),u=r.px-N.x,v=r.py-N.y
   if(i<0){if(solid(r.px,r.py))put(r,...doorway(3));return}
   SnowGuards.prepare(GUARDS[i].kind)
@@ -238,19 +240,24 @@ const SnowCamp=(()=>{
  const freed=(r,o)=>o.yard<3&&beaten(r,o.yard)
  // A caged child sits behind the bars. Once the yard is won the door stands open and they jump about outside.
  function cage(g,o,r,t){
-  const free=freed(r,o),fell=r.camp?.fell
+  const fell=r.camp?.fell
+  caged(g,o,freed(r,o),fell?.guard===o.yard?r.time-fell.t:9,t)
+ }
+ // body, when given, draws one captive; gone leaves the open cage empty. Also used by north-road.js.
+ function caged(g,o,free,since,t,body,gone){
   if(!free){
    // The cage, whoever sits on its floor, then the bars again in front of them.
    const k=SIZE.cage,b=BOX.cage,left=o.x-b[2]*k/2,top=o.y-b[3]*k+6
    piece(g,'cage',o.x,o.y)
-   o.who.forEach((w,i)=>Troop.draw(g,w,o.x+(o.who.length>1?i*25-12:0),o.y-14+i*3,{face:i?-1:1,special:w!=='keeper',time:t+o.seed}))
+   o.who.forEach((w,i)=>{const x=o.x+(o.who.length>1?i*25-12:0),y=o.y-14+i*3;if(body)body(w,x,y,i);else Troop.draw(g,w,x,y,{face:i?-1:1,special:w!=='keeper',time:t+o.seed})})
    for(const [x,w] of BARS)g.drawImage(art,b[0]+x,b[1]+60,w,b[3]-60,left+x*k,top+60*k,w*k,(b[3]-60)*k)
    return
   }
   piece(g,'cageOpen',o.x+7,o.y)
-  const since=fell?.guard===o.yard?r.time-fell.t:9
+  if(gone)return
   o.who.forEach((w,i)=>{
    const out=Math.min(1,Math.max(0,since-.5-i*.35)),hop=Math.abs(Math.sin(t*5+o.seed*1.3+i*2))*(6+o.seed%3*2)
+   if(w==='elder')return body(w,o.x-8*out,o.y+4+out*22,i)
    Troop.draw(g,w,o.x+(i*26-8)*out,o.y+4+out*22-(out===1?hop:0),{face:(o.seed+i)%2?1:-1,walk:out<1&&out>0?t*13:0,time:t})
   })
  }
@@ -260,26 +267,40 @@ const SnowCamp=(()=>{
   g.drawImage(art,b[0],b[1],b[2],88,x-w/2,y-88*k*f,w,88*k*f)
   g.save();g.globalCompositeOperation='lighter';const l=g.createRadialGradient(x,y-22*k,4,x,y-22*k,R);l.addColorStop(0,'#ff9a3a4c');l.addColorStop(1,'#ff7a2000');g.fillStyle=l;g.fillRect(x-R,y-22*k-R,R*2,R*2);g.restore()
  }
+ const panel=(g,x,y,width=108)=>{const b=BOX.fence,w=width*1.262,h=b[3]*.5;g.drawImage(art,b[0],b[1],b[2],b[3],x-w/2,y-h+8,w,h)}
+ const stakes=(g,x,y,seed)=>g.drawImage(chunk(seed),x-15,y-112,30,140)
+ // art/snow-gate.webp: post, door leaf, skull, beam and door edge, then the throne. The gate stands dead straight in a wall that runs up the screen.
+ // The far half (post, open leaf) is drawn behind Wukong, the near half (shut door, beam, post, skull) in front. y is the middle of the way through.
+ function door(g,x,y,half,isOpen){
+  if(!loaded(gates))return
+  const bit=(b,left,top,w,h)=>g.drawImage(gates,b[0],b[1],b[2],b[3],x+left,y+top,w,h),{post,leaf,skull,beam,edge,reach:R,tall:T,wide:P}=GATE,low=T*.78
+  if(half){
+   bit(post,-P/2,-R-T+7,P,T)
+   if(isOpen){g.fillStyle='#25344a38';g.beginPath();g.ellipse(x+9+leaf[4]/2,y-R+1,leaf[4]/2+3,5,0,0,7);g.fill();bit(leaf,7,-R+1-leaf[5],leaf[4],leaf[5])}
+   return
+  }
+  if(!isOpen)bit(edge,-8,-R-leaf[5]+4,16,R*2+leaf[5])
+  bit(beam,-8,-R-low,16,R*2+4)
+  bit(post,-P/2,R-T+7,P,T);bit(skull,-22,R-low-9,44,44*skull[3]/skull[2])
+ }
+ function brazier(g,x,y,t,seed){
+  const b=BOX.brazier,k=SIZE.brazier;g.drawImage(art,b[0],b[1]+88,b[2],150,x-b[2]*k/2,y-150*k+6,b[2]*k,150*k);fire(g,x,y-150*k+6,k,t,seed)
+ }
  function drawOne(g,o,r,t){
   const {x,y,kind}=o
-  if(kind==='panel'){const b=BOX.fence,w=(o.w||108)*1.262,h=b[3]*.5;g.drawImage(art,b[0],b[1],b[2],b[3],x-w/2,y-h+8,w,h)}
-  else if(kind==='stakes')g.drawImage(chunk(o.seed),x-15,y-112,30,140)
+  if(kind==='panel')panel(g,x,y,o.w)
+  else if(kind==='stakes')stakes(g,x,y,o.seed)
   else if(kind==='pair'){const side=(x-N.x)/RING*5;stake(g,o.seed*2+5,x-7-side,y-3,.5);stake(g,o.seed*2+1,x+7-side,y-2,.5);stake(g,o.seed*2,x-3+side,y+3,.54);stake(g,o.seed*2+3,x+8+side,y+4,.5)}
-  else if(kind==='door'){
-   // art/snow-gate.webp: the gate shut, then open, then the throne; 2.2 pixels to a unit. Wukong walks between its two halves.
-   if(!loaded(gates))return
-   const cell=open(r,o.gate)?317:0,cut=158,sx=o.half?cut:0,w=o.half?317-cut:cut
-   g.drawImage(gates,cell+sx,0,w,603,x-72+sx/2.2,N.y+8-218,w/2.2,274)
-  }else if(kind==='throne'){
+  else if(kind==='door')door(g,x,N.y+6,o.half,open(r,o.gate))
+  else if(kind==='throne'){
    if(!loaded(gates))return
    g.drawImage(gates,634,0,418,412,x-95,y-187,190,187.3)
    for(const u of [-83,83])fire(g,x+u,y-40,.2,t+u,0)
   }else if(kind==='arch'){
    const b=BOX.gate,k=.66;g.drawImage(art,b[0],b[1],b[2],b[3],x-b[2]*k/2,y-b[3]*k+12,b[2]*k,b[3]*k)
   }else if(kind==='cage')cage(g,o,r,t)
-  else if(kind==='brazier'){
-   const b=BOX.brazier,k=SIZE.brazier;g.drawImage(art,b[0],b[1]+88,b[2],150,x-b[2]*k/2,y-150*k+6,b[2]*k,150*k);fire(g,x,y-150*k+6,k,t,o.seed)
-  }else piece(g,kind,x,y)
+  else if(kind==='brazier')brazier(g,x,y,t,o.seed)
+  else piece(g,kind,x,y)
  }
  // Called from propsView: what stands behind Wukong (front false), then what stands in front. In a fight, all at once.
  function draw(g,r,cy,h,front){
@@ -309,6 +330,6 @@ const SnowCamp=(()=>{
  const talk=window.StoryScenes?.SCENES.rematch
  if(talk){const due=talk.due;talk.due=r=>here(r)&&turn(r)<0&&due(r)}
  run?.land?.relayout?.()
- return {ARENA,roads,GUARDS,YARDS,HALF,SHRINE,setup,solid,clear,floor,draw,tick,start,turn,open,beaten,pack,doorway,put,inside,get at(){return N}}
+ return {ARENA,roads,GUARDS,YARDS,HALF,SHRINE,setup,solid,clear,floor,draw,tick,start,turn,open,beaten,pack,doorway,put,inside,kit:{load,ready:()=>loaded(art),piece,panel,stakes,door,brazier,cage:caged},get at(){return N}}
 })()
 window.SnowCamp=SnowCamp

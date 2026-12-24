@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 (()=>{
  startMountainReplay()
  const r=run,log=[],offers=[]
- let last='',manual=false,leg=0
+ let last='',manual=false
  for(let i=0;i<24000&&run;i++){
   const q=mission(r)
   const name=q?.label||(r.roam?'roam':'fight')
@@ -37,17 +37,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    let target=q.point.x+(r.trial.count%2?-88:88)
    explore(r,.033,Math.abs(target-r.px)>8?target-r.px:0,0);continue
   }
-  if(q.type==='stealth'&&has(86)&&!has(88)){
-   const k=r.land.route,j=has(87)?1:0
-   if(j!==Math.floor(leg/4))leg=j*4
-   const p=[k.safe[j],k.brush[2*j],k.brush[2*j+1],k.safe[j+1]][leg%4]
-   if(Math.hypot(r.px-p.x,r.py-p.y)<8){
-    const phase=(r.time*1.03+j*2.2)%(Math.PI*2)
-    if(leg%4||Math.abs(phase-2.3)<.05)leg++
-    explore(r,.033,0,0)
-   }else explore(r,.033,p.x-r.px,p.y-r.py)
-   if(r.message?.startsWith('Spotted')&&r.notice>r.time&&r.px===k.scout.x)leg=0
-   continue
+  if(q.type==='stealth'&&has(86)){
+   // Along the guiding wind; the guards are sent home, north-road-test.js covers them.
+   for(const g of NorthRoad.crew(r).guards)Object.assign(g,{x:-900,y:-900,wait:1e9})
+   if(r.action==='Break the lock')missionAction(r)
+   const d=(r.action||'').startsWith('Break')?[0,0]:routeAim(r)
+   explore(r,.033,...d);continue
   }
   if(q.type==='cave'&&dist({x:r.px,y:r.py},r.land.wild.falls)<280)manual=true
   if(manual){r.travel.auto=false;explore(r,.033,q.point.x-r.px,q.point.y-r.py);continue}

@@ -15,7 +15,7 @@ const {chromium}=require('playwright')
   for(const s of w.spurs)for(let i=1;i<s.pts.length;i++)walk(s.pts[i-1],s.pts[i],s.to)
   const near=(q,d=60)=>{for(let k=0;k<24;k++)for(const e of [0,d/2,d])if(!L.solid(q.x+Math.cos(k*.262)*e,q.y+Math.sin(k*.262)*e))return true}
   const spots={...Object.fromEntries(w.lost.map(o=>['peach '+o.id,o])),...Object.fromEntries(w.npcs.map(o=>[o.who,o])),net:w.net,...Object.fromEntries(L.route.materials.map(o=>[o.name,o])),...Object.fromEntries(L.route.children.map((o,i)=>['child '+i,o])),
-   ...Object.fromEntries(w.peachValley.sites.map(o=>[o.id,{x:o.x,y:o.y+60}])),scout:L.route.scout,brush:L.route.brush[0],landing:L.route.raftLanding}
+   ...Object.fromEntries(w.peachValley.sites.map(o=>[o.id,{x:o.x,y:o.y+60}])),scout:L.route.scout,post:{x:L.nodes[8].x+450,y:L.nodes[8].y+150},landing:L.route.raftLanding}
   for(const [n,q] of Object.entries(spots))if(!near(q))out.places.push(n)
   // Flood out from each placeholder's front step until a path is reached.
   const lines=[road,...w.spurs.map(s=>s.pts)].flatMap(l=>l.slice(1).map((q,i)=>[l[i],q]))
