@@ -40,7 +40,7 @@ const Fighter=(()=>{
   const shrine=w.spurs.find(s=>s.to==='shrine').pts
   const point=(x,y)=>({x,y})
   const start=point(nodes[0].x,nodes[0].y+178)
-  const fire=point(w.local.pot.x+78,w.local.pot.y+30)
+  const fire=point(w.local.pot.x-96,w.local.pot.y-46)   // where he wakes up: in the yard, in front of the Camp Shrine
   function spur(...pts){
    const path=new Path2D()
    pts.forEach(p=>path.lineTo(p.x,p.y))
