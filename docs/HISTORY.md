@@ -1022,3 +1022,7 @@ Hayden played the #lingtai link: the scenes after it never came and he stood on 
 - The old East Sea page (dragon_palace.html) is no longer linked. Its six painted rooms are used again. `db.palace` is new; saves without it work.
 - Agreed order of the later maps: 2 the Underworld, 3 Heaven. Not built. Map 2 in the game is still the old one, which tells the palace story a second time.
 - Fixed on the way: with the wolf beaten, the Guiding wind went round in circles east of the snow camp.
+
+## v104 (2026-12-24): the staff out of his ear
+Hayden: "animate all wukongs now withe staff coming out of his ear and gettig big". All five forms draw the iron staff at the start of a fight (1.1 s, a tap skips it) and fight with it: four basic hits, heavy, hurt, Qi casts, tired, beaten. It is the palace pillar (black iron, gold ends), so he owns it from quest 13 on (`db.palace.step` 5) and punches before that and in replays. On the map he walks bare-handed ("Staff in fights only"). While he runs in a fight it hangs across his back, drawn over the older running pictures. Damage, reach and timing are unchanged.
+The growing staff is a loose picture stretched in code; every other pose is painted whole (Flow, two sheets of twelve per form). tools/cut-staff.py sizes each form to its older frames and matches light and colour; the Warrior's second tail is cut away there.

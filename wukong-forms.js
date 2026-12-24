@@ -191,6 +191,7 @@ const WukongForms=(()=>{
   const painted=has(form,'fall3'),kneel=form===2||form===4,q=clamp((s-a)/(b-a)),fall=kneel||painted?0:q*q,lift=clamp((s-1)/(d.dur-1)),H=HEIGHT[form]
   shade(ctx,form,1+.47*fall)
   ctx.scale(r.face||1,1)
+  window.StaffMoves?.dropped(ctx,r,form)
   if(painted&&has(form,'hook')){
    // Older forms: knocked back, down on his knees, onto his hands, then flat on the ground.
    ctx.save();ctx.globalAlpha=1-.6*lift
@@ -226,11 +227,17 @@ const WukongForms=(()=>{
   try{
    if(r.dying){death(ctx,r,form);return true}
    if(r.carved){shade(ctx,form);ctx.scale(r.face||1,1);frame(ctx,form,'stone');return true}
-   const p=pose(r,form,maxHp)
+   const armed=window.StaffMoves?.pose(r,form,maxHp),p=armed&&!armed.back?armed:pose(r,form,maxHp)   // with the staff: staff-moves.js
    if(r.charging>0)chargeGlow(ctx,r.charging,r.time||0)
    shade(ctx,form)
-   if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
-   const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)}
+   if(p===armed)ctx.scale(r.face||1,1)
+   else if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
+   const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);
+    if(p===armed)return StaffMoves.frame(ctx,form,p)
+    const top=armed&&StaffMoves.onTop(r,form)
+    if(armed&&!top)StaffMoves.slung(ctx,form)
+    p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)
+    if(top)StaffMoves.slung(ctx,form)}
    if(p.dash!=null)for(const k of [2,1]){ctx.save();ctx.globalAlpha=(1-p.dash)*.3/k;place(k*11);ctx.restore()}
    place(0)
    return true
@@ -257,6 +264,6 @@ const WukongForms=(()=>{
  const face=form=>'art/face-'+names[form]+'.webp'   // still picture for the small round frames
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
- return {pose,draw,drawSea,statue,sheet,portrait,face,HEIGHT,running,stepsTaken}
+ return {pose,draw,drawSea,statue,sheet,portrait,face,HEIGHT,packed,running,stepsTaken}
 })()
 window.WukongForms=WukongForms

@@ -98,6 +98,7 @@ const MobAnimator=(()=>{
   const hero=s.hero
   hero.time=r.time;hero.walk=r.walk;hero.swing=r.swing;hero.face=r.face;hero.aim=r.aim
   hero.hand=r.hand;hero.combo=r.combo;hero.carved=r.carved;hero.hitAnim=r.hitAnim;hero.dying=r.dying
+  hero.staff=r.staff;hero.hp=r.hp;hero.qiCast=r.qiCast;hero.dodge=r.dodge
   hero.punch=r.punch?Object.assign(s.punch,r.punch):null
   if(heavy)shake(s,(f.unit==='Havoc'||f.unit==='PV_Commander')&&f.phase2?4:2.8)
  }
