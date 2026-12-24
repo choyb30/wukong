@@ -378,7 +378,7 @@ const HavocBoss=(()=>{
  function ground(g,r){
   if(!r.foes)return
   // Once he is on both knees his broadsword lies beside him.
-  if(r.fallen&&north(r.fallen)&&!r.fallen.hv.taken&&r.fallen.hv.t>=KNEES){
+  if(r.fallen?.hv&&north(r.fallen)&&!r.fallen.hv.taken&&r.fallen.hv.t>=KNEES){
    const f=r.fallen,s=MobAnim.load('blade'),k=.36
    if(s.ready){g.save();g.translate(f.x+f.hv.face*34,f.y+40);g.scale(-f.hv.face,.62);g.rotate(.12);g.drawImage(s.tile,-s.frameW*k/2,-s.frameH*k/2,s.frameW*k,s.frameH*k);g.restore()}
   }

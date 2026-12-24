@@ -706,7 +706,7 @@ const StoryScenes=(()=>{
  const heroWas=heroSprite
  heroSprite=function(){if(job?.stage.heroHide&&job.phase!=='in'&&job.phase!=='back')return;return heroWas.apply(this,arguments)}
  const airWas=HavocBoss.air,barWas=foeInfo
- HavocBoss.air=function(g,r){airWas(g,r);if(job?.scene.here&&r===job.r)drawHere();else if(r.fallen?.hv.taken)holdBlade(r.fallen,r,1,1)}
+ HavocBoss.air=function(g,r){airWas(g,r);if(job?.scene.here&&r===job.r)drawHere();else if(r.fallen?.hv?.taken)holdBlade(r.fallen,r,1,1)}
  foeInfo=function(){if(!job)return barWas.apply(this,arguments)}
  const labelWas=mapLabel
  mapLabel=function(){if(!job)return labelWas.apply(this,arguments)}

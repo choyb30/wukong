@@ -8,6 +8,7 @@ const WolfCave=(()=>{
  const MOUTH={x:24700,wide:380,foot:.93}                     // where the cave opens in the cliff, how wide its picture is
  const TRACK=[[172,-335],[205,-470],[420,-760],[1300,-1030],[2300,-1330],[3150,-1800],[3900,-2130],[4500,-2330]]   // measured from where Havoc stands
  const HOLE=[-1.24,-.94]                                     // the gap he tore in Havoc's back fence (angles)
+ const SHRINE=[150,150]                                       // the shrine, from the mouth
  const DEN={scale:1.106,lake:[409,524],rx:372,ry:318,arena:350,north:1500}   // size of the cave picture, middle of the lake in it, room to walk, the fight's ring
  const WAKE=250                                              // how close Wukong gets before the wolf speaks
  // ===== THE WOLF WHO WALKS WITH YOU =====
@@ -21,6 +22,8 @@ const WolfCave=(()=>{
  // ====================================
  const mouthArt=SeaMemory.image(),den=SeaMemory.image()
  const load=()=>{if(!mouthArt.src)mouthArt.src='art/wolf-mouth.webp'}
+ // Everything the inside needs. True once it can be shown.
+ const prepare=()=>{if(!den.src)den.src='art/wolf-den.webp';return WolfFight.prepare()&&den.complete&&den.naturalWidth>0}
  let N=null,M=null,D=null,track=[],fade=0,last=null
  const ledge=()=>MountainLedge.list.find(l=>l.LEDGE.name==='den')
  // A soft curve through the points.
@@ -62,8 +65,7 @@ const WolfCave=(()=>{
   const k=Math.max(0,(p.y-810)/282);return Math.abs(p.x-(417+k*18))>42+k*92
  }
  function enter(r){
-  WolfFight.prepare();if(!den.src)den.src='art/wolf-den.webp'
-  if(!den.naturalWidth){r.message??='';return}
+  if(!prepare())return
   r.outside={px:r.px,py:M.y+34,solid:r.land.solid};r.den=true;r.land.solid=denSolid;r.travel.auto=false;r.travel.path=null
   const p=world(436,1010);Object.assign(r,{px:p.x,py:p.y,x:p.x,y:p.y,face:1,cam:null,lastStepX:null,lastStepY:null});r.stepPrints=[];fade=1
   if(pal){pal.x=p.x;pal.y=p.y+60;pal.path=[]}
@@ -149,6 +151,8 @@ const WolfCave=(()=>{
   saveQuest(r);active=false;drag=null;keys.clear();deck();paint()
   panel.innerHTML='<small>ONE LAST QUEST · BONUS</small><h2>The broken chain</h2><p>“My king, look at the back fence. Something tore its way out while you fought. Havoc kept a wolf on that chain, a king from the ice caves. Now nobody holds him.”</p><button class="gold" onclick="WolfCave.accept()">Follow the tracks</button><button onclick="WolfCave.moveOn()">Go on to the next map</button><p>You can come back for this later.</p>'
  }
+ // A shrine by the mouth, so a lost fight doesn't mean the whole track again.
+ function shrine(r){const l=r.land.campShrines||(r.land.campShrines=[]);if(!l.some(s=>s.den))l.push({x:M.x+SHRINE[0],y:M.y+SHRINE[1],name:'the Ice Cave Shrine',den:true})}
  function accept(){panel.innerHTML='';startFight();if(run){run.message='Go out through the torn fence behind the throne';run.notice=run.time+4}}
  // ---- Back to the mountain, for saves that are already past it. Nothing of the story save changes, only the wolf's. ----
  function goBack(again=false){
@@ -188,6 +192,9 @@ const WolfCave=(()=>{
    const u=r.px-N.x,v=r.py-N.y,to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(Math.hypot(u,v)<375&&!(u>110&&v<-215)){if(v<-150&&u<100)return to(150,-150);return Math.hypot(u-146,v+205)<30?to(172,-335):to(146,-205)}
    if(Math.hypot(u,v)<375)return to(180,-420)
+   // On his trail: look a little way ahead along it.
+   let near=0,best=1e9;track.forEach((p,i)=>{const d=Math.hypot(p.x-r.px,p.y-r.py);if(d<best){best=d;near=i}})
+   if(best<420){let i=near,left=best>90?0:80;while(i<track.length-1&&left>0){left-=Math.hypot(track[i+1].x-track[i].x,track[i+1].y-track[i].y);i++}return [track[i].x-r.px,track[i].y-r.py]}
   }
   if(r.den){const q=mission(r).point;if(!beaten(r))return [q.x-r.px,q.y-r.py];const p=world(436,1090);return r.py<D.y+DEN.ry-60&&Math.abs(r.px-world(420,0).x)>30?[world(420,0).x-r.px,D.y+DEN.ry-55-r.py]:[p.x-r.px,p.y-r.py]}
   return aimWas.apply(this,arguments)
@@ -197,8 +204,9 @@ const WolfCave=(()=>{
  explore=function(r,dt){
   if(!here(r))return exploreWas.apply(this,arguments)
   if(quest(r)&&!r.den){
+   shrine(r)
    for(const f of r.land.nodes[9].pack)f.gone=true;r.land.nodes[9].pack=[]
-   if(Math.hypot(r.px-M.x,r.py-M.y)<1500){load();WolfFight.prepare();if(!den.src)den.src='art/wolf-den.webp'}
+   if(Math.hypot(r.px-M.x,r.py-M.y)<1500){load();prepare()}
    fade=Math.max(0,fade-dt*2.2)
   }
   if(!r.den&&Math.abs(r.px-M.x)<36&&Math.abs(r.py-M.y)<26&&r.py<M.y-6){
@@ -421,13 +429,13 @@ const WolfCave=(()=>{
   r.collected=r.collected.filter(i=>i<191)
   if(kind==='cave'){r.px=M.x;r.py=M.y+120}
   else if(kind?.startsWith('fight')){
-   r.met=true;WolfFight.prepare();den.src||(den.src='art/wolf-den.webp')
-   const go=()=>{if(run!==r)return;if(!WolfFight.prepare()||!den.naturalWidth){setTimeout(go,120);return}enter(r);r.px=D.x-20;r.py=D.y+110;fade=0;start(r);const n=+kind.slice(6);if(n>1){const f=r.foes[0],g=WolfFight.mind(f,r);g.stage=n-2;f.hp=Math.floor(f.max*(n===2?.66:.33))}};go()
+   r.met=true;prepare()
+   const go=()=>{if(run!==r)return;if(!prepare()){setTimeout(go,120);return}enter(r);r.px=D.x-20;r.py=D.y+110;fade=0;start(r);const n=+kind.slice(6);if(n>1){const f=r.foes[0],g=WolfFight.mind(f,r);g.stage=n-2;f.hp=Math.floor(f.max*(n===2?.66:.33))}};go()
   }else{r.px=N.x+20;r.py=N.y+110}
   return r
  }
  const hash=()=>{const m=location.hash.match(/^#den(?:-([a-z]+(?:-\d)?))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
  addEventListener('hashchange',hash);setTimeout(hash,50)
- return {roads,hole,clear,solid,draw,explore:walkDen,view,enter,leave,start,accept,stay,moveOn,goBack,preview,sound,quest,beaten,step,get at(){return M},get lake(){return D},get pal(){return pal},set pal(v){pal=v}}
+ return {prepare,roads,hole,clear,solid,draw,explore:walkDen,view,enter,leave,start,accept,stay,moveOn,goBack,preview,sound,quest,beaten,step,get at(){return M},get lake(){return D},get pal(){return pal},set pal(v){pal=v}}
 })()
 window.WolfCave=WolfCave

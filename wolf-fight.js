@@ -6,7 +6,7 @@
 // Art: art/wolf-king.webp (4 x 12), art/wolf-pack.webp, art/wolf-props.webp, cut by tools/cut-wolf-cave.py.
 const WolfFight=(()=>{
  // ===== WOLF TUNING (seconds, game units, damage multipliers) =====
- const KING={hp:760,tall:122,speed:[150,170,190],pause:[.55,.4,.3]},HITS=34      // he takes at least this many plain hits, however strong Wukong is
+ const KING={hp:760,tall:122,speed:[150,170,190],pause:[.55,.4,.3]},HITS=40      // he takes at least this many plain hits, however strong Wukong is
  const PHASE=[.667,.333]                                                      // health left when phases two and three start
  const OPEN=1.5                                                               // damage he takes while dazed: the reward
  const BITE={warn:[.38,.28],lunge:86,time:.13,size:88,power:.85}
