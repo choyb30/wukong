@@ -1559,6 +1559,7 @@ function adaptedHealth(r,f,max){
  return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)*(f.tough||1)
 }
 function beginCombat(r){
+ Wildlife.scare(r)
  r.combat=combatModifiers(r.wave-1,r)
  if(!r.combat)return
  r.healsUsed=0
@@ -2345,16 +2346,13 @@ function grass(g,u,v,R){
 }
 function setup(w,n,a){
  const A=a[0],S=w.stone,L=w.spurs.find(o=>o.to==='shrine').pts[26],N=n[0],V=w.village
- const zones=[],hares=[]
+ const zones=[]
  function zone(ref,rad,items,low=[]){
   const scene={ref,rad,items:[],low}
   for(const [was,dx,dy,size,flip] of items){
    const kind=was==='env_terracewall'?'rock_trio':was==='env_bamboofence'?'wood_bush':was   // no loose bits of wall or fence
    const x=ref.x+dx,y=ref.y+dy
-   if(kind==='hare'){
-    hares.push({x,y,kind:'fauna',species:kind,seed:seed(x,y)()*6})
-    continue
-   }
+   if(kind==='hare')continue   // the living ones are in wildlife.js
    const prop={kind,x,y,size,flip,south:true}
    scene.items.push(prop)
    w.features.push(prop)
@@ -2419,7 +2417,7 @@ function setup(w,n,a){
  ['env_peach',125,233,105],['env_petals',-54,-109,26],['env_petals',57,-136,30],
  ['env_wisteriarock',-174,-268,60],['env_redpine',-100,-310,126],['env_cherry',26,-322,131]
  ],[[-123,-187,138,92],[214,-186,92,72],[-171,156,104,49],[133,85,98,60]])
- w.south={zones,hares}
+ w.south={zones}
 }
 // Paints in steps like the others, and skips planted patches that don't reach this tile.
 function* slope(g,X,Y,w,a){
@@ -4421,7 +4419,7 @@ const waysideStories=[
  {segment:7,id:72,line:'A voice in the leaves calls you King.'}
 ]
 function planTrailLife(nodes,w,cellAt,groups,noise,biomeOf){
- const sites=w.south.hares.slice(),props=[...w.features,...Array.from(groups.values()).flat()]
+ const sites=[],props=[...w.features,...Array.from(groups.values()).flat()]
  function clear(x,y){
   return cellAt(x,y)==='verge'&&!w.inWater(x,y,240)&&
    !w.keep.some(p=>Math.hypot(x-p.x,y-p.y)<p.r+65)&&
@@ -4441,9 +4439,7 @@ function planTrailLife(nodes,w,cellAt,groups,noise,biomeOf){
      const x=tx-uy*offset,y=ty+ux*offset
      if(!clear(x,y)||sites.some(o=>Math.hypot(o.x-x,o.y-y)<740))continue
      if(story&&[.4,.6,.8].some(f=>cellAt(tx-uy*offset*f,ty+ux*offset*f)==='water'))continue
-     const bFlora=biomeOf(x,y),spName=bFlora?.fauna?.[Math.floor(noise(i,key,199)*bFlora.fauna.length)]
-     const siteKind=story?'fruit':key%3===0?'wings':(key%2===1&&spName)?'fauna':'birds'
-     sites.push({x,y,tx,ty,segment:i,kind:siteKind,species:spName,story,seed:noise(i,key,196)*6})
+     if(story||key%3===0)sites.push({x,y,tx,ty,segment:i,kind:story?'fruit':'wings',story,seed:noise(i,key,196)*6})   // the other animals are in wildlife.js
      return
     }
    }
@@ -4487,25 +4483,10 @@ function trailLifeTick(r){
    if(gain){r.hp+=gain;r.collected.push(o.story.id);saveQuest(r)}
    r.message=o.story.line+(gain?'  +'+gain+' HP':'')
    r.notice=r.time+3.6
-  }else if(o.start==null&&d<(o.kind==='fish'?144:151)){
+  }else if(o.start==null&&d<144){
    o.start=r.time;o.dir=dx>=0?1:-1
   }
  }
-}
-function trailBird(x,y,t,dir,flight){
- const hop=flight?0:Math.max(0,Math.sin(t*4))**6
- c.save();c.translate(x,y);c.scale(dir,1)
- if(!flight)circle(0,0,5,'#34462d42')
- c.translate(0,-6-hop*4)
- c.rotate(flight?-.33:Math.sin(t*3)*.08)
- c.fillStyle='#334358';c.beginPath();c.moveTo(-4,0);c.lineTo(-14,-4);c.lineTo(-8,2);c.fill()
- c.fillStyle='#ffe6b4';c.beginPath();c.ellipse(0,0,7,5,0,0,7);c.fill()
- circle(4,-4,4.7,'#283e50');circle(5,-4,1,'#fff8de')
- c.fillStyle='#da8c30';c.beginPath();c.moveTo(8,-5);c.lineTo(12,-3);c.lineTo(8,-2);c.fill()
- c.rotate(flight?Math.sin(t*29)*1.1:.25)
- c.fillStyle='#386b80';c.beginPath();c.ellipse(-3,-2,flight?10:6,3.6,.15,0,7);c.fill()
- c.strokeStyle='#93d0c6';c.lineWidth=1.3;c.beginPath();c.moveTo(-7,-3);c.lineTo(-2,-1);c.stroke()
- c.restore()
 }
 function trailFish(x,y,t,side,age){
  const u=Math.min(1,age/1.1)
@@ -4588,23 +4569,6 @@ function trailLifeView(r,cy,h){
    trailWings(x,y,t,Math.hypot(o.x-r.px,o.y-r.py))
   }else if(o.kind==='fish'){
    if(age<1.5)trailFish(x,y,t,o.side,age)
-  }else if(o.kind==='fauna'&&o.species&&age<1.4){
-   const u=Math.max(0,age),fly=o.species==='pheasant'||o.species==='heron'||o.species==='kingfisher'||o.species==='owl'||o.species==='duck'
-   c.save()
-   c.globalAlpha=age<0?1:Math.min(1,Math.max(0,(1.25-u)*2.8))
-   const fx=x+(age<0?Math.sin(t*.9)*4:(o.dir||1)*u*82)
-   const fy=y+(age<0?Math.sin(t*2.4)*1.5:fly?-u*92:-Math.abs(Math.sin(u*14))*10)
-   const sz=o.species==='deer'?54:o.species==='heron'||o.species==='civet'?42:34
-   sprite(c,o.species,fx,fy,sz,(o.dir||1)<0)
-   c.restore()
-  }else if(age<1.4){
-   c.save()
-   for(let i=0;i<2;i++){
-    const u=Math.max(0,age-i*.11)
-    c.globalAlpha=Math.min(1,Math.max(0,(1.25-u)*3))
-    trailBird(x+i*19-9+(o.dir||1)*u*94,y+i*10-u*(104+i*21),t+i,u?o.dir:i?1:-1,u)
-   }
-   c.restore()
   }
  }
 }
@@ -5709,7 +5673,7 @@ function explore(r,dt,x,y){
   missionTick(r,dt)
   if(a!==r.travel)return
  }
- if(r.land.wild)trailLifeTick(r)
+ if(r.land.wild){trailLifeTick(r);Wildlife.tick(r,dt)}
  if(r.land.route)satchel.changed()
  if(r.stops)trailTick(r)
  const f=r.land.folk
@@ -6328,8 +6292,10 @@ function propsView(m,r,cy,h,front){
  const cam=r.cam,cz=cam&&cam.zoom<.999?Math.max(.45,cam.zoom):1
  const padX=cz<1?Math.ceil((gameHUD.width/cz-gameHUD.width)/2)+Math.ceil(Math.abs((cam?.x??r.px)-r.px))+80:0
  const padY=cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??r.py)-r.py))+80:0
+ const herd=m.wild?Wildlife.row(r,front):[];let next=0   // the wild animals, drawn in between the scenery (wildlife.js)
  const reach=gameHUD.width/2+180+padX;for(const o of m.tall(r.px-reach,r.py-cy-40-padY,r.px+reach,r.py-cy+h+300+padY)){
   if(front!==undefined&&(o.y>r.py)!==front)continue
+  while(next<herd.length&&herd[next].y<o.y)Wildlife.draw(c,r,herd[next++],cy)
   const x=o.x-r.px+200,y=o.y-r.py+cy,extent=o.size*1.25+16
   if(x< -gameHUD.wing-extent-padX||x>400+gameHUD.wing+extent+padX||y< -extent-padY||y>h+2*extent+padY)continue
   // Scenery fades while it covers Wukong. The fade is kept on the prop, so it eases in and out.
@@ -6340,6 +6306,7 @@ function propsView(m,r,cy,h,front){
   if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.mv)MonkeyVillage.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
   if(faded)c.restore()
  }
+ while(next<herd.length)Wildlife.draw(c,r,herd[next++],cy)
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
  if(front!==undefined)window.OpeningTrail?.draw(c,r,cy,h,front)
  window.SnowCamp?.draw(c,r,cy,h,front)
