@@ -9,7 +9,17 @@ const StaffMoves=(()=>{
  const PUT={shrink:.24,ear:.42}    // seconds after a fight: the staff shrinks, then goes back in his ear
  const SKIP_AFTER=.2               // seconds before a tap can skip the draw
  const LUNGE=[3,4,6,8,10]          // how far he steps into a thrust, per form
- const SWING_AT=[.24,.74]          // part of a basic attack (0-1) when the staff is out, Disciple and up (the blow lands at .45)
+ const HIT_LAND=.45                // part of a basic attack (0-1) when the blow lands: the pictures below are timed to it
+ const YOUNG={land:.08,long:.38}   // seconds, the two youngest forms: when their blow lands, how long the whole hit is shown
+ const GRIP=.27                    // swings: how far below its middle he holds the staff (part of its length)
+ const SWAY=.05                    // how much he leans through each picture of a swing, so he never stands still in it
+ const TRAIL=.34                   // how strong the streak behind the staff is
+ // The four hits. rod: [part of the hit, angle of the staff in degrees]: 0 is straight up, 90 straight ahead, -90 behind him.
+ // body: which picture belongs to which angle ([up to this angle, picture]). step: how far he moves in, as a part of LUNGE.
+ const SLASH={rod:[[0,-62],[.14,-78],[.3,-40],[.45,92],[.58,121],[.8,119],[1,118]],body:[[-28,'sw1'],[38,'sw2'],[108,'sw3'],[999,'sw4']],step:.8}
+ const SMASH={rod:[[0,-62],[.2,-128],[.3,-112],[.45,84],[.54,101],[.8,98],[1,112]],body:[[-88,'sm1'],[2,'sm2'],[62,'sm3'],[999,'sm4']],step:1.5}
+ const WHIRL={turns:1.5,end:.84}   // hit 3: turns around his fist, and when it stops
+ const THRUST=[[.1,'guard',-1],[.24,'coil',-3],[.36,'half',0],[.68,'thrust',1],[.82,'half',.5],[9,'guard',.3]]   // [until, picture, step in]
  const BACK={x:-3,y:.5,turn:.72}   // the staff across his back while he runs in a fight: place (y in parts of his height) and slant
  // ==============================
  const names=['awakening','infant','disciple','warrior','monkeyking']
@@ -17,11 +27,11 @@ const StaffMoves=(()=>{
  const NEEDLE=[[18,-119],[58,-184],[58,-185],[49,-161],[56,-170]]   // where the needle glints in the `needle` picture
  // Each frame: [x, y, width, height, feet x, feet y] in art/staff-<form>.webp. fist = his fist in `up`, from his feet.
  const table={
-  awakening:{"stand":[986,0,160,213,104.1,212.3],"reach":[1237,221,161,197,100.1,196.2],"ear":[1072,221,163,200,105.0,198.5],"needle":[1400,221,137,189,116.1,187.8],"small":[0,221,173,209,105.9,207.8],"up":[462,0,168,218,100.1,217.2],"back":[1329,0,174,210,94.3,208.3],"thrust":[423,221,269,205,95.2,200.2],"sweep":[175,221,246,209,93.4,203.8],"guard":[694,221,208,203,111.2,201.1],"charge":[1148,0,179,213,89.9,209.2],"leap":[0,0,235,219,113.0,218.0],"slam":[0,432,198,183,98.8,178.0],"rest":[632,0,176,214,100.6,212.3],"shout":[904,221,166,201,109.0,199.4],"over":[237,0,223,219,125.0,217.6],"hurt":[810,0,174,214,97.5,206.0],"fist":[58.7,-125.5]},
-  infant:{"stand":[0,273,193,258,128.7,256.3],"reach":[809,273,196,229,123.2,227.2],"ear":[1266,273,200,228,130.4,227.7],"needle":[305,533,199,227,122.1,220.6],"small":[195,273,198,248,132.0,247.5],"up":[602,273,205,247,122.1,245.8],"back":[1209,0,209,259,111.6,250.3],"thrust":[506,533,332,224,116.6,218.4],"sweep":[0,533,303,228,115.0,222.8],"guard":[1007,273,257,229,137.0,222.8],"charge":[790,0,208,264,100.6,256.8],"leap":[0,0,291,271,140.8,269.5],"slam":[840,533,245,199,121.6,193.0],"rest":[571,0,217,265,123.8,262.9],"shout":[395,273,205,248,134.2,246.4],"over":[293,0,276,271,155.6,269.0],"hurt":[1000,0,207,264,114.4,257.4],"fist":[72.6,-155.1]},
-  disciple:{"stand":[1196,0,193,258,128.2,256.8],"reach":[620,273,188,230,115.0,227.2],"ear":[810,273,201,227,130.9,225.5],"needle":[0,531,194,224,116.6,217.8],"small":[0,273,203,256,126.0,254.1],"up":[205,273,207,249,124.3,247.0],"back":[1391,0,208,258,112.8,249.7],"thrust":[196,531,331,224,116.6,219.4],"sweep":[1271,273,303,225,115.5,220.0],"guard":[1013,273,256,227,137.5,220.6],"charge":[568,0,208,263,101.2,257.4],"leap":[0,0,289,271,139.7,269.5],"slam":[529,531,244,197,122.1,192.5],"rest":[778,0,207,263,115.0,260.2],"shout":[414,273,204,247,135.3,245.8],"over":[291,0,275,270,154.6,267.3],"hurt":[987,0,207,263,113.8,257.4],"fist":[72.6,-155.1]},
-  warrior:{"stand":[758,0,181,254,136.5,252.0],"reach":[1112,270,196,248,128.1,242.0],"ear":[725,270,188,249,130.2,247.3],"needle":[319,523,189,245,126.0,238.9],"small":[941,0,195,254,134.4,253.6],"up":[279,0,211,258,132.3,256.2],"back":[1310,270,198,247,107.6,238.4],"thrust":[0,523,317,247,112.4,242.0],"sweep":[0,270,290,251,111.3,245.7],"guard":[1138,0,245,253,132.3,245.7],"charge":[292,270,214,251,112.4,245.2],"leap":[0,0,277,268,133.4,266.2],"slam":[510,523,238,227,121.3,222.6],"rest":[508,270,215,251,127.6,245.7],"shout":[915,270,195,249,129.2,247.8],"over":[492,0,264,257,149.1,255.2],"hurt":[1385,0,209,252,120.8,246.2],"fist":[68.2,-147.3]},
-  monkeyking:{"stand":[772,0,188,258,133.2,256.8],"reach":[0,274,190,255,122.0,254.7],"ear":[627,274,193,254,123.0,253.1],"needle":[822,274,186,254,114.5,252.0],"small":[962,0,197,258,125.7,257.3],"up":[278,0,225,263,134.8,261.6],"back":[532,531,216,250,115.0,249.3],"thrust":[200,531,330,252,112.9,245.6],"sweep":[1010,274,297,254,106.5,248.2],"guard":[1161,0,249,256,124.7,254.7],"charge":[1309,274,216,254,104.9,247.2],"leap":[0,0,276,272,124.1,270.2],"slam":[750,531,244,230,117.2,226.8],"rest":[192,274,220,255,122.5,254.1],"shout":[0,531,198,253,123.0,252.0],"over":[505,0,265,262,140.7,260.5],"hurt":[414,274,211,255,111.8,253.6],"fist":[79.7,-149.8]},
+  awakening:{"reach":[0,428,161,197,100.1,196.2],"ear":[1382,221,163,200,105.0,198.5],"needle":[163,428,137,189,116.1,187.8],"small":[1167,0,173,209,105.9,207.8],"up":[462,0,168,218,100.1,217.2],"thrust":[0,221,269,205,95.2,200.2],"guard":[583,221,208,203,111.2,201.1],"charge":[986,0,179,213,89.9,209.2],"leap":[0,0,235,219,113.0,218.0],"half":[1342,0,258,206,95.2,201.1,38.5,-109.9,243.4],"coil":[793,221,250,201,129.0,199.8,-4.9,-98.8,245.6],"sw1":[1045,221,153,201,81.9,196.2,-8.9,-136.2],"sw2":[271,221,157,205,97.9,201.6,47.6,-138.8],"sw3":[1200,221,180,201,98.3,196.7,72.5,-121.5],"sw4":[470,428,164,188,94.3,182.9,59.2,-61.4],"sm1":[636,428,148,188,94.8,186.9,-8.5,-174.9],"sm2":[430,221,151,205,98.8,203.8,4.0,-194.0],"sm3":[302,428,166,189,99.2,182.9,55.6,-168.2],"sm4":[786,428,164,171,93.9,165.5,23.6,-30.3],"rest":[632,0,176,214,100.6,212.3],"over":[237,0,223,219,125.0,217.6],"hurt":[810,0,174,214,97.5,206.0],"fist":[58.7,-125.5]},
+  infant:{"reach":[611,273,196,229,123.2,227.2],"ear":[1068,273,200,228,130.4,227.7],"needle":[186,522,199,227,122.1,220.6],"small":[1399,0,198,248,132.0,247.5],"up":[0,273,205,247,122.1,245.8],"thrust":[387,522,332,224,116.6,218.4],"guard":[809,273,257,229,137.0,222.8],"charge":[790,0,208,264,100.6,256.8],"leap":[0,0,291,271,140.8,269.5],"half":[1027,522,288,218,113.3,211.8,30.8,-119.9,283.8],"coil":[721,522,304,223,153.5,215.0,-1.1,-113.9,300.3],"sw1":[1317,522,182,213,102.8,207.9,-13.2,-167.8],"sw2":[207,273,195,235,122.1,232.6,57.8,-172.2],"sw3":[1270,273,222,228,121.0,221.6,89.6,-150.7],"sw4":[0,752,211,208,124.8,201.9,73.2,-75.9],"sm1":[0,522,184,228,117.2,226.0,-11.0,-215.0],"sm2":[1209,0,188,252,122.1,250.8,5.0,-238.7],"sm3":[404,273,205,230,123.8,224.4,67.6,-207.9],"sm4":[213,752,192,194,117.7,187.0,27.5,-36.3],"rest":[571,0,217,265,123.8,262.9],"over":[293,0,276,271,155.6,269.0],"hurt":[1000,0,207,264,114.4,257.4],"fist":[72.6,-155.1]},
+  disciple:{"reach":[406,273,188,230,115.0,227.2],"ear":[989,273,201,227,130.9,225.5],"needle":[223,524,194,224,116.6,217.8],"small":[1196,0,203,256,126.0,254.1],"up":[0,273,207,249,124.3,247.0],"thrust":[419,524,331,224,116.6,219.4],"guard":[1192,273,256,227,137.5,220.6],"charge":[568,0,208,263,101.2,257.4],"leap":[0,0,289,271,139.7,269.5],"half":[752,524,286,221,118.3,216.2,26.1,-120.5,278.8],"coil":[1040,524,300,220,151.8,215.6,-2.2,-115.5,292.6],"sw1":[1342,524,179,211,102.8,205.7,-14.3,-167.8],"sw2":[209,273,195,234,122.1,230.4,57.8,-171.6],"sw3":[0,524,221,226,121.0,221.6,89.1,-150.7],"sw4":[0,752,209,207,123.8,199.6,73.2,-74.2],"sm1":[803,273,184,228,119.4,225.5,-12.1,-214.5],"sm2":[1401,0,187,253,122.6,248.0,3.9,-235.4],"sm3":[596,273,205,230,123.8,223.3,67.6,-206.8],"sm4":[211,752,191,194,117.2,187.0,27.0,-36.3],"rest":[778,0,207,263,115.0,260.2],"over":[291,0,275,270,154.6,267.3],"hurt":[987,0,207,263,113.8,257.4],"fist":[72.6,-155.1]},
+  warrior:{"reach":[1258,270,196,248,128.1,242.0],"ear":[1068,270,188,249,130.2,247.3],"needle":[1148,525,189,245,126.0,238.9],"small":[1160,0,195,254,134.4,253.6],"up":[279,0,211,258,132.3,256.2],"thrust":[180,525,317,247,112.4,242.0],"guard":[0,270,245,253,132.3,245.7],"charge":[458,270,214,251,112.4,245.2],"leap":[0,0,277,268,133.4,266.2],"half":[674,525,275,246,113.4,239.9,24.7,-114.5,270.9],"coil":[0,775,291,244,148.0,237.3,-2.4,-110.8,288.2],"sw1":[499,525,173,247,98.7,242.0,-13.6,-160.6],"sw2":[492,0,186,258,117.1,254.1,54.1,-163.8],"sw3":[946,0,212,256,116.6,249.9,84.0,-144.4],"sw4":[293,775,202,243,119.7,235.7,68.8,-72.4],"sm1":[891,270,175,250,114.4,246.8,-12.6,-203.7],"sm2":[0,525,178,248,118.1,242.6,3.7,-224.2],"sm3":[951,525,195,246,118.6,237.8,63.0,-197.9],"sm4":[497,775,183,229,114.4,221.6,23.6,-35.2],"rest":[674,270,215,251,127.6,245.7],"over":[680,0,264,257,149.1,255.2],"hurt":[247,270,209,252,120.8,246.2],"fist":[68.2,-147.3]},
+  monkeyking:{"reach":[447,274,190,255,122.0,254.7],"ear":[0,532,193,254,123.0,253.1],"needle":[195,532,186,254,114.5,252.0],"small":[1202,0,197,258,125.7,257.3],"up":[278,0,225,263,134.8,261.6],"thrust":[601,532,330,252,112.9,245.6],"guard":[0,274,249,256,124.7,254.7],"charge":[383,532,216,254,104.9,247.2],"leap":[0,0,276,272,124.1,270.2],"half":[639,274,291,255,116.1,246.1,29.2,-124.7,286.2],"coil":[1145,532,297,248,141.2,246.1,7.2,-116.1,292.6],"sw1":[0,788,188,248,103.3,240.2,-4.3,-161.6],"sw2":[505,0,203,263,122.5,261.6,65.3,-169.6],"sw3":[710,0,223,262,115.6,257.3,96.3,-148.7],"sw4":[190,788,212,243,119.3,235.9,80.2,-73.8],"sm1":[932,274,194,255,120.9,253.6,-2.1,-210.8],"sm2":[251,274,194,256,122.0,254.7,12.3,-233.8],"sm3":[933,532,210,251,121.4,248.2,75.4,-206.0],"sm4":[404,788,197,233,116.6,226.8,35.3,-36.4],"rest":[1128,274,220,255,122.5,254.1],"over":[935,0,265,262,140.7,260.5],"hurt":[1350,274,211,255,111.8,253.6],"fist":[79.7,-149.8]},
  }
  const art=[];let loose=null
  const image=src=>{const i=typeof SeaMemory!=='undefined'?SeaMemory.image():new Image();i.src=src;return i}
@@ -75,7 +85,7 @@ const StaffMoves=(()=>{
   if(r.qiCast){
    const q=clamp(r.qiCast.t/r.qiCast.dur),up=-16*Math.sin(Math.min(1,q*2)*Math.PI)
    if(r.qiCast.kind==='pillar')return {key:q<.35?'over':'rest'}
-   if(r.qiCast.kind==='sunder')return q<.5?{key:'leap',y:up}:{key:q<.85?'slam':'rest'}
+   if(r.qiCast.kind==='sunder')return q<.4?{key:'leap',y:up}:(q<.9?swing(SMASH,.33+(q-.5)*.9,0):{key:'guard'})
    return q<.5?{key:'leap',y:up*.8}:{key:'guard'}
   }
   if(r.dodge)return {back:true}
@@ -83,28 +93,50 @@ const StaffMoves=(()=>{
   if(p?.heavy){
    const down=HEAVY_HIT_AT-.05
    if(p.t<HEAVY_CHARGE)return {key:'charge'}
-   if(p.t<down)return {key:'leap',y:-14*Math.sin((p.t-HEAVY_CHARGE)/(down-HEAVY_CHARGE)*Math.PI)}
-   return p.t<HEAVY_TIME-.08?{key:'slam',sy:p.t<HEAVY_HIT_AT+.05?.95:1}:{key:'rest'}
+   const k=(p.t-HEAVY_CHARGE)/(down-HEAVY_CHARGE),y=-15*Math.sin(clamp(k)*Math.PI)
+   if(k<.42)return {key:'leap',y,tilt:-.08*k}
+   if(p.t<HEAVY_TIME-.05)return {...swing(SMASH,k<1?.33+.13*(k-.42)/.58:.46+.5*(p.t-down)/(HEAVY_TIME-down),0),x:step*clamp(k),y:k<1?y:0,sy:k>=1&&p.t<down+.07?.95:1}
+   return {key:'guard',x:step*.5}
   }
-  // The four hits: 1 thrust, 2 side sweep, 3 the staff whirls around his fist and hits everyone close, 4 over his head and down.
-  if(p){const n=p.id%4;return n===2?{key:'up',long:1,spin:clamp(p.t/.21),blur:.3}:p.t<(n===3?.06:.05)?{key:WIND[n]}:p.t<(n===3?.21:.17)?hit(n,step):{key:'guard',x:2}}
-  if(r.swing>0){
-   const q=1-Math.min(1,r.swing),n=(r.combo||0)%4,[a,b]=n===3?[.36,.84]:SWING_AT
-   if(n===2)return q<.84?{key:'up',long:1,spin:q/.84,blur:.3,x:step*.6}:{key:'guard',x:step*.3}
-   return q<a?{key:WIND[n],x:-3*q/a,y:n===3?-7*Math.sin(q/a*Math.PI*.5):0}:q<b?hit(n,step):{key:'guard',x:step*.4}
-  }
+  // The four hits: 1 thrust, 2 slash from his shoulder down, 3 the staff whirls around his fist, 4 over his head and down.
+  if(p&&!p.heavy)s.hit={at:t-p.t,id:p.id%4}
+  const young=form<2&&s.hit&&!r.walk?t-s.hit.at:9
+  if(young<YOUNG.long)return hit(s.hit.id,young<YOUNG.land?HIT_LAND*young/YOUNG.land:HIT_LAND+(1-HIT_LAND)*(young-YOUNG.land)/(YOUNG.long-YOUNG.land),step)
+  if(r.swing>0)return hit((r.combo||0)%4,1-Math.min(1,r.swing),step)
   if(r.hitAnim)return {key:r.hitAnim.t<r.hitAnim.dur*.7?'hurt':'guard'}
   if(r.walk)return {back:true}
   if(r.qiSeconds!=null)return null
   const breathe={sy:1+.012*Math.sin(t*2.8)}
   return {...breathe,key:r.hp>0&&r.hp<=maxHp*.25?'rest':'guard'}      // worn out: he leans on it
  }
- const WIND=['back','charge','up','over'],hit=(n,step)=>n===1?{key:'sweep',x:step*.8}:n===3?{key:'slam',x:step*1.5}:{key:'thrust',x:step}
+ // Smoothly from one [part, value] to the next, starting and ending each stretch gently.
+ function along(list,q){
+  let i=1;while(i<list.length-1&&list[i][0]<q)i++
+  const [a,u]=list[i-1],[b,v]=list[i],k=clamp((q-a)/(b-a));return u+(v-u)*(v-u>90?k*k*(1.6-.6*k):k*k*(3-2*k))
+ }
+ function swing(move,q,step){
+  const turn=along(move.rod,q),i=move.body.findIndex(b=>turn<=b[0]),low=i?move.body[i-1][0]:-128,high=Math.min(move.body[i][0],132)
+  return {key:move.body[i][1],turn:turn*RAD,grip:GRIP*Math.min(clamp(q/.14),clamp((1-q)/.25)),from:along(move.rod,Math.max(0,q-.075))*RAD,x:step*move.step*clamp((q-.2)/.25)*(1-.7*clamp((q-.7)/.3)),tilt:SWAY*(clamp((turn-low)/(high-low))-.5)}
+ }
+ const RAD=Math.PI/180
+ function hit(n,q,step){
+  if(q>=.985)return {key:'guard',x:step*.3}
+  if(n===2){
+   if(q>=WHIRL.end)return {key:'guard',x:step*.3}
+   const k=q/WHIRL.end,go=v=>(-62+360*WHIRL.turns*(v*v*(3-2*v)))*RAD
+   return {key:'up',long:1,at:go(k),from:go(Math.max(0,k-.13)),x:step*.6*Math.sin(k*Math.PI),tilt:SWAY*(k-.5)}
+  }
+  if(n===0){
+   let i=THRUST.findIndex(f=>q<f[0]);const [end,key,x]=THRUST[i],start=i?THRUST[i-1][0]:0,k=clamp((q-start)/(Math.min(1,end)-start)),last=i?THRUST[i-1][2]:0
+   return {key,x:step*(last+(x-last)*ease(k)),tilt:SWAY*.6*(k-.5)}
+  }
+  return swing(n===1?SLASH:SMASH,q,step)
+ }
  // ---- Drawing. His feet are on (0, 0) and he faces right. ----
  // The loose staff, standing up around its middle. The gold ends keep their shape while it grows.
- function rod(ctx,form,long,turn,thick=1){
+ function rod(ctx,form,long,turn,thick=1,grip=0){
   const k=size(form)*LONG[form]/266,H=266*k*long,W=13*k*thick,cap=Math.min(43*k*thick,H*.3)
-  ctx.save();ctx.rotate(turn)
+  ctx.save();ctx.rotate(turn);ctx.translate(0,-grip*H)
   ctx.drawImage(loose,0,0,13,43,-W/2,-H/2,W,cap)
   ctx.drawImage(loose,0,43,13,180,-W/2,-H/2+cap,W,H-2*cap)
   ctx.drawImage(loose,0,223,13,43,-W/2,H/2-cap,W,cap)
@@ -115,14 +147,33 @@ const StaffMoves=(()=>{
   g.addColorStop(0,'rgba(255,246,196,'+a+')');g.addColorStop(.35,'rgba(255,205,90,'+a*.45+')');g.addColorStop(1,'rgba(255,190,60,0)')
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill()
  }
+ // The streak the end of the staff leaves in the air, from one angle to another.
+ function trail(ctx,form,from,to,grip){
+  const arc=to-from;if(Math.abs(arc)<.12)return
+  const R=size(form)*LONG[form],n=Math.max(4,Math.ceil(Math.abs(arc)/.09)),ends=grip?[(.5+grip)*R]:[.5*R,-.5*R]
+  for(const end of ends)for(let j=0;j<n;j++){
+   const a=from+arc*j/n-Math.PI/2,b=from+arc*Math.min(n,j+1.03)/n-Math.PI/2,k=(j+1)/n,u=end*(1-.42*j/n),v=end*(1-.42*k)
+   ctx.fillStyle='rgba(255,226,150,'+(TRAIL*k*k*Math.min(1,Math.abs(arc))).toFixed(3)+')'
+   ctx.beginPath();ctx.moveTo(Math.cos(a)*end,Math.sin(a)*end);ctx.lineTo(Math.cos(b)*end,Math.sin(b)*end);ctx.lineTo(Math.cos(b)*v,Math.sin(b)*v);ctx.lineTo(Math.cos(a)*u,Math.sin(a)*u);ctx.fill()
+  }
+ }
  function figure(ctx,form,key){const [x,y,w,h,fx,fy]=table[names[form]][key],k=size(form);ctx.drawImage(art[form],x,y,w,h,-fx*k,-fy*k,w*k,h*k)}
  function frame(ctx,form,p){
   const k=size(form),fist=table[names[form]].fist
-  if(p.long){
+  const [,,,,,,gx,gy,wide]=table[names[form]][p.key]
+  if(gx!=null){
+   ctx.save();ctx.translate(gx*k,gy*k)
+   if(wide)rod(ctx,form,wide/LONG[form],Math.PI/2)
+   else{const turn=p.turn??0;const grip=p.grip??GRIP;trail(ctx,form,p.from??turn,turn,GRIP);rod(ctx,form,1,turn,1,grip)}
+   ctx.restore()
+  }
+  if(p.at!=null){
+   ctx.save();ctx.translate(fist[0]*k,fist[1]*k);trail(ctx,form,p.from,p.at,0);rod(ctx,form,1,p.at);ctx.restore()
+  }else if(p.long){
    ctx.save();ctx.translate(fist[0]*k,fist[1]*k)
    const spin=p.spin==null?0:Math.PI*2*(p.spin*p.spin*(3-2*p.spin))
    if(p.flash>0)glow(ctx,16+26*p.flash,.8*p.flash)
-   if(p.spin>0)for(let j=5;j>0;j--){ctx.globalAlpha=(p.blur||.13)*(1-j/7);rod(ctx,form,1,spin-j*.24*Math.sin(p.spin*Math.PI))}
+   if(p.spin>0)for(let j=5;j>0;j--){ctx.globalAlpha=.13*(1-j/7);rod(ctx,form,1,spin-j*.24*Math.sin(p.spin*Math.PI))}
    ctx.globalAlpha=1;rod(ctx,form,p.long,spin,Math.min(1,.55+.45*p.long));ctx.restore()
   }
   figure(ctx,form,p.key)

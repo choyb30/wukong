@@ -10,6 +10,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## Yellow Springs, first area of the Underworld (v104, 2026-12-24)
+Its own art sheet (art/underworld-springs.webp): lookout terrace, stone-ringed springs, the mirror that shows home, inn yard things, the broken rope. Hard road outlines replaced by brushed edges on the whole map. Steam, incense and drifting spirit money are drawn in code. No quests yet.
+Props now stand square to their path: lanterns and shrines beside a slanting road use a turned drawing (`TURNED`, underworld.js); table, well, wood and cart redrawn straight-on (Hayden's comments on the first picture).
+
 ## The Underworld laid out (map 2, v103, 2026-12-24)
 Hayden: "build layout of the map first then we focus on one area". 1750 x 1750 m, 44 places, all roads, river, seven bridges and three walls, walkable, with no quests, enemies or saves.
 underworld-map.js holds the places, underworld.js draws and walks it. The picture is painted by day, then a small dark layer with holes for the lamps goes over it.
@@ -1023,6 +1027,7 @@ Hayden played the #lingtai link: the scenes after it never came and he stood on 
 - Agreed order of the later maps: 2 the Underworld, 3 Heaven. Not built. Map 2 in the game is still the old one, which tells the palace story a second time.
 - Fixed on the way: with the wolf beaten, the Guiding wind went round in circles east of the snow camp.
 
-## v104 (2026-12-24): the staff out of his ear
+## v105 (2026-12-24): the staff out of his ear
 Hayden: "animate all wukongs now withe staff coming out of his ear and gettig big". All five forms draw the iron staff at the start of a fight (1.1 s, a tap skips it) and fight with it: four different basic hits (thrust, sweep, whirl, smash), heavy, hurt, Qi casts, tired, beaten. It is the palace pillar (black iron, gold ends), so he owns it from quest 13 on (`db.palace.step` 5) and punches before that and in replays. On the map he walks bare-handed ("Staff in fights only"). While he runs in a fight it hangs across his back, drawn over the older running pictures. Damage, reach and timing are unchanged.
 The growing staff is a loose picture stretched in code; every other pose is painted whole (Flow, two sheets of twelve per form). tools/cut-staff.py sizes each form to its older frames and matches light and colour; the Warrior's second tail is cut away there.
+Hayden on the first version: "smooter". The hits now have twelve in-between pictures per form, painted with EMPTY fists (`sw1` to `sw4`, `sm1` to `sm4`; `coil` and `half` hold the staff level). The game draws the staff itself, so it turns in one unbroken arc and the picture follows the angle (`SLASH`, `SMASH`, `WHIRL`, `THRUST` in staff-moves.js). The two youngest forms play the end of a hit after the punch itself is over (`YOUNG`); a new hit, a step or a dodge cuts it short.

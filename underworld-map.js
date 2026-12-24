@@ -8,11 +8,11 @@ window.UnderworldMap=(()=>{
  // A thing is [art, x and y from the middle of the place, height in map steps, 1 = mirrored]. `main` = one of the ten big places.
  const PLACES=[
   {id:'start',name:'Start',at:START,yard:[9,6,'earth'],things:[['banner',-9,-5,120],['banner',9,-5,120,1]]},
-  {id:'rope',name:'Where the rope breaks',at:[1395,1500],yard:[24,16,'earth'],things:[['tree',-27,14,230]]},
-  {id:'springs',name:'Yellow springs',at:[1645,1405],yard:[26,15,'earth'],things:[['boulder',-20,-14,90]]},
-  {id:'inn',name:'Souls’ inn',at:[1480,1325],yard:[17,9,'earth'],things:[['inn',0,-7,360],['shrine',-22,2,130]]},
+  {id:'rope',name:'Where the rope breaks',at:[1395,1500],yard:[24,15,'earth'],things:[['tree',-27,14,230]]},
+  {id:'springs',name:'Yellow springs',at:[1645,1405],yard:[17,9,'earth'],things:[]},
+  {id:'inn',name:'Souls’ inn',at:[1480,1325],yard:[17,9,'earth'],things:[['inn',0,-9,360]]},
   {id:'flowers',name:'Red flower fields',at:[1240,1620],yard:[10,7,'earth'],things:[['grave',-8,-6,90]]},
-  {id:'lookout',name:'Home lookout',at:[1430,1682],yard:[15,9,'paved'],things:[['mirror',0,-4,250]]},
+  {id:'lookout',name:'Home lookout',at:[1430,1682],yard:[15,8,'earth'],things:[]},
   {id:'gate',name:'Ghost Gate',main:1,at:[1190,1452],yard:[25,20,'paved'],things:[['banner',-19,-21,150],['banner',19,-21,150,1]]},
   {id:'town',name:'Town of waiting souls',main:1,at:[800,1385],yard:[24,16,'paved'],things:[['house',-34,-12,190],['house',34,-14,190,1],['house',-46,14,190],['stall',26,16,130],['house',-20,-26,190],['inn',10,-30,300],['house',50,8,190],['hut',-32,34,160],['house',38,36,190,1]]},
   {id:'camp1',name:'Camp shrine',at:[960,1550],yard:[13,9,'earth'],things:[['shrine',0,-5,150]]},
@@ -58,7 +58,7 @@ window.UnderworldMap=(()=>{
   loop:[[[800,1385],[640,1235],[500,1190],[385,1165],[290,1060],[265,960],[265,800],[262,700],[230,600],[210,470],[300,300],[480,250],[620,150],[760,110],[960,130],[1130,265],[1240,330],[1340,400],[1390,500],[1420,650],[1465,790],[1450,920],[1330,1040],[1180,1160],[1010,1265],[930,1340]]],
   ways:[[[265,800],[340,850],[392,868],[475,850],[620,830],[740,790],[875,745]],[[1465,790],[1360,850],[1272,834],[1120,820],[1010,790],[875,745]],[[800,1385],[850,1290],[875,1190],[875,1000],[875,900],[875,745]]],
   last:[[[875,745],[960,690],[968,600],[962,480],[1000,400],[1060,320],[1130,265]],[[1130,265],[1240,270],[1400,280],[1545,215]]],
-  side:[[START,[1660,1490],[1645,1405],[1560,1345],[1480,1325],[1400,1342],[1350,1410],[1330,1490]],[[1395,1500],[1330,1590],[1240,1620],[1250,1680],[1340,1700],[1430,1682],[1520,1650],START],[[1240,1620],[1185,1560],[1190,1452]],
+  side:[[START,[1660,1490],[1645,1405],[1585,1350],[1530,1327],[1480,1325],[1430,1327],[1385,1355],[1350,1410],[1330,1490]],[[1395,1500],[1330,1590],[1240,1620],[1250,1680],[1340,1700],[1430,1682],[1520,1650],START],[[1240,1620],[1185,1560],[1190,1452]],
    [[960,1550],[930,1450],[900,1360]],[[960,1550],[820,1610],[700,1610],[580,1660],[470,1660],[310,1590],[170,1560],[200,1450],[280,1370],[350,1260],[385,1165]],[[700,1610],[600,1510],[540,1430],[400,1420],[280,1370]],[[540,1430],[680,1420],[800,1385]],
    [[280,1040],[180,1060],[110,1090]],[[230,600],[160,630],[100,640]],[[250,650],[320,662],[392,655],[425,580],[455,500],[500,420],[400,350],[300,300]],[[300,300],[190,240],[130,140],[300,110],[480,130],[525,170],[545,205]],
    [[500,420],[640,412],[760,385],[850,370],[930,250],[960,130]],[[850,370],[930,385],[1000,400]],[[1130,265],[1230,160],[1350,130],[1460,140],[1545,215]],[[1545,215],[1640,330],[1650,480],[1610,620],[1650,760],[1580,800],[1465,790]],[[1390,500],[1355,540],[1350,600],[1390,690],[1465,790]],
@@ -67,7 +67,20 @@ window.UnderworldMap=(()=>{
  // ===== WATER: the River of Helplessness round the city, and where it runs out of the map. [points, half its width] =====
  const RIVER=[[[[560,-40],[600,150],[640,330],[560,480],[475,640],[455,850],[560,1040],[720,1120],[875,1130],[1050,1110],[1200,1010],[1285,830],[1250,650],[1120,520],[960,470],[790,470],[660,480],[590,430]],32],[[[500,960],[400,1080],[250,1190],[120,1240],[-40,1230]],26]]
  // Pools: x, y, half width, half height, kind
- const POOLS=[[1642,1378,9,5,'gold'],[1662,1388,7,4,'gold'],[1627,1384,6,3.4,'gold'],[1312,632,30,17,'ice'],[1395,628,16,10,'ice'],[1688,786,30,17,'lava'],[1588,716,17,10,'lava'],[60,1480,30,18,'marsh'],[360,1480,26,14,'marsh'],[110,1660,34,18,'marsh'],[240,1640,20,12,'marsh'],[420,1560,18,10,'marsh'],[540,340,20,11,'marsh']]
+ const POOLS=[[1657,1387,13,6.5,'gold'],[1639,1380,7,3.5,'gold'],[1677,1398,6.4,3.2,'gold'],[1312,632,30,17,'ice'],[1395,628,16,10,'ice'],[1688,786,30,17,'lava'],[1588,716,17,10,'lava'],[60,1480,30,18,'marsh'],[360,1480,26,14,'marsh'],[110,1660,34,18,'marsh'],[240,1640,20,12,'marsh'],[420,1560,18,10,'marsh'],[540,340,20,11,'marsh']]
+ // Single things that belong to no yard: [art, x, y, height, 1 = mirrored]. They stand exactly here, so keep them off the roads.
+ const DRESS=[
+  // Souls' inn: a table outside, wine by the door, wood against the wall, the well, a cart that lost its load, the shrine
+  ['table',1465,1319,62],['jars',1491,1318.5,42],['wood',1453,1316,34],['well',1521,1322,104],['cart',1448,1340,70],['shrine',1507,1320,125],
+  // where the rope breaks: the rope itself, and a cart somebody left at the roadside
+  ['rope',1403,1508,96],['cart',1411,1486,78,1],['lantern',1421,1507,110],['lantern',1370,1505,110],['boulder',1381,1486,58],
+  // the springs: offerings on the path side
+  ['burner',1645,1396.5,60],['jars',1665,1406,36],
+  // home lookout: a lantern on each side of the steps, incense beside them
+  ['lantern',1417,1673,110],['lantern',1443,1673,110],['burner',1448.5,1674,62],
+  // before the Ghost Gate: incense for those who go through
+  ['burner',1180,1434,80],['burner',1200,1434,80]]
+ const TERRACES=[[1430,1675,43]]   // the foot of the steps, and how wide
  // Which kind of bridge a road gets where it crosses the river: the nearest of these.
  const BRIDGES=[[464,853,'silver'],[1275,833,'gold'],[875,1130,'thin'],[640,412,'stone'],[600,163,'stone'],[383,1135,'wood'],[960,478,'stone']]
  // ===== WALLS. An opening is left where a road goes through. `gate` puts a gate house in it =====
@@ -79,7 +92,7 @@ window.UnderworldMap=(()=>{
  // tint: colour laid over the ground. trees, rocks, lilies, graves: how thick, 0 to 1. mist: how foggy.
  const COUNTRY=[
   {name:'City of Darkness',blob:[[655,560],[870,540],[1080,570],[1180,720],[1170,900],[1060,1020],[875,1060],[690,1010],[570,870],[570,700]],tint:'#9ea3c4',trees:.03,rocks:.06,lilies:0},
-  {name:'Yellow Springs',blob:[[1130,1400],[1300,1360],[1390,1240],[1500,1210],[1900,1210],[1900,1900],[1100,1900],[1095,1560]],tint:'#e8d3b4',trees:.10,rocks:.09,lilies:.12},
+  {name:'Yellow Springs',blob:[[1130,1400],[1300,1360],[1390,1240],[1500,1210],[1900,1210],[1900,1900],[1100,1900],[1095,1560]],tint:'#e8d3b4',trees:.10,rocks:.09,lilies:.12,money:1},
   {name:'Marsh of the drowned',blob:[[-150,1290],[250,1230],[560,1330],[600,1560],[560,1900],[-150,1900]],tint:'#9fc0b0',trees:.12,rocks:.05,lilies:.02,mist:1},
   {name:'City of the Wrongly Dead',blob:[[-150,540],[200,560],[430,620],[440,900],[330,1120],[-150,1180]],tint:'#aba3bd',trees:.09,rocks:.10,lilies:0,graves:.04},
   {name:'Emerald Cloud',blob:[[-150,-150],[560,-150],[600,250],[540,480],[250,540],[-150,520]],tint:'#a3c6ba',trees:.15,rocks:.07,lilies:0},
@@ -91,5 +104,5 @@ window.UnderworldMap=(()=>{
  // ===== MOUNTAINS: masses of rock nobody can cross: x, y, half width, half height. Roads are kept free =====
  const PEAKS=[[1040,300,58,62],[1235,235,66,30],[1130,350,64,40],[1200,400,60,36],[1060,200,50,50],[1235,90,70,40],[870,220,38,64],[860,60,60,34],[1440,350,44,40],[1470,440,44,40],[1545,520,46,60],[1530,650,50,50],[1700,620,34,60],[1560,890,44,40],[1700,1010,40,60],[1470,1020,50,34],[1480,1170,60,20],[1560,330,50,30],[740,250,40,60],[60,860,60,70],[40,520,50,50],[1100,1270,40,16],[760,1240,46,30],[460,1290,46,30],[420,60,60,20],[370,440,40,40]]
  const EDGE=[16,34]   // the outer rim of the map: nobody gets past the first, rocks stand up to the second
- return {SIZE,START,PLACES,ROADS,RIVER,POOLS,BRIDGES,WALLS,COUNTRY,FIELDS,PEAKS,EDGE}
+ return {SIZE,START,PLACES,ROADS,RIVER,POOLS,DRESS,TERRACES,BRIDGES,WALLS,COUNTRY,FIELDS,PEAKS,EDGE}
 })()
