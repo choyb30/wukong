@@ -316,7 +316,15 @@ const HavocBoss=(()=>{
  const taken=f=>f.hv?f.hv.state==='stagger'?STAGGER_DAMAGE:f.hv.state==='roar'||seen(f)<=.05?0:f.hv.state==='bare'?BARE_DAMAGE:1:1
  const tell=f=>f.hv?f.hv.state==='tell'||f.hv.state==='gap'?f.hv.move:f.hv.state==='roar'&&!f.hv.landed?ROAR_TELL:null:null
  // Used by the perfect-dodge bonus.
- const imminent=f=>{const h=f.hv,near=onFirstMap()?PERFECT_WINDOW:.42;return !!h&&((h.state==='tell'||h.state==='gap')&&h.time-h.t<=near||h.state==='strike'&&!!h.move?.dash||h.shots.some(s=>s.on)||h.blade.on&&!h.blade.turned&&!!run&&dist(h.blade,run)<130)}
+ // Gales and the thrown blade count when they are that close to Wukong, not for their whole flight.
+ const imminent=f=>{
+  const h=f.hv,near=onFirstMap()?PERFECT_WINDOW:.42,b=h?.blade
+  if(!h||!run)return false
+  const thrown=h.move?.shot?GALE_SPEED:h.move?.blade?BLADE_OUT:0,flight=thrown?Math.max(0,dist(f,run)-60)/thrown:0
+  if((h.state==='tell'||h.state==='gap')&&h.time-h.t+flight<=near||h.state==='strike'&&!!h.move?.dash&&!h.landed)return true
+  return h.shots.some(s=>s.on&&(run.x-s.x)*Math.cos(s.a)+(run.y-s.y)*Math.sin(s.a)>0&&dist(s,run)<GALE_RADIUS+GALE_SPEED*near)||
+   b.on&&!b.turned&&b.hit!==(b.leg===2?1:0)&&dist(b,run)<BLADE_RADIUS+BLADE_OUT*near
+ }
 
  function pose(f,r,P){
   const h=f.hv,t=r.fxTime||0,flash=f.flash>.04||f.anim?.flash
