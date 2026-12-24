@@ -137,7 +137,7 @@ const WukongForms=(()=>{
   if(r.qiSeconds!=null)return {key:'attack0'}
   const breathe={sy:1+.012*Math.sin(t*2.8)}
   if(r.travel&&typeof r.travel==='object'){
-   if(!idleSince.has(r.travel))idleSince.set(r.travel,t)
+   if(!idleSince.has(r.travel)||window.StoryScenes?.busy)idleSince.set(r.travel,t)   // he never dozes off during a story scene
    const still=t-idleSince.get(r.travel),left=r.notice-t
    if(r.message?.startsWith?.('Rested at ')&&left>2.3)return {key:left>2.55?'hit2':'hit3'}
    if(form===0&&r.message?.startsWith?.('Recovered · ')&&left>3.4)return hop((4-left)/.6)

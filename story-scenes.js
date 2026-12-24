@@ -6,6 +6,7 @@ const StoryScenes=(()=>{
  const LETTERS=48          // letters per second
  const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
+ const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
  const DUSK=19.8           // hour of the day in the two scenes after the raid
  const TAP_GAP=180         // a second tap this soon (ms) is ignored, so a double tap never skips a line
@@ -37,31 +38,52 @@ const StoryScenes=(()=>{
  // ---- Scenes ----
  // due: the moment it starts by itself. Scenes without one are started by the hooks further down.
  // stage: where it happens. steps: ['say',who,face,line] or ['act',seconds,k=>{}] with k running 0 to 1.
+ // ['fly',place,dx,dy] sends the view through cloud to one of the stage's spots, in that direction. Wukong stays where he is.
+ // stays: the player goes on from where the scene was. after: runs when it ends or is skipped.
  // Actor places are measured from the stage's x and y. Tuning a place: the camera always keeps Wukong in the middle.
  const SCENES={
   seal:{title:'The Sealed Bridges',
    due:r=>!!r.fighter&&db.wins===0&&!db.alternateStory&&Fighter.index(r.fighter)===0&&r.wave===0&&!!r.travel&&!r.subzone,
+   // It happens where the player starts, so nobody is moved. The view flies to the bridge and to the first camp and back.
+   stays:true,after:r=>OpeningTrail.begin(r),
    stage(r){
-    const b=r.land.wild.bridge
-    return {x:b.x,y:b.y,hero:{x:-22,y:142},red:0,seal:0,shake:0,actors:{
-     kidA:{art:'kidA_sit',x:-34,y:104},kidB:{art:'kidB_sit',x:34,y:112},elder:{art:'elder',x:62,y:172,flip:true},havoc:{art:'havoc',x:0,y:-6,a:0,row:0,col:1}}}
+    const w=r.land.wild,o=w.fortRoad[0],b=w.bridge,camp=w.forts[0];OpeningTrail.load();r.signs=-1
+    const t=OpeningTrail.plan(w),toy=t.signs[0],on=t.at(130)   // the ball ends up where it lies afterwards; he joins the road at `on`
+    return {ball:{x:toy.x-o.x,y:toy.y-o.y},walk:{x:on.x-o.x,y:on.y-o.y,ux:Math.cos(on.a),uy:Math.sin(on.a),s:130},x:o.x,y:o.y,hero:{x:0,y:0},red:0,seal:0,ownSeal:true,sealAt:{x:b.x-o.x,y:b.y-o.y},shake:0,spots:{home:o,bridge:{x:b.x,y:b.y+46},camp:{x:camp.x-52,y:camp.y+26}},actors:{
+     kidA:{art:'kidA_sit',x:-74,y:-34},kidB:{art:'kidB_sit',x:22,y:-62},ball:{x:-66,y:-46},elder:{art:'elder',x:86,y:26,flip:true},havoc:{art:'havoc',x:4,y:-138,a:0,row:0,col:1}}}
    },
    steps:[
-    ['act',1.5,(k,s)=>{const a=s.actors;for(const [n,to,d] of [['kidA',52,0],['kidB',74,.15]]){const q=span(k,d,d+.75);a[n].art=n+(q>0&&q<1?'_run':'_sit');a[n].y=mix(n==='kidA'?104:112,to,ease(q));a[n].hop=Math.abs(Math.sin(q*18))*5}}],
-    ['say','kid','kid_happy','Race you over the bridge! Last one across smells of fish!'],
+    ['act',2.4,(k,s)=>{const a=s.actors,q=k*3%1,there=Math.floor(k*3)%2,u=there?1-q:q;if(k>=1){a.ball.x=-62;a.ball.y=-30;a.ball.hop=0;return}   // they throw the ball to and fro
+     a.ball.x=mix(-62,12,u);a.ball.y=mix(-32,-58,u);a.ball.hop=12+Math.sin(q*Math.PI)*46;a.ball.turn=k*14;a.kidA.hop=there&&q>.75||!there&&q<.2?7:0;a.kidB.hop=!there&&q>.75||there&&q<.2?7:0}],
+    ['say','kid','kid_happy','Catch! Last one to the river smells of fish!'],
     ['act',1.3,(k,s)=>{const h=s.actors.havoc,q=span(k,.25,.55);h.a=q;h.lift=(1-q)*(1-q)*260;h.col=1;s.red=span(k,0,.5)*.34;s.shake=k>.5?(1-k)*14:0
-     for(const n of ['kidA','kidB']){const back=span(k,.55,.85);s.actors[n].art=n+(k>.5?'_scared':'_sit');s.actors[n].y=mix(n==='kidA'?52:74,n==='kidA'?72:90,back)}}],
+     for(const n of ['kidA','kidB'])s.actors[n].art=n+(k>.5?'_scared':'_sit')
+     const b=s.actors.ball,r=ease(span(k,.5,1));b.x=mix(-62,s.ball.x,r);b.y=mix(-30,s.ball.y,r);b.turn=-r*9}],   // the ball rolls to where it stays
     ['say','havoc','havoc_rest','So this is the mountain with no king.'],
     ['say','elder','elder_talk','Little ones! Get behind me!'],
     ['act',1.7,(k,s)=>{const h=s.actors.havoc;h.row=k<.25?1:2;h.col=k<.25?1:2
-     for(const n of ['kidA','kidB']){const a=s.actors[n],q=ease(span(k,.2,.95));a.ghost=q;a.art=n+'_scared';a.x=mix(n==='kidA'?-34:34,0,q);a.y=mix(n==='kidA'?72:90,-10,q);a.hop=Math.sin(q*Math.PI)*34+q*40;a.a=1-span(q,.7,1);a.size=1-.55*q}}],
+     for(const n of ['kidA','kidB']){const a=s.actors[n],q=ease(span(k,.2,.95));a.ghost=q;a.art=n+'_scared';a.x=mix(n==='kidA'?-74:22,4,q);a.y=mix(n==='kidA'?-34:-62,-142,q);a.hop=Math.sin(q*Math.PI)*34+q*40;a.a=1-span(q,.7,1);a.size=1-.55*q}}],
     ['say','kid','kid_scared','Stone Monkey! Help!'],
     ['say','havoc','havoc','No king means no one to ask. The small ones are mine now.'],
     ['say','hero','hero_angry','Give them back!'],
-    ['act',1.9,(k,s)=>{const h=s.actors.havoc;h.row=k<.5?1:0;h.col=k<.25?0:k<.5?1:1;s.seal=ease(span(k,.25,.85));s.shake=k>.25?(1-k)*9:0;if(k>.25&&!s.rang){s.rang=true;try{ArenaMist.playSFX('enter')}catch{}}}],
-    ['say','havoc','havoc_roar','Every bridge on this river is sealed. Want them? Come to Red Ridge and try.'],
-    ['act',1.1,(k,s)=>{const h=s.actors.havoc;h.a=1-span(k,.2,.8);h.lift=ease(k)*150;s.red=.34*(1-k*.6)}],
+    ['act',.7,(k,s)=>{const h=s.actors.havoc;h.row=1;h.col=k<.4?0:1;s.shake=k>.5?(1-k)*8:0}],
+    ['fly','bridge',0,-1],
+    ['act',1.5,(k,s)=>{s.seal=ease(span(k,.1,.8));s.shake=k>.1?(1-k)*9:0;if(k>.1&&!s.rang){s.rang=true;chime('enter')}}],
+    ['say','havoc','havoc_roar','Every bridge on this river is sealed. No one will come to help you.'],
+    ['fly','home',0,1],
+    ['say','havoc','havoc_roar','Want them back? Come to Red Ridge and try.'],
+    // He walks off down the west road, and his footprints stay.
+    ['act',2.6,(k,s)=>{const h=s.actors.havoc,p=s.walk,q=k<.3?ease(k/.3)*.3:k,at=q<.3?{x:mix(4,p.x,q/.3),y:mix(-138,p.y,q/.3)}:{x:p.x+p.ux*(q-.3)/.7*230,y:p.y+p.uy*(q-.3)/.7*230}
+     h.x=at.x;h.y=at.y;h.row=0;h.col=[1,2,3,2][Math.floor(k*13)%4];h.hop=Math.abs(Math.sin(k*20))*3;s.red=.34*(1-k*.7);s.shake=Math.abs(Math.sin(k*20))>.96?3:0;job.r.face=-1
+     if(q>.3)job.r.signs=p.s+(q-.3)/.7*230;if(k>=1){h.a=0;job.r.signs=Infinity}}],
     ['say','hero','hero_angry','Then I am going to Red Ridge.'],
+    ['say','elder','elder_talk','Wait. Three of his camps stand between here and Red Ridge. You must break them first.'],
+    ['fly','camp',-1,.3],
+    ['act',.6,()=>{}],
+    ['say','elder','elder','The first is Smoldering Foothill, west of here. You will see the smoke.'],
+    ['act',.5,()=>{}],
+    ['fly','home',1,-.3],
+    ['say','elder','elder_talk','He left deep footprints on the west road. Follow them.'],
     ['say','elder','elder_kind',vowLine]
    ]},
   // Red Ridge, before and after Havoc's camp fight.
@@ -333,7 +355,7 @@ const StoryScenes=(()=>{
   if(el)return
   if(!faces.src){faces.src='art/story-faces.webp';kids.src='art/story-kids.webp'}
   el=document.createElement('div');el.id='storyScene';el.hidden=true
-  el.innerHTML='<canvas aria-hidden="true"></canvas><div class="ssBox" aria-live="polite"><b></b><p></p><i aria-hidden="true"></i></div><button type="button" class="ssSkip">Skip</button><div class="ssBlack"></div>'
+  el.innerHTML='<canvas aria-hidden="true"></canvas><div class="ssBox" aria-live="polite"><b></b><p></p><i aria-hidden="true"></i></div><button type="button" class="ssSkip">Skip</button><div class="ssMist"></div><div class="ssBlack"></div>'
   document.body.append(el)
   el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!e.target.closest('.ssSkip'))next()})
   for(const t of ['touchstart','touchmove','pointermove','pointerup'])el.addEventListener(t,e=>{if(t==='touchstart'&&e.target.closest('.ssSkip'))return;e.stopPropagation();if(t==='touchmove')e.preventDefault()},{passive:false})
@@ -367,7 +389,7 @@ const StoryScenes=(()=>{
   build()
   const form=FORMS[formStage]?.[0]
   if(!form)own=null;else if(own?.form!==form){own=SeaMemory.image();own.form=form;own.src='art/portrait-'+form+'.webp'}
-  job={id,r,then,must,scene,home:{px:r.px,py:r.py,face:r.face,auto:r.travel?.auto},stage:scene.stage(r,foe),i:-1,t:0,phase:'in',black:0,letters:0,text:'',who:'',tapped:0}
+  job={id,r,then,must,scene,bonus:r.land.tileBonus,home:{px:r.px,py:r.py,face:r.face,auto:r.travel?.auto},stage:scene.stage(r,foe),i:-1,t:0,phase:'in',black:0,letters:0,text:'',who:'',tapped:0}
   if(scene.here){
    // Whatever was in the air is gone. Taps from the fight must not skip the first line.
    for(const n of ['punch','pop','callout','slashFX','dodge','dodgeTrail','hitAnim','tapQueued'])r[n]=null
@@ -375,6 +397,10 @@ const StoryScenes=(()=>{
    for(const s of foe.hv.shots)s.on=false
    foe.hv.puff=null;foe.flash=0
   }else r.travel.auto=false
+  if(scene.stays){
+   r.land.tileBonus=Math.max(r.land.tileBonus||0,16)   // room for the ground at both ends of a flight
+   const s=job.stage;if(Math.hypot(r.px-s.x,r.py-s.y)<900)Object.assign(job.home,{px:s.x,py:s.y,face:-1})
+  }
   active=false;keys.clear();drag=null;r.walk=0;deck()
   document.body.classList.add('storyOn');el.hidden=false;el.classList.remove('talk')
   if(job.stage.hide){job.pack=job.stage.hide.pack;job.stage.hide.pack=[]}
@@ -393,11 +419,44 @@ const StoryScenes=(()=>{
   }
   return true
  }
+ // Paints the ground of the next flight a little at a time while people talk, so the cloud is short.
+ function lookAhead(ms){
+  const j=job,m=j.r.land;if(!j.scene.stays||!m.paintTile)return true
+  const began=performance.now()
+  do{
+   if(j.tile){const q=j.tile.it.next();if(q.done){if(!m.tiles.has(j.tile.key))m.tiles.set(j.tile.key,q.value);j.tile=null}continue}
+   const f=j.scene.steps.slice(Math.max(0,j.i)).find(q=>q[0]==='fly');if(!f)return true
+   const key=missing(f);if(!key)return true
+   if(m.tiles.size>=(m.cacheLimit||20)+8)return false
+   const [i,n]=key.split(',').map(Number);j.tile={key,it:m.paintTile(i*512,n*512)}
+  }while(performance.now()-began<ms)
+  return false
+ }
+ function missing(f){
+  const p=job.stage.spots[f[1]],cy=gameHUD.center(),m=job.r.land,back=calm()?0:FLY_FAR
+  const x0=Math.min(p.x,p.x-f[2]*back),x1=Math.max(p.x,p.x-f[2]*back),y0=Math.min(p.y,p.y-f[3]*back),y1=Math.max(p.y,p.y-f[3]*back)
+  for(let n=Math.floor((y0-cy)/512);n*512<y1-cy+gameHUD.height;n++)for(let i=Math.floor((x0-200-gameHUD.wing)/512);i*512<x1+200+gameHUD.wing;i++)if(!m.tiles.has(i+','+n))return i+','+n
+ }
+ // One flight: off through the cloud, wait there until the ground is painted, then glide in.
+ function fly(f,dt){
+  const r=job.r,s=job.stage,to=s.spots[f[1]],far=calm()?0:FLY_FAR,g=job.flight||={k:0,x:r.px,y:r.py,part:0}
+  if(g.part===0){
+   s.heroHide=true;s.actors.me={x:0,y:0,me:true}
+   g.k=Math.min(1,g.k+dt/FLY_OUT);r.px=g.x+f[2]*far*g.k*g.k;r.py=g.y+f[3]*far*g.k*g.k;job.mist=ease(span(g.k,.35,1))
+   if(g.k>=1)g.part=1
+  }else if(g.part===1){
+   if(!lookAhead(24))return
+   g.part=2;g.k=0;r.px=to.x-f[2]*far;r.py=to.y-f[3]*far
+  }else{
+   g.k=Math.min(1,g.k+dt/FLY_IN);const q=(1-g.k)**2;r.px=to.x-f[2]*far*q;r.py=to.y-f[3]*far*q;job.mist=1-ease(span(g.k,0,.6))
+   if(g.k>=1){job.flight=null;job.mist=0;if(f[1]==='home'){s.heroHide=false;delete s.actors.me}step1()}
+  }
+ }
  function step1(){   // the next line or action
   job.i++;job.t=0
   const s=job.scene.steps[job.i]
   if(!s){end(true);return}
-  if(s[0]==='act'){el.classList.remove('talk');job.who='';return}
+  if(s[0]!=='say'){el.classList.remove('talk');job.who='';return}
   if(job.scene.here)job.tapped=performance.now()+(job.i<2?350:0)
   job.text=typeof s[3]==='function'?s[3]():s[3];job.letters=calm()?1e9:0
   face(s[2],s[1])
@@ -417,6 +476,7 @@ const StoryScenes=(()=>{
   const now=performance.now();if(now-job.tapped<TAP_GAP)return
   job.tapped=now
   const s=job.scene.steps[job.i]
+  if(s[0]==='fly')return
   if(s[0]==='act'){if(!job.scene.here)job.t=s[1];return}
   if(job.letters<job.text.length){job.letters=1e9;write();return}
   step1()
@@ -434,6 +494,7 @@ const StoryScenes=(()=>{
   job.phase='out';el.classList.remove('talk')
   if(!freeMode&&!mountainReplay){db.scenes=[...new Set([...(db.scenes||[]),job.id])];persist()}
   if(job.scene.here)backToFight()
+  job?.scene.after?.(job.r)
  }
  // The fight goes on from the same moment. startFight() would restart a camp fight.
  function backToFight(){
@@ -444,6 +505,7 @@ const StoryScenes=(()=>{
  }
  function close(resume){
   const j=job;job=null
+  if(j?.scene.stays)j.r.land.tileBonus=j.bonus||0
   if(j?.pack)j.stage.hide.pack=j.pack
   if(j?.hour!==undefined)mountainTime.set(j.hour)
   if(j?.scene.here){document.body.classList.remove('storyOn');el.hidden=true;deck();return}
@@ -467,10 +529,12 @@ const StoryScenes=(()=>{
    job.black=Math.max(0,job.black-dt/FADE);job.t+=dt
    const q=job.scene.steps[job.i]
    if(q[0]==='act'){const k=Math.min(1,job.t/q[1]);q[2](k,s);if(k>=1)step1()}
-   else{job.letters+=dt*LETTERS;write()}
+   else if(q[0]==='fly')fly(q,dt)
+   else{job.letters+=dt*LETTERS;write();lookAhead(5)}
    if(!job)return
   }
   el.querySelector('.ssBlack').style.opacity=job.black
+  el.querySelector('.ssMist').style.opacity=job.phase==='back'?0:job.mist||0
   if(job.black<1)paintSafe()
   requestAnimationFrame(tick)
  }
@@ -522,6 +586,8 @@ const StoryScenes=(()=>{
    const alpha=a.a??1;if(alpha<=0)continue
    const x=ox+a.x,y=oy+a.y
    c.save();c.globalAlpha=alpha
+   if(a.me){c.restore();heroWas({...r,x,y});continue}
+   if(n==='ball'){OpeningTrail.thing(c,'ball',x,y-(a.hop||0),22,a.turn||0);c.restore();continue}
    if(a.troop){Troop.draw(c,a.troop,x,y-(a.hop||0),{face:a.left?-1:1,walk:a.walk||0,special:a.special,time:t});c.restore();continue}
    if(n==='raft'){drawRaft({px:200,py:0,time:t},{x,y},0,a.y<20);c.restore();continue}
    if(n==='blade'){if(faces.naturalWidth){c.translate(x,y);c.drawImage(faces,592,45,253,335,-3,-50,39,52)}c.restore();continue}
@@ -533,7 +599,7 @@ const StoryScenes=(()=>{
    else if(n==='havoc'){
     const h=MobAnim.load(a.sheet||'havoc1')
     if(a.wind)wind(x,y,a.wind,t)
-    if(h.ready){const k=(a.sheet?112*.97/291:112/291);c.translate(x+(a.row===3?10:0),y-(a.lift||0)+Math.sin(t*2)*.8);c.scale(-1,1);c.drawImage(h.tile,a.col*h.frameW,a.row*h.frameH,h.frameW,h.frameH,-h.ax*k,-h.ay*k,h.frameW*k,h.frameH*k)}
+    if(h.ready){const k=(a.sheet?112*.97/291:112/291);c.translate(x+(a.row===3?10:0),y-(a.lift||0)-(a.hop||0)+Math.sin(t*2)*.8);c.scale(-1,1);c.drawImage(h.tile,a.col*h.frameW,a.row*h.frameH,h.frameW,h.frameH,-h.ax*k,-h.ay*k,h.frameW*k,h.frameH*k)}
    }else if(kids.naturalWidth){
     const b=KIDS[a.art],k=40/120*(a.size||1),up=(a.hop||0)
     if(a.ghost){const l=c.createRadialGradient(x,y-20-up,3,x,y-20-up,36);l.addColorStop(0,'#ff4a2ac8');l.addColorStop(1,'#7a001000');c.fillStyle=l;c.fillRect(x-36,y-56-up,72,72)}
@@ -704,7 +770,7 @@ const StoryScenes=(()=>{
   return launchWas.apply(this,arguments)
  }
  function preview(){
-  const m=location.hash.match(/^#scene-([a-z]+)$/);if(m)watch(m[1])
+  const m=location.hash.match(/^#scene-([a-z]+)$/);if(m)watch(m[1]);else if(location.hash==='#start')watch('seal')
  }
  // Plays one scene in a quest replay, whatever was going on. The player's own quest is saved first and not touched.
  function watch(id){
@@ -716,12 +782,15 @@ const StoryScenes=(()=>{
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route()
   if(FILMS[m[1]]){showFilm(m[1]);return}
-  startMountainReplay()
+  startMountainReplay(['seal','ridge','freed'].includes(m[1]))
   if(SCENES[m[1]].here){
    const r=run,n=r.land.nodes[9];r.wave=9;r.travel={};r.px=n.x;r.py=n.y+60;engage(r,n,false)
    const f=r.foes.find(f=>f.featured),h=HavocBoss.mind(f,r);h.spoke=true;f.x=n.x;f.y=n.y-20;r.x=n.x+30;r.y=n.y+70
    if(m[1]==='fall'){r.foes=[];HavocBoss.fall(f,r);h.t=HavocBoss.KNEES}else f.hp=f.max/2
    play(m[1],null,false,f);return
+  }
+  if(m[1]==='seal'){   // the start of the game: from the first step, with the camps still standing
+   run.fighter=Fighter.normalize();run.wave=0;Fighter.prepare(run);const o=run.land.wild.fortRoad[0];run.px=o.x;run.py=o.y
   }
   if(SCENES[m[1]].lingtai&&!run.subzone){run.wave=5;lingtai.enter(run)}
   // The village looks different before the lion, after it and after the raid.
