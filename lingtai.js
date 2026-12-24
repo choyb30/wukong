@@ -115,9 +115,10 @@ const lingtai=(()=>{
    Object.assign(r,{stops,pin,roamers,home:null,subzone:null,ling:null})
    for(const n of r.land.nodes.slice(0,8))n.pack=[]
   }
-  const m=r.land,k=m.route,p=k.scout
-  const landing=[pt(p.x-58,p.y+24),pt(p.x+42,p.y+28),p].find(o=>!m.solid(o.x,o.y))||p
-  place(r,landing);$('arenaTitle').textContent=locationName()
+  // He lands in the village square, where the story goes on. (It used to be beside the scout, far up the snowy north road.)
+  const m=r.land,v=m.wild?.village,p=m.route.scout
+  const landing=[...(v?[pt(v.x-170,v.y+62),pt(v.x-170,v.y+110),pt(v.x,v.y+140)]:[]),pt(p.x-58,p.y+24),p].find(o=>!m.solid(o.x,o.y))||p
+  place(r,landing);meetScout(r);$('arenaTitle').textContent=locationName()
  }
  function transition(r){
   if(!r.land.route||(r.wave!==5&&r.wave!==8))return

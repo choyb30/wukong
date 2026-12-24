@@ -593,10 +593,10 @@ let practiceGift=null
 // A separate replay lets later saves and Unlimited players visit the story
 // without changing the selected arena, saved checkpoint or practice preference.
 let mountainReplay=null
-// camps: with the four foothill camps, as at the very start of the game.
-function startMountainReplay(camps=false){
+// camps: with the four foothill camps, as at the very start of the game. story: with the cutscenes that start by themselves.
+function startMountainReplay(camps=false,story=false){
  if(run||mountainReplay)return
- mountainReplay={freeMode,practice,practiceGift,camps}
+ mountainReplay={freeMode,practice,practiceGift,camps,scenes:story?['peach','bamboo']:null}   // the films of the next two valleys stay out of it
  practice=0;practiceGift=null;freeMode=true
  refreshStats();startFight()
 }
@@ -628,6 +628,11 @@ function storyOffers(m){
  const shift=(p,x,y)=>({x:p.x+x,y:p.y+y})
  return [shift(m.origin,60,-38),k.fisher,n[1],shift(n[2],68,65),
   shift(w.falls,72,72),k.guide,shift(k.yard,60,0),shift(k.gate,78,20),k.scout,window.NorthRoad?.offer(n)||shift(n[8],-68,58)]
+}
+// Quest 9: the scout who talks in the burnt village waits there. A save made up north, where he used to wait, still finds him there.
+function meetScout(r){
+ const k=r.land.route,v=r.land.wild?.village
+ if(k&&v&&!r.subzone&&r.wave===8)k.offers[8]=Math.hypot(r.px-k.scout.x,r.py-k.scout.y)<3000||r.land.solid(v.x-246,v.y+44)?k.scout:{x:v.x-246,y:v.y+44}
 }
 function pendingOffer(r){
  if(r?.fighter)return false; return !!r?.travel&&!!r.land.route&&r.legacyFight!==r.wave&&!r.collected.includes(100+r.wave)
@@ -815,7 +820,7 @@ function route(){
   return
  }
  if(launch&&!run){
-  startMountainReplay()
+  startMountainReplay(false,!(falls||trails||sneak))
   if(lessons){
    run.wave=5
    for(const node of run.land.nodes.slice(0,5))node.pack=[]
@@ -854,7 +859,7 @@ function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift(
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
-   panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay()">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
+   panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay(false,true)">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
   }else panel.insertAdjacentHTML('beforeend','<p>Demons have camped on your mountain. Drive them out of all four camps.</p>')
  }
  if(mountainReplay)panel.insertAdjacentHTML('beforeend','<button onclick="exitMountainReplay()">Leave quest replay</button>')
@@ -897,6 +902,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
     if(!run.land.solid(x,y)){run.px=x;run.py=y;break search}
    }
   }
+  meetScout(run)
   if(cp.blessing){
    if(run.subzone&&run.wave===5)run.journeyCard=LingtaiInterlude.TRANSITIONS.departToLingtai
    run.blessing=true;deck();paint();blessings();return}
