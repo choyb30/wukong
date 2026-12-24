@@ -87,8 +87,8 @@ const PART=process.env.PART||''
      exitMountainReplay()}
     function foesFor(){return {name:'Test',foes:roamFoes(1,24),arenaX:r.px,arenaY:r.py,arenaR:300}}
     // Rematch at the village.
-    WolfCave.goBack();active=true;r=run;const v=mission(r).point;r.px=v.x;r.py=v.y+20;for(let i=0;i<5;i++)step(1/60);o.ask=$('attack').textContent;missionAction(r);for(let i=0;i<120&&run.travel;i++)step(1/60)
-    o.rematch=[!!run.den,run.foes[0]?.name||run.roam?.pack.name];o.rewon=win();o.stillHere=[!!run,!!run?.travel,panel.innerHTML===''];o.backHome=!run.den&&Math.abs(run.px-v.x)<5
+    WolfCave.goBack();active=true;r=run;const v=mission(r).point;r.px=v.x;r.py=v.y+20;for(let i=0;i<5;i++){r.roamers=[];step(1/60)}o.ask=$('attack').textContent;missionAction(r);for(let i=0;i<120&&run.travel;i++)step(1/60)
+    o.rematch=[!!run.den,run.foes[0]?.name||run.roam?.pack.name];if(run.travel)return {ask:o.ask,rematch:o.rematch,msg:run.message,at:[run.px-v.x,run.py-v.y],again:run.again,wolf:run.wolf,ok:WolfCave.prepare(),near:run.nearNpc?.name,act:run.action};o.rewon=win();o.stillHere=[!!run,!!run?.travel,panel.innerHTML===''];o.backHome=!run.den&&Math.abs(run.px-v.x)<5
     active=false;return o}))
    console.log(JSON.stringify(out,null,1));assert.deepEqual(errors,[])
    assert(out.button&&out.den&&out.won&&out.wolf&&out.safe);assert.deepEqual(out.out,[null,null,false,1,true])
