@@ -1032,7 +1032,7 @@ body.mini #field>:not(canvas):not(#panel):not(#vgBar){display:none!important}
 #panel .vgCard h2{margin:6px 0;font-size:25px}#panel .vgCard p{margin:9px 0;font-size:14.5px;line-height:1.45}#panel .vgCard .vgSmall{font-size:12.5px;color:#d9c79a;margin:6px 0}
 .vgRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}#panel .vgRow button{min-height:42px;margin:0;padding:8px 20px;font-size:14px}
 #vgBoard{position:relative;width:100%;aspect-ratio:4/3;margin:8px 0}
-#panel .vgTile{position:absolute;width:25%;height:33.33%;margin:0;padding:2px;border:0;background:none;box-shadow:none;transition:left .55s ease-in-out,top .55s ease-in-out,transform .11s}
+#panel .vgTile{position:absolute;width:25%;height:33.33%;margin:0;padding:2px;border:0;background:none;box-shadow:none;transition:left .4s ease-in-out,top .4s ease-in-out,transform .11s}
 .vgTile i{display:block;width:100%;height:100%;border-radius:9px;background:url(art/village-tiles.webp) 100% 100%/400% 200%}
 #panel .vgTile.thin{transform:scaleX(.05)}#panel .vgTile.jump{z-index:2;transform:scale(1.1) rotate(4deg)}#panel .vgTile.pair{opacity:.55;transform:scale(.94)}
 .vgList{list-style:none;margin:8px 0;padding:0;text-align:left;font-size:14px}.vgList li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 2px;border-bottom:1px solid #b89c5e44}.vgList span{color:#ffdc92}#panel .vgList small{grid-column:1/-1;font-size:11.5px;color:#b9b08f;text-transform:none;letter-spacing:0}
