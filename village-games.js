@@ -4,7 +4,7 @@
 const VillageGames=(()=>{
  // GAME TUNING
  const HEARTS=3                                                              // peach dodge and sparring
- const TILE={goal:26,peek:820,swap:620}                                      // turns for the trophy, how long a wrong pair shows, the trickster's swap
+ const TILE={goal:28,peek:820,swap:620}                                      // flips for the trophy, how long a wrong pair shows, the trickster's swap
  const PEACH={time:45,goal:25,golden:5,first:1.0,last:.42,fall:[1.5,.95],catch:30,husk:27,coco:36,bad:[.34,.58]}   // seconds between fruit at the start and end, fall time, reach, share of bad fruit
  const RACE={rival:276,boost:1.22,boostTime:1.8,flag:105,slip:.09}           // rival's speed (Wukong runs 300), peach boost, how close to pass a flag, chance to stumble at a flag
  const SPAR={waves:[2,3,4],hits:3,pace:88,warn:.72,reach:54,punch:66,rest:[1.1,2.1]}
@@ -18,7 +18,7 @@ const VillageGames=(()=>{
   fish:{x:1292,y:664,near:74,label:'Play · Fishing'},board:{x:-128,y:192,near:66,label:'Read notice board'},tiles:{x:-476,y:486,near:62,label:'Look at the tiles'}}
  const YARD={x:560,y:492,rx:262,ry:150},GROVE={x:640,y:-420,rx:246,ry:142},FLOAT={x:1296,y:566}
  const GAMES={
-  tiles:{name:'Elder’s Painted Tiles',best:n=>n+' turns',low:true,prize:'the painted peach statue',how:'Find the pairs in as few turns as you can.'},
+  tiles:{name:'Elder’s Painted Tiles',best:n=>n+' flips',low:true,prize:'the painted peach statue',how:'Find the pairs in as few flips as you can.'},
   peach:{name:'Peach dodge',best:n=>n+' peaches',prize:'the golden peach cup',how:'Stand under falling peaches to catch them. Keep away from the red rings: husks and coconuts hurt. Three bumps and it is over.'},
   race:{name:'Camp race',best:n=>n.toFixed(1)+' s',low:true,prize:'the red winner’s flag',how:'Once round the village against the fastest scout. Follow the road and pass every flag. Peaches on the road make you faster.'},
   spar:{name:'Sparring',best:n=>n.toFixed(1)+' s',low:true,prize:'the wooden champion',how:'Three rounds of scouts. Tap to punch. When one shows “!”, dodge or step away. Nobody gets hurt.'},
@@ -110,7 +110,7 @@ const VillageGames=(()=>{
   const g=GAMES[k],b=db0().best[k],prize=db0().won.includes(k)?'':'<p class=vgSmall>'+goal(k)+' to win '+g.prize+'.</p>'
   card('VILLAGE GAME · JUST FOR FUN',g.name,'<p>'+(k==='tiles'?db0().best.tiles==null?g.how+' One tile, then another. A pair stays up.':g.how+' Mind the two red tricksters: turn one up and two hidden tiles swap places while you watch.':g.how)+'</p>'+prize+(b!=null?'<p class=vgSmall>Best: '+g.best(b)+'</p>':''),[['Play',()=>start(k),true],['Not now',shut]])
  }
- const goal=k=>({tiles:'Finish in '+TILE.goal+' turns or fewer',peach:'Catch '+PEACH.goal,race:'Beat the scout',spar:'Clear all three rounds',fish:'Score '+FISH.goal})[k]
+ const goal=k=>({tiles:'Finish in '+TILE.goal+' flips or fewer',peach:'Catch '+PEACH.goal,race:'Beat the scout',spar:'Clear all three rounds',fish:'Score '+FISH.goal})[k]
  function start(k){
   if(k==='tiles')return tiles()
   const r=run,v=V();panel.innerHTML='';r.travel.path=null;r.travel.auto=false;r.localGoal=null;r.pvAuto=false;r.punch=r.dodge=null
@@ -285,7 +285,7 @@ const VillageGames=(()=>{
  }
 
  // DRAWING, in the same order as the scenery: once behind Wukong, once in front of him
- const text=(g,t,x,y,size,col)=>{g.save();g.font='800 '+size+'px system-ui';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#2b1509';g.lineWidth=size*.26;g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);g.restore()}
+ const text=(g,t,x,y,size,col)=>{g.save();g.font='800 '+size+'px system-ui';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#2b1509';g.lineWidth=size*.2;g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);g.restore()}
  function draw(g,r,cy,front){
   const m=r.mini;if(!m)return;const ox=200-r.px,oy=cy-r.py,v=V(),t=r.fxTime||0
   if(m.kind==='peach'){
@@ -350,7 +350,7 @@ const VillageGames=(()=>{
   const tricks=db0().best.tiles!=null,kinds=[...KINDS].sort(()=>Math.random()-.5).slice(0,tricks?5:6)
   const deck=[...kinds,...kinds,...(tricks?['trick','trick']:[])];for(let i=11;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
   const g={cells:deck.map((k,i)=>({k,i,up:false,done:false})),turns:0,first:null,lock:false,left:kinds.length};tiles.game=g
-  card('ELDER GIBBON · BY THE FIRE','Painted Tiles','<p id=vgSay>'+(tricks?'“The two red faces are not mine. Do not trust them.”':'“Six pairs. Turn two at a time.”')+'</p><div id=vgBoard></div><p class=vgSmall id=vgTurns>Turns: 0</p>',[['Stop playing',shut]])
+  card('ELDER GIBBON · BY THE FIRE','Painted Tiles','<p id=vgSay>'+(tricks?'“The two red faces are not mine. Do not trust them.”':'“Six pairs. Turn two at a time.”')+'</p><div id=vgBoard></div><p class=vgSmall id=vgTurns>Flips: 0</p>',[['Stop playing',shut]])
   const box=$('vgBoard')
   for(const o of g.cells){
    const b=o.el=document.createElement('button');b.type='button';b.className='vgTile';b.setAttribute('aria-label','Hidden tile');b.innerHTML='<i style="'+back('back')+'"></i>';put(o);b.onclick=()=>turn(g,o);box.append(b)
@@ -363,7 +363,7 @@ const VillageGames=(()=>{
  }
  function turn(g,o){
   if(g.lock||o.up||tiles.game!==g||!o.el.isConnected)return
-  g.turns++;$('vgTurns').textContent='Turns: '+g.turns;show(o,true);sound('hit')
+  g.turns++;$('vgTurns').textContent='Flips: '+g.turns;show(o,true);sound('hit')
   if(o.k==='trick'){
    o.done=true;g.lock=true;const free=g.cells.filter(q=>!q.up).sort(()=>Math.random()-.5).slice(0,2)
    if(free.length<2){g.lock=false;return check(g)}
@@ -382,7 +382,7 @@ const VillageGames=(()=>{
    const s=db0(),old=s.best.tiles,n=g.turns,better=old==null||n<old,first=n<=TILE.goal&&!s.won.includes('tiles'),tale=TALES.findIndex((_,i)=>!s.tales.includes(i))
    if(better)s.best.tiles=n;if(first)s.won.push('tiles');if(tale>=0)s.tales.push(tale);persist();if(first)MonkeyVillage.refresh(run);sound('perfect')
    const i=tale>=0?tale:Math.random()*TALES.length|0
-   card('“A TALE FOR THE WINNER”',TALES[i][0],'<p>“'+TALES[i][1]+'”</p><p class=vgSmall>'+(better?'New best: ':'This time: ')+n+' turns'+(better?'':' · Best: '+s.best.tiles)+' · Tales heard: '+s.tales.length+' of '+TALES.length+'</p>'+(first?'<p>'+cap(GAMES.tiles.prize)+' now stands in front of the big hall.</p>':''),[['Again',tiles,true],['Done',shut]])
+   card('“A TALE FOR THE WINNER”',TALES[i][0],'<p>“'+TALES[i][1]+'”</p><p class=vgSmall>'+(better?'New best: ':'This time: ')+n+' flips'+(better?'':' · Best: '+s.best.tiles)+' · Tales heard: '+s.tales.length+' of '+TALES.length+'</p>'+(first?'<p>'+cap(GAMES.tiles.prize)+' now stands in front of the big hall.</p>':''),[['Again',tiles,true],['Done',shut]])
   },700)
  }
 

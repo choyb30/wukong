@@ -5731,7 +5731,7 @@ function puzzleView(w,r,cy){
  const glow=(x,y,rad,col)=>{const l=c.createRadialGradient(x,y,2,x,y,rad);l.addColorStop(0,col);l.addColorStop(1,'#ffffff00');c.fillStyle=l;c.fillRect(x-rad,y-rad,rad*2,rad*2)}
  // The ridge foreground already carries the tablet, lanterns and cave mouth.
  for(const o of w.lost){
-  if(has(o.id))continue
+  if(has(o.id)||r.mini)continue
   const x=o.x+ox,y=o.y+oy+Math.sin(r.time*3+o.id)*3;if(x<-40||x>440||y<-40||y>620)continue
   glow(x,y-14,30,'#ffe26a99');sprite(c,8,x,y,30)
  }

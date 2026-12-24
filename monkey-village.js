@@ -64,7 +64,7 @@ const MonkeyVillage=(()=>{
  function furnish(){
   const full=look===2,raid=look===3,out=[],put=o=>{o.x+=V.x;o.y+=V.y;out.push(o)}
   const A=(n,x,y,h,flip,rot=0)=>{const [,,w,t]=RECT[n];put({mv:true,kind:'mv',n,x,y,size:h,wide:h*w/t,flip:!!flip,rot})}   // stands up
-  const G=(n,x,y,h)=>{const [,,w,t]=RECT[n];put({mv:true,kind:'mv',n,x,y:y-h*.45,drop:h*.45,size:h,wide:h*w/t,rot:0,low:true})}   // lies flat
+  const G=(n,x,y,h,back=.45)=>{const [,,w,t]=RECT[n];put({mv:true,kind:'mv',n,x,y:y-h*back,drop:h*back,size:h,wide:h*w/t,rot:0,low:true})}   // lies flat
   const F=(n,x,y,h,flip,rot=0)=>put({mv:true,kind:'mv',fortKind:n,x,y,size:h,flip:!!flip,rot})      // from the Foothills camps
   const S=(kind,x,y,size,flip)=>put({kind,x,y,size,flip:!!flip})                                      // ordinary map scenery
   const M=(who,x,y,face=1,{sad=false,pace=0}={})=>put({mv:true,kind:'mv',who,x,y,size:46,face,sad,pace,folk:true,low:true})
@@ -97,7 +97,7 @@ const MonkeyVillage=(()=>{
   if(!raid)A('washing',-505,-180,70);if(full){G('garden',-1000,-150,96);A('washing',-930,-520,70);A('barrel',-925,2,38)}
   F('sentry',-320,-645,196);if(!look||look>1){F('sentry',-480,-590,176);F('sentry',-160,-600,172)}
   // The stream bank
-  if(!raid)A('washing',1010,690,62);G('jetty',1296,690,104);A('barrel',1040,735,36)
+  if(!raid)A('washing',1010,690,62);G('jetty',1296,690,104,1);A('barrel',1040,735,36)
   // The troop
   if(look===1){
    M('brown',-880,40,1,{sad:true});M('pale',-800,70,-1,{sad:true});M('scout',-560,50,1,{pace:90});M('brown',-740,-350,1,{pace:120});M('pale',-440,-340,-1)
@@ -201,7 +201,8 @@ const MonkeyVillage=(()=>{
  // GROUND: dirt floors made like the roads, the stone path from the hall round the big tree to the south road, and scorch marks.
  let scratch=[]
  const pad=n=>{const s=scratch[n]||(scratch[n]=SeaMemory.canvas());s.width=s.height=512;return s.getContext('2d')}
- function plan(w){
+ // Worked out in small steps, so no single frame does it all.
+ function* plan(w){
   let sd=77;const R=()=>((sd=Math.imul(1664525,sd)+1013904223|0)>>>0)/4294967296
   const F=look>1?FLOORS:FLOORS.slice(0,7),marks=new Map(),slabs=[]
   const at=([x,y,rx,ry,k],a,inset=0)=>{const q=1+k*Math.sin(a*3+x)+k*.6*Math.sin(a*5+y);return [x+Math.cos(a)*(rx-inset)*q,y+Math.sin(a)*(ry-inset)*q]}
@@ -213,16 +214,17 @@ const MonkeyVillage=(()=>{
   const speck=(x,y,rx,h,col)=>{const a=R()-.5;add(x,y,g=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,h,a,0,7);g.fill()})}
   const blade=(u,v)=>{const h=3+R()*7,l=[-1,0,1].map(t=>[t,h*R()+h*.35,t<0?'#36563099':R()<.5?'#f5d766b5':'#e0e990bc']);add(u,v,g=>{for(const [t,up,col] of l){g.beginPath();g.moveTo(u,v);g.quadraticCurveTo(u+t*2,v-h*.6,u+t*.56*h+2,v-up);g.lineTo(u+1.2,v);g.fillStyle=col;g.fill()}})}
   // The ragged edge, but never where a road or another floor joins on
-  F.forEach((f,n)=>{const cnt=Math.ceil(Math.PI*(f[2]+f[3])/4)
-   for(let i=0;i<cnt;i++){const a=i/cnt*6.2832,[x,y]=at(f,a),c=Math.cos(a)/f[2],s=Math.sin(a)/f[3],l=Math.hypot(c,s),nx=c/l,ny=s/l
+  for(const [n,f] of F.entries()){const cnt=Math.ceil(Math.PI*(f[2]+f[3])/4)
+   for(let i=0;i<cnt;i++){if(i%60===0)yield
+    const a=i/cnt*6.2832,[x,y]=at(f,a),c=Math.cos(a)/f[2],s=Math.sin(a)/f[3],l=Math.hypot(c,s),nx=c/l,ny=s/l
     if(inRoad(x,y,5)||F.some((o,k)=>k!==n&&within(o,x,y)))continue
     const e=2+4*Math.sin(x/24+y/35)+2*Math.sin(y/8-x/7),u=x+nx*e,v=y+ny*e,rx=10+R()*11,ry=7+R()*10,pale=R()>.45
     add(u,v,g=>g.drawImage(blot(pale),u-rx,v-ry,2*rx,2*ry))
     for(let k=0;k<5;k++){const z=R()*22-10;speck(u+nx*z,v+ny*z,1+R()*4,.6+R(),R()<.5?'#69422442':'#fff5c77d')}
     const h=5+R()*9;if(R()<.48)blade(u+nx*h,v+ny*h);if(R()<.04){const z=5+R()*8;add(u+nx*h,v+ny*h,g=>sprite(g,'pebble',u+nx*h,v+ny*h+4,z))}
-   }})
+   }}
   // The same flecks as on the roads
-  for(const f of F){const N=f[2]*f[3]*Math.PI/70;for(let i=0;i<N;i++){const a=R()*6.2832,r=Math.sqrt(R());speck(f[0]+Math.cos(a)*f[2]*r,f[1]+Math.sin(a)*f[3]*r,R()*3+.4,.35+R(),R()<.53?'#8d4a1a3f':'#fff9c878')}}
+  for(const f of F){const N=f[2]*f[3]*Math.PI/70;for(let i=0;i<N;i++){if(i%400===399)yield;const a=R()*6.2832,r=Math.sqrt(R());speck(f[0]+Math.cos(a)*f[2]*r,f[1]+Math.sin(a)*f[3]*r,R()*3+.4,.35+R(),R()<.53?'#8d4a1a3f':'#fff9c878')}}
   // The stone path
   const C=['#bdb29d','#b0a590','#c8bda8','#a79c89','#b9ab93'],cy=66,RX=104,RY=68
   const slab=p=>{const q=p.map(([x,y])=>[x+R()*3-1.5,y+R()*2.4-1.2]),x=q.reduce((a,b)=>a+b[0],0)/q.length,y=q.reduce((a,b)=>a+b[1],0)/q.length;slabs.push({q,c:C[R()*5|0],dots:Array.from({length:4},()=>[x+R()*16-8,y+R()*8-4,1+R()*3,.5+R()*.6,R()<.5?'#fff6df55':'#4d3f3340'])})}
@@ -239,7 +241,7 @@ const MonkeyVillage=(()=>{
  }
  function* ground(g,w,X,Y){
   if(!V||w.village!==V||Math.abs(X+256-V.x)>1700||Math.abs(Y+256-V.y)>1200)return
-  if(ground.made?.look!==look){ground.made=plan(w);yield}
+  if(ground.made?.look!==look){const it=plan(w);let s;while(!(s=it.next()).done)yield;if(s.value.look===look)ground.made=s.value;else return}
   const {F,shapes,seg,marks,slabs}=ground.made,x0=X-V.x,y0=Y-V.y,hit=(x,y,rx,ry)=>x+rx>x0&&x-rx<x0+512&&y+ry>y0&&y-ry<y0+512
   const here=F.map((f,i)=>i).filter(i=>hit(F[i][0],F[i][1],F[i][2]*1.12+8,F[i][3]*1.12+8)),bits=marks.get(X/512+','+Y/512)
   if(!here.length&&!bits)return
@@ -253,13 +255,13 @@ const MonkeyVillage=(()=>{
    }
    const mask=on(1);mask.fillStyle='#000';for(const [inset,a] of [[-6,.12],[-3,.16],[0,.25],[3,.35],[6,.5],[10,1]]){mask.globalAlpha=a;for(const f of here)mask.fill(shapes[f](inset))}
    top.setTransform(1,0,0,1,0,0);top.globalCompositeOperation='destination-in';top.drawImage(mask.canvas,0,0)
-   g.drawImage(top.canvas,X,Y)
+   g.drawImage(top.canvas,X,Y);yield
   }
   g.save();g.translate(V.x,V.y);g.lineCap=g.lineJoin='round'
   // Big yards are a little more trodden in the middle.
   g.fillStyle=tex(g,'sand',.5)||'#ecd39d';for(const i of here)if(F[i][4]>.03||!i)for(let k=0;k<7;k++){g.globalAlpha=.13;g.fill(shapes[i](Math.min(F[i][3]*.8,22+k*12)))}
   g.globalAlpha=1;g.restore();yield
-  if(bits)for(let i=0;i<bits.length;i+=500){g.save();g.translate(V.x,V.y);for(const m of bits.slice(i,i+500))m(g);g.restore();yield}
+  if(bits)for(let i=0;i<bits.length;i+=160){g.save();g.translate(V.x,V.y);for(const m of bits.slice(i,i+160))m(g);g.restore();yield}
   g.save();g.translate(V.x,V.y)
   if(hit(0,30,120,215))for(const s of slabs){
    const p=(o)=>{g.beginPath();s.q.forEach((a,i)=>{const b=s.q[(i+1)%s.q.length],z=s.q[(i+s.q.length-1)%s.q.length],t=.16;g[i?'lineTo':'moveTo'](a[0]+(z[0]-a[0])*t,a[1]+o+(z[1]-a[1])*t);g.quadraticCurveTo(a[0],a[1]+o,a[0]+(b[0]-a[0])*t,a[1]+o+(b[1]-a[1])*t)});g.closePath()}
