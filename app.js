@@ -150,6 +150,8 @@ function migrate(x){
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
+ // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
+ if(x.village)x.village=VillageGames.clean(x.village)
  x.version=SAVE_VERSION
  return x
 }
@@ -592,7 +594,7 @@ const storySpeakers=[
  ['Elder Gibbon','The imps scattered our little ones. Clear the camp, then take the west path to Flower-Fruit Hill shrine. Look for pink flowers.'],
  ['Old Fisher','A raft needs sturdy timber and river reeds. Gather two bundles of reeds along the south bank and a fallen log by the woods, then lash them together at my landing.'],
  ['Young Monkey','I’m afraid of the water, and imps were lurking near the north bank. Stay close until we reach camp three!'],
- ['Monkey Elder','The water hides a home for us all. Light the sun, the moon and the star, then explore the dry hall behind the curtain.'],
+ ['Monkey Elder','The water hides our old home, and the Jade Lion who threw us out of it. None of us can beat him. Light the sun, the moon and the star, then go in behind the curtain.'],
  ['Wounded Monkey','They waited in the trees—and more are hiding along the ridge! Break both waves so the troop can pass.'],
  ['Subhuti','I name you Sun Wukong. Report to the training yard and strike three wooden dummies to prove your discipline.'],
  ['Subhuti','Come to my back gate in the third watch. Three knocks in the order of the falls will open the door.'],
@@ -1676,14 +1678,14 @@ const books=[
  ['Flower-Fruit Mountain','1–2','Demon King of Havoc',
  'Stone birth|A stone on the mountain splits. You blink into daylight as a monkey, wild and alone. Follow the troop to the stream.',
  'The waterfall|The monkeys promise their crown to whoever can leap through the falls. Take the leap.',
- 'Water Curtain Cave|You discover a stone bridge and a dry home behind the water. Lead the troop inside and claim the crown.',
+ 'Water Curtain Cave|The Jade Lion drove the troop out of their cave behind the water. Beat him, lead them home and claim the crown.',
  'The raft|Even a king must die. Determined to change that, you sail beyond the mountain in search of a teacher.',
  'The woodcutter|A song in the forest leads you to a woodcutter. Follow his directions to the immortal’s cave.',
  'A new name|Patriarch Subhuti names you Sun Wukong. Earn your place by tending the grounds with his disciples.',
  'Three knocks|Your teacher taps your head three times. Meet him through the back door in the third watch to learn the secret of long life.',
  'Seventy-two changes|Practise the transformations and the cloud somersault. Your new powers will carry you home.',
  'The pine tree|You show off by turning into a pine. Subhuti sends you away. Back home the monkeys tell you of a raid.',
- 'Rescue the troop|The Demon King of Havoc has taken your monkeys. Enter his cave, face his fury and bring them home.'],
+ 'Rescue the troop|The Demon King of Havoc has taken most of your monkeys. Enter his cave, face his fury and bring them home.'],
  ['The Dragon Palace','3','Underworld trial','Homecoming|Train the rescued troop. The monkeys need a way to defend the mountain.','A king’s arsenal|You return with equipment for your troop, but nothing suits your own strength.','Beneath the waves|The elders speak of a river beneath the bridge. Follow it into the Eastern Sea.','Ao Guang|The Dragon King welcomes you to his palace. Ask him for a fitting treasure.','Too light|Each treasure he offers feels light in your hands. A strange light shines in the treasury.','The iron pillar|The ocean pillar shrinks to fit your grasp. Its inscription names it Ruyi Jingu Bang.','The four kings|The other sea kings bring golden armour, cloud-stepping boots and a phoenix crown.','A feast at home|Show the troop your new treasures. After the feast two officials lead your sleeping spirit away.','The register|The officials say your allotted years are spent. Demand the register of life and death.','Names in ink|Strike the monkeys’ names from the register and wake. Complaints from sea and underworld reach Heaven.'],
  ['Rebellion in Heaven','4–7','Heaven’s trial','A heavenly summons|The Jade Emperor calls you to court. Accept the post in the imperial stables.','Keeper of horses|You discover your rank is lowly. Return to the mountain and proclaim yourself Great Sage Equal to Heaven.','Heaven marches|Stand against the celestial army. Heaven offers recognition to restore peace.','Peach garden|You are entrusted with the orchard of immortality. The ancient peaches ripen.','Uninvited|The fairies tell you that your name is missing from the banquet list. Slip into the feast.','Golden elixir|You find Laozi’s pills and swallow them. Flee home before the court discovers you.','The pursuit|Erlang confronts you. Match his transformations as the heavenly host closes in.','The furnace|Captured, you endure forty-nine days in Laozi’s furnace. Emerge with fiery eyes.','The wager|The Buddha challenges you to escape his palm. Race to what looks like the end of the world.','Five Elements Mountain|The five pillars are his fingers. Your rebellion ends under a mountain. A pilgrim will one day set you free.'],
  ['A Pilgrim’s Promise','8–14','Six robbers','The vow|Guanyin travels east to find a scripture pilgrim. Beneath the mountain you promise to guard him.','A river child|Far away a child survives a family tragedy and grows up in a monastery.','The dragon’s wager|A river dragon changes the appointed rainfall and brings disaster upon himself.','A troubled emperor|The Tang emperor journeys to the underworld and returns with a promise to honour the dead.','The assembly|The monk Xuanzang leads a great ceremony. Guanyin speaks of scriptures in the West.','Departure|Xuanzang takes the road as Tripitaka. Follow the pilgrim’s journey while Wukong waits.','The pit|General Yin’s followers capture the travellers. The bear and ox spirits arrive for a terrible meal.','A hunter’s aid|The pilgrim survives. A hunter guides him to the mountain where you have waited five centuries.','The seal|Tripitaka removes the seal. Break free and honour your promise to escort him.','The headband|A quarrel over six robbers divides master and disciple. Guanyin’s headband binds you to the journey.'],
@@ -1917,7 +1919,9 @@ let chat=null
 function talk(who,key,note=''){
  const r=run;if(!r)return
  active=false;keys.clear();drag=null;if(r.travel)r.travel.auto=false
- const person=people[who],[line,opts]=person.lines[key]
+ const person=people[who],[line,options]=person.lines[key]
+ // Elder Gibbon also keeps his painted tiles by the fire (village-games.js).
+ const opts=who==='elder'&&window.VillageGames&&key===person.start()?[...options.slice(0,-1),['Play Painted Tiles',()=>{VillageGames.intro('tiles');return false}],options.at(-1)]:options
  chat={who,opts}
  paint()
  panel.innerHTML='<small>'+atlas[0][0]+(note?' · '+note:'')+'</small><h2>'+person.name+'</h2><p>“'+(typeof line==='function'?line():line)+'”</p>'+opts.map((o,i)=>'<button'+(o[1]?'':' class=gold')+' onclick="talkPick('+i+')">'+o[0]+'</button>').join('')
@@ -1928,6 +1932,7 @@ function talkPick(i){
  if(deed){note=deeds[deed](r)||'';saveQuest(r)}
  const key=typeof next==='function'?next():next
  if(key)return talk(chat.who,key,note)
+ if(key===false){chat=null;return}
  chat=null;startFight()
 }
 // Elder Gibbon and Old Fisher, plus the fisher's net. Poses across: still, blink, talk, pleased.
@@ -1946,6 +1951,7 @@ function folkView(m,r,cy){
  const f=m.folk,ox=200-r.px,oy=cy-r.py
  c.save();c.textAlign='center'
  for(const o of f.npcs){
+  if(window.MonkeyVillage?.hides(o))continue
   const x=o.x+ox,y=o.y+oy;if(x<-60-gameHUD.wing||x>460+gameHUD.wing||y<-60||y>gameHUD.height+110)continue
   const st=people[o.who].start(),ask=st==='ask'||st==='reward'
   c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+1,25,8,0,0,7);c.fill()
@@ -2228,7 +2234,7 @@ function tileStep(m,shown,limit,steps){
 const cutKinds=new Set()
 function cutAhead(m,i,j){
  for(const o of m.layout?.(i,j)||[]){
-  if(o.pv||o.fort)continue
+  if(o.pv||o.fort||o.mv)continue
   const look=rockLook(o);if(cutKinds.has(look))continue
   cutKinds.add(look)
   if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
@@ -3522,6 +3528,7 @@ function mapBuild(level,forts=false){
  if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild)MapMatch.tidy(wild)
+ if(wild)window.MonkeyVillage?.roads(wild)   // the monkey village: its lanes, floors and buildings
  if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
@@ -3824,7 +3831,7 @@ function mapBuild(level,forts=false){
    const land=biomeOf(o.x,o.y);if(land.snow>=.5?COLD[o.kind]:land.snow<.3&&WARM[o.kind])o.kind=swap
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
-  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes)
+  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes);window.MonkeyVillage?.clear(X,Y,out,wild)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3856,6 +3863,7 @@ function mapBuild(level,forts=false){
   for(const o of wild?layoutTile(i,j):scatter(X,Y)){
    if(o.x<X||o.x>=X+512||o.y<Y||o.y>=Y+512)continue
    if(o.pv&&window.PeachValley){PeachValley.blocks(o,list);continue}
+   if(o.mv){MonkeyVillage.blocks(o,list);continue}
    if(o.fort){FortArt.blocks(o,list);continue}if(o.walkable)continue
    const k=typeof o.kind==='string'?propSolid[o.kind]:o.kind>=9&&o.kind!==24?.28:solidSize[o.kind]
    if(o.kind==='snow_yardwall'){for(let n=-3;n<=3;n++)list.push({x:o.x+n*22,y:o.y-6,r:11})
@@ -4284,12 +4292,13 @@ function mapBuild(level,forts=false){
   g.restore()
  }
  yield tile
- if(wild){for(const _ of foothills.slope(g,X,Y,wild,shrines))yield tile;southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y)}
+ if(wild){for(const _ of foothills.slope(g,X,Y,wild,shrines))yield tile;southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y);if(window.MonkeyVillage)for(const _ of MonkeyVillage.ground(g,wild,X,Y))yield tile}
  yield tile
  if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y);let drawn=0
  yield tile
  trees.sort((a,b)=>a.y-b.y)
  for(const o of trees){
+  if(o.mv){MonkeyVillage.shadow(g,o);continue}
   if(o.fort||o.pv)continue;if(++drawn%14===0)yield tile;if(wild&&o.kind!==5&&o.kind!==7){
    const ob=biomeOf(o.x,o.y),sn=ob.snow>=.5
    // Single soft, feathered dappled canopy shadow (no harsh double-oval sticker rings).
@@ -4351,6 +4360,8 @@ function mapBuild(level,forts=false){
  // Fresh pictures arrived: a half-painted tile starts again too.
  tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
  // Lay the scenery out again (snow-camp.js, when a map was already open before that file had loaded).
+ // Forget the scenery of one stretch only (monkey-village.js, when the village changes its look).
+ land.forget=(x0,y0,x1,y1)=>{for(const m of [layouts,blockers])for(const k of [...m.keys()]){const [i,j]=k.split(',').map(Number);if(i*512<x1&&i*512+512>x0&&j*512<y1&&j*512+512>y0)m.delete(k)}tallKey=''}
  land.relayout=()=>{layouts.clear();blockers.clear();tallKey='';tiles.clear()}
  return land
 }
@@ -4556,7 +4567,7 @@ function trailStops(m){
  add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','Find the keeper walking the southern edge of the training yard.')
  add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside the hall between camps seven and eight.')
  add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','Explore the snowy courtyard on the final road to the Demon King.')
- add(131,w.village,-199,5,'fruit','Village orchard','Pick peach','Look below the peach tree by the village well.')
+ add(131,w.village,-160,-190,'fruit','Village orchard','Pick peach','Look below the peach tree beside the big hall in the monkey village.')
  return spots
 }
 function thirdWatch(){return mountainTime.hour>=23||mountainTime.hour<1}
@@ -4759,6 +4770,7 @@ const CAMP_SHRINES=[
  {x:9957,y:6200,name:'the Snowline Shrine'}
 ]
 function openLand(r){
+ window.MonkeyVillage?.open(r)
  r.land=mapBuild(arenaWins(),!freeMode&&arenaWins()===0)
  if(r.land.wild&&(!freeMode||mountainReplay)){
   r.land.route=mountainRoute(r.land)
@@ -4880,7 +4892,7 @@ function mission(r){
   // stones. Otherwise use the main approach through camp four.
   const east=Math.abs(r.px-w.village.x)<480&&r.py>w.falls.y+270&&r.py<w.village.y+360
   const approach=east||r.travel.route===k.eastern?k.eastern:null
-  if(done(30))return task(w.secrets[0],'Enter stone hall','Cross the stone bridge, inspect the hearth and face the Jade Gatekeeper.',k.falls,approach)
+  if(done(30))return task(w.secrets[0],'Enter stone hall','Cross the stone bridge, inspect the hearth and face the Jade Lion.',k.falls,approach)
   if(done(45))return task(w.secrets[0],'Enter the cave',note,k.falls,approach)
   const j=r.puzzle?.lit.length||0
   return task(w.lanterns[j],'Light '+['Sun','Moon','Star'][j]+' · '+j+'/3','Walk to Sun, Moon, then Star. The wind stops at the pool.',k.falls,approach)
@@ -4957,7 +4969,7 @@ function leaveHall(r,won=false){
  const healed=Math.min(20,Math.max(0,stats.hp-r.hp))
  r.hp+=healed;completeStory(r)
  active=false;deck();paint()
- panel.innerHTML='<small>WATER CURTAIN CAVE · COMPLETE</small><h2>Handsome Monkey King</h2><p>The guardian bows. Your troop has a home behind the falls, and the stone throne is yours.</p><p>Cave sanctuary · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight()">Continue journey</button>'
+ panel.innerHTML='<small>WATER CURTAIN CAVE · COMPLETE</small><h2>Handsome Monkey King</h2><p>The Jade Lion bows. Your troop has its home behind the falls again, and the stone throne is yours.</p><p>Cave sanctuary · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight()">Continue journey</button>'
 }
 function hallGoal(){
  return hallStops[!has(117)?0:!has(119)?1:2]
@@ -4992,7 +5004,7 @@ function wakeLion(r){
  const hp=180+Math.min(175,stats.n*7)
  const lion={jade:true,region:0,slot:1,boss:true,featured:false,cycle:0,role:'charge',seed:0,x:463,y:177,t:1.3,max:hp,hp,release:0}
  const x=r.x,y=r.y
- engageRoam(r,{name:'Jade Gatekeeper',foes:[lion]})
+ engageRoam(r,{name:'Jade Lion',foes:[lion]})
  r.x=x;r.y=y;r.roam.x=384;r.roam.y=210;r.hall.auto=false
  r.hall.note='A bell rings. Dodge the charge!';r.hall.until=r.time+2.5
  drag=null;keys.clear();deck()
@@ -5005,10 +5017,10 @@ function settleLion(r,won){
  if(won){
   r.hall.bow={x:468,y:175,time:r.time,jade:true}
   markStory(r,119)
-  r.hall.note='The Gatekeeper bows. The stone throne awaits.'
+  r.hall.note='The Jade Lion bows. The stone throne awaits.'
  }else{
   r.x=384;r.y=414;r.hp=Math.max(r.hp,Math.ceil(stats.hp*.65))
-  r.hall.note='The guardian spared you. Return to the hearth to retry.'
+  r.hall.note='The lion threw you out. Return to the hearth to retry.'
  }
  r.hall.until=r.time+3.2;saveQuest(r);deck()
 }
@@ -5109,7 +5121,7 @@ function hallView(r){
  c.restore()
  c.save();c.fillStyle='#101f22';c.fillRect(0,0,400,44)
  c.font='bold 14px system-ui';c.fillStyle='#fff4cf'
- c.fillText(fight?'Jade Gatekeeper':'Water Curtain Cave',12,19)
+ c.fillText(fight?'Jade Lion':'Water Curtain Cave',12,19)
  c.fillStyle='#b5f1da';c.fillText('♥ '+r.hp+' / '+stats.hp,250,19)
  c.fillStyle='#435050';c.fillRect(12,27,215,6);c.fillRect(250,27,102,6)
  c.fillStyle='#5cd2ad';c.fillRect(250,27,102*r.hp/stats.hp,6)
@@ -5276,10 +5288,12 @@ function rescueChild(r){
  return true
 }
 function missionAction(r){
+ if(r.mini)return true
  if(window.NorthRoad?.act(r))return true
  if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(window.PeachValley&&PeachValley.action(r))return true; if(southCamp.action(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
+ if(!r.action&&!r.nearNpc&&window.VillageGames?.action(r))return true
  if(r.action==='Reassure'||r.action==='Lift branch')return rescueChild(r)
  if(pendingOffer(r)){
   if(!inReach(r,r.land.route.offers[r.wave]))return false
@@ -5530,11 +5544,12 @@ function mapSpeed(r,push,touch){
 }
 function explore(r,dt,x,y){
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
- if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
+ if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
  r.time+=dt;r.fxTime+=dt
  ArenaMist.tick(r,dt)
  window.BridgeSeal?.tick(r)
+ window.MonkeyVillage?.sync(r)
  if(r.cool>0)r.cool=Math.max(0,r.cool-dt)
  if(r.dodgeWait>0)r.dodgeWait=Math.max(0,r.dodgeWait-dt)
  if(r.swing>0)r.swing=Math.max(0,r.swing-dt/(r.swingDuration||.32))
@@ -5576,9 +5591,10 @@ function explore(r,dt,x,y){
  else if(a.auto){
   [x,y]=routeAim(r)
  }
+ if(r.mini)[x,y]=VillageGames.steer(r,x,y)   // a village game is running (village-games.js)
  const d=Math.hypot(x,y)
  if(!r.trial?.stone&&!r.charging&&!r.dodge&&d>(drag?6:0)){
-  const speed=window.NorthRoad?.speed(r,d,!!drag)||mapSpeed(r,d,!!drag)
+  const speed=window.NorthRoad?.speed(r,d,!!drag)||mapSpeed(r,d,!!drag)*(r.mini?VillageGames.speed(r):1)
   const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:speed))
   // Try the straight step, then slide along whatever is in the way.
   const base=Math.atan2(y,x)
@@ -5587,6 +5603,7 @@ function explore(r,dt,x,y){
   r.heading=base
   r.walk+=dt*13*(a.auto?1:.4+.6*speed/210)   // his legs keep up with his speed
  }else r.walk=0
+ if(r.mini)return VillageGames.tick(r,dt)
  for(const t of r.land.shrines){
   if(!r.collected.includes(t.id)&&Math.hypot(r.px-t.x,r.py-t.y)<45){
    r.collected.push(t.id);r.power*=1.1;r.message=t.title+' · +10% power · Travel unlocked';r.notice=r.time+3
@@ -5630,7 +5647,7 @@ function explore(r,dt,x,y){
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
  if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r)}
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
- const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':GuidingWind.LABEL)
+ const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
 }
 // World signs are collected during painting and composited above the weather.
@@ -5714,7 +5731,7 @@ function puzzleView(w,r,cy){
  const glow=(x,y,rad,col)=>{const l=c.createRadialGradient(x,y,2,x,y,rad);l.addColorStop(0,col);l.addColorStop(1,'#ffffff00');c.fillStyle=l;c.fillRect(x-rad,y-rad,rad*2,rad*2)}
  // The ridge foreground already carries the tablet, lanterns and cave mouth.
  for(const o of w.lost){
-  if(has(o.id))continue
+  if(has(o.id)||r.mini)continue
   const x=o.x+ox,y=o.y+oy+Math.sin(r.time*3+o.id)*3;if(x<-40||x>440||y<-40||y>620)continue
   glow(x,y-14,30,'#ffe26a99');sprite(c,8,x,y,30)
  }
@@ -6248,16 +6265,18 @@ function propsView(m,r,cy,h,front){
   if(x< -gameHUD.wing-extent-padX||x>400+gameHUD.wing+extent+padX||y< -extent-padY||y>h+2*extent+padY)continue
   // Scenery fades while it covers Wukong. The fade is kept on the prop, so it eases in and out.
   // Camp, Peach Valley and Bamboo Gorge pieces already do this in their own files.
-  const hides=front&&!o.pv&&!o.fort&&!String(o.kind).startsWith('bg_')&&y-cy<o.size*.95&&Math.abs(x-200)<o.size*.42+10,goal=hides?PROP_FADE:1
+  const hides=front&&!o.pv&&!o.fort&&!o.low&&!String(o.kind).startsWith('bg_')&&y-cy<o.size*.95&&Math.abs(x-200)<o.size*.42+10,goal=hides?PROP_FADE:1
   if(hides||o.seen<1){o.seen=(o.seen??1)+(goal-(o.seen??1))*.16;if(o.seen>.99)o.seen=1}
   const faded=o.seen<1;if(faded){c.save();c.globalAlpha=o.seen}
-  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
+  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.mv)MonkeyVillage.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
   if(faded)c.restore()
  }
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
  window.SnowCamp?.draw(c,r,cy,h,front)
  window.NorthRoad?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
+ if(r.mini&&front!==undefined)VillageGames.draw(c,r,cy,front)
+ if(front)window.MonkeyVillage?.haze(c,r,h)
 }
 // An optional overview. The static part is a reduced copy of the real map
 // tiles. Reuse the live waterfall, lantern progress and hero coordinates.
@@ -6490,6 +6509,7 @@ function walkView(r){
  travelHUD(r,m,n,h,cy,q)
 }
 function travelHUD(r,m,n,h,cy,q){
+ if(r.mini){if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}return}
  if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
  if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
  if(r.subzone&&r.travel.full)return lingtai.atlasView(r,q,h)
@@ -7278,6 +7298,7 @@ function showArts(r){
  c.restore()
 }
 function deck(){
+ window.VillageGames?.sync(run)
  southCamp.sync(run)
  if(window.PeachValley)PeachValley.sync(run)
  $('sandbox').querySelector('small').textContent=run?.challenge?'CHALLENGE · LIMITED HP · NO XP':'∞ UNLIMITED · NO XP'

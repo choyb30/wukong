@@ -4,20 +4,23 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,scout:.25}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
+ const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
+ const DUSK=19.8           // hour of the day in the two scenes after the raid
  const TAP_GAP=180         // a second tap this soon (ms) is ignored, so a double tap never skips a line
  // ========================
  const FACES={havoc:[0,0,845,460],havoc_roar:[849,0,777,460],havoc_rest:[0,464,662,460],elder:[666,464,566,460],elder_talk:[0,928,613,460],hero:[617,928,491,420],hero_angry:[0,1392,646,420],
   hero_scared:[650,1392,672,420],fisher:[0,1816,379,460],fisher_talk:[383,1816,433,460],fisher_laugh:[820,1816,432,460],hero_sad:[0,2280,491,420],elder_kind:[495,2280,584,460],kid_happy:[1083,2280,475,440],
   kid_scared:[0,2744,324,440],kid:[328,2744,340,440],scout:[672,2744,367,493],scout_sad:[1043,2744,329,493],scout_urgent:[0,3241,430,493],subhuti:[434,3241,378,567],subhuti_stern:[816,3241,376,567],
-  subhuti_bye:[1196,3241,411,567],havoc_beaten:[0,3812,491,472]}
+  subhuti_bye:[1196,3241,411,567],havoc_beaten:[0,3812,491,472],
+  pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
  // Once Wukong evolves, his own portrait is used: [file, the part of it to show].
  const FORMS=[null,['infant',[48,11,333,235]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',pale:()=>'Young Monkey'}
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
  const quiet=navigator.webdriver&&!/[?&]scenes\b/.test(location.search)
@@ -103,16 +106,46 @@ const StoryScenes=(()=>{
     ['say','kid','kid_happy','The bridges! They’re open!'],
     ['say','fisher','fisher_laugh','Keep the raft. One day you will want to go further than a river.']
    ]},
+  // First walk into the monkey village, any time before the Jade Lion is beaten.
+  village:{title:'The monkey village',
+   due:r=>(r.fighter?db.wins===0&&!db.alternateStory:story(r))&&walking(r)&&r.wave<(r.fighter?99:4)&&!!r.land.wild&&near(r,r.land.wild.village,VILLAGE_NEAR),
+   stage:r=>village(r,{x:122,y:14},{elder:{x:196,y:18,flip:true},scout:{troop:'scout',x:252,y:62,left:true}}),
+   steps:[
+    ['act',.8,()=>{}],
+    ['say','elder','elder_kind','Welcome to our village, Stone Monkey. It is home, for now.'],
+    ['say','hero','hero','For now?'],
+    ['act',1.3,(k,s)=>{s.lion=ease(k);s.shake=k>.3&&k<.8?5:0;s.actors.scout.left=k<.3}],
+    ['say','elder','elder_talk','Our real home is the cave behind the waterfall. The Jade Lion drove us out of it.'],
+    ['say','scout','scout','I fought him twice. He threw me out twice. No monkey has ever got past him.'],
+    ['act',.7,(k,s)=>{s.lion=1-ease(k)}],
+    ['say','elder','elder','So we built this place. Here we train, and we wait.'],
+    ['say','hero','hero_angry','Then I will beat him.'],
+    ['say','elder','elder_kind',()=>run.fighter&&!Fighter.ready(run.fighter)?'Bring our little ones home first. The lion is not going anywhere.':'The falls are across the river. Train well before you go.']
+   ]},
   king:{title:'King behind the falls',
    due:r=>story(r)&&r.wave===4&&!has(104)&&!r.subzone&&!!r.land.wild,
    stage:r=>pool(r,{elder:{x:62,y:284,flip:true},kidA:{art:'kidA_sit',x:-126,y:264},kidB:{art:'kidB_sit',x:-158,y:290}}),
    steps:[
     ['act',.7,()=>{}],
+    ['say','elder','elder_talk','The Jade Lion bowed to you. In all these years he never bowed to one of us.'],
     ['say','elder','elder_talk','We said it plainly. Whoever leaps the falls and comes back wears the crown.'],
     ['act',.8,(k,s)=>{hop(s.actors.kidA,k,2);hop(s.actors.kidB,span(k,.15,1),2)}],
-    ['say','kid','kid_happy','That’s you! You’re the king!'],
+    ['say','kid','kid_happy','That’s you! You’re the king! And we can go home!'],
     ['say','hero','hero','Then this is home. No one here is ever taken again.'],
     ['say','elder','elder_kind','Careful, little king. That is a big vow.']
+   ]},
+  // First walk into the village after the lion: some pack for the cave, some will not leave.
+  stay:{title:'Two homes',
+   due:r=>story(r)&&r.wave>3&&r.wave<8&&!r.subzone&&!!r.land.wild&&near(r,r.land.wild.village,VILLAGE_NEAR),
+   stage:r=>village(r,{x:122,y:14},{elder:{x:196,y:18,flip:true},pale:{troop:'pale',x:246,y:66,left:true},a1:{troop:'keeper',x:120,y:-62},a2:{troop:'brown',x:160,y:-50},a3:{troop:'scout',x:92,y:-44}}),
+   steps:[
+    ['act',2.6,(k,s)=>{const a=s.actors;[['a1',120,-62,0],['a2',160,-50,.08],['a3',92,-44,.16]].forEach(([n,x,y,d])=>{amble(a[n],x,y,172,-330,span(k,d,1));a[n].a=1-span(k,.75,1)})}],
+    ['say','elder','elder_talk','Half of them are packing for the cave. The other half will not budge.'],
+    ['act',.7,(k,s)=>hop(s.actors.pale,k,2)],
+    ['say','pale','pale_happy','I’m staying! I have a treehouse!'],
+    ['say','hero','hero','You waited years to go home. Why stay here?'],
+    ['say','elder','elder_kind','They built it with their own hands, little king. That makes it home too.'],
+    ['say','hero','hero','Then we have two homes. I will look after both.']
    ]},
   // Night by the water, before he sails. Started when quest 5 is won.
   mortal:{title:'Even a king must die',
@@ -151,17 +184,36 @@ const StoryScenes=(()=>{
     ['say','hero','hero_sad','I still owe you everything.'],
     ['say','subhuti','subhuti_bye','Then owe me this. Whatever trouble you make, never say who taught you.']
    ]},
-  empty:{title:'The empty cave',
+  // He comes home to an empty cave, and the view goes straight on to the burnt village (next).
+  empty:{title:'The empty cave',next:'ruins',
    due:r=>story(r)&&r.wave===8&&!has(108)&&!r.subzone&&!!r.land.wild,
-   stage:r=>pool(r,{scout:{art:'kidB_run',x:130,y:330,a:0}}),
+   stage:r=>({...pool(r,{scout:{troop:'scout',x:130,y:330,a:0}}),hour:DUSK}),
    steps:[
     ['act',1.1,k=>{run.face=k<.35?1:k<.7?-1:1}],
     ['say','hero','hero','I’m back! Little ones, come out! Where is everyone?'],
-    ['act',1,(k,s)=>{const a=s.actors.scout;a.a=Math.min(1,k*4);runTo(a,'kidB',130,330,-18,300,k,true)}],
+    ['act',1,(k,s)=>{const a=s.actors.scout;a.a=Math.min(1,k*4);amble(a,130,330,-18,300,k)}],
     ['say','scout','scout','You said you would be back before anyone knew.'],
-    ['say','scout','scout_sad','Havoc knew. He came while you were gone. This time he took them all.'],
-    ['say','hero','hero_angry','Where?'],
-    ['say','scout','scout_urgent','North. Keep low. His guards are everywhere.']
+    ['say','scout','scout_sad','Havoc knew. He came while you were gone. He took nearly all of them.'],
+    ['say','hero','hero_scared','And the village?'],
+    ['act',.8,()=>{}]
+   ]},
+  // Slow and quiet on purpose. If he skipped the cave scene, this plays when he walks into the village.
+  ruins:{title:'What is left',
+   due:r=>story(r)&&r.wave===8&&!r.subzone&&!!r.land.wild&&seen('empty')&&near(r,r.land.wild.village,VILLAGE_NEAR),
+   stage:r=>village(r,{x:-800,y:62},{pale:{troop:'pale',x:-226,y:172,a:0},scout:{troop:'scout',x:-420,y:66,a:0}},{hour:DUSK,fires:[[-695,-78,150],[-672,-62,95]]}),
+   steps:[
+    ['act',4,(k,s)=>stroll(s,-800,62,-470,62,k)],
+    ['say','hero','hero_sad','They stayed because they were happy here.'],
+    ['act',3.6,(k,s)=>stroll(s,-470,62,-170,30,k)],
+    ['act',1.3,(k,s)=>{const a=s.actors.pale;a.a=Math.min(1,k*3);a.special=k<.45;amble(a,-226,172,-108,78,span(k,.45,1))}],
+    ['say','pale','pale_scared','Is he gone?'],
+    ['say','hero','hero','He is gone. It’s only me. Who else is left?'],
+    ['say','pale','pale','A few of us hid. Elder Gibbon stood in the road so we could run.'],
+    ['act',1.8,()=>{}],
+    ['say','hero','hero_sad','I told them no one here would ever be taken again.'],
+    ['act',1.2,(k,s)=>{const a=s.actors.scout;a.a=Math.min(1,k*4);amble(a,-420,66,-246,44,k)}],
+    ['say','scout','scout_urgent','They went north. Keep low. His guards are everywhere.'],
+    ['say','hero','hero_angry','Stay hidden. I will bring back every one of them.']
    ]},
   // The end of quest 9: a look along Havoc's snow camp. The view slides over the yards, with nobody seen talking.
   camp:{title:'His winter camp',
@@ -171,7 +223,7 @@ const StoryScenes=(()=>{
     ['say','elder','elder_talk','There. His winter camp.'],
     ['act',3.4,(k,s)=>{run.px=mix(s.from,s.to,.18+.82*ease(k))}],
     ['say','hero','hero','That is a lot of fence for one demon.'],
-    ['say','elder','elder','Do not count the fences. Count the cages. Every one of ours is in there.'],
+    ['say','elder','elder','Do not count the fences. Count the cages. Everyone he took is in there.'],
     ['say','hero','hero_angry','Then I will open every one.']
    ]},
   // The last fight with Havoc, before and after.
@@ -238,6 +290,11 @@ const StoryScenes=(()=>{
  const story=r=>!r.fighter&&db.wins===0&&!!r.land.route&&!!r.travel&&!r.travel.full&&!r.hall&&!r.trial&&!r.companion
  const chime=n=>{try{ArenaMist.playSFX(n)}catch{}}
  const pool=(r,actors)=>({x:r.land.wild.falls.x,y:r.land.wild.falls.y,hero:{x:-74,y:278},red:0,seal:0,shake:0,actors})   // on the bank, clear of the pool and the stream
+ // The village scenes: places are measured from the middle of the square. The big tree fills x -75 to 75, y -60 to 92.
+ const village=(r,hero,actors,more)=>({x:r.land.wild.village.x,y:r.land.wild.village.y,hero,red:0,seal:0,shake:0,actors,...more})
+ // One of the troop walks from one place to another. Wukong himself strolls the same way.
+ function amble(a,x0,y0,x1,y1,k){a.x=mix(x0,x1,k);a.y=mix(y0,y1,k);a.left=x1<x0;a.walk=k>0&&k<1?1+k*Math.hypot(x1-x0,y1-y0)/9:0}
+ function stroll(s,x0,y0,x1,y1,k){const r=job.r;r.px=s.x+mix(x0,x1,k);r.py=s.y+mix(y0,y1,k);r.face=x1<x0?-1:1;r.walk=k<1?1+k*Math.hypot(x1-x0,y1-y0)/9:0}
  const hop=(a,k,n)=>{a.hop=Math.abs(Math.sin(k*Math.PI*n))*11}
  // Fights: keep a spot inside the ring.
  function inRing(r,p,part=.86){
@@ -339,7 +396,7 @@ const StoryScenes=(()=>{
  function step1(){   // the next line or action
   job.i++;job.t=0
   const s=job.scene.steps[job.i]
-  if(!s){end();return}
+  if(!s){end(true);return}
   if(s[0]==='act'){el.classList.remove('talk');job.who='';return}
   if(job.scene.here)job.tapped=performance.now()+(job.i<2?350:0)
   job.text=typeof s[3]==='function'?s[3]():s[3];job.letters=calm()?1e9:0
@@ -364,8 +421,16 @@ const StoryScenes=(()=>{
   if(job.letters<job.text.length){job.letters=1e9;write();return}
   step1()
  }
- function end(){
+ // Under the black screen: straight on to the next scene, without a look at the game in between.
+ function cutTo(id){
+  const r=job.r,hour=job.hour,scene=SCENES[id],s=scene.stage(r)
+  Object.assign(job,{id,scene,stage:s,i:-1,t:0,phase:'load',who:'',on:null})
+  if(s.hour!==undefined){job.hour=hour??mountainTime.hour;mountainTime.set(s.hour)}
+  place({px:s.x+s.hero.x,py:s.y+s.hero.y});r.face=1;r.walk=0
+ }
+ function end(done){
   if(!job||job.phase==='out'||job.phase==='back')return
+  if(done===true&&job.scene.next)job.on=job.scene.next
   job.phase='out';el.classList.remove('talk')
   if(!freeMode&&!mountainReplay){db.scenes=[...new Set([...(db.scenes||[]),job.id])];persist()}
   if(job.scene.here)backToFight()
@@ -396,7 +461,7 @@ const StoryScenes=(()=>{
   r.time+=dt;r.fxTime=(r.fxTime||0)+dt;ArenaMist.tick(r,dt)
   if(job.phase==='in'){job.black+=dt/FADE;if(job.black>=1){job.black=1;job.phase='load';if(s.hour!==undefined){job.hour=mountainTime.hour;mountainTime.set(s.hour)}place({px:s.x+s.hero.x,py:s.y+s.hero.y});r.face=1}}
   else if(job.phase==='load'){if((job.scene.here||ground())&&faces.complete&&kids.complete&&(!own||own.complete)){job.phase='play';step1()}}
-  else if(job.phase==='out'){job.black+=dt/FADE;if(job.black>=1){job.black=1;job.phase='back';if(job.hour!==undefined){mountainTime.set(job.hour);job.hour=undefined}place(job.home)}}
+  else if(job.phase==='out'){job.black+=dt/FADE;if(job.black>=1&&job.on){cutTo(job.on)}else if(job.black>=1){job.black=1;job.phase='back';if(job.hour!==undefined){mountainTime.set(job.hour);job.hour=undefined}place(job.home)}}
   else if(job.phase==='back'){if(ground()){paintSafe();el.querySelector('.ssBlack').style.opacity=0;close(true);return}}
   else{
    job.black=Math.max(0,job.black-dt/FADE);job.t+=dt
@@ -446,10 +511,18 @@ const StoryScenes=(()=>{
    const g=c.createRadialGradient(200,cy-18,4,200,cy-18,120);g.addColorStop(0,'#ffe9a0');g.addColorStop(.4,'#ffcf5a88');g.addColorStop(1,'#ffcf5a00')
    c.save();c.globalAlpha=s.glow;c.globalCompositeOperation='screen';c.fillStyle=g;c.fillRect(70,cy-148,260,260);c.restore()
   }
+  // Firelight on the burning cabin and the ground before it.
+  for(const [i,[fx,fy,R]] of (s.fires||[]).entries()){
+   const x=ox+fx,y=oy+fy;if(x<-R-gameHUD.wing||x>400+R+gameHUD.wing)continue
+   const g=c.createRadialGradient(x,y,6,x,y,R);g.addColorStop(0,'#ff9a3cb0');g.addColorStop(.45,'#ff6a2050');g.addColorStop(1,'#ff5a1000')
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha=.85+.15*Math.sin(t*9+i*2)*Math.sin(t*5.3);c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2);c.restore()
+  }
+  if(s.lion)memory(r,s.lion,cy)
   for(const [n,a] of Object.entries(s.actors).sort((p,q)=>p[1].y-q[1].y)){
    const alpha=a.a??1;if(alpha<=0)continue
    const x=ox+a.x,y=oy+a.y
    c.save();c.globalAlpha=alpha
+   if(a.troop){Troop.draw(c,a.troop,x,y-(a.hop||0),{face:a.left?-1:1,walk:a.walk||0,special:a.special,time:t});c.restore();continue}
    if(n==='raft'){drawRaft({px:200,py:0,time:t},{x,y},0,a.y<20);c.restore();continue}
    if(n==='blade'){if(faces.naturalWidth){c.translate(x,y);c.drawImage(faces,592,45,253,335,-3,-50,39,52)}c.restore();continue}
    const [rx,ry]=SHADOW[n]||[14,6]
@@ -475,6 +548,13 @@ const StoryScenes=(()=>{
   if(s.claps){c.save();c.font='800 17px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#3a2410';c.fillStyle='#ffe59a'
    CLAPS.forEach(([dx,dy,at,w])=>{const q=span(s.claps,at,at+.45);if(q<=0||q>=1)return;c.globalAlpha=Math.sin(q*Math.PI);c.strokeText(w,200+dx,cy+dy-q*14);c.fillText(w,200+dx,cy+dy-q*14)});c.restore()}
  }
+ // The Jade Lion as the elder remembers him: the day goes dark and he stands over the square.
+ function memory(r,q,cy){
+  c.save();c.globalAlpha=q;c.fillStyle='rgba(3,20,18,.62)';c.fillRect(-gameHUD.wing-20,-20,gameHUD.width+40,gameHUD.height+40)
+  const x=200,y=cy-120,g=c.createRadialGradient(x,y-40,10,x,y-40,190);g.addColorStop(0,'#6dffd08c');g.addColorStop(1,'#6dffd000');c.fillStyle=g;c.fillRect(x-190,y-230,380,380)
+  c.globalAlpha=q*.94;c.translate(x,y+(1-q)*30);c.scale(1.9,1.9);drawJadeLion(s0,{...r,x:-60,y:0});c.restore()
+ }
+ const s0={jade:true,region:0,slot:1,boss:true,cycle:0,role:'charge',seed:0,x:0,y:0,t:1,max:1,hp:1,release:0}
  const SHADOW={havoc:[34,9],elder:[24,6],fisher:[24,6],subhuti:[24,6],pine:[24,8]}
  const CLAPS=[[-118,-40,0,'Clap!'],[112,-74,.12,'Clap!'],[-84,-116,.27,'Clap clap!'],[124,6,.4,'Again!'],[-124,24,.52,'Clap!']]
  function wind(x,y,q,t){
@@ -489,7 +569,7 @@ const StoryScenes=(()=>{
  // lines: [second it appears, words]. The sound follows Settings > Music and wind.
  const FILMS={
   birth:{src:'art/film/birth.mp4',focus:[[0,.4],[1.2,.72],[2.6,.62],[3.9,.62],[5,.68],[6.3,.5],[7.5,.4]],lines:[[.2,'High on Flower-Fruit Mountain sat a stone that drank the light of the sun and moon.'],[3.1,'One day it split open.'],[5.2,'Out climbed a monkey, wild and alone, who knew no master.']]},
-  raid:{src:'art/film/raid.mp4',focus:[[0,.35],[1.6,.5],[3.2,.62],[4.8,.62],[6.4,.75],[8,.45],[9.5,.45]],lines:[[.2,'Seven years he slept in the master’s halls, and dreamed of home.'],[2.7,'Then the master said: go.'],[4.6,'But the mountain was already burning.'],[7.3,'The bell rang. No one was left to hear it.']]},
+  raid:{src:'art/film/raid.mp4',focus:[[0,.35],[1.6,.5],[3.2,.62],[4.8,.62],[6.4,.75],[8,.45],[9.5,.45]],lines:[[.2,'Seven years he slept in the master’s halls, and dreamed of home.'],[2.7,'Then the master said: go.'],[4.6,'But the mountain was already burning.'],[7.3,'The bell rang. Only a few got away.']]},
   peach:{src:'art/film/peach.mp4',focus:[[0,.6],[2.4,.55],[4,.8],[5.6,.55],[7.2,.4],[9.5,.6]],lines:[[.2,'East of the hills the peach trees never stop blooming.'],[3.4,'Bandits in red sashes hold the gate.'],[7.4,'They came for the peaches. They stayed for the mountain.']]},
   bamboo:{src:'art/film/bamboo.mp4',focus:[[0,.3],[1.6,.5],[4,.75],[5.4,.6],[6.6,.7],[8,.5]],lines:[[.2,'Beyond the river the bamboo hides everything.'],[3.8,'Havoc’s soldiers wait in the mist.'],[6.6,'And far off, something hums. It has been waiting for a hand.']]}
  }
@@ -644,6 +724,8 @@ const StoryScenes=(()=>{
    play(m[1],null,false,f);return
   }
   if(SCENES[m[1]].lingtai&&!run.subzone){run.wave=5;lingtai.enter(run)}
+  // The village looks different before the lion, after it and after the raid.
+  const wave={stay:4,empty:8,ruins:8}[m[1]];if(wave)run.wave=wave
   play(m[1])
  }
  addEventListener('hashchange',preview);setTimeout(preview)
