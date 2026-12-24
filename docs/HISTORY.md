@@ -980,3 +980,9 @@ Tiles, peach dodge, camp race and sparring made harder on request; fishing untou
 
 ## A clear start on Map 1 (v95, 2026-12-24)
 Hayden: "after the cut scene you kinda just get placed randomly at the start. we get told to go red ridge but we dont know what direction that is". The opening scene (`seal`) now happens at the starting spot; the view flies to the sealed bridge and to the first camp and back (`fly` steps). The elder names Smoldering Foothill, west. Havoc walks off down the west road. opening-trail.js: footprints, toys, a burnt cart, a cold campfire, smoke over the camp, the first gust for free, the map cleared along the road. All gone after camp 1. No guide, arrow or marker, on purpose. #start plays it unsaved: replays can now hold the four camps, and `Fighter.checkpoint` does nothing in a replay.
+
+## Combat fixes: retreat, combo, dodge flash, free Sunder (2026-12-24, on v95)
+- Retreat from a foothill camp or patrol showed DEFEAT and gave full health at a shrine. Now he stands on the road outside with the health he had; the camp starts over and used brews stay used. Closing the game mid-fight does the same.
+- Disciple, Warrior and Monkey King have the four-hit combo (hit 3 reaches everyone close, hit 4 is the big one and knocks back). Damage per second measured within 2% of v95.
+- An enemy lights up jade for exactly the moment a roll counts as perfect. Gold was tried first and got lost on the sand. Havoc's gales and thrown blade now count only when they are about to hit, not for their whole flight.
+- One free Sunder Slam in the first camp, put into an empty slot.

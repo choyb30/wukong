@@ -225,7 +225,8 @@ const gameHUD=(()=>{
  // What a Qi diamond shows now. A low bar stays tappable, so the game can say NEED 25 QI.
  function qiView(r,q){
   const wait=Math.ceil(Math.max(0,r.qiCd?.[q.key]||0))
-  return {wait,low:lastQi<q.cost,off:wait>0||!!(r.stone||r.dying||r.cloudTarget||r.animal||r.qiCast)}
+  const free=HabitQi.free(r,q.key)
+  return {wait,free,low:!free&&lastQi<q.cost,off:wait>0||!!(r.stone||r.dying||r.cloudTarget||r.animal||r.qiCast)}
  }
  function glyph(node,q,icon){
   const want=q?q.key:icon
@@ -285,10 +286,10 @@ const gameHUD=(()=>{
     const q=empty?null:qiSkill(k),view=q&&qiView(r,q)
     const src=!empty&&!q?el('skills').children[k-5]:null
     glyph(glyphEl,q,empty?'+':(src?.firstChild?.textContent||'✦'))
-    text(lblEl,empty?'Equip':q?(view.wait?view.wait+'s':q.cost+' Qi'):labels[k])
+    text(lblEl,empty?'Equip':q?(view.wait?view.wait+'s':view.free?'Free':q.cost+' Qi'):labels[k])
     btn.disabled=q?view.off:!!src?.disabled
     btn.classList.toggle('qiLow',!!view?.low)
-    btn.setAttribute('aria-label',empty?'Ability slot '+(i+1)+', empty':labels[k]+(q?', '+q.cost+' Qi':''))
+    btn.setAttribute('aria-label',empty?'Ability slot '+(i+1)+', empty':labels[k]+(q?', '+(view.free?'free this time':q.cost+' Qi'):''))
     btn.dataset.ability=empty?'empty':labels[k]
     // Sync Bird's-Eye Map quick-equip buttons
     const mapBtn=row.children[i]?.firstChild
@@ -302,7 +303,10 @@ const gameHUD=(()=>{
  }
 
  return {
-  loadout:current,qiSkills:QI,live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,
+  loadout:current,qiSkills:QI,
+  // Puts a skill into an empty slot; never replaces one the player chose.
+  lend(k){const i=skillPair.findIndex(s=>s===null||!!requirement(s));if(i>=0&&!skillPair.includes(k)){skillPair[i]=k;savePair();stamp=''}},
+  live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,
   // The fight waits while you choose a skill.
   get picking(){return !picker.hidden&&!!run&&!run.travel},
   center(){return this.live?Math.round(this.height/2)+(run.travel?0:16):260},
