@@ -150,6 +150,8 @@ function migrate(x){
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
+ // The Frost Wolf King (2026-12-24): since when he walks with Wukong, and how many full days he has seen. Older saves have none.
+ if(x.wolf)x.wolf={won:x.wolf.won===true,from:/^\d{4}-\d{2}-\d{2}$/.test(x.wolf.from)?x.wolf.from:key(0),trust:Number.isSafeInteger(x.wolf.trust)&&x.wolf.trust>0?x.wolf.trust:0,step:[1,2,3].includes(x.wolf.step)?x.wolf.step:1}
  // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
  if(x.village)x.village=VillageGames.clean(x.village)
  x.version=SAVE_VERSION
@@ -3530,6 +3532,7 @@ function mapBuild(level,forts=false){
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild)MapMatch.tidy(wild)
  if(wild)window.MonkeyVillage?.roads(wild)   // the monkey village: its lanes, floors and buildings
+ if(wild)window.WolfCave?.roads(wild,nodes)   // the track from Havoc's broken back fence to the ice cave
  if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
@@ -3832,7 +3835,7 @@ function mapBuild(level,forts=false){
    const land=biomeOf(o.x,o.y);if(land.snow>=.5?COLD[o.kind]:land.snow<.3&&WARM[o.kind])o.kind=swap
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
-  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes);window.MonkeyVillage?.clear(X,Y,out,wild)
+  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes);window.MonkeyVillage?.clear(X,Y,out,wild);window.WolfCave?.clear(X,Y,out)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3893,7 +3896,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -5544,6 +5547,7 @@ function mapSpeed(r,push,touch){
  return MAP_WALK*Math.min(1,push/12)*(1-t)+top*t
 }
 function explore(r,dt,x,y){
+ if(r.den)return WolfCave.explore(r,dt,x,y)   // inside the ice cave (wolf-cave.js)
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
  if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
@@ -6276,6 +6280,7 @@ function propsView(m,r,cy,h,front){
  if(front!==undefined)window.OpeningTrail?.draw(c,r,cy,h,front)
  window.SnowCamp?.draw(c,r,cy,h,front)
  window.NorthRoad?.draw(c,r,cy,h,front)
+ window.WolfCave?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
  if(r.mini&&front!==undefined)VillageGames.draw(c,r,cy,front)
  if(front)window.MonkeyVillage?.haze(c,r,h)
@@ -6308,6 +6313,7 @@ function ridgeView(r){
  c.restore()
 }
 function walkView(r){
+ if(r.den)return WolfCave.view(r)
  if(window.JadeSeal?.atBank(r))return JadeSeal.paintBank(r)
  const m=r.land,n=goal(r),h=gameHUD.height,cy=gameHUD.center(),q=mission(r)
  signCount=0;collectSigns=!!m.wild&&!r.subzone
@@ -6623,7 +6629,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.guard||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.den||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)

@@ -4,7 +4,7 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,wolf:.33,scout:.25,pale:.23}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
@@ -18,10 +18,11 @@ const StoryScenes=(()=>{
   pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
  // Once Wukong evolves, his own portrait is used: [file, the part of it to show].
  const FORMS=[null,['infant',[48,11,333,235]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
+ const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415]]},extra={}   // portraits in files of their own
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',pale:()=>'Young Monkey'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pale:()=>'Young Monkey'}
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
  const quiet=navigator.webdriver&&!/[?&]scenes\b/.test(location.search)
@@ -352,6 +353,7 @@ const StoryScenes=(()=>{
  // ---- Text box ----
  let el,job=null
  function build(){
+  if(run?.den)for(const n in EXTRA)if(!extra[n]){extra[n]=SeaMemory.image();extra[n].src=EXTRA[n][0]}
   if(el)return
   if(!faces.src){faces.src='art/story-faces.webp';kids.src='art/story-kids.webp'}
   el=document.createElement('div');el.id='storyScene';el.hidden=true
@@ -367,8 +369,8 @@ const StoryScenes=(()=>{
   if(e.key==='Escape')end();else if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();next()}
  },true)
  function face(name,who){
-  const form=who==='hero'&&own?.naturalWidth?FORMS[formStage]:null,pic=form?own:faces
-  const cv=el.querySelector('canvas'),box=form?form[1]:FACES[name],left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
+  const form=who==='hero'&&own?.naturalWidth?FORMS[formStage]:null,more=EXTRA[who],pic=form?own:more?extra[who]:faces
+  const cv=el.querySelector('canvas'),box=form?form[1]:more?more[1]:FACES[name],left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
   const h=Math.round(Math.max(120,innerHeight*(innerHeight<520?1.7:1)*FACE[who])),w=Math.round(h*box[2]/box[3])
   cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px'
   const g=cv.getContext('2d');g.imageSmoothingQuality='high'
@@ -411,6 +413,7 @@ const StoryScenes=(()=>{
  // Paint the ground under the black screen, a few milliseconds per frame. True when nothing is missing.
  function ground(){
   const r=job.r,m=r.land,cy=gameHUD.center(),began=performance.now()
+  if(r.den)return true
   for(let j=Math.floor((r.py-cy)/512);j*512<r.py-cy+gameHUD.height;j++)for(let i=Math.floor((r.px-200-gameHUD.wing)/512);i*512<r.px+200+gameHUD.wing;i++){
    const k=i+','+j;if(m.tiles.has(k))continue
    if(performance.now()-began>20)return false
@@ -522,7 +525,7 @@ const StoryScenes=(()=>{
   const r=job.r,s=job.stage
   r.time+=dt;r.fxTime=(r.fxTime||0)+dt;ArenaMist.tick(r,dt)
   if(job.phase==='in'){job.black+=dt/FADE;if(job.black>=1){job.black=1;job.phase='load';if(s.hour!==undefined){job.hour=mountainTime.hour;mountainTime.set(s.hour)}place({px:s.x+s.hero.x,py:s.y+s.hero.y});r.face=1}}
-  else if(job.phase==='load'){if((job.scene.here||ground())&&faces.complete&&kids.complete&&(!own||own.complete)){job.phase='play';step1()}}
+  else if(job.phase==='load'){if((job.scene.here||ground())&&faces.complete&&kids.complete&&(!own||own.complete)&&Object.values(extra).every(i=>i.complete)){job.phase='play';step1()}}
   else if(job.phase==='out'){job.black+=dt/FADE;if(job.black>=1&&job.on){cutTo(job.on)}else if(job.black>=1){job.black=1;job.phase='back';if(job.hour!==undefined){mountainTime.set(job.hour);job.hour=undefined}place(job.home)}}
   else if(job.phase==='back'){if(ground()){paintSafe();el.querySelector('.ssBlack').style.opacity=0;close(true);return}}
   else{
@@ -586,6 +589,7 @@ const StoryScenes=(()=>{
    const alpha=a.a??1;if(alpha<=0)continue
    const x=ox+a.x,y=oy+a.y
    c.save();c.globalAlpha=alpha
+   if(a.draw){a.draw(c,x,y,t);c.restore();continue}
    if(a.me){c.restore();heroWas({...r,x,y});continue}
    if(n==='ball'){OpeningTrail.thing(c,'ball',x,y-(a.hop||0),22,a.turn||0);c.restore();continue}
    if(a.troop){Troop.draw(c,a.troop,x,y-(a.hop||0),{face:a.left?-1:1,walk:a.walk||0,special:a.special,time:t});c.restore();continue}
