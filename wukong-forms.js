@@ -132,6 +132,9 @@ const WukongForms=(()=>{
   if(r.swing>0){
    const q=1-Math.min(1,r.swing),[a,b,d]=swingAt[form]
    // Bare hands: left and right punches in turn, with a step in. The blow lands at .45.
+   // Hit 3 of the combo is a wide hook from a wind-up, hit 4 a long lunging punch.
+   if(has(form,'hook')&&r.combo===2)return q<.24?{key:'attack0',x:-2}:q<.74?{key:'hook',x:LUNGE[form]*1.3,tilt:.05}:{key:'jab0',x:LUNGE[form]*.5}
+   if(has(form,'hook')&&r.combo===3)return q<.36?{key:'attack0',x:-6*q/.36,sy:.96}:q<.76?{key:'jab1',x:LUNGE[form]*2.1,sx:1.06,tilt:.05}:{key:'attack3',x:LUNGE[form]}
    if(has(form,'hook'))return q>PUNCH_AT[0]&&q<PUNCH_AT[1]?{key:r.hand<0?'hook':'jab1',x:LUNGE[form]}:{key:'jab0',x:q<.5?0:LUNGE[form]*.4}
    return {key:'attack'+(q<a?0:q<b?1:q<d?2:3),x:3*Math.sin(q*Math.PI)}
   }

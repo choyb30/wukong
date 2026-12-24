@@ -437,6 +437,8 @@ const SnowGuards=(()=>{
  HavocBoss.falling=(r,dt)=>guard(r.fallen)?falling(r,dt):was.falling(r,dt)
  HavocBoss.ground=(g,r)=>{was.ground(g,r);ground(g,r)}
  HavocBoss.air=(g,r)=>{was.air(g,r);air(g,r)}
- return {KINDS,PLANS,foe,prepare,ready,tick,mind,moves:{yakSlam,yakQuake,yakSweep,yakCharge,yakSpin,leoSlash,leoPounce,leoStalk,leoCross,leoVanish,leoKnives,owlBlast,owlWhirl,owlHook,owlWisps,owlDive,owlSpikes}}
+ // Shared with the Frost Wolf King (wolf-fight.js).
+ const kit={away,angle,look,show,wait,hit,shake,warn,windup,strike,rest,tired,settle,flurry,snow,flat,crystal,load:()=>{if(!iceArt.src)iceArt.src='art/guard-ice.webp'}}
+ return {kit,KINDS,PLANS,foe,prepare,ready,tick,mind,moves:{yakSlam,yakQuake,yakSweep,yakCharge,yakSpin,leoSlash,leoPounce,leoStalk,leoCross,leoVanish,leoKnives,owlBlast,owlWhirl,owlHook,owlWisps,owlDive,owlSpikes}}
 })()
 window.SnowGuards=SnowGuards

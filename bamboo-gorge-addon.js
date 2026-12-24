@@ -1482,14 +1482,14 @@ function idle(g,row,x,y,left){
  g.drawImage(enemies,(row-1)*224,0,224,224,-size/2,-size*[0,.9,.935,.96,.966,.98][row],size,size)
  g.restore()
 }
-function paintPose(g,row,frame,x,y,left,flash=false){
+function paintPose(g,row,frame,x,y,left,flash=false,glow=false){
  const [sx,sy,right,bottom,px,py,height]=poses[row][frame]
  const scale=55*scales[row]/height
  g.save();g.translate(x,y);if(left)g.scale(-1,1)
  fade(g,0,1,22*scales[row],6*scales[row],'#30261c55')
  if(flash)g.globalAlpha*=.7
  g.scale(scale,scale)
- g.drawImage(attacks,sx,sy,right-sx,bottom-sy,sx-px,sy-py,right-sx,bottom-sy)
+ MobAnim.lit(g,glow,attacks,sx,sy,right-sx,bottom-sy,sx-px,sy-py,right-sx,bottom-sy)
  g.restore()
 }
 function fightPose(g,f,size,row){
@@ -1502,7 +1502,7 @@ function fightPose(g,f,size,row){
  if(!pre&&!f.ringing&&t>=active+impact+recover){
   if(a?.flash)g.globalAlpha*=.68
   idle(g,row,0,foot,left)
- }else paintPose(g,row,frame,0,foot,left,a?.flash)
+ }else paintPose(g,row,frame,0,foot,left,a?.flash,dodgeOpens(f,run))
  if(pre&&row>=3){
   const x=left?-5:5,y=foot-41*scales[row]
   fade(g,x,y,13,7,'#fc372ab5');stroke(g,x-7,y,x+7,y,'#ffe4aa',1)

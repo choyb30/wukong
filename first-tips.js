@@ -11,6 +11,7 @@ const FirstTips=(()=>{
  // when: it is time to show it. used: the player has already done it, so the tip goes away.
  const TIPS=[
   {id:'brew',fight:true,text:'Hurt? Tap <b>Brew</b> to heal.',when:r=>!!r&&!r.travel&&!r.ravine&&hurt(r)&&!$('dBrew').disabled,used:r=>(r.fighter?.drinks||r.healsUsed||0)>0},
+  {id:'sunder',fight:true,text:'Your first <b>Sunder Slam</b> is free. Tap it when they crowd you. After that, <b>habits</b> pay for it.',when:r=>HabitQi.free(r,'sunder')&&r.foes.length>0&&gameHUD.loadout().includes(15),used:()=>!!run?.fighter?.taste},
   // The first meeting with each kind of patrol mob.
   ...[['Scout','<b>Rusher.</b> He charges in a line. Step to the side.'],['Faker','<b>Faker.</b> He holds his blow. Wait for it, then dodge.'],
    ['Vanguard','<b>Shield.</b> Break it with a Heavy: hold, then let go.'],['Slinger','<b>Thrower.</b> Keep moving and reach him first.'],

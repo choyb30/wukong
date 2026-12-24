@@ -96,7 +96,7 @@ const SnowCamp=(()=>{
    if(Math.abs(u-LEFT)<18)return true
    for(let i=0;i<3;i++)if(Math.abs(u-GATES[i])<18&&!(v>DOOR[0]+6&&v<DOOR[1]-4&&run&&open(run,i)))return true
   }
-  if(u>RIGHT+4&&Math.abs(Math.hypot(u,v)-RING)<17)return true
+  if(u>RIGHT+4&&Math.abs(Math.hypot(u,v)-RING)<17&&!window.WolfCave?.hole(u,v))return true
   if(Math.abs(u)<100&&v>-380&&v<-266)return true   // the throne's stone platform
   for(const [kind,a,b] of PIECES){const w=BLOCK[kind];if(w&&Math.abs(u-a)<w+9&&v>b-w*.55-6&&v<b+12)return true}
   return false
@@ -173,7 +173,7 @@ const SnowCamp=(()=>{
  }
  const aimWas=routeAim
  routeAim=function(r){
-  if(r.wave===9&&quest(r)&&N&&near(r,900)){
+  if(r.wave===9&&quest(r)&&N&&near(r,900)&&(!window.WolfCave?.beaten(r)||inside(r.px,r.py))){
    const u=r.px-N.x,v=r.py-N.y,way=(WAY_IN[0]+WAY_IN[1])/2,i=turn(r),to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(!inside(r.px,r.py)){
     if(v>SOUTH+30)return Math.abs(u-way)<30||v<SOUTH+60?Math.abs(u-way)<40?to(way,SOUTH-80):to(way,SOUTH+75):to(way,SOUTH+75)
@@ -237,11 +237,12 @@ const SnowCamp=(()=>{
   g.drawImage(floorArt,N.x+LEFT-pad,N.y+TOP-pad,W,H)
  }
  const BARS=[[22,6],[38,6],[54,6],[71,7],[87,13],[108,10],[125,6],[140,6],[156,10],[173,14]]   // where the front bars are in the cage picture
- const freed=(r,o)=>o.yard<3&&beaten(r,o.yard)
+ const freed=(r,o)=>o.yard<3&&beaten(r,o.yard)||empty(r)
+ const empty=r=>!!window.WolfCave?.quest(r)   // Havoc is dead: everyone has gone home
  // A caged child sits behind the bars. Once the yard is won the door stands open and they jump about outside.
  function cage(g,o,r,t){
   const fell=r.camp?.fell
-  caged(g,o,freed(r,o),fell?.guard===o.yard?r.time-fell.t:9,t)
+  caged(g,o,freed(r,o),fell?.guard===o.yard?r.time-fell.t:9,t,null,empty(r))
  }
  // body, when given, draws one captive; gone leaves the open cage empty. Also used by north-road.js.
  function caged(g,o,free,since,t,body,gone){
@@ -290,7 +291,7 @@ const SnowCamp=(()=>{
   const {x,y,kind}=o
   if(kind==='panel')panel(g,x,y,o.w)
   else if(kind==='stakes')stakes(g,x,y,o.seed)
-  else if(kind==='pair'){const side=(x-N.x)/RING*5;stake(g,o.seed*2+5,x-7-side,y-3,.5);stake(g,o.seed*2+1,x+7-side,y-2,.5);stake(g,o.seed*2,x-3+side,y+3,.54);stake(g,o.seed*2+3,x+8+side,y+4,.5)}
+  else if(kind==='pair'){if(window.WolfCave?.hole(x-N.x,y-N.y))return;const side=(x-N.x)/RING*5;stake(g,o.seed*2+5,x-7-side,y-3,.5);stake(g,o.seed*2+1,x+7-side,y-2,.5);stake(g,o.seed*2,x-3+side,y+3,.54);stake(g,o.seed*2+3,x+8+side,y+4,.5)}
   else if(kind==='door')door(g,x,N.y+6,o.half,open(r,o.gate))
   else if(kind==='throne'){
    if(!loaded(gates))return

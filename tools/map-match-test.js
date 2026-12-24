@@ -5,7 +5,7 @@ const {chromium}=require('playwright')
  const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'}),errors=[];let failed=0
  const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>/placeholder has no room/.test(m.text())&&errors.push(m.text()))
- await p.goto((process.env.URL||'http://127.0.0.1:8000/')+'?nosplash#game');await p.waitForTimeout(900);await p.evaluate(()=>{db.bridges=true;startFight()});await p.waitForTimeout(400)
+ await p.goto((process.env.URL||'http://127.0.0.1:8000/')+'?nosplash#game');await p.waitForTimeout(900);await p.evaluate(()=>{db.bridges=true;startFight();run.collected.push(190);run.fighter=null});await p.waitForTimeout(400)
  const r=await p.evaluate(()=>{
   active=false
   const L=run.land,w=L.wild,out={count:w.placeholders.length,sites:MapMatch.SITES.length,blocked:[],unreachable:[],moved:[],places:[]}
