@@ -9,6 +9,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## Softer, darker shadow under Wukong (2026-12-24)
+The hard flat oval became one soft dark pad (`SHADOW` and `shade` in wukong-forms.js), painted once and sized to his form. Hayden picked it over a stronger one; no glow, ring or outline.
+
 ## Monkey village and five games (v92, 2026-12-24)
 Hayden's idea: a big village as training camp and temporary home while the Jade Lion holds the cave. monkey-village.js draws it in three looks that follow the story. village-games.js holds Painted Tiles (his idea), peach dodge, camp race, sparring and fishing. Only for fun: trophies, best scores and tales, never XP, Qi, copper or power. In quest 9 Elder Gibbon and the tea vendor are gone, and the orchard, race and sparring games are closed until the troop is back. After the story the village can be visited in practice mode, in its full look. Old village scenery is removed in `clear`, not in the lists that made it.
 
