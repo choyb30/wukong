@@ -745,7 +745,7 @@ function route(){
  const lessons=location.hash==='#lingtai'
  const valleyMatch=location.hash.match(/^#valley(?:-(fight-)?([LC][1-5]))?$/i),valley=!!valleyMatch
  const foothillMatch=location.hash.match(/^#foothills-fight-([1-4])$/i)
- const combatDemo=location.hash.match(/^#combat(?:-(tap|charge|dodge|hit|death|defeated|ignite|dissolve|sunder|pillar|decoy))?$/i)
+ const combatDemo=location.hash.match(/^#combat(?:-(tap|charge|dodge|hit|death|defeated|ignite|dissolve|sunder|pillar|decoy))?$|^#(staff)(?:-([1-5]))?$/i)   // #staff-1 to -5: his five forms fighting with the staff
  const sneak=location.hash==='#stealth',launch=lessons||falls||trails||sneak||valley||!!foothillMatch||!!combatDemo||location.hash==='#quests'
  if(launch)history.replaceState(null,'','#game')
  let play=location.hash==='#game'
@@ -775,7 +775,8 @@ function route(){
   if(!run)startMountainReplay()
   if(run){
    active=true;panel.innerHTML='';run.pvPreview=true
-   const mode=(combatDemo[1]||'').toLowerCase()
+   const mode=(combatDemo[1]||combatDemo[2]||'').toLowerCase()
+   if(mode==='staff'){StaffMoves.test();if(combatDemo[3])formStage=combatDemo[3]-1}
    const camp=run.land.wild?.peachValley?.byId?.C1
    if(camp&&window.PeachValley){
     PeachValley.warp('C1')
@@ -8443,6 +8444,7 @@ function step(dt){
  if((r.land?.wild||r.subzone)&&!r.travel?.full)mountainTime.advance(dt)
  let x=drag?drag.x-drag.a:+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=drag?drag.y-drag.b:+keys.has('ArrowDown')-keys.has('ArrowUp'),m=Math.hypot(x,y)
  if(r.vista){r.time+=dt;return}
+ if(StaffMoves.tick(r,dt))return   // he is pulling the staff out of his ear
  if(r.hall&&r.travel)return hallWalk(r,dt,x,y)
  if(r.travel)return r.travel.full?undefined:explore(r,dt,x,y)
  tickArts(r,dt)
