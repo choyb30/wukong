@@ -21,15 +21,15 @@ const StaffMoves=(()=>{
  const WHIRL={turns:1.5,end:.84}   // hit 3: turns around his fist, and when it stops
  const THRUST=[[.1,'guard',-1],[.24,'coil',-3],[.36,'half',0],[.68,'thrust',1],[.82,'half',.5],[9,'guard',.3]]   // [until, picture, step in]
  const BACK={x:-3,y:.5,turn:.72}   // the staff across his back while he runs in a fight: place (y in parts of his height) and slant
- // Carried in his right hand on the map (Settings > Carry the staff). Per way he faces: [slant in degrees walking, running,
+ // Carried in his right hand on the map (Settings > Carry the staff). Per way he faces: [slant in degrees,
  // how far below its middle he holds it]. 0 = upright, 90 = level and pointing where he goes.
- const CARRY={side:[66,76,0],down:[-13,-20,.2],downright:[80,86,.02],up:[13,20,.2],upright:[56,60,.05],idle:[-2,-2]}
- // Running, he has it over his right shoulder: fist by his jaw, the short end up behind his neck, the long end sloping down.
- // [slant, how far below its middle he holds it (minus = above), how it lies: 'back' over his back, 'under' behind him, 'past' under his head but over his cape]
- const RUN={side:[60,-.16,'past'],down:[60,-.14,'under'],downright:[62,-.16,'past'],up:[-60,-.14,'back'],upright:[-58,-.14,'back']}
+ const CARRY={side:[66,0],down:[-13,.2],downright:[80,.02],up:[13,.2],upright:[56,.05],idle:[-2]}
+ // Running, his fist is down at his right hip and the staff slants across his back, from his left shoulder to his right knee
+ // (Hayden's drawing). slant in degrees from upright, long = how much of its length shows, grip as above
+ // (away: seen from behind; near: seen from the front or the side, where his body hides the upper half).
+ const RUN={slant:54,long:.82,away:.04,near:-.12,small:-.2}   // small: the first form, seen from behind, so it stays off his big head
  const ARM=4                       // degrees the staff rocks with his arm
  const FINGERS=8.5                 // size of the patch of hand painted over the staff (in his pictures)
- const FIST=11.5                   // the same for his raised fist when he runs
  const SETTLE=14                   // how quickly the staff swings to a new slant when he turns
  // ==============================
  const names=['awakening','infant','disciple','warrior','monkeyking']
@@ -52,14 +52,17 @@ const StaffMoves=(()=>{
   warrior:{"walk0":[-47,-98],"walk1":[-25,-95],"walk2":[-48,-97],"walk3":[-14,-94],"walkdown0":[-49,-104],"walkdown1":[-43,-104],"walkdown2":[-48,-103],"walkdown3":[-46,-103],"walkup1":[51,-103],"walkup2":[53,-103],"walkup3":[49,-103],"walkdownright0":[-43,-99],"walkdownright1":[-39,-99],"walkdownright2":[-44,-98],"walkdownright3":[-20,-92],"walkupright0":[54,-98],"walkupright1":[51,-95],"walkupright2":[51,-96],"walkupright3":[51,-94],"run0":[-62,-115],"run1":[-52,-116],"run2":[-64,-116],"run3":[-50,-114],"rundown0":[-23,-145],"rundown1":[-20,-142],"rundown2":[-53,-113],"rundown3":[-21,-144],"runup1":[53,-109],"runup2":[56,-109],"runup3":[56,-109,1],"rundownright0":[-58,-116],"rundownright1":[-53,-114],"rundownright2":[-56,-114],"rundownright3":[-51,-111],"runupright0":[75,-149],"runupright1":[72,-113],"runupright2":[73,-140],"runupright3":[68,-139],"idle0":[-34,-96],"idle1":[-36,-99],"idle2":[-34,-98],"idle3":[-34,-96],"walkup0":[49,-108],"runup0":[53,-109,1]},
   monkeyking:{"walk0":[-40,-94],"walk1":[-20,-89],"walk2":[-18,-93],"walk3":[-21,-91],"walkdown0":[-44,-98],"walkdown1":[-44,-97],"walkdown2":[-47,-99],"walkdown3":[-46,-96],"walkup1":[54,-95],"walkup2":[57,-102],"walkup3":[55,-95],"walkdownright0":[-38,-94],"walkdownright1":[-19,-93],"walkdownright2":[-18,-93],"walkdownright3":[-22,-91],"walkupright0":[67,-103],"walkupright1":[54,-94],"walkupright2":[66,-104],"walkupright3":[54,-93],"run0":[-43,-104],"run1":[-15,-102],"run2":[-47,-105],"run3":[-21,-102],"rundown0":[-21,-144],"rundown1":[-49,-104],"rundown2":[-59,-112],"rundown3":[-32,-123],"runup1":[55,-105],"runup2":[58,-110],"runup3":[56,-103],"rundownright0":[-48,-115],"rundownright1":[-40,-112],"rundownright2":[-47,-115],"rundownright3":[-35,-109],"runupright0":[80,-154],"runupright1":[79,-123],"runupright2":[80,-155],"runupright3":[80,-127],"idle0":[-26,-98],"idle1":[-30,-100],"idle2":[-30,-100],"idle3":[-28,-99]}
  }
- // His running pictures with the fist at his shoulder, art/carry-<form>.webp (tools/cut-carry.py), and where that fist is, from his feet.
- const runs={
-  monkeyking:{"run0":[0,772,213,245,123.0,249.0],"run1":[560,519,210,248,118.0,247.0],"run2":[215,772,214,245,124.0,247.0],"run3":[431,772,207,243,121.0,245.0],"rundown0":[349,0,172,258,90.0,257.0],"rundown1":[523,0,173,257,88.0,257.0],"rundown2":[0,0,170,259,79.0,258.0],"rundown3":[172,0,175,259,77.0,258.0],"runup0":[0,519,166,251,74.0,253.0],"runup1":[359,261,166,253,89.0,255.0],"runup2":[178,261,179,255,96.0,255.0],"runup3":[698,0,166,256,92.0,255.0],"rundownright0":[366,519,192,250,113.5,254.0],"rundownright1":[893,261,168,252,106.0,252.0],"rundownright2":[168,519,196,251,114.0,255.0],"rundownright3":[866,0,169,256,108.0,257.0],"runupright0":[772,519,196,247,107.0,253.0],"runupright1":[527,261,179,253,94.0,253.0],"runupright2":[708,261,183,253,99.0,253.0],"runupright3":[0,261,176,256,93.0,256.0]},
+ // Running pictures where that hand swings up in front of him: the arm of another picture is laid over them.
+ // [picture with the low arm, moved right by, the patch as x,y corners from his feet]
+ const chest=[-3,-205,-3,-98,-150,-98,-150,-205],arms={
+  awakening:{'dash1-2':['dash1-1',0,[-3,-118,-3,-72,-150,-72,-150,-118]]},
+  infant:{rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright3',4,[30,-192,39,-192,43,-196,150,-196,150,-90,48,-90,48,-128,30,-138]]},
+  disciple:{rundown0:['rundown1',0,chest],rundown2:['rundown1',0,chest],runupright:['walkupright1',4,[30,-192,39,-192,43,-196,150,-196,150,-90,47,-90,47,-128,30,-138]]},
+  warrior:{rundown0:['rundown2',0,chest],rundown1:['rundown2',0,chest],rundown3:['rundown2',0,chest],runupright:['walkupright1',4,[34,-194,43,-194,47,-198,150,-198,150,-88,43,-88,43,-128,34,-138]]},
+  monkeyking:{rundown0:['rundown1',0,chest],rundown3:['rundown1',0,chest],runupright:['walkupright1',4,[34,-186,43,-186,47,-200,150,-200,150,-84,46,-84,46,-128,34,-138]]},
  }
- const fists={
-  monkeyking:{"run0":[-11,-197],"run1":[-13,-196],"run2":[-12,-196],"run3":[-10,-197],"rundown0":[-55,-183],"rundown1":[-50,-207],"rundown2":[-58,-182],"rundown3":[-60,-203],"runup0":[45,-186],"runup1":[67,-168],"runup2":[71,-189],"runup3":[65,-167],"rundownright0":[-13,-193],"rundownright1":[-14,-191],"rundownright2":[-15,-193],"rundownright3":[-13,-191],"runupright0":[85,-144],"runupright1":[80,-162],"runupright2":[80,-145],"runupright3":[80,-160]},
- }
- const art=[],runArt=[];let loose=null
+ const arm=(form,key)=>arms[names[form]][key]||arms[names[form]][key.replace(/\d$/,'')]
+ const art=[];let loose=null
  const image=src=>{const i=typeof SeaMemory!=='undefined'?SeaMemory.image():new Image();i.src=src;return i}
  const sheet=form=>{loose=loose||image('art/staff.webp');art[form]=art[form]||image('art/staff-'+names[form]+'.webp');return art[form].naturalWidth&&loose.naturalWidth?art[form]:null}
  const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-(1-v)**3,size=form=>WukongForms.HEIGHT[form]/WukongForms.packed[form]
@@ -223,42 +226,34 @@ const StaffMoves=(()=>{
  const carries=r=>!!r.travel&&!r.ravine&&!r.dodge&&carrying(r)
  const slants=new WeakMap()
  // The staff turns to its new slant and grip smoothly instead of jumping.
- function settle(r,want,low,turned){
+ function settle(r,want,low,long,turned){
   const t=r.time||0;let s=slants.get(r.travel)
-  if(!s||s.turned!==turned||t<s.t||t-s.t>.3)slants.set(r.travel,s={at:want,grip:low,turned,t})
-  const q=1-Math.exp(-SETTLE*(t-s.t));s.at+=(want-s.at)*q;s.grip+=(low-s.grip)*q;s.t=t
+  if(!s||s.turned!==turned||t<s.t||t-s.t>.3)slants.set(r.travel,s={at:want,grip:low,long,turned,t})
+  const q=1-Math.exp(-SETTLE*(t-s.t));s.at+=(want-s.at)*q;s.grip+=(low-s.grip)*q;s.long+=(long-s.long)*q;s.t=t
   return s
  }
- // Running with it over his shoulder. False until that form's pictures have loaded: then his usual ones are used.
- const ways=['run','rundown','runup','rundownright','runupright']
- function carryRun(ctx,r,form,key){
-  const name=names[form],dash=/^dash(\d)-(\d)/.exec(key),k=dash?ways[dash[1]]+dash[2]:key,f=runs[name]?.[k]
-  if(!f||!sheet(form))return false
-  const img=runArt[form]=runArt[form]||image('art/carry-'+name+'.webp')
-  if(!img.naturalWidth)return false
-  const z=size(form),[x,y]=fists[name][k],[slant,hold,lie]=RUN[k.replace(/^run|\d$/g,'')||'side']
-  const s=settle(r,slant+ARM*Math.sin(r.walk*.75),hold,r.face||1)
-  const body=()=>ctx.drawImage(img,f[0],f[1],f[2],f[3],-f[4]*z,-f[5]*z,f[2]*z,f[3]*z)
-  const staff=()=>{ctx.save();ctx.translate(x*z,y*z);rod(ctx,form,1,s.at*RAD,1,s.grip);ctx.restore()}
-  const only=(clip,paint)=>{ctx.save();ctx.beginPath();clip();ctx.clip();paint();ctx.restore()}
-  if(lie!=='back')staff()
-  body()
-  if(lie==='back')staff()
-  if(lie==='past')only(()=>ctx.rect(x*z-400,y*z-400,400,800),staff)
-  only(()=>ctx.arc(x*z,y*z,FIST*z,0,7),body)
-  return true
+ // His picture while he carries it: draw(key) draws one of his pictures.
+ function body(ctx,form,key,draw){
+  const swap=arm(form,key);if(!swap)return draw(key)
+  const k=size(form),edge=()=>{const c=swap[2];ctx.moveTo(c[0]*k,c[1]*k);for(let i=2;i<c.length;i+=2)ctx.lineTo(c[i]*k,c[i+1]*k);ctx.closePath()}
+  ctx.save();ctx.beginPath();ctx.rect(-400,-400,800,800);edge();ctx.clip('evenodd');draw(key);ctx.restore()
+  ctx.save();ctx.beginPath();edge();ctx.clip();ctx.translate(swap[1]*k,0);draw(swap[0]);ctx.restore()
  }
  function held(ctx,r,form,key,again,under){
-  const hand=hands[names[form]][key];if(!sheet(form))return
+  const swap=arm(form,key),own=hands[names[form]][swap?.[0]||key];if(!sheet(form))return
+  const hand=swap&&own?[own[0]+swap[1],own[1]]:own
   if(!hand){if(under)slung(ctx,form);return}
-  if(under!==!!hand[2])return
   const left=/left\d$/.test(key),row=/^dash(\d)/.exec(key)?.[1],fast=row!=null||form>0&&key.startsWith('run')
   const kind=row!=null?['side','down','up','downright','upright'][row]:key.replace(/^(walk|run)|\d$/g,'').replace('left','right')||'side'
-  const [walk,run,grip]=CARRY[kind],k=size(form),side=left?-1:1
-  const want=side*((fast?run:walk)+(r.walk?ARM*Math.sin(r.walk*.75):0)),turned=(r.face||1)*side
-  const low=kind==='idle'?.5+hand[1]/LONG[form]:grip   // standing still, it rests on the ground
-  const s=settle(r,want,low,turned)
-  ctx.save();ctx.translate(hand[0]*k,hand[1]*k);rod(ctx,form,1,s.at*RAD,1,s.grip);ctx.restore()
+  const away=kind.startsWith('up'),halves=fast&&!away
+  if(!halves&&under!==(!fast&&!!hand[2]))return
+  const [walk,grip]=CARRY[kind],k=size(form),side=left?-1:1
+  const want=fast?(away?-1:1)*RUN.slant:side*walk
+  const low=fast?RUN[!away?'near':form?'away':'small']:kind==='idle'?.5+hand[1]/LONG[form]:grip   // standing still, it rests on the ground
+  const s=settle(r,want+(r.walk?side*ARM*Math.sin(r.walk*.75):0),low,fast?RUN.long:1,(r.face||1)*side)
+  ctx.save();ctx.translate(hand[0]*k,hand[1]*k)
+  if(halves&&!under){ctx.beginPath();ctx.rect(-400,-400,400,800);ctx.clip()}   // the end behind him passes in front of his cape
+  rod(ctx,form,s.long,s.at*RAD,1,s.grip);ctx.restore()
   if(under)return
   ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS*k,0,7);ctx.clip();again();ctx.restore()
  }
@@ -273,6 +268,6 @@ const StaffMoves=(()=>{
   if(!sheet(form))return false
   ctx.save();ctx.translate(x,y);ctx.scale(face,1);frame(ctx,form,drawPose(t));ctx.restore();return true
  }
- return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,carryRun,held,dropped,paint,sheet,test(carry){always=true;carryTest=!!carry}}
+ return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,body,held,dropped,paint,sheet,test(carry){always=true;carryTest=!!carry}}
 })()
 window.StaffMoves=StaffMoves

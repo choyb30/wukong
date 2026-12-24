@@ -236,9 +236,9 @@ const WukongForms=(()=>{
     if(p===armed)return StaffMoves.frame(ctx,form,p)
     const top=armed&&StaffMoves.onTop(r,form)
     if(armed&&!top)StaffMoves.slung(ctx,form)
-    const body=()=>p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)
     const carry=!armed&&window.StaffMoves?.carries(r)&&(p.run?'dash'+p.run.join('-'):p.key)   // the staff in his hand on the map
-    if(carry&&(p.run||/^run/.test(p.key)&&form)&&StaffMoves.carryRun(ctx,r,form,carry))return   // over his shoulder when he runs
+    const picture=key=>key.startsWith('dash')&&form===0?runFrame(ctx,...key.slice(4).split('-').map(Number)):frame(ctx,form,key)
+    const body=()=>carry?StaffMoves.body(ctx,form,carry,picture):p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)
     if(carry)StaffMoves.held(ctx,r,form,carry,body,true)
     body()
     if(carry)StaffMoves.held(ctx,r,form,carry,body,false)
