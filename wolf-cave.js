@@ -260,6 +260,7 @@ const WolfCave=(()=>{
   if(!friend(r)||r.wolf||r.mini)return
   count(r);if(!pal&&r.land.id&&!r.notice){r.message='The wolf came along. He says he was going this way anyway.';r.notice=r.time+5}
   pal??={x:r.px-(r.face||1)*130,y:r.py+10,face:r.face||1,path:[],walk:0,still:0,idle:0}
+  if(pal.busy)Object.assign(pal,{busy:false,leap:null,up:0,howl:0,wave:null,path:[]})   // a fight just ended
   const gap=FOLLOW[step()-1],P=pal.path,tail=P.at(-1)
   if(!tail||Math.hypot(tail.x-r.px,tail.y-r.py)>14)P.push({x:r.px,y:r.py});if(P.length>70)P.shift()
   const d=Math.hypot(r.px-pal.x,r.py-pal.y);pal.sheet=step()===3?'wolfFree':'wolfKing'
@@ -267,7 +268,7 @@ const WolfCave=(()=>{
   if(d<gap||!P.length){pal.still+=dt;pal.moving=0;if(pal.still>1&&d>20)pal.face=r.px<pal.x?-1:1;if(step()<3&&pal.still>5&&!pal.grr&&Math.random()<dt*.06)pal.grr=2.2}
   else{
    pal.still=0;while(P.length>1&&Math.hypot(P[0].x-pal.x,P[0].y-pal.y)<20)P.shift()
-   const t=P[0],m=Math.hypot(t.x-pal.x,t.y-pal.y)||1,v=Math.min(420,Math.max(95,(d-gap)*2.6+90)),s=Math.min(m,v*dt);pal.x+=(t.x-pal.x)/m*s;pal.y+=(t.y-pal.y)/m*s
+   const t=P[0],m=Math.hypot(t.x-pal.x,t.y-pal.y)||1,v=Math.min(560,Math.max(95,(d-gap)*2.6+90)),s=Math.min(m,v*dt);pal.x+=(t.x-pal.x)/m*s;pal.y+=(t.y-pal.y)/m*s
    if(Math.abs(t.x-pal.x)>3)pal.face=t.x<pal.x?-1:1;pal.a=Math.atan2(t.y-pal.y,t.x-pal.x);pal.moving=v;pal.walk+=dt*v/24
   }
   if(pal.grr>0)pal.grr=Math.max(0,pal.grr-dt)
@@ -401,8 +402,6 @@ const WolfCave=(()=>{
  const inFight=r=>pal&&!r.travel&&friend(r)&&!r.roam?.pack?.den
  HavocBoss.ground=(g,r)=>{groundWas(g,r);if(!inFight(r))return;const w=pal.wave;if(w){g.save();g.globalAlpha=Math.max(0,1-w.d/640);g.strokeStyle='#e6fbff';g.lineWidth=5;g.beginPath();g.arc(w.x,w.y+16,w.d,0,7);g.stroke();g.restore()}if(pal.y<=r.y)drawPal(g,0,0)}
  HavocBoss.air=(g,r)=>{airWas(g,r);if(inFight(r)&&pal.y>r.y)drawPal(g,0,0)}
- const endFight=f=>function(){if(pal){pal.busy=false;pal.leap=null;pal.up=0;pal.howl=0;pal.wave=null;pal.path=[]}return f.apply(this,arguments)}
- roamDone=endFight(roamDone)
  function sound(){try{FightSounds.howl?.()}catch{}}
  // ---- Story scenes ----
  const actor=(sheet,frames,tall,at={})=>({x:0,y:0,face:1,a:1,...at,f:frames[0],draw(g,x,y,t){wolfPic(g,x,y-22,sheet,this.f==='walk'?[9,Math.floor(t*6)%4]:this.f==='howl'?[6,2+Math.floor(t*8)%2]:this.f,this.face,tall)}})
