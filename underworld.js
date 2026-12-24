@@ -1,0 +1,518 @@
+// The Underworld, map 2: ground, river, walls, props, light, the map screen and finding the way. Where things are is in
+// underworld-map.js. So far only the layout: no quests, no enemies, and no way in from the game but the link #underworld
+// (or #underworld-NAME with a place's id, such as #underworld-gate). Nothing there is saved.
+// It works like the Dragon Palace (dragon-sea.js): a map of its own with r.subzone 'underworld'. Its ground is painted tile
+// by tile, in steps, like the mountain's. Art: tools/cut-underworld.py, loaded on entry and freed on exit, so keep it out of sw.js.
+const Underworld=(()=>{
+ const D=UnderworldMap,ID='underworld',NAME='The Underworld',M=unitsPerMetre,SIZE=D.SIZE,W=SIZE*M
+ // ===== UNDERWORLD TUNING =====
+ const ROAD={main:50,last:44,loop:44,ways:42,side:31}     // half the width of each class of road, in map steps
+ const LAMPS={main:38,last:46,loop:50,ways:46,side:78}    // metres between the lanterns along it
+ const NIGHT=[104,114,146]                                // how much red, green and blue is left in the dark, out of 255
+ const LAMP_LIGHT='#78ff96',FIRE='#ff8a3c',GOLD='#ffd070',COLD='#9fd8ff'
+ const HERO_LIGHT=210                                     // size of the soft light round Wukong
+ const WATER='#74383e',BANK=44                            // the river's colour; how high its far bank looks
+ const WALL={thick:44,tall:118}                           // the walls, in map steps
+ const FADE=.4                                            // how solid a thing is with Wukong behind it
+ const TREES=170,SPIRES=[190,430]                         // height of a tree, and of the rock spires
+ // =============================
+ const BOX={gate:[0,0,623,567],tower:[627,0,207,524],inn:[838,0,788,508],hall:[0,571,1049,491],spire:[1053,571,216,444],tree:[1273,571,343,424],thin:[0,1066,176,374],wall:[180,1066,1040,325],wheel:[1224,1066,363,307],house:[0,1444,401,300],stall:[405,1444,320,299],hut:[729,1444,398,296],mirror:[1131,1444,208,294],banner:[1343,1444,93,281],shrine:[1440,1444,187,271],lantern:[0,1748,88,244],grave:[92,1748,155,217],boulder:[251,1748,313,191],lily:[568,1748,225,177]}
+ const pt=(x,y)=>({x,y})
+ function hash(a,b,c=0){let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296}
+ // A smooth line through the points, one point about every `gap` metres.
+ function curve(p,gap=4,closed=false){
+  const n=p.length,g=i=>closed?p[(i+n)%n]:p[Math.max(0,Math.min(n-1,i))],out=[]
+  for(let i=0;i<(closed?n:n-1);i++){
+   const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2),m=Math.max(2,Math.round(Math.hypot(c[0]-b[0],c[1]-b[1])/gap)),q=[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6],r=[c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6]
+   for(let k=0;k<m;k++){const t=k/m,u=1-t;out.push([0,1].map(j=>u*u*u*b[j]+3*u*u*t*q[j]+3*u*t*t*r[j]+t*t*t*c[j]))}
+  }
+  if(!closed)out.push(p[n-1]);return out
+ }
+ const area=p=>p.reduce((s,q,i)=>{const o=p[(i+1)%p.length];return s+q[0]*o[1]-o[0]*q[1]},0),sunwise=p=>area(p)<0?p.reverse():p   // all shapes run the same way round, or they would cut holes in each other
+ const trace=(p,k=1,closed=false)=>{const o=new Path2D();p.forEach((q,i)=>i?o.lineTo(q[0]*k,q[1]*k):o.moveTo(q[0]*k,q[1]*k));if(closed)o.closePath();return o}
+
+ // ---------- The plan: worked out once, on the first visit ----------
+ let P=null
+ function plan(){
+  if(P)return P
+  const rivers=D.RIVER.map(([p,half])=>({pts:curve(p),half}))
+  const wet=(x,y)=>{let d=1e9;for(const r of rivers)for(const q of r.pts){const e=Math.hypot(q[0]-x,q[1]-y)-r.half;if(e<d)d=e}return d}
+  // Where a road meets the river it goes straight over, on a bridge.
+  const bridges=[],roads=[]
+  for(const [kind,list] of Object.entries(D.ROADS))for(const raw of list){
+   const pts=curve(raw),out=[];let from=-1
+   for(let i=0;i<pts.length;i++){
+    if(wet(...pts[i])<5){if(from<0)from=Math.max(0,i-1);continue}
+    if(from>=0){
+     const a=pts[from],b=pts[i],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,look=D.BRIDGES.reduce((m,o)=>Math.hypot(o[0]-x,o[1]-y)<Math.hypot(m[0]-x,m[1]-y)?o:m)[2]
+     if(!bridges.some(o=>Math.hypot(o.x-x,o.y-y)<14))bridges.push({x,y,len:Math.hypot(b[0]-a[0],b[1]-a[1])+5,a:Math.atan2(b[1]-a[1],b[0]-a[0]),look,half:look==='thin'?2.3:look==='wood'?3:4.2,ends:[a,b]})
+     from=-1
+    }
+    out.push(pts[i])
+   }
+   roads.push({kind,half:ROAD[kind]/M,pts:out})
+  }
+  // The mask: one dot per metre. Red: he can't go there. Green: keep things off it. Blue: rock masses.
+  const cv=SeaMemory.canvas();cv.width=cv.height=SIZE
+  const g=cv.getContext('2d',{willReadFrequently:true});g.lineJoin=g.lineCap='round';g.fillStyle='#000';g.fillRect(0,0,SIZE,SIZE);g.globalCompositeOperation='lighter'
+  const stroke=(p,w,col,closed)=>{g.strokeStyle=col;g.lineWidth=w;g.stroke(trace(p,1,closed))},round=(x,y,a,b,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,Math.max(.1,a),Math.max(.1,b),0,0,7);g.fill()}
+  const e=D.EDGE;g.strokeStyle='#00f';g.lineWidth=e[1]*2;g.strokeRect(0,0,SIZE,SIZE)
+  for(const [x,y,a,b] of D.PEAKS)round(x,y,a,b,'#00f')
+  for(const r of rivers){stroke(r.pts,r.half*2-2.2,'#f00');stroke(r.pts,r.half*2+5,'#0f0')}
+  for(const [x,y,a,b] of D.POOLS){round(x,y,a-.6,b-.6,'#f00');round(x,y,a+3,b+3,'#0f0')}
+  for(const r of roads)stroke(r.pts,r.half*2+3.5,'#0f0')
+  for(const o of D.PLACES)if(o.yard)round(o.at[0],o.at[1],o.yard[0]+2,o.yard[1]+2,'#0f0')
+  for(const b of bridges)stroke(b.ends,b.half*2+10,'#0f0')
+  g.globalCompositeOperation='source-over'
+  // Buildings. One that would stand in a road or in water moves to the nearest free spot.
+  let px=g.getImageData(0,0,SIZE,SIZE).data
+  const read=(x,y)=>x<0||y<0||x>=SIZE||y>=SIZE?1:px[((y|0)*SIZE+(x|0))*4+1]|px[((y|0)*SIZE+(x|0))*4]
+  const roadAt=(x,y,but)=>{let d=1e9;for(const r of roads)if(r!==but)for(const q of r.pts){const n=Math.hypot(q[0]-x,q[1]-y)-r.half;if(n<d)d=n}return d}
+  const HOUSES=['hall','inn','house','hut','tower','wheel']
+  const things=[],feet=[],moved=[]
+  const DEEP={gate:0,hall:9,inn:7,house:6,hut:6,tower:4,stall:3,shrine:3,wheel:4,mirror:3,grave:1,boulder:4,spire:3,tree:1.4,thin:1.2,banner:.6,lantern:1.1,lily:0}
+  const width=(k,h)=>BOX[k][2]/BOX[k][3]*h/M
+  const free=(k,x,y,h,own)=>{
+   const w=width(k,h)*(k==='tree'||k==='thin'?.12:.47),d=DEEP[k]
+   for(const u of [-w,-w/2,0,w/2,w])for(const v of [-d,-d/2,0,1])if(roadAt(x+u,y+v)<1.2||wet(x+u,y+v)<2||own&&((x+u-own.at[0])/(own.yard?.[0]*.72||1))**2+((y+v-own.at[1])/(own.yard?.[1]*.72||1))**2<1)return false
+   for(const q of D.POOLS)if(((x-q[0])/(q[2]+w))**2+((y-q[1])/(q[3]+d))**2<1)return false
+   if(HOUSES.includes(k)&&things.some(o=>HOUSES.includes(o.k)&&Math.abs(o.x/M-x)<(o.w/M+width(k,h))*.46&&Math.abs(o.y/M-y)<Math.max(9,(o.y/M>y?o.h:h)/M*.8)))return false   // no house hides another
+   return !feet.some(f=>x+w>f[0]-1&&x-w<f[2]+1&&y+1>f[1]-1&&y-d<f[3]+1)
+  }
+  const add=(k,x,y,h,flip,own)=>{
+   if(own!==undefined&&!free(k,x,y,h,own)){
+    let best=null;for(let r=2;r<40&&!best;r+=2)for(let i=0;i<20;i++){const a=i/20*6.283-1.571,u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;if(free(k,u,v,h,own)){best=[u,v];break}}
+    if(best){moved.push([own?.id,k,Math.round(Math.hypot(best[0]-x,best[1]-y))]);[x,y]=best}else{moved.push([own?.id,k,'left out']);return}
+   }
+   const w=width(k,h);things.push({k,x:x*M,y:y*M,h,w:w*M,flip:!!flip})
+   if(DEEP[k]){const q=w*(k==='tree'||k==='thin'?.1:k==='spire'?.4:.46);feet.push([x-q,y-DEEP[k],x+q,y+.3])}
+  }
+  const sites=D.PLACES.map(o=>({...o}));
+  for(const o of sites.slice().sort((a,b)=>(b.main||0)-(a.main||0)))for(const [k,dx,dy,h,flip] of o.things.slice().sort((a,b)=>b[3]-a[3]))add(k,o.at[0]+dx,o.at[1]+dy,h,flip,k==='gate'?undefined:o)
+  // Walls, open where a road comes through.
+  const walls=[]
+  for(const side of D.WALLS.flatMap(w=>w.curve?[w]:w.pts.slice(1).map((b,i)=>({...w,pts:[w.pts[i],b],middle:w.pts.slice(0,4).reduce((s,o)=>s+o[0]/4,0)})))){
+   const w=side
+   const p=w.curve?curve(w.pts,3):w.pts.flatMap((a,i)=>{const b=w.pts[i+1];if(!b)return [a];const n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/3);return Array.from({length:n},(_,k)=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])})
+   let run=[],gap=[]
+   const close=()=>{if(run.length>1)walls.push(run);run=[]},door=()=>{
+    if(!gap.length)return
+    const a=gap[0],b=gap[gap.length-1],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;gap=[]
+    if(Math.abs(b[1]-a[1])<Math.abs(b[0]-a[0])*.6)things.push({k:'gate',x:x*M,y:y*M+16,h:w.gate,w:width('gate',w.gate)*M,flip:false})
+    else for(const q of [a,b])add('lantern',q[0]+(x>(w.middle||0)?5:-5),q[1]+(q===a?-3:3)*Math.sign(b[1]-a[1]),130)
+   }
+   for(const q of p){const wide=roadAt(...q);if(wide<(Math.abs(w.pts[0][0]-w.pts[w.pts.length-1][0])>9?2.4:4.6)){close();gap.push(q)}else{door();run.push(q)}}
+   door();close()
+  }
+  for(const w of walls)stroke(w,WALL.thick/M+1.2,'#ff0')
+  for(const f of feet){g.fillStyle='#ff0';g.fillRect(f[0],f[1],f[2]-f[0],f[3]-f[1])}
+  // Lanterns along the roads, left and right in turn.
+  const lamps=[]
+  const lamp=(x,y,size,col=LAMP_LIGHT,up=70)=>lamps.push({x,y:y-up,size,col})
+  for(const b of bridges)for(const [q,s] of [[b.ends[0],-1],[b.ends[1],1]])for(const k of [-1,1])add('lantern',q[0]+Math.cos(b.a)*s*3-Math.sin(b.a)*k*(b.half+2),q[1]+Math.sin(b.a)*s*3+Math.cos(b.a)*k*(b.half+2),110)
+  const inYard=(x,y)=>D.PLACES.some(o=>o.yard&&((x-o.at[0])/(o.yard[0]+3))**2+((y-o.at[1])/(o.yard[1]+3))**2<1)
+  for(const r of roads){
+   let since=LAMPS[r.kind]*.5,side=1
+   for(let i=1;i<r.pts.length;i++){
+    const a=r.pts[i-1],b=r.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);since+=l;if(since<LAMPS[r.kind]||l>9)continue
+    const u=(b[0]-a[0])/l,v=(b[1]-a[1])/l
+    for(const s of [side,-side]){const x=b[0]-v*s*(r.half+1.9),y=b[1]+u*s*(r.half+1.9);if(inYard(x,y)||roadAt(x,y)<1.3||roadAt(x,y,r)<4||wet(x,y)<2||feet.some(f=>x>f[0]-2&&x<f[2]+2&&y>f[1]-2&&y<f[3]+2)||things.some(o=>o.k==='lantern'&&Math.hypot(o.x/M-x,o.y/M-y)<16))continue;add('lantern',x,y,100);since=0;side=-s;break}
+   }
+  }
+  for(const o of things){
+   if(o.k==='lantern')lamp(o.x,o.y,300,LAMP_LIGHT,o.h*.75)
+   else if(o.k==='shrine')lamp(o.x,o.y,230,LAMP_LIGHT,o.h*.4)
+   else if(o.k==='inn')for(const q of [-.44,-.19,.16,.43])lamp(o.x+o.w*q,o.y,200,GOLD,o.h*.3)
+   else if(o.k==='mirror')lamp(o.x,o.y,460,GOLD,o.h*.6)
+   else if(o.k==='wheel')lamp(o.x,o.y,900,GOLD,o.h*.5)
+   else if(o.k==='gate')lamp(o.x,o.y,420,LAMP_LIGHT,o.h*.25)
+   else if(o.k==='hall')for(const q of [-.3,0,.3])lamp(o.x+o.w*q,o.y,o.h,'#ff9a78',o.h*.3)
+  }
+  for(const [x,y,a,b,k] of D.POOLS)if(k!=='marsh')lamp(x*M,y*M,a*M*2.1+130,k==='gold'?GOLD:k==='ice'?COLD:FIRE,0)
+  // Graves and knives stand in rows round their place.
+  for(const o of sites)for(let i=0,n=o.graves||o.spikes||(o.orchard?26:0);i<n;i++){
+   const t=i*2.4,r=(o.yard[0]+3)+Math.sqrt(i)*5.2,x=o.at[0]+Math.cos(t)*r,y=o.at[1]+Math.sin(t)*r*.72
+   const k=o.graves?'grave':o.spikes?'spire':'tree',h=o.graves?62+hash(i,3)*30:o.spikes?120+hash(i,4)*150:TREES*(.8+hash(i,5)*.5);if(free(k,x,y,h))add(k,x,y,h,i%2)
+  }
+  for(const f of feet){g.fillStyle='#ff0';g.fillRect(f[0],f[1],f[2]-f[0],f[3]-f[1])}
+  // The bridges and the roads are always open.
+  g.globalCompositeOperation='multiply'
+  for(const b of bridges)stroke([[b.x-Math.cos(b.a)*b.len/2,b.y-Math.sin(b.a)*b.len/2],[b.x+Math.cos(b.a)*b.len/2,b.y+Math.sin(b.a)*b.len/2]],b.half*2-1.4,'#0ff')
+  px=g.getImageData(0,0,SIZE,SIZE).data;cv.width=0
+  const mask=new Uint8Array(SIZE*SIZE);for(let i=0;i<mask.length;i++)mask[i]=(px[i*4]>90?1:0)|(px[i*4+1]>90?2:0)|(px[i*4+2]>90?4:0)
+  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(x<e[0]||y<e[0]||x>=SIZE-e[0]||y>=SIZE-e[0])mask[y*SIZE+x]|=1
+  // Shapes of the ground, cut into short lengths so that a tile only paints what it holds.
+  const shapes=[]
+  const wob=(i,s,k)=>(hash(Math.floor(i/3),s,k)*(1-(i%3)/3)+hash(Math.floor(i/3)+1,s,k)*((i%3)/3)-.5)
+  function ribbon(pts,half,seed,extra,shake){
+   const out=[],L=22;for(let s=0;s<pts.length-1;s+=L){
+    const to=Math.min(pts.length-1,s+L+1),l=[],r=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9
+    for(let i=s;i<=to;i++){
+     const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=-(b[1]-a[1])/n,v=(b[0]-a[0])/n,p=[pts[i][0]*M,pts[i][1]*M],hl=half+extra+wob(i,seed,1)*shake,hr=half+extra+wob(i,seed,2)*shake
+     l.push([p[0]+u*hl,p[1]+v*hl]);r.push([p[0]-u*hr,p[1]-v*hr]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])
+    }
+    const path=trace(sunwise(l.concat(r.reverse())),1,true)
+    if(s===0||to===pts.length-1){const q=pts[s===0?0:to];path.moveTo(q[0]*M+half+extra,q[1]*M);path.arc(q[0]*M,q[1]*M,half+extra,0,7);if(s===0&&to===pts.length-1){const z=pts[to];path.moveTo(z[0]*M+half+extra,z[1]*M);path.arc(z[0]*M,z[1]*M,half+extra,0,7)}}
+    const pad=half+extra+shake;out.push({path,x0:x0-pad,y0:y0-pad,x1:x1+pad,y1:y1+pad})
+   }
+   return out
+  }
+  const oval=(x,y,a,b,seed,extra)=>{const p=[];for(let i=0;i<13;i++){const t=i/13*6.2832,k=1+(hash(i,seed,7)-.5)*.07;p.push([x*M+Math.cos(t)*(a*M*k+extra),y*M+Math.sin(t)*(b*M*k+extra)])}return {path:trace(sunwise(curve(p,14,true)),1,true),x0:x*M-a*M*1.1-20,x1:x*M+a*M*1.1+20,y0:y*M-b*M*1.1-20,y1:y*M+b*M*1.1+20}}
+  const layers={river:[],bank:[],ink:[],rim:[],road:[],paved:[],pools:[]}
+  rivers.forEach((r,i)=>{layers.river.push(...ribbon(r.pts,r.half*M,900+i,0,46));layers.bank.push(...ribbon(r.pts,r.half*M,900+i,9,46))})
+  // Roads don't run on under the water.
+  roads.forEach((r,i)=>{let part=[];const cut=[];r.pts.forEach((q,k)=>{if(k&&Math.hypot(q[0]-r.pts[k-1][0],q[1]-r.pts[k-1][1])>9){cut.push(part);part=[]}part.push(q)});cut.push(part)
+   for(const p of cut)if(p.length>1){layers.ink.push(...ribbon(p,r.half*M,i,9,12));layers.rim.push(...ribbon(p,r.half*M,i,6.5,12));layers.road.push(...ribbon(p,r.half*M,i,0,12))}})
+  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,q=e=>oval(o.at[0],o.at[1],a,b,i,e);layers.ink.push(q(9));layers.rim.push(q(6.5));layers.road.push(q(0));if(kind==='paved')layers.paved.push({...q(-26),x:o.at[0]*M,y:o.at[1]*M,a:a*M-26,b:b*M-26})})
+  D.POOLS.forEach(([x,y,a,b,kind],i)=>layers.pools.push({...oval(x,y,a,b,500+i,0),edge:oval(x,y,a,b,500+i,13).path,kind,x:x*M,y:y*M,a:a*M,b:b*M}))
+  // The colour of the country, small and soft: one dot is eight metres.
+  const K=8,tint=SeaMemory.canvas();tint.width=tint.height=Math.ceil(SIZE/K)
+  const t=tint.getContext('2d');t.scale(1/K,1/K);t.fillStyle=D.COUNTRY[D.COUNTRY.length-1].tint;t.fillRect(0,0,SIZE,SIZE)
+  const lands=D.COUNTRY.filter(o=>o.blob).map(o=>({...o,path:trace(curve(o.blob,20,true),1,true)}))
+  for(const o of lands.slice().reverse())for(const [w,a] of [[70,.2],[40,.35],[0,1]]){t.globalAlpha=a;t.fillStyle=t.strokeStyle=o.tint;t.lineWidth=w;t.lineJoin='round';if(w)t.stroke(o.path);else t.fill(o.path)}
+  // Pieces of wall, each drawn in its turn from north to south.
+  const pieces=[]
+  for(const w of walls)for(let i=0;i<w.length-1;i+=4){
+   const p=w.slice(i,i+5).map(q=>[q[0]*M,q[1]*M]);pieces.push({wall:p,x:(p[0][0]+p[p.length-1][0])/2,y:Math.max(...p.map(q=>q[1]))+WALL.thick/2,w:Math.abs(p[0][0]-p[p.length-1][0])+90,h:WALL.tall+Math.abs(p[0][1]-p[p.length-1][1])+60})
+  }
+  return P={rivers,bridges,roads,things,lamps,mask,layers,tint,lands,pieces,walls,moved,sites,gates:things.filter(o=>o.k==='gate'),wet,roadAt}
+ }
+ const bit=(x,y,b)=>{const i=x/M|0,j=y/M|0;return i<0||j<0||i>=SIZE||j>=SIZE?b===1:(P.mask[j*SIZE+i]&b)!==0}
+
+ // ---------- What grows: worked out cell by cell as he gets near (a cell is one ground tile) ----------
+ const cells=new Map(),pen=document.createElement('canvas').getContext('2d')
+ const landAt=(x,y)=>{for(const o of P.lands)if(pen.isPointInPath(o.path,x/M,y/M))return o;return D.COUNTRY[D.COUNTRY.length-1]}
+ function cell(i,j){
+  const id=i+','+j;let k=cells.get(id);if(k)return k
+  const list=[],feet=[],X=i*512,Y=j*512,put=(k,x,y,h,flip,foot)=>{list.push({k,x,y,h,w:BOX[k][2]/BOX[k][3]*h,flip});if(foot)feet.push([x,y-foot*.35,foot,foot*.55])}
+  const near=(x,y,d)=>bit(x-d,y,2)||bit(x+d,y,2)||bit(x,y-d,2)||bit(x,y+d,2)
+  for(let v=0;v<8;v++)for(let u=0;u<8;u++){
+   const a=i*8+u,b=j*8+v,x=X+(u+.15+hash(a,b,1)*.7)*64,y=Y+(v+.15+hash(a,b,2)*.7)*64
+   if(x<20||y<20||x>W-20||y>W-20||bit(x,y,2)||bit(x,y,1)&&!bit(x,y,4))continue
+   const q=hash(a,b,3),s=hash(a,b,4),flip=hash(a,b,5)<.5
+   if(bit(x,y,4)){   // rock masses
+    if(near(x,y,40)||near(x,y,q<.42?74+s*40:64))continue
+    if(q<.42)put('spire',x,y,SPIRES[0]+s*s*(SPIRES[1]-SPIRES[0]),flip,46+s*34)
+    else if(q<.6)put('boulder',x,y,70+s*60,flip,44)
+    continue
+   }
+   const o=landAt(x,y),field=D.FIELDS.some(f=>((x/M-f[0])/f[2])**2+((y/M-f[1])/f[3])**2<1)
+   if(field&&q<.62){put('lily',x,y,44+s*20,flip,0);continue}
+   let t=o.trees*(hash(a>>2,b>>2,8)<.5?1.7:.35);if(q<t){if(!near(x,y,16))put(s<.6?'tree':'thin',x,y,TREES*(.75+s*.7),flip,11);continue}
+   t+=o.rocks*(hash(a>>2,b>>2,9)<.4?1.6:.4);if(q<t){const big=s>.82;if(!near(x,y,big?56:24+s*30)){put(big?'spire':'boulder',x,y,big?150+s*90:30+s*55,flip,big?34:14+s*24)}continue}
+   t+=o.lilies||0;if(q<t){put('lily',x,y,38+s*16,flip,0);continue}
+   if(q<t+(o.graves||0)&&!near(x,y,16))put('grave',x,y,54+s*24,flip,14)
+  }
+  k={list,feet,lamps:P.lamps.filter(o=>o.x>=X&&o.x<X+512&&o.y>=Y&&o.y<Y+512)}
+  for(const o of P.things)if(o.x>=X&&o.x<X+512&&o.y>=Y&&o.y<Y+512)list.push(o)
+  for(const o of P.pieces)if(o.x>=X&&o.x<X+512&&o.y>=Y&&o.y<Y+512)list.push(o)
+  if(cells.size>140)cells.delete(cells.keys().next().value)
+  cells.set(id,k);return k
+ }
+ function solid(x,y){
+  if(x<0||y<0||x>=W||y>=W)return true
+  if(!P)return false
+  if(bit(x,y+14,1))return true
+  const i=Math.floor(x/512),j=Math.floor(y/512),near=(a,b)=>{for(const f of cell(a,b).feet)if(((x-f[0])/(f[2]+8))**2+((y+14-f[1])/(f[3]+6))**2<1)return true;return false}
+  if(near(i,j))return true
+  const u=x-i*512,v=y-j*512
+  return u<90&&near(i-1,j)||u>422&&near(i+1,j)||v<70&&near(i,j-1)||v>422&&near(i,j+1)
+ }
+
+ // ---------- The ground, one tile of 512 steps at a time ----------
+ const fill=(g,img,k)=>{const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix([k,0,0,k,0,0]));return p}
+ function* paintTile(X,Y){
+  const K=TILE_SHARP,tile=SeaMemory.canvas();tile.width=tile.height=512*K
+  const g=tile.getContext('2d');g.setTransform(K,0,0,K,-X*K,-Y*K);g.lineJoin=g.lineCap='round'
+  const {layers:L,tint}=P,here=(l,m=0)=>l.filter(o=>o.x1>X-m&&o.x0<X+512+m&&o.y1>Y-m&&o.y0<Y+512+m)
+  if(!art||!loaded(art.ground)){g.fillStyle='#8f8576';g.fillRect(X,Y,512,512);return tile}
+  g.fillStyle=fill(g,art.ground,.62);g.fillRect(X,Y,512,512)
+  // Ash blown into broad light and dark patches.
+  for(let a=Math.floor(X/256)-1;a<X/256+3;a++)for(let b=Math.floor(Y/256)-1;b<Y/256+3;b++){const s=hash(a,b,11),r=130+hash(a,b,14)*150;foothills.glow(g,(a+hash(a,b,12))*256,(b+hash(a,b,13))*256,r,r*.5,s<.45?'#2c283048':s<.8?'#d8cdbb38':'#5d4a4438',hash(a,b,15)*.8-.4)}
+  yield
+  // Cracks and pebbles in ink.
+  g.strokeStyle='#2a242860';g.lineWidth=1.1
+  for(let a=Math.floor(X/64)-1;a<X/64+9;a++)for(let b=Math.floor(Y/64)-1;b<Y/64+9;b++){
+   const s=hash(a,b,21),x=(a+hash(a,b,22))*64,y=(b+hash(a,b,23))*64
+   if(s<.30){g.beginPath();g.moveTo(x,y);let u=x,v=y;for(let k=0;k<3;k++){u+=(hash(a,b,30+k)-.4)*22;v+=(hash(a,b,40+k)-.5)*11;g.lineTo(u,v)}g.stroke()}
+   else if(s<.52){const r=1.5+hash(a,b,24)*2.6;g.fillStyle='#26222a50';g.beginPath();g.ellipse(x+1.4,y+r*.5,r*1.3,r*.6,0,0,7);g.fill();g.fillStyle=s<.42?'#a49b90':'#7d7780';g.beginPath();g.ellipse(x,y,r*1.15,r*.8,.2,0,7);g.fill();g.stroke()}
+  }
+  yield
+  const river=here(L.river,60)
+  if(river.length){
+   const bank=here(L.bank,60),all=new Path2D();for(const o of river)all.addPath(o.path)
+   g.fillStyle='#1c171d';for(const o of bank)g.fill(o.path)
+   g.save();g.clip(all)
+   g.fillStyle='#57505a';g.fillRect(X,Y,512,512)   // the far bank: a wall of rock down to the water
+   for(let x=Math.floor(X/15)-1;x<X/15+36;x++)for(let y=Math.floor(Y/52)-1;y<Y/52+12;y++){const s=hash(x,y,51);g.fillStyle=s<.5?'#3a353f':'#6e6670';g.globalAlpha=.55;g.beginPath();g.moveTo(x*15,y*52+s*30);g.lineTo(x*15+6+s*9,y*52+s*30);g.lineTo(x*15+4+s*6,y*52+s*30+34);g.fill()}
+   g.globalAlpha=1;yield
+   g.translate(0,BANK)
+   g.fillStyle='#17131a';for(const o of here(L.river,60+BANK)){g.save();g.translate(0,-5);g.fill(o.path);g.restore()}
+   g.fillStyle=WATER;for(const o of here(L.river,60+BANK))g.fill(o.path)
+   g.translate(0,-BANK);yield
+   const deep=new Path2D();for(const o of here(L.river,60+BANK))deep.addPath(o.path,new DOMMatrix([1,0,0,1,0,BANK]))
+   g.clip(deep)
+   for(let a=Math.floor(X/170)-1;a<X/170+4;a++)for(let b=Math.floor(Y/110)-1;b<Y/110+6;b++){const s=hash(a,b,61);foothills.glow(g,(a+hash(a,b,62))*170,(b+hash(a,b,63))*110,70+s*90,16+s*18,s<.5?'#1f121890':'#8a4a4450',hash(a,b,64)*.5-.25)}
+   g.strokeStyle='#b9807455';g.lineWidth=1.6
+   for(let a=Math.floor(X/90)-1;a<X/90+7;a++)for(let b=Math.floor(Y/46)-1;b<Y/46+12;b++)if(hash(a,b,65)<.4){const x=(a+hash(a,b,66))*90,y=(b+hash(a,b,67))*46,l=14+hash(a,b,68)*34;g.beginPath();g.moveTo(x-l,y);g.quadraticCurveTo(x,y-4,x+l,y+1);g.stroke()}
+   g.restore();yield
+  }
+  for(const o of here(L.pools,20)){
+   const c={gold:['#7a6a58','#d9a430','#f6d778'],ice:['#8fa6b8','#a9d2e4','#eefaff'],lava:['#2e2226','#c94a1c','#ffb14a'],marsh:['#3c4640','#3f5a50','#7f9c88']}[o.kind]
+   g.fillStyle='#1c171d';g.save();g.lineWidth=5;g.strokeStyle='#1c171d';g.stroke(o.edge);g.fillStyle=c[0];g.fill(o.edge);g.restore()
+   g.fillStyle=c[1];g.fill(o.path);g.save();g.clip(o.path)
+   foothills.glow(g,o.x,o.y+o.b*.25,o.a*.8,o.b*.55,c[2]+'aa',0)
+   g.strokeStyle=c[2]+(o.kind==='marsh'?'66':'bb');g.lineWidth=o.kind==='lava'?3:1.8
+   for(let i=0;i<o.a/9;i++){const x=o.x+(hash(i,o.x|0,71)*2-1)*o.a,y=o.y+(hash(i,o.x|0,72)*2-1)*o.b,l=10+hash(i,3,73)*26;g.beginPath();g.moveTo(x-l,y);o.kind==='ice'||o.kind==='lava'?(g.lineTo(x-l*.2,y+(hash(i,1,74)-.5)*20),g.lineTo(x+l,y+(hash(i,2,74)-.5)*18)):g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}
+   g.restore()
+   if(o.kind==='gold'){g.strokeStyle='#2a2428';g.lineWidth=1.6;for(let i=0;i<30;i++){const t=i/30*6.283,s=9+hash(i,o.x|0,75)*5;g.fillStyle=i%3?'#8d857c':'#a59b8e';g.beginPath();g.ellipse(o.x+Math.cos(t)*(o.a+7),o.y+Math.sin(t)*(o.b+7),s,s*.72,t,0,7);g.fill();g.stroke()}}
+  }
+  // Roads and yards.
+  const road=here(L.road,30)
+  if(road.length){
+   g.fillStyle='#231d2060';g.save();g.translate(0,4);for(const o of here(L.ink,30))g.fill(o.path);g.restore()
+   g.fillStyle='#2c2522';for(const o of here(L.ink,30))g.fill(o.path)
+   g.fillStyle='#6b5a48';for(const o of here(L.rim,30))g.fill(o.path)
+   const all=new Path2D();for(const o of road)all.addPath(o.path)
+   g.save();g.clip(all);g.fillStyle='#b7a184';g.fillRect(X,Y,512,512);g.globalAlpha=.55;g.globalCompositeOperation='luminosity';g.fillStyle=fill(g,loaded(art.earth)?art.earth:art.ground,.5);g.fillRect(X,Y,512,512);g.globalCompositeOperation='source-over';g.globalAlpha=1;yield
+   for(let a=Math.floor(X/120)-1;a<X/120+6;a++)for(let b=Math.floor(Y/80)-1;b<Y/80+8;b++){const s=hash(a,b,81);foothills.glow(g,(a+hash(a,b,82))*120,(b+hash(a,b,83))*80,50+s*40,12+s*14,s<.5?'#5c493838':'#e8d6b438',hash(a,b,84)-.5)}
+   g.restore();yield
+   for(const o of here(L.paved,30)){
+    g.fillStyle='#2c2522';g.save();g.lineWidth=5;g.strokeStyle='#2c2522cc';g.stroke(o.path);g.clip(o.path)
+    if(loaded(art.paving)){g.fillStyle=fill(g,art.paving,.42);g.fillRect(X,Y,512,512);g.fillStyle='#b9b2bc50';g.fillRect(X,Y,512,512)}
+    g.lineWidth=4;g.strokeStyle='#3a333899';for(const k of [.84,.5]){g.beginPath();g.ellipse(o.x,o.y,o.a*k,o.b*k,0,0,7);g.stroke()}
+    g.restore()
+   }
+  }
+  for(const b of P.bridges)if(Math.hypot(b.x*M-X-256,b.y*M-Y-256)<b.len*M/2+420)deck(g,b)
+  yield
+  // Ash and dust take the colour of the country they lie in.
+  const q=tint.width/W;g.globalCompositeOperation='multiply';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+  g.save();g.beginPath();g.rect(X,Y,512,512);g.clip();const x0=Math.max(0,Math.floor(X*q)-2),y0=Math.max(0,Math.floor(Y*q)-2),n=Math.ceil(512*q)+5;g.drawImage(tint,x0,y0,n,n,x0/q,y0/q,n/q,n/q);g.restore();g.globalCompositeOperation='source-over'
+  return tile
+ }
+ // A bridge lies flat on its tiles: posts, planks or slabs, and a rail on each side.
+ function deck(g,b){
+  const l=b.len*M/2,h=b.half*M,c={silver:['#aeb6c2','#8b94a2','#e4eaf2'],gold:['#c99a3a','#a87a28','#f4d684'],thin:['#7a5b40','#5e4430','#a5835f'],stone:['#8c8790','#716c77','#bdb6bd'],wood:['#83654a','#694d37','#ad8c68']}[b.look]
+  g.save();g.translate(b.x*M,b.y*M);g.rotate(b.a)
+  g.fillStyle='#120d1266';g.fillRect(-l,-h+26,l*2,h*2+8)
+  g.fillStyle='#211b20';for(let x=-l+30;x<l;x+=96)for(const s of [-1,1]){g.fillRect(x-9,s*h-10,18,38)}
+  g.fillStyle='#211b20';g.fillRect(-l-3,-h-6,l*2+6,h*2+12);g.fillStyle=c[0];g.fillRect(-l,-h,l*2,h*2)
+  const w=b.look==='stone'||b.look==='silver'||b.look==='gold'?44:15
+  g.strokeStyle='#2a222880';g.lineWidth=1.6;for(let x=-l,i=0;x<l;x+=w,i++){g.fillStyle=hash(i,b.x|0,91)<.5?c[1]+'66':c[2]+'40';g.fillRect(x,-h,w,h*2);g.beginPath();g.moveTo(x,-h);g.lineTo(x+(hash(i,1,92)-.5)*3,h);g.stroke()}
+  if(b.look!=='thin')for(const s of [-1,1]){g.fillStyle='#211b20';g.fillRect(-l,s*h-6,l*2,12);g.fillStyle=c[2];g.fillRect(-l,s*h-4,l*2,6);for(let x=-l+8;x<l;x+=62){g.fillStyle='#211b20';g.fillRect(x-7,s*h-15,14,26);g.fillStyle=c[2];g.fillRect(x-5,s*h-13,10,18)}}
+  g.restore()
+ }
+ function render(X,Y){const it=paintTile(X,Y);let s;do s=it.next();while(!s.done);return s.value}
+
+ // ---------- Art ----------
+ let art=null,began=0
+ const loaded=i=>!!i&&i.complete&&i.naturalWidth>0,cuts=new Map()
+ function loadArt(){
+  if(art)return
+  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['ground','underworld-ground'],['paving','tex-paving'],['earth','tex-earth']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
+ }
+ function freeArt(){
+  for(const k of cuts.values())k.width=0
+  cuts.clear();for(const i of Object.values(art||{})){i.onload=null;i.removeAttribute('src')}
+  art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null
+ }
+ const ready=()=>!art||performance.now()-began>9000||Object.values(art).every(loaded)
+ // Every picture is cut from the sheet once, about as large as it is ever drawn.
+ function cutOut(k,h){
+  const b=BOX[k],s=Math.min(1,Math.ceil(h*2/b[3]*4)/4),id=k+s;let o=cuts.get(id);if(o)return o
+  if(!art||!loaded(art.props))return null
+  o=SeaMemory.canvas();o.width=Math.ceil(b[2]*s);o.height=Math.ceil(b[3]*s);const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(art.props,b[0],b[1],b[2],b[3],0,0,o.width,o.height);cuts.set(id,o);return o
+ }
+ function thing(g,o,x,y,h=o.h){
+  const p=cutOut(o.k,h);if(!p)return
+  const w=BOX[o.k][2]/BOX[o.k][3]*h
+  if(o.k!=='lily'&&o.k!=='gate'){g.fillStyle='#120e1866';g.beginPath();g.ellipse(x,y-2,w*(o.k==='tree'||o.k==='thin'?.2:.5),Math.min(16,4+h*.05),0,0,7);g.fill()}
+  if(o.flip){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(p,-w/2,y-h,w,h);g.restore()}else g.drawImage(p,x-w/2,y-h,w,h)
+ }
+ // A length of wall: its top seen from above, and its face towards us.
+ let brick=null
+ function rampart(g,o,ox,oy){
+  const h=WALL.tall,t=WALL.thick/2,p=o.wall,n=p.length
+  if(!brick&&loaded(art?.props)){const b=BOX.wall;brick=SeaMemory.canvas();brick.width=512;brick.height=128;brick.getContext('2d').drawImage(art.props,b[0]+20,b[1]+76,b[2]-40,b[3]-80,0,0,512,128)}
+  const side=(k)=>p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let u=-(b[1]-a[1])/l,v=(b[0]-a[0])/l;if(p[n-1][0]<p[0][0]){u=-u;v=-v}return [q[0]+u*t*k+ox,q[1]+v*t*k+oy]})
+  const near=side(1),far=side(-1)
+  for(const s of [far,near])for(let i=1;i<n;i++){   // both long sides: the one towards us lies on top
+   const a=s[i-1],b=s[i],q=new Path2D();q.moveTo(a[0],a[1]);q.lineTo(b[0],b[1]);q.lineTo(b[0],b[1]-h);q.lineTo(a[0],a[1]-h);q.closePath();g.fillStyle='#6f6a72';g.fill(q)
+   if(brick&&s===near){const f=g.createPattern(brick,'repeat'),k=(b[1]-a[1])/((b[0]-a[0])||1);if(Math.abs(k)<4){f.setTransform(new DOMMatrix([.62,.62*k,0,.95,0+ox,a[1]-h-(a[0]-ox)*k]));g.fillStyle=f;g.fill(q)}}
+  }
+  for(const i of [0,n-1]){const a=near[i],b=far[i];g.fillStyle='#6a656e';g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(b[0],b[1]-h);g.lineTo(a[0],a[1]-h);g.closePath();g.fill();if(Math.abs(p[0][0]-p[n-1][0])<30&&p[i][1]>=Math.max(p[0][1],p[n-1][1])-1){g.lineWidth=2;g.strokeStyle='#1f1a20';g.stroke();g.lineWidth=1.2;for(let k=1;k<6;k++){g.beginPath();g.moveTo(a[0],a[1]-h*k/6);g.lineTo(b[0],b[1]-h*k/6);g.stroke()}}}
+  const top=trace(near.concat(far.slice().reverse()).map(q=>[q[0],q[1]-h]),1,true);g.fillStyle='#8f8a92';g.fill(top)
+  g.lineWidth=2;g.strokeStyle='#1f1a20';for(const s of [near,far])g.stroke(trace(s.map(q=>[q[0],q[1]-h])));g.stroke(trace(near))
+  for(const s of [far,near])for(let i=0;i<n-1;i++)for(const f of [.05,.55]){const x=s[i][0]+(s[i+1][0]-s[i][0])*f,y=s[i][1]+(s[i+1][1]-s[i][1])*f-h;g.fillStyle='#6a656e';g.fillRect(x-5,y-10,11,13);g.fillStyle='#a8a2a6';g.fillRect(x-5,y-13,11,6);g.lineWidth=1.3;g.strokeRect(x-5,y-13,11,16)}
+ }
+
+ // ---------- Light: the picture is painted by day, then the dark is laid over it with holes for the lamps ----------
+ let dark=null;const glows={}
+ function glow(col){
+  let k=glows[col];if(k)return k
+  k=glows[col]=SeaMemory.canvas();k.width=k.height=64;const g=k.getContext('2d'),l=g.createRadialGradient(32,32,1,32,32,32);l.addColorStop(0,col+'ff');l.addColorStop(.35,col+'88');l.addColorStop(1,col+'00');g.fillStyle=l;g.fillRect(0,0,64,64);return k
+ }
+ function night(r,ox,oy,h,lights,t){
+  const S=6,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);dark??=SeaMemory.canvas();if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh}
+  const g=dark.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+NIGHT+')';g.fillRect(0,0,dw,dh);g.globalCompositeOperation='lighter'
+  const spot=(x,y,s,col,a)=>{g.globalAlpha=a;g.drawImage(glow(col),(x-left-s)/S,(y-s*.86)/S,s*2/S,s*1.72/S)}
+  for(const o of lights){const x=o.x+ox,y=o.y+oy;spot(x,y+20,o.size*(1+.03*Math.sin(t*3+o.x)),o.col,.62)}
+  spot(200,r.py+oy-10,HERO_LIGHT,'#fff0d8',.55);g.globalAlpha=1
+  c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.drawImage(dark,left,0,dw*S,dh*S);c.globalCompositeOperation='screen'
+  for(const o of lights){const x=o.x+ox,y=o.y+oy,s=Math.min(o.size*.3,70);c.globalAlpha=.42+.06*Math.sin(t*4+o.x);c.drawImage(glow(o.col),x-s,y-s,s*2,s*2)}
+  c.restore()
+ }
+ let shown=null
+ // Everything standing in the cells round the screen, from north to south. Made again when he crosses into another cell.
+ function around(ox,oy,h){
+  const i0=Math.floor((-gameHUD.wing-ox-360)/512),i1=Math.floor((400+gameHUD.wing-ox+360)/512),j0=Math.floor((-oy-60)/512),j1=Math.floor((h-oy+620)/512),id=[i0,i1,j0,j1].join()
+  if(shown?.id===id)return shown
+  const list=[],lamps=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=cell(i,j);list.push(...k.list);lamps.push(...k.lamps)}
+  list.sort((a,b)=>a.y-b.y);return shown={id,list,lamps}
+ }
+ function mist(r,ox,oy,h,t){
+  const left=-gameHUD.wing,w=gameHUD.width;c.save()
+  for(let i=0;i<7;i++){const s=170+i%3*70,x=((i*263+t*(7+i%3*4)-r.px*.9)%(w+2*s)+(w+2*s))%(w+2*s)-s+left,y=((i*397-r.py*.9)%(h+240)+(h+240))%(h+240)-120;c.globalAlpha=.13;c.drawImage(glow('#c3cde0'),x-s,y-s*.3,s*2,s*.6)}
+  c.restore()
+ }
+ const hero=(r,cy)=>heroSprite({...r,x:200,y:cy})
+ function view(r,q,cy,h){
+  const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
+  terrain(m,-ox,-oy,h)
+  const {list,lamps}=around(ox,oy,h),line=r.py+20;let done=!r.travel
+  for(const o of list){
+   if(!done&&o.y>line){hero(r,cy);done=true}
+   const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<-8||y-o.h>h+8)continue
+   if(o.wall){const veil=o.y>line&&o.y-r.py<WALL.tall+30&&Math.abs(o.x-r.px)<o.w/2+10;if(veil)c.globalAlpha=FADE;rampart(c,o,ox,oy);c.globalAlpha=1;continue}
+   if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
+   thing(c,o,x,y);c.globalAlpha=1
+  }
+  if(!done)hero(r,cy)
+  mist(r,ox,oy,h,t)
+  night(r,ox,oy,h,lamps.filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
+  if(!r.travel)hero(r,cy)
+ }
+
+ // ---------- Finding the way: over the roads where it can (a grid of 4 metres) ----------
+ const STEP=4,G=Math.ceil(SIZE/STEP);let way=null
+ function grid(){
+  if(way)return way
+  way=new Uint8Array(G*G)
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){let bad=0,road=0;for(const [u,v] of [[2,2],[1,2],[3,2],[2,1],[2,3]]){const k=P.mask[Math.min(SIZE-1,j*STEP+v)*SIZE+Math.min(SIZE-1,i*STEP+u)];bad+=k&1;road+=k>>1&1}const mid=P.mask[Math.min(SIZE-1,j*STEP+2)*SIZE+Math.min(SIZE-1,i*STEP+2)];way[j*G+i]=bad>1||(mid&6)===4||P.mask[Math.min(SIZE-1,j*STEP+2)*SIZE+Math.min(SIZE-1,i*STEP+2)]&1?0:road>2?3:8}
+  for(const o of P.roads)for(let n=1;n<o.pts.length;n++){const a=o.pts[n-1],b=o.pts[n];for(let t=0;t<1;t+=.05){const k=((a[1]+(b[1]-a[1])*t)/STEP|0)*G+((a[0]+(b[0]-a[0])*t)/STEP|0);if(way[k])way[k]=2}}   // the middle of the road is the best way
+  return way
+ }
+ function route(from,to){
+  const g=grid(),at=p=>Math.max(0,Math.min(G-1,p.y/M/STEP|0))*G+Math.max(0,Math.min(G-1,p.x/M/STEP|0)),goal=at(to),start=at(from)
+  const cost=new Int32Array(G*G).fill(1<<30),back=new Int32Array(G*G).fill(-1),rows=[[goal]];cost[goal]=0
+  for(let d=0;d<rows.length;d++)for(const k of rows[d]||[]){   // from the goal outwards, so every step knows its next one
+   if(cost[k]!==d)continue
+   if(k===start){rows.length=0;break}
+   const i=k%G,j=k/G|0
+   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const x=i+u,y=j+v,n=y*G+x;if(x<0||y<0||x>=G||y>=G||!g[n]&&n!==start||u&&v&&(!g[j*G+x]||!g[y*G+i]))continue
+    const e=d+(g[n]||8)*(u&&v?3:2);if(e<cost[n]){cost[n]=e;back[n]=k;(rows[e]??=[]).push(n)}
+   }
+  }
+  if(start!==goal&&back[start]<0)return null
+  const out=[];for(let k=back[start];k>=0&&k!==goal;k=back[k])out.push(pt((k%G+.5)*STEP*M,((k/G|0)+.5)*STEP*M))
+  out.push(pt(to.x,to.y))
+  return out.map((p,i)=>i&&i<out.length-1?pt((out[i-1].x+p.x*2+out[i+1].x)/4,(out[i-1].y+p.y*2+out[i+1].y)/4):p)   // rounder corners
+ }
+ function follow(r,q){
+  const a=r.travel,p=a.path?.[0]
+  if(a.target!==q.point||!a.path||p&&Math.hypot(p.x-r.px,p.y-r.py)>260){a.path=route(pt(r.px,r.py),q.point)||[q.point];a.target=q.point}
+  while(a.path.length>1&&inReach(r,a.path[0],34))a.path.shift()
+  return a.path[0]
+ }
+
+ // ---------- Map screen. A tap on a place makes the wind show the way there ----------
+ let small=null,box=null
+ function picture(){
+  if(small)return small
+  const px=1050,k=px/W,cv=SeaMemory.canvas();cv.width=cv.height=px;const g=cv.getContext('2d'),L=P.layers
+  g.drawImage(P.tint,0,0,px,px);g.globalCompositeOperation='multiply';g.fillStyle='#8f8a90';g.fillRect(0,0,px,px);g.globalCompositeOperation='source-over'
+  g.scale(k,k);g.fillStyle='#17121a';for(const o of L.bank)g.fill(o.path);g.fillStyle='#6b3338';for(const o of L.river)g.fill(o.path)
+  for(const o of L.pools){g.fillStyle={gold:'#e2b040',ice:'#b5dcea',lava:'#e0622a',marsh:'#48665a'}[o.kind];g.fill(o.path)}
+  g.lineCap=g.lineJoin='round'
+  for(const [w,col] of [[34,'#211a1c'],[0,'#c9b48e']])for(const r of P.roads){g.lineWidth=r.half*M*2+36+w;g.strokeStyle=r.kind==='last'&&!w?'#b7a2cf':col;let on=false;g.beginPath();r.pts.forEach((q,i)=>{const jump=i&&Math.hypot(q[0]-r.pts[i-1][0],q[1]-r.pts[i-1][1])>9;i&&!jump?g.lineTo(q[0]*M,q[1]*M):g.moveTo(q[0]*M,q[1]*M)});g.stroke()}
+  for(const b of P.bridges){g.lineCap='butt';g.lineWidth=170;g.strokeStyle='#17121a';const d=(w)=>{g.beginPath();g.moveTo(...b.ends[0].map(v=>v*M));g.lineTo(...b.ends[1].map(v=>v*M));g.lineWidth=w;g.stroke()};d(b.look==='thin'?110:190);g.strokeStyle={silver:'#dfe6ee',gold:'#eebc48',thin:'#a07c58',stone:'#a9a3ab',wood:'#a07c58'}[b.look];d(b.look==='thin'?64:140)}
+  g.lineCap='round';for(const [w,col] of [[150,'#17121a'],[84,'#99929f']])for(const p of P.walls){g.lineWidth=w;g.strokeStyle=col;g.stroke(trace(p,M))}
+  const rocks=[];for(const [x,y,a,b] of D.PEAKS)for(let i=0;i<a*b/420;i++){const t=hash(i,x,1)*6.283,s=Math.sqrt(hash(i,x,2));rocks.push([x+Math.cos(t)*a*s,y+Math.sin(t)*b*s,540+hash(i,x,3)*420])}
+  for(let i=0;i<SIZE;i+=42)for(const [x,y] of [[i,14],[i,SIZE-2],[14,i],[SIZE-14,i]])rocks.push([x+hash(i,x|0,4)*20,y,520+hash(i,y|0,5)*300])
+  rocks.sort((a,b)=>a[1]-b[1]);for(const [x,y,h] of rocks)if(P.roadAt(x,y)>9&&P.wet(x,y)>6)thing(g,{k:'spire',flip:x&1},x*M,y*M,h)
+  const big={hall:3.2,inn:2.6,wheel:2.4,tower:2.4,mirror:3,shrine:4,hut:3,house:2.4,gate:2.6}
+  for(const o of P.things.filter(o=>big[o.k]).sort((a,b)=>a.y-b.y))thing(g,o,o.x,o.y,o.h*big[o.k]*(o.k==='house'?.7:1))
+  return small=cv
+ }
+ function atlasView(r,q,h){
+  const wide=Math.min(gameHUD.width-16,h-230,760),k=wide/W,x=200-wide/2,y=Math.max(100,(h-wide)/2-20);box={x,y,k}
+  c.save();c.fillStyle='#0f0c14f4';c.fillRect(-gameHUD.wing,46,gameHUD.width,h)
+  c.save();c.beginPath();c.roundRect(x,y,wide,wide,12);c.clip();c.drawImage(picture(),x,y,wide,wide);c.restore()
+  const X=u=>x+u*M*k,Y=v=>y+v*M*k
+  if(q&&r.travel.target===q.point&&r.travel.path){c.strokeStyle='#ffe9a8';c.lineWidth=2;c.setLineDash([3,4]);c.beginPath();c.moveTo(x+r.px*k,y+r.py*k);for(const p of r.travel.path)c.lineTo(x+p.x*k,y+p.y*k);c.stroke();c.setLineDash([])}
+  c.textAlign='center';c.lineJoin='round';const taken=[]
+  for(const o of P.sites.slice().sort((a,b)=>(b.main||0)-(a.main||0))){
+   const u=X(o.at[0]),v=Y(o.at[1]);if(!o.main){c.fillStyle='#ffe08a';c.strokeStyle='#17121a';c.lineWidth=1;c.beginPath();c.arc(u,v,2,0,7);c.fill();c.stroke()}
+   const size=Math.min(13,(o.main?9.5:8)*Math.max(1,wide/460));c.font=(o.main?'700 ':'500 ')+size+'px system-ui';const w=c.measureText(o.name).width/2+2,cx=Math.max(x+w+2,Math.min(x+wide-w-2,u)),b=[cx-w,v+3,cx+w,v+5+size]
+   if(taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1]))continue
+   taken.push(b);c.lineWidth=2.6;c.strokeStyle='#120e16';c.strokeText(o.name,cx,v+3+size*.85);c.fillStyle=o.main?'#ffe7ae':'#efe9f2';c.fillText(o.name,cx,v+3+size*.85)
+  }
+  if(q)circle(x+q.point.x*k,y+q.point.y*k,8,'#ffd161',true)
+  circle(x+r.px*k,y+r.py*k,4.5,'#50cafa')
+  mapLabel(200,y+wide+24,q?'The wind leads to: '+q.label:'Tap a place and the wind shows the way');mapLabel(200,y+wide+50,'Blue · You     Gold · Where you are going','#cdd2ee')
+  c.restore()
+ }
+ function tap(r,p){
+  if(!box)return false
+  let best=null,d=26;for(const o of D.PLACES){const e=Math.hypot(box.x+o.at[0]*M*box.k-p.x,box.y+o.at[1]*M*box.k-p.y);if(e<d){d=e;best=o}}
+  if(!best)return false
+  aim(r,best);return true
+ }
+ const aim=(r,o)=>{r.under={goal:o.id,point:pt(o.at[0]*M,o.at[1]*M),name:o.name};r.travel.path=null}
+ const on=r=>r?.subzone===ID
+ const TOUR=['gate','town','dead','emerald','shade','hells','kings','wheel']
+ const missionWas=mission;mission=function(r){
+  if(!on(r))return missionWas.apply(this,arguments)
+  return r.travel&&r.under?.point?{type:'go',title:'Next',number:r.under.name,label:r.under.name,point:r.under.point,detail:'No quests down here yet. Tap Map, pick a place, and the wind shows the way.',via:[]}:null
+ }
+ const tickWas=missionTick;missionTick=function(r){
+  if(!on(r))return tickWas.apply(this,arguments)
+  r.action='';if(!r.under?.point||!inReach(r,r.under.point,60))return
+  r.travel.auto=false;r.travel.path=null;r.message=r.under.name;r.notice=r.time+3
+  const i=TOUR.indexOf(r.under.goal),next=D.PLACES.find(o=>o.id===(TOUR[i+1]||TOUR[0]));aim(r,next)
+ }
+ const actWas=missionAction;missionAction=function(r){return on(r)?false:actWas.apply(this,arguments)}
+
+ // ---------- Coming and going ----------
+ function place(r,p){
+  r.x=r.px=p.x;r.y=r.py=p.y;r.walk=0;r.face=1;r.travel={};r.action='';r.nearNpc=null;r.notice=r.zoneUntil=0;r.offered=null;r.slideSide=0
+  r.localGoal=r.localPath=r.localJob=r.trial=r.dummyTarget=null;r.lastStepX=r.lastStepY=null;r.stepPrints=[];r.stepSparks=[];drag=null;keys.clear()
+ }
+ function enter(r,at=D.START){
+  const m=r.land;m.job=null;for(const t of m.tiles.values())t.width=0;m.tiles.clear()   // the mountain's ground leaves the memory
+  r.stops=r.pin=r.roamers=r.fighter=null;r.subzone=ID;r.wave=0
+  const far=n=>({...n,x:-9000,y:-9000,pack:[]})
+  Object.assign(m,{nodes:m.nodes.map(far),shrines:[],peaches:[],tiles:new Map(),render,solid,paintTile,warm:null,layout:null,wild:null,folk:null,ready})
+  loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
+ }
+ function curtain(){
+  if(navigator.webdriver&&!/[?&]loading\b/.test(location.search))return
+  const el=document.createElement('div'),t0=performance.now();el.className='seaCurtain';el.style.background='#120e16';el.textContent='THE UNDERWORLD';document.body.append(el)
+  ;(function wait(){if(performance.now()-t0<900||!ready()){setTimeout(wait,60);return}el.classList.add('gone');setTimeout(()=>el.remove(),600)})()
+ }
+ function preview(id=''){
+  const o=D.PLACES.find(o=>o.id===id)||D.PLACES[0]
+  if(run){if(!freeMode&&run.travel)saveQuest(run);active=false;run=null}
+  if(mountainReplay)exitMountainReplay()
+  history.replaceState(null,'','#game');$('wukongSplash')?.remove();route$();startMountainReplay()
+  const r=run;r.collected=[...new Set([...r.collected,...Array.from({length:10},(_,i)=>100+i),45,110,190,191,192])];r.message=''
+  enter(r,o.at);active=true;return r
+ }
+ const route$=()=>window.route()
+ const hash$=()=>{const m=location.hash.match(/^#underworld(?:-([a-z0-9]+))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
+ addEventListener('hashchange',hash$);setTimeout(hash$,50)
+ return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,get art(){return art}}
+})()
+window.Underworld=Underworld
