@@ -992,3 +992,9 @@ Hayden: "after the cut scene you kinda just get placed randomly at the start. we
 - Disciple, Warrior and Monkey King have the four-hit combo (hit 3 reaches everyone close, hit 4 is the big one and knocks back). Damage per second measured within 2% of v95.
 - An enemy lights up jade for exactly the moment a roll counts as perfect. Gold was tried first and got lost on the sand. Havoc's gales and thrown blade now count only when they are about to hit, not for their whole flight.
 - One free Sunder Slam in the first camp, put into an empty slot.
+
+## Mount Lingtai redesigned (v98, 2026-12-24)
+Hayden: "can you do a complete redesign of lingtai mountain", areas 1 and 3 bigger. New painted map (Gemini art through Flow): forest path, stone bridge, Moon Gate, training yard with a ring, teaching hall, back gate, moon shrine on the summit, cloud ledge.
+- Quest 6 is the name, then a bare-handed fight with the top pupil. Quest 7 is the riddle: three taps = third watch (water clock), hands behind the back = back gate, then the word for heart from a curved stone and three round ones. A wrong answer means sweeping the yard; the cook hints after three. Quest 8 is the walk at night past sleepers and a lantern, then the lesson and the pine tree.
+- From the novel: the woodcutter, the hidden school, three taps, the back door at the third watch, the pine tree. Invented: the fight, the moon shrine, the pond, the ledge.
+- Lingtai saves made before this start at the quest's own place on the new map. The first map's ground is freed while he is on Lingtai.

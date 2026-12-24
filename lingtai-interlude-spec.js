@@ -11,29 +11,35 @@ const LingtaiInterlude = (() => {
   // Stages that take place on Mount Lingtai Fangcun (0-indexed: Stages 6, 7, 8)
   const INTERLUDE_STAGES = new Set([5, 6, 7]);
 
-  // Compact sub-zone layout (reuses existing Pine Terrace / Gate / Shrine mechanics)
+  // The painted map (places are map steps, the same as in lingtai.js). `ground` marks saves made on this map:
+  // a save from the older, smaller Lingtai is put at a sensible place instead (restart in lingtai.js).
   const MAP_LAYOUT = {
     id: 'lingtai',
+    ground: 2,
     name: 'Mount Lingtai Fangcun',
     subtitle: 'Cave of the Slanting Moon & Three Stars',
-    bounds: { width: 1400, height: 960 },
-    spawn: { x: 220, y: 760 }, // Foot of the cloud-shrouded stone stairs
+    bounds: { width: 1800, height: 3380 },
+    spawn: { x: 902, y: 3050 },
     landmarks: {
-      woodcutter: { x: 340, y: 690, label: 'Singing Woodcutter' },
-      cavernGate: { x: 560, y: 520, label: 'Slanting Moon Archway' },
-      yard:       { x: 780, y: 460, label: 'Pine Terrace Training Yard' },
-      backGate:   { x: 980, y: 310, label: 'Subhuti’s Back Gate' },
-      shrine:     { x: 1140, y: 220, label: 'Crescent Moon Shrine' },
-      departure:  { x: 1220, y: 420, label: 'Cloud Overlook' }
+      woodcutter: { x: 640, y: 2912, label: 'Singing Woodcutter' },
+      moonGate:   { x: 902, y: 2500, label: 'Moon Gate' },
+      yard:       { x: 905, y: 1915, label: 'Training Yard' },
+      hall:       { x: 902, y: 1352, label: 'Teaching Hall' },
+      backGate:   { x: 902, y: 960, label: 'Subhuti’s Back Gate' },
+      shrine:     { x: 900, y: 396, label: 'Crescent Moon Shrine' },
+      departure:  { x: 1606, y: 444, label: 'Cloud Ledge' }
     },
-    // Optional non-blocking lore props (zero collision/blocker cache impact)
+    // Things to look at. The clues to quest 7 are true, but none of them says the answer.
     props: [
-      { id: 'plaque_xin', x: 510, y: 545, title: 'Constellation Plaque',
-        lore: 'A slanting moon with three stars—together they form the character for Heart/Mind (心).' },
-      { id: 'incense_cauldron', x: 615, y: 495, title: 'Bronze Incense Cauldron',
-        lore: 'Wukong spent seven humble years sweeping courtyards and tending incense before learning magic.' },
-      { id: 'water_basin', x: 720, y: 510, title: 'Stone Water Basin',
-        lore: 'Clear mountain spring water carried daily by the Taoist novices.' }
+      { id: 'pond', x: 436, y: 1158, near: 78, title: 'Moon pond',
+        lore: 'The pond is dug in the shape of a new moon. Three round stones stand beside it, and the pupils sweep round them every morning.' },
+      { id: 'mural', x: 712, y: 940, near: 62, title: 'Faded painting',
+        lore: 'Someone painted a night sky on this wall long ago. The moon lies tipped over on its back. Three stars hang above it.' },
+      { id: 'writing', x: 1112, y: 1330, near: 56, title: 'Writing practice',
+        picture: '<div class="lingWords"><span>山</span><span>水</span><span>火</span><span>心</span></div>',
+        lore: 'The new pupils’ first four words, hung up to dry. Under them, in small letters: mountain, water, fire, heart.' },
+      { id: 'slippers', x: 1640, y: 1892, near: 40, title: 'Six slippers',
+        lore: 'Three pairs, in a neat row. Nobody walks about here with shoes on at night. It wakes people.' }
     ]
   };
 
@@ -55,19 +61,19 @@ const LingtaiInterlude = (() => {
     }
   };
 
-  // Upgraded dialogue for Stages 6–8 + Stage 9 return bridge (maps to storySpeakers[5..8])
+  // What the quest givers say in quests 6 to 9 when he is at Lingtai or just back from it
   const DIALOGUE_OVERRIDES = {
     5: [
       'Subhuti',
-      'The woodcutter’s song led you to the Cave of the Slanting Moon and Three Stars—the Heart itself. I name you Sun Wukong. Strike three wooden dummies in the Pine Terrace to prove your discipline.'
+      'Sun Wukong is your name now. My top pupil does not think you belong here. He is waiting in the ring. Show him.'
     ],
     6: [
       'Subhuti',
-      'Three knocks upon your head, hands behind my back, leaving by the center door… Come to my back gate at the third watch, and I will teach you the 72 Transformations.'
+      'You have learned to stand and to fall. Come closer. I have a question for you.'
     ],
     7: [
-      'Senior Disciple',
-      'Test your new arts at Crescent Moon Shrine—step clear of three red rings, or invoke your Stone form to shield a blow and master the Somersault Cloud.'
+      'Top Pupil',
+      'Lights out, Sun Wukong. Nobody leaves the sleeping hall at night. One of us walks round the path with a lantern to make sure.'
     ],
     8: [
       'Monkey Scout',
