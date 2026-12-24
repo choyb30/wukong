@@ -974,3 +974,6 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 
 ## Mini game links and faster tests (v93, 2026-12-24)
 #minigames opens a list of the five village games in a quest replay; #minigames-fish and so on open one. Tests for story, wind, loadout and quest draw fewer frames (tools/fast.js).
+
+## Four village games harder (v94, 2026-12-24)
+Tiles, peach dodge, camp race and sparring made harder on request; fishing untouched. All numbers in GAME TUNING (village-games.js). Tricksters swap twice, some bad fruit is thrown where he is running, scouts creep in and shrug off a light punch late in their warning.

@@ -4,10 +4,10 @@
 const VillageGames=(()=>{
  // GAME TUNING
  const HEARTS=3                                                              // peach dodge and sparring
- const TILE={goal:28,peek:820,swap:620}                                      // flips for the trophy, how long a wrong pair shows, the trickster's swap
- const PEACH={time:45,goal:25,golden:5,first:1.0,last:.42,fall:[1.5,.95],catch:30,husk:27,coco:36,bad:[.34,.58]}   // seconds between fruit at the start and end, fall time, reach, share of bad fruit
- const RACE={rival:276,boost:1.22,boostTime:1.8,flag:105,slip:.09}           // rival's speed (Wukong runs 300), peach boost, how close to pass a flag, chance to stumble at a flag
- const SPAR={waves:[2,3,4],hits:3,pace:88,warn:.72,reach:54,punch:66,rest:[1.1,2.1]}
+ const TILE={goal:20,peek:600,swap:430,swaps:2}                              // flips for the trophy, how long a wrong pair shows, the trickster's swap and how many he makes
+ const PEACH={time:45,goal:32,golden:5,first:.8,last:.34,fall:[1.2,.72],lie:.9,near:.3,aimed:.16,catch:28,husk:31,coco:41,bad:[.42,.64]}   // seconds between fruit at the start and end, fall time, how long a peach lies there, share that falls near him, share of the bad ones thrown where he is running to, reach, share of bad fruit
+ const RACE={rival:294,band:[.98,1.06],boost:1.22,boostTime:1.6,flag:90,slip:.04}   // rival's speed (Wukong runs 300), how far he slows or hurries to keep it close, peach boost, how close to pass a flag, chance to stumble at a flag
+ const SPAR={waves:[3,4,5],hits:3,pace:104,warn:.58,together:[1,2,2],reach:54,punch:66,rest:[.6,1.3],stun:.25,brave:.45,from:92,creep:70}   // scouts per round, punches each, walking speed, warning before a blow, how many strike at once, reach, his reach, rest between blows, pause after he is punched, and in the last part of his warning a light punch no longer stops him (a held one does), how far off he starts a blow and how fast he creeps in while he winds up
  const FISH={casts:5,wait:[1.4,4.2],strike:.95,goal:10,fill:.42,leak:.24,zone:.30}
  const FISHES=[{id:'sandal',name:'Old sandal',points:0,odds:16,speed:.2,cm:[24,31],say:'It is still wet. It is not even your size.'},{id:'carp',name:'Orange carp',points:2,odds:42,speed:.45,cm:[18,46],say:'Fat and shiny. The cook will be pleased.'},
   {id:'cat',name:'Whisker catfish',points:3,odds:28,speed:.65,cm:[40,95],say:'It looks like the elder before breakfast.'},{id:'koi',name:'Golden koi',points:6,odds:14,speed:.9,cm:[30,60],say:'Lucky! You bow to it. It does not bow back.'}]
@@ -108,7 +108,7 @@ const VillageGames=(()=>{
   load();trailPause()
   if(k==='tiles'&&MonkeyVillage.elderAway)return card('MONKEY VILLAGE','Painted tiles','<p>The tiles lie face down by the cold fire, just as he left them. There is nobody here to play with.</p>',[['Leave them',shut,true]])
   const g=GAMES[k],b=db0().best[k],prize=db0().won.includes(k)?'':'<p class=vgSmall>'+goal(k)+' to win '+g.prize+'.</p>'
-  card('VILLAGE GAME · JUST FOR FUN',g.name,'<p>'+(k==='tiles'?db0().best.tiles==null?g.how+' One tile, then another. A pair stays up.':g.how+' Mind the two red tricksters: turn one up and two hidden tiles swap places while you watch.':g.how)+'</p>'+prize+(b!=null?'<p class=vgSmall>Best: '+g.best(b)+'</p>':''),[['Play',()=>start(k),true],['Not now',shut]])
+  card('VILLAGE GAME · JUST FOR FUN',g.name,'<p>'+(k==='tiles'?db0().best.tiles==null?g.how+' One tile, then another. A pair stays up.':g.how+' Mind the two red tricksters: turn one up and hidden tiles swap places while you watch.':g.how)+'</p>'+prize+(b!=null?'<p class=vgSmall>Best: '+g.best(b)+'</p>':''),[['Play',()=>start(k),true],['Not now',shut]])
  }
  const goal=k=>({tiles:'Finish in '+TILE.goal+' flips or fewer',peach:'Catch '+PEACH.goal,race:'Beat the scout',spar:'Clear all three rounds',fish:'Score '+FISH.goal})[k]
  function start(k){
@@ -171,17 +171,20 @@ const VillageGames=(()=>{
  // PEACH DODGE
  function peach(r,m,dt){
   fence(r,GROVE);const k=Math.min(1,m.t/PEACH.time),v=V()
+  if(m.wasX!=null&&dt>0){m.vx=(r.px-m.wasX)/dt;m.vy=(r.py-m.wasY)/dt}m.wasX=r.px;m.wasY=r.py
   if((m.next-=dt)<=0&&m.t<PEACH.time-1){
    m.next=PEACH.first+(PEACH.last-PEACH.first)*k
-   const a=Math.random()*6.283,q=Math.sqrt(Math.random())*.92,close=Math.random()<.35   // some land near him, so standing still is no good
+   const a=Math.random()*6.283,q=Math.sqrt(Math.random())*.92,close=Math.random()<PEACH.near   // some land near him, so standing still is no good
    let x=close?r.px+rnd(-60,60):v.x+GROVE.x+Math.cos(a)*q*GROVE.rx,y=close?r.py+rnd(-45,45):v.y+GROVE.y+Math.sin(a)*q*GROVE.ry
    const ex=(x-v.x-GROVE.x)/GROVE.rx,ey=(y-v.y-GROVE.y)/GROVE.ry,d=Math.hypot(ex,ey);if(d>.95){x=v.x+GROVE.x+ex/d*.95*GROVE.rx;y=v.y+GROVE.y+ey/d*.95*GROVE.ry}
    const kind=Math.random()<PEACH.bad[0]+(PEACH.bad[1]-PEACH.bad[0])*k?Math.random()<.35?'coco':'husk':Math.random()<.09?'gold':'peach'
-   m.things.push({x,y,kind,bad:kind==='coco'||kind==='husk',t:0,all:PEACH.fall[0]+(PEACH.fall[1]-PEACH.fall[0])*k,down:0,spin:rnd(-2,2)})
+   const bad=kind==='coco'||kind==='husk',all=PEACH.fall[0]+(PEACH.fall[1]-PEACH.fall[0])*k
+   if(bad&&Math.random()<PEACH.aimed){const run=Math.min(all,.6);x=clamp(r.px+(m.vx||0)*run,v.x+GROVE.x-GROVE.rx*.9,v.x+GROVE.x+GROVE.rx*.9);y=clamp(r.py+(m.vy||0)*run,v.y+GROVE.y-GROVE.ry*.9,v.y+GROVE.y+GROVE.ry*.9)}
+   m.things.push({x,y,kind,bad,t:0,all,down:0,spin:rnd(-2,2)})
   }
   for(const o of m.things){
    if(o.t<o.all){o.t+=dt;if(o.t<o.all)continue
-    if(o.bad){o.down=.35;if(Math.hypot(r.px-o.x,(r.py-o.y)*1.3)<PEACH[o.kind])bump(r,m,o.kind==='coco'?'BONK!':'OUCH!')}else o.down=1.3
+    if(o.bad){o.down=.35;if(Math.hypot(r.px-o.x,(r.py-o.y)*1.3)<PEACH[o.kind])bump(r,m,o.kind==='coco'?'BONK!':'OUCH!')}else o.down=PEACH.lie
    }else o.down-=dt
    if(!o.bad&&o.down>0&&Math.hypot(r.px-o.x,(r.py-o.y)*1.3)<PEACH.catch){o.down=0;const n=o.kind==='gold'?PEACH.golden:1;m.score+=n;pop(r,'+'+n,o.x,o.y-34,n>1?'#ffe15a':'#ffd2b0');sound('hit')}
   }
@@ -211,7 +214,7 @@ const VillageGames=(()=>{
   // The scout keeps it close: a touch quicker when far behind, a touch slower when far ahead
   if(o.slow>0)o.slow-=dt
   const seg=Math.floor(o.d/(m.len/12));if(seg!==o.seg){if(o.seg!=null&&Math.random()<RACE.slip)o.slow=.9;o.seg=seg}
-  o.d=Math.min(m.len,o.d+dt*(o.slow>0?90:RACE.rival*clamp(1+gap/6000,.94,1.05)))
+  o.d=Math.min(m.len,o.d+dt*(o.slow>0?90:RACE.rival*clamp(1+gap/6000,...RACE.band)))
   const s=spotOn(m,o.d);o.x=s.x-Math.sin(s.a)*12;o.y=s.y-Math.cos(s.a)*-12;if(Math.abs(Math.cos(s.a))>.15)o.face=Math.cos(s.a)<0?-1:1
   if(m.goal>=m.flags.length||o.d>=m.len&&m.t>o.home+25){
    const win=o.d<m.len,done=m.goal>=m.flags.length
@@ -231,7 +234,7 @@ const VillageGames=(()=>{
   if(p&&p!==m.last&&(!p.heavy||p.hit)){m.last=p;let any=false
    for(const f of m.foes){if(f.out)continue;const dx=f.x-r.px,dy=f.y-r.py,d=Math.hypot(dx,dy);if(d>(p.heavy?96:SPAR.punch))continue
     const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-p.a),Math.cos(Math.atan2(dy,dx)-p.a)));if(!p.heavy&&d>30&&turn>1.35)continue
-    any=true;f.hp-=p.heavy?SPAR.hits:1;f.kx=dx/(d||1)*(p.heavy?330:190);f.ky=dy/(d||1)*(p.heavy?330:190);f.plan=0;f.wait=Math.max(f.wait,.55);f.flash=.2
+    any=true;f.hp-=p.heavy?SPAR.hits:1;const firm=f.plan>0&&f.plan<=SPAR.brave&&!p.heavy,push=firm?40:p.heavy?330:190;f.kx=dx/(d||1)*push;f.ky=dy/(d||1)*push;if(!firm){f.plan=0;f.wait=Math.max(f.wait,SPAR.stun)}f.flash=.2
     if(f.hp<=0){f.out=1.5;pop(r,pick(['Oof!','I yield!','Good one!','Again!']),f.x,f.y-48,'#d9ffb0')}}
    if(any)sound('hit')
   }
@@ -240,12 +243,12 @@ const VillageGames=(()=>{
    f.x+=f.kx*dt;f.y+=f.ky*dt;f.kx*=Math.pow(.004,dt);f.ky*=Math.pow(.004,dt);if(f.flash>0)f.flash-=dt
    if(f.out){f.out-=dt;if(f.out<=0)f.gone=true;continue}
    const dx=r.px-f.x,dy=r.py-f.y,d=Math.hypot(dx,dy)||1;f.face=dx<0?-1:1
-   if(f.plan>0){f.plan-=dt;if(f.plan<=0){f.lunge=.18;f.wait=rnd(...SPAR.rest);if(d<SPAR.reach+14)bump(r,m,'Tagged!')}continue}
+   if(f.plan>0){f.plan-=dt;if(d>30){f.x+=dx/d*SPAR.creep*dt;f.y+=dy/d*SPAR.creep*dt;f.walk+=dt*8}if(f.plan<=0){f.lunge=.18;f.wait=rnd(...SPAR.rest);if(d<SPAR.reach+14)bump(r,m,'Tagged!')}continue}
    if(f.lunge>0)f.lunge-=dt
    f.wait-=dt
    const want=f.wait>0?92:SPAR.reach-12
    if(d>want){f.x+=dx/d*SPAR.pace*dt;f.y+=dy/d*SPAR.pace*dt;f.walk+=dt*11}else{f.walk=0;if(f.wait>0&&d<60){f.x-=dx/d*50*dt;f.y-=dy/d*50*dt;f.walk+=dt*8}}
-   if(f.wait<=0&&d<SPAR.reach&&busy<1+(m.wave>1)&&!awake.some(o=>o!==f&&o.plan>SPAR.warn-.25))f.plan=SPAR.warn
+   if(f.wait<=0&&d<SPAR.from&&busy<SPAR.together[m.wave]&&!awake.some(o=>o!==f&&o.plan>SPAR.warn-.2))f.plan=SPAR.warn
    for(const o of awake)if(o!==f){const a=f.x-o.x,b=f.y-o.y,q=Math.hypot(a,b)||1;if(q<38){f.x+=a/q*40*dt;f.y+=b/q*40*dt}}
    const a=YARD,x=(f.x-v.x-a.x)/a.rx,y=(f.y-v.y-a.y)/a.ry,q=Math.hypot(x,y);if(q>1){f.x=v.x+a.x+x/q*a.rx;f.y=v.y+a.y+y/q*a.ry}
   }
@@ -365,10 +368,15 @@ const VillageGames=(()=>{
   if(g.lock||o.up||tiles.game!==g||!o.el.isConnected)return
   g.turns++;$('vgTurns').textContent='Flips: '+g.turns;show(o,true);sound('hit')
   if(o.k==='trick'){
-   o.done=true;g.lock=true;const free=g.cells.filter(q=>!q.up).sort(()=>Math.random()-.5).slice(0,2)
-   if(free.length<2){g.lock=false;return check(g)}
+   o.done=true;g.lock=true
+   if(g.cells.filter(q=>!q.up).length<2){g.lock=false;return check(g)}
    talk('“Ha! Watch your tiles!”')
-   setTimeout(()=>{const [a,b]=free;for(const q of free)q.el.classList.add('jump');[a.i,b.i]=[b.i,a.i];put(a);put(b);setTimeout(()=>{for(const q of free)q.el.classList.remove('jump');g.lock=false;check(g)},TILE.swap)},420);return
+   let last=null   // sits out the next swap, which could otherwise undo this one
+   const swap=n=>{
+    const [a,b]=g.cells.filter(q=>!q.up&&q!==last).sort(()=>Math.random()-.5);last=a;for(const q of [a,b])q.el.classList.add('jump');[a.i,b.i]=[b.i,a.i];put(a);put(b)
+    setTimeout(()=>{for(const q of [a,b])q.el.classList.remove('jump');if(n>1&&g.cells.filter(q=>!q.up).length>2)return swap(n-1);g.lock=false;check(g)},TILE.swap)
+   }
+   setTimeout(()=>swap(TILE.swaps),420);return
   }
   if(!g.first){g.first=o;return}
   const a=g.first;g.first=null
