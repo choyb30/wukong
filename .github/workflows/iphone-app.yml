@@ -1,0 +1,55 @@
+name: iPhone app check
+# Builds the app in Apple's iPhone simulator and takes pictures. Never touches the live site.
+on:
+  push:
+    branches: ['claude/project-thread-479jzc']
+    paths: ['iphone-app/**', '.github/workflows/iphone-app.yml']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1); [ -n "$X" ] || X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version; sw_vers; xcrun simctl list runtimes
+      - name: Pack the game, with the self test
+        run: |
+          cd iphone-app; ./update-game.command ..
+          cp ci/selftest.js App/public/
+          sed -i '' 's#<script src="app-shell.js"></script>#&<script src="selftest.js"></script>#' App/public/index.html App/public/dragon_palace.html
+          sed -i '' 's/"loggingBehavior": "none"/"loggingBehavior": "production"/' App/capacitor.config.json
+      - name: Build for a real iPhone, unsigned
+        run: |
+          cd iphone-app; xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: |BUILD" | sort -u | tail -40; test ${PIPESTATUS[0]} = 0
+      - name: Build for the simulator
+        run: |
+          cd iphone-app; xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error|BUILD" | tail; test ${PIPESTATUS[0]} = 0
+      - name: Run it
+        run: |
+          mkdir -p shots
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices'];c=[(k,x) for k in sorted(d) for x in d[k] if 'iOS' in k and x['name'].startswith('iPhone')]
+          p=[x for k,x in c if 'Pro' in x['name'] and 'Max' not in x['name']] or [x for k,x in c]
+          print(p[-1]['udid']);print(p[-1]['name'],file=sys.stderr)")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID /tmp/dd/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty --terminate-running-process $ID com.wukongsvow.game > log.txt 2>&1 &
+          sleep 1.5; xcrun simctl io $ID screenshot shots/0-launch.png || true
+          for i in $(seq 1 300); do
+            for s in $(grep -o 'SELFTEST shot [0-9a-z-]*' log.txt | awk '{print $3}'); do [ -f shots/$s.png ] || xcrun simctl io $ID screenshot shots/$s.png; done
+            grep -q "SELFTEST finished\|SELFTEST stopped" log.txt && break; sleep 1
+          done
+          grep SELFTEST log.txt || tail -50 log.txt
+          echo "--- second launch: is the save kept?"
+          xcrun simctl terminate $ID com.wukongsvow.game || true
+          (xcrun simctl launch --console-pty $ID com.wukongsvow.game > log2.txt 2>&1 &) ; sleep 15; grep "saved-before" log2.txt || true
+          cp log*.txt shots/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots, path: shots}

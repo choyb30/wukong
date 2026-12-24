@@ -1,0 +1,8 @@
+{
+	"appId": "com.wukongsvow.game",
+	"appName": "Wukong's Vow",
+	"webDir": "www",
+	"backgroundColor": "#0b1611",
+	"loggingBehavior": "none",
+	"packageClassList": []
+}
