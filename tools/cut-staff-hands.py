@@ -19,6 +19,14 @@ BACK = {
   'warrior':    ('warrior', None, [(-10.5, -1.5), (-9, -5.5), (-5, -8.3), (0, -9.3), (5.7, -8.8), (8.5, -6), (10.6, -1.4), (9.4, 3.6), (5.7, 8), (0, 8.8), (-7.2, 6.4), (-10.5, 1.5)]),
   'monkeyking': ('monkeyking', None, [(-11.6, -1), (-10.3, -5), (-6.5, -8.5), (-1, -10), (4, -9.5), (6.8, -6.5), (8, -2), (8, 4.3), (4.3, 10.4), (-1.4, 11), (-8.6, 8.7), (-11.6, 3.6)]),
 }
+# The dark gap of the empty fist, between his thumb and fingers: painted over, because the staff fills it. In cell pixels.
+GAP = {
+  'awakening':  [(36, 22), (39.5, 23), (40, 29), (38, 35), (35, 37.5), (31.5, 37), (31, 32), (33, 26)],
+  'infant':     [(37, 24), (40.5, 25), (41.5, 31), (40.5, 37), (37, 38), (35.5, 32)],
+  'disciple':   [(33, 23), (37, 22), (37.5, 30), (36, 37), (31.5, 40), (30, 34), (31, 27)],
+  'warrior':    [(36, 22), (39, 22), (40, 28), (39, 33), (36, 38), (33.5, 36), (33.5, 28)],
+  'monkeyking': [(35, 26), (38.5, 27), (39, 34), (36.5, 41), (33.5, 41), (33, 34)],
+}
 WIDE = 40                               # how many of those pixels fill a cell
 PALM_AT = (1273, 1154)
 PALM = [(11, 27), (12, 18), (20, 13), (28, 9), (38, 8), (46, 9.5), (50, 15), (50.5, 21), (53.5, 28), (51, 36), (46, 43), (40, 47), (32, 49), (22, 48), (15, 46.5), (14, 39), (13, 33)]
@@ -41,6 +49,13 @@ def cell(sheet, at, points):
     rgb = np.clip(rgb * LIGHT, 0, 255) * ink + np.array(LINE) * (1 - ink)
     return Image.fromarray(np.dstack([rgb, mask(points, 1) * 255]).round().astype('uint8'), 'RGBA')
 
+def fill(rgb, points):
+    """Paints an area over with the skin around it: every pixel in it becomes the average of its neighbours."""
+    inside = mask(points) > .5
+    for _ in range(600):
+        near = (np.roll(rgb, 1, 0) + np.roll(rgb, -1, 0) + np.roll(rgb, 1, 1) + np.roll(rgb, -1, 1)) / 4
+        rgb[inside] = near[inside]
+
 def back(form):
     """His fist from the first running picture; where that is comes from the tables in the game."""
     name, middle, outline = BACK[form]
@@ -53,6 +68,7 @@ def back(form):
     big = Image.open('art/form-' + name + '.webp').convert('RGBA').transform((CELL, CELL), Image.AFFINE, (WIDE / CELL, 0, x, 0, WIDE / CELL, y), Image.BICUBIC)
     big = np.asarray(big, float).copy()
     points = [((px + WIDE / 2) * CELL / WIDE, (py + WIDE / 2) * CELL / WIDE) for px, py in outline]
+    fill(big[..., :3], GAP[form])
     if form == 'awakening':             # drawn with a clear line all round, so his hand gets one too
         ink = (mask([(x + (30 - x) * .07, y + (30 - y) * .07) for x, y in points]) * big[..., 3] / 255)[..., None]
         big[..., :3] = big[..., :3] * ink + np.array(LINE) * (1 - ink)
