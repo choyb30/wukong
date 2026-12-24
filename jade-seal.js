@@ -8,7 +8,7 @@ window.JadeSeal=(()=>{
  const atBank=r=>wild(r)&&ledge(r.px-r.land.wild.falls.x,r.py-r.land.wild.falls.y)
  const owner=r=>freeMode?(r.seaPractice??={sealNodes:[0,0,0],habitQi:30}):db
  const open=r=>owner(r).sealNodes.every(v=>v===1)
- let hold=null,arc=null,leaving=false,message='',until=0
+ let hold=null,arc=null,message='',until=0
  function hint(msg){message=msg;until=performance.now()+1950}
  function prompt(r){
   if(!wild(r))return ''
@@ -24,7 +24,7 @@ window.JadeSeal=(()=>{
  }
  function act(r){
   if(!prompt(r))return false
-  if(leaving||window.LoadingScreen?.busy)return true
+  if(window.LoadingScreen?.busy)return true
   if(!atBank(r)){
    const f=r.land.wild.falls
    move(r,f.x-75,f.y-546)
@@ -66,7 +66,7 @@ window.JadeSeal=(()=>{
  }
  function begin(e){
   if(e.currentTarget===$('attack'))blockClick=!!(atBank(run)&&!open(run))
-  if(!active||!atBank(run)||leaving||open(run)||e.button!==0)return
+  if(!active||!atBank(run)||open(run)||e.button!==0)return
   const {s,mid}=view(),p=point(e)
   const i=e.target===$('attack')?owner(run).sealNodes.indexOf(0):
    nodes.findIndex(([x,y])=>Math.hypot(p.x-200-x*s,p.y-mid-(y+695)*s)<Math.max(36,46*s))
@@ -189,49 +189,12 @@ window.JadeSeal=(()=>{
   $('taskToggle').firstChild.lastChild.textContent=' · '+info.habitQi+' Qi'
   mapLabel(200,mid+235*s,performance.now()<until?message:'↓ Walk south to leave the pool','#fff1be')
  }
- // Preserve the equipped form without loading Map 1's renderer in the Palace.
- // Sample its existing animation under the loading curtain, once per crossing.
- function travelFrames(){
-  const strip=SeaMemory.canvas();strip.width=160*4;strip.height=180*5
-  const pen=strip.getContext('2d')
-  c.save();c.setTransform(2,0,0,2,0,0)
-  try{
-   for(let j=0;j<20;j++){
-    c.clearRect(0,0,80,90)
-    heroSprite({legacyStrip:true,x:40,y:54,face:1,walk:j<4?0:(j%4+.25)*Math.PI/2,time:j/3,heading:j<8?0:j<12?-1.57:j<16?1.57:0})
-    pen.drawImage(canvas,0,0,160,180,j%4*160,Math.floor(j/4)*180,160,180)
-   }
-   return strip.toDataURL()
-  }finally{c.restore();strip.width=strip.height=0}
+ // Down to the Dragon Palace (dragon-sea.js). His place on the bank is saved first, and he comes back up below the falls.
+ function dive(r){
+  if(!active||!atBank(r)||!open(r))return
+  saveQuest(r);cancel();PalaceQuests.arrive(r)
  }
- async function dive(r){
-  if(leaving||!active||!atBank(r)||!open(r))return
-  const anchor={returnMap:'flower_fruit_falls',returnX:r.px,returnY:r.py}
-  if(!freeMode){
-   db.dragonReturn=anchor;saveQuest(r)
-   if(storageProblem)return hint('Unable to save the return point')
-  }
-  leaving=true;active=false;drag=null;keys.clear()
-  const curtain=document.createElement('div')
-  curtain.style.cssText='position:fixed;inset:0;display:grid;place-content:center;z-index:2147483646;background:radial-gradient(ellipse at top,#297e85,#092736 68%);font:600 clamp(14px,4vw,23px) Georgia;letter-spacing:.1em;color:#ffe3a0;text-align:center'
-  curtain.textContent='EAST SEA · DRAGON PALACE'
-  document.body.append(curtain)
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000)
-  try{
-   const start=performance.now()
-   const trip={...anchor,practice:freeMode,hp:r.hp,max:stats.hp,form:formStage}
-   sessionStorage.setItem(tripKey,JSON.stringify(trip))
-   sessionStorage.setItem(tripKey+'.frames',travelFrames())
-   const res=await fetch('./dragon_palace.html',{signal:controller.signal})
-   if(!res.ok||!(await res.text()).includes('dragon_palace.js'))throw Error('Palace unavailable')
-   await new Promise(ok=>setTimeout(ok,Math.max(0,650-performance.now()+start)))
-  }catch{
-   try{sessionStorage.removeItem(tripKey);sessionStorage.removeItem(tripKey+'.frames')}catch{}
-   leaving=false;active=true;curtain.remove();hint('Dive unavailable · try again');paint();return
-  }finally{clearTimeout(timeout)}
-  releaseMountain()
-  location.replace('./dragon_palace.html')
- }
+ // Until v101 the East Sea was a page of its own (dragon_palace.html). This brings back anybody who was still on it.
  function resume(){
   const preview=location.hash==='#dragon'
   if(!preview&&location.hash!=='#surface')return
@@ -257,5 +220,5 @@ window.JadeSeal=(()=>{
  }
  window.addEventListener('hashchange',resume)
  queueMicrotask(resume)
- return {ledge,atBank,walkBank,paintBank,prompt,act,get leaving(){return leaving}}
+ return {ledge,atBank,walkBank,paintBank,prompt,act}
 })()

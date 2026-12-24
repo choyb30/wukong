@@ -101,7 +101,7 @@ const MobAnim=(()=>{
   if(t-checked<1)return
   checked=t
   const place=r?.land?.wild&&r.land.biomeOf?areas[r.land.biomeOf(r.px,r.py)?.name]:null
-  area=r?.subzone?'lingtai':r?.hall?'ravine':place
+  area=r?.subzone==='palace'?'ravine':r?.subzone?'lingtai':r?.hall?'ravine':place
   for(const name in FILES)if(area&&(FILES[name].biome===area||FILES[name].biome==='every'))load(name)
   for(const [name,s] of live)if(FILES[name].biome!==area&&FILES[name].biome!=='every'&&t-s.used>KEEP_SECONDS)release(name)
  }

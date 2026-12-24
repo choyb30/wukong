@@ -354,7 +354,7 @@ const gameHUD=(()=>{
    text(place.firstChild,location.replace('Flower-Fruit Mountain','Flower-Fruit Mtn'))
    if(!r.travel){
     const area=r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'
-    text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+stage+'/10 · '+area)
+    text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+(r.roam?.pack?.sea?'':stage+'/10 · ')+area)
     if(place.title!==area)place.title=area
     const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
     text(el('damage'),(shaken()?'SHAKEN · ':'')+timer+'Damage  '+(r.damage||0))
@@ -375,7 +375,7 @@ const gameHUD=(()=>{
     const heals=Math.max(0,(typeof brewLimit==='function'?brewLimit():2)-f.drinks)
     if(q?.type==='fight')label=q.label.replace(/^The /,'')+' '+(r.wave+1)+'/10'
     suffix=' · '+heals+' heal'+(heals===1?'':'s')+' · Raft '+f.materials.length+'/4'
-   }else if(!r.localGoal) suffix=' · '+(r.wave+1)+'/10'
+   }else if(!r.localGoal) suffix=' · '+(q?.number||(r.wave+1)+'/10')
    text(task.firstChild.firstChild,'◆ '+label)
    text(task.firstChild.lastChild,suffix)
    detailTitle=title;detailBody=body||''

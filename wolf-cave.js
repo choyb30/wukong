@@ -52,7 +52,7 @@ const WolfCave=(()=>{
  const quest=r=>here(r)&&r.collected.includes(190)
  const beaten=r=>quest(r)&&r.collected.includes(191)
  // He also comes along to the next map, the Dragon Palace. Further maps: add their numbers here.
- const friend=r=>beaten(r)||!!db.wolf?.won&&ALONG.includes(r?.land?.id)&&!r.subzone&&!r.hall&&!r.ravine
+ const friend=r=>beaten(r)||!!db.wolf?.won&&ALONG.includes(r?.land?.id)&&!r.subzone&&!r.hall&&!r.ravine||r?.subzone==='palace'&&!r.room&&!!db.wolf?.won
  const home=()=>!!mountainReplay?.home
  const hole=(u,v)=>{const a=Math.atan2(v,u);return a>HOLE[0]&&a<HOLE[1]&&!!run&&quest(run)}
  function solid(x,y){
@@ -193,9 +193,10 @@ const WolfCave=(()=>{
   return has(192)?q(spot.home,'Walk the mountain','The wolf follows you. His pups are in the monkey village, by the well.'):q(spot.home,'Take the wolf home','Go down to the monkey village. There is room for him and his pups.')
  }
  const spot={}
+ const elsewhere=r=>!!window.PalaceQuests?.first(r)          // the Dragon Palace comes first (palace-quests.js)
  const aimWas=routeAim
  routeAim=function(r){
-  if(quest(r)&&!r.den&&!beaten(r)){
+  if(quest(r)&&!r.den&&!beaten(r)&&!elsewhere(r)){
    const u=r.px-N.x,v=r.py-N.y,to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(Math.hypot(u,v)<375&&!(u>110&&v<-215)){if(v<-150&&u<100)return to(150,-150);return Math.hypot(u-146,v+205)<30?to(172,-335):to(146,-205)}
    if(Math.hypot(u,v)<375)return to(180,-420)
@@ -204,7 +205,7 @@ const WolfCave=(()=>{
    if(best<420){let i=near,left=best>90?0:80;while(i<track.length-1&&left>0){left-=Math.hypot(track[i+1].x-track[i].x,track[i+1].y-track[i].y);i++}return [track[i].x-r.px,track[i].y-r.py]}
   }
   // Going home: out of Havoc's ring the way they came, then round the outside of his camp.
-  if(quest(r)&&!r.den&&beaten(r)&&!r.mini){
+  if(quest(r)&&!r.den&&(beaten(r)||elsewhere(r))&&!r.mini){
    const u=r.px-N.x,v=r.py-N.y,d=Math.hypot(u,v),to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(d<430&&u>-330){if(d>375||u>110&&v<-215)return to(260,-520);if(v<-150&&u<100)return to(150,-150);return Math.hypot(u-146,v+205)<30?to(172,-335):to(146,-205)}
    if(u>-1900&&u<560&&v>-620&&v<(u>300?250:392)&&!SnowCamp.inside(r.px,r.py))return u<-1830?to(-2000,560):v<-400&&u<430||v<-560?to(520,Math.min(-420,v)):u>400?to(560,520):to(u<-800?-2000:560,v)
@@ -453,6 +454,6 @@ const WolfCave=(()=>{
  }
  const hash=()=>{const m=location.hash.match(/^#den(?:-([a-z]+(?:-\d)?))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
  addEventListener('hashchange',hash);setTimeout(hash,50)
- return {prepare,roads,hole,clear,solid,draw,explore:walkDen,view,enter,leave,start,accept,stay,moveOn,goBack,preview,sound,quest,beaten,step,get at(){return M},get lake(){return D},get pal(){return pal},set pal(v){pal=v}}
+ return {prepare,roads,hole,clear,solid,draw,explore:walkDen,view,enter,leave,start,accept,stay,moveOn,goBack,preview,sound,quest,beaten,step,get at(){return M},get lake(){return D},friend,drawPal,get pal(){return pal},set pal(v){pal=v}}
 })()
 window.WolfCave=WolfCave
