@@ -9,6 +9,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## Monkey village cutscenes (2026-12-24, on v91)
+Hayden's story: the Jade Lion drove the troop out of the cave, so they live in a village; after the lion some stay there; Havoc then takes most of them, not all. New scenes `village`, `stay`, `ruins`. `king`, `empty`, `camp` and the raid film have new lines. The boss is called Jade Lion everywhere. The pale Young Monkey's three faces are repainted from the Little Monkey's (tools/cut-pale-faces.py).
+
 ## v91: Infant gets the full set of moves (2026-12-24)
 - The teal robe form now walks and runs in eight directions, breathes when idle, and has punches, a heavy slam, a hit and a painted defeat, like the three older forms. Damage and speed are unchanged.
 - Painted in Google Flow (Nano Banana 2.1): the Infant walk sheet plus the finished Disciple sheet as references, asking for the same poses with the other character. Five sheets, cut by tools/cut-moves.py. `packed[1]` is 253, `RUN_SPEED[1]` is .9.
