@@ -51,6 +51,9 @@ jobs:
           xcrun simctl terminate $ID com.wukongsvow.game || true
           (xcrun simctl launch --console-pty $ID com.wukongsvow.game > log2.txt 2>&1 &) ; sleep 15; grep "saved-before" log2.txt || true
           cp log*.txt shots/
+      - name: Print small copies of the pictures into the log
+        run: |
+          cd shots; for f in *.png; do sips -Z 1000 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "PICTURE $f"; base64 -b 4000 -i ${f%.png}.jpg | sed 's/^/B64 /'; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: shots, path: shots}

@@ -18,7 +18,7 @@
     const d = await new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); say('sound', f + ' ok=' + r.ok + ' seconds=' + d.duration.toFixed(1))
    }
    await document.fonts.ready; say('fonts', [...document.fonts].map(f => f.family + ':' + f.status))
-   await wait(6000); say('shot', '1-first-open'); await wait(4000)
+   await wait(6000); say('safe-later', getComputedStyle(probe).padding + ' ' + innerWidth + 'x' + innerHeight + ' screen ' + screen.width + 'x' + screen.height); say('shot', '1-first-open'); await wait(4000)
    localStorage.wukong25_onboarding_v1 ||= '1'
    location.hash = 'foothills-fight-1'; await wait(14000); say('shot', '2-fight'); await wait(4000)
    location.hash = 'quests'; await wait(16000); say('shot', '3-map'); await wait(4000)
