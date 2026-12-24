@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),assert=require('assert'),fast=require('./fast.js')
 const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
 // What must be true afterwards: [quest index, foothill camps?, in Lingtai?, chapters won]
-const after={seal:[0,true,false,0],ridge:[9,true,false,0],freed:[9,true,false,0],raft:[2,false,false,0],village:[3,true,false,0],king:[4,false,false,0],stay:[4,false,false,0],ruins:[8,false,false,0],mortal:[5,false,true,0],name:[5,false,true,0],farewell:[8,false,false,0],empty:[8,false,false,0],rematch:[9,false,false,0],troop:[null,false,false,1],ridgerage:[10,true,false,0],rage:[10,false,false,0],fall:[null,false,false,1]}
+const after={seal:[0,true,false,0],ridge:[9,true,false,0],freed:[9,true,false,0],raft:[2,false,false,0],village:[3,true,false,0],king:[4,false,false,0],stay:[4,false,false,0],ruins:[8,false,false,0],mortal:[5,false,true,0],name:[5,false,true,0],duel:[6,false,true,0],beaten:[6,false,true,0],taps:[6,false,true,0],lesson:[7,false,true,0],farewell:[8,false,false,0],empty:[8,false,false,0],rematch:[9,false,false,0],troop:[null,false,false,1],ridgerage:[10,true,false,0],rage:[10,false,false,0],fall:[null,false,false,1]}
 async function one(b,id){
  const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),errors=[];await fast(c);const p=await c.newPage()
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(60000)
@@ -24,8 +24,13 @@ async function one(b,id){
   if(id==='stay'){db.scenes.push('king');go({...base,wave:4,collected:[...q,103,104,30,45]});square()}
   if(id==='ruins'){db.scenes.push('king','empty');go({...base,wave:8,collected:[...q,103,104,105,106,107,85]});square()}
   if(id==='mortal'){fight(4);db.scenes.push('king');db.fighter.built=true;go({...base,wave:4,collected:[...q,103,104,30,45]});const n=run.land.nodes[4];at(n.x,n.y);engage(run,n,false);run.buff.fill(0);run.collected.push(115);run.foes=[];waveDone(run)}
-  if(id==='name'){db.fighter=null;go({...base,wave:5,subzone:'lingtai',collected:q});at(500,600)}
-  if(id==='farewell'){go({...base,wave:7,subzone:'lingtai',collected:[...q,103,104,105,106,107,85]});at(1050,340);completeStory(run)}
+  // Mount Lingtai: the name, the fight, the taps, the lesson at night, the farewell
+  const ling=(wave,ids)=>go({...base,wave,subzone:'lingtai',ground:2,collected:[...q,103,104,...ids]}),T=LingtaiQuests
+  if(id==='name'){ling(5,[]);const g=run.land.route.guide;at(g.x,g.y+60)}
+  if(id==='duel'){ling(5,[105,85]);at(T.RING.x,T.RING.y);run.action='Fight';const t=setInterval(()=>{if(PupilFight.prepare()){clearInterval(t);T.act(run)}},100)}
+  if(id==='beaten'){db.scenes.push('duel');ling(5,[105,85]);at(T.RING.x,T.RING.y);const t=setInterval(()=>{if(!PupilFight.prepare())return;clearInterval(t);run.action='Fight';T.act(run);run.foes=[];roamDone(run,true)},100)}
+  if(id==='taps'){ling(6,[105,85,116]);const o=run.land.route.offers[6];at(o.x,o.y);offerStory(run);acceptStory()}
+  if(id==='lesson'||id==='farewell'){if(id==='farewell')db.scenes.push('lesson');else db.scenes.push('farewell');ling(7,[105,106,85,107,116,132,133]);at(T.MASTER.x,T.MASTER.y+40);run.action='Kneel before the master';T.act(run)}
   if(id==='empty'){db.scenes.push('king');go({...base,wave:8,collected:[...q,103,104,105,106,107,85]})}
   if(id==='rematch'){go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88,180,181,182]});const n=run.land.nodes[9];at(n.x,n.y+290)}
   // In the middle of the two Havoc fights. The hero cannot die here, only the scene is tested.
@@ -48,7 +53,7 @@ async function one(b,id){
  if(id==='empty')assert(await p.evaluate(()=>db.scenes.includes('ruins')),'the burnt village follows the empty cave')
  assert(said>=3,id+' played')
  await p.waitForFunction(()=>!StoryScenes.busy);await p.waitForTimeout(300)
- if(id==='farewell'){assert(await p.evaluate(()=>StoryScenes.filming),'the raid film follows');await p.click('#storyFilm .ssSkip');await p.waitForTimeout(300)}
+ if(id==='farewell'){await p.evaluate(()=>{run.action='Ride the cloud home';LingtaiQuests.act(run)});await p.waitForFunction(()=>StoryScenes.filming);assert(await p.evaluate(()=>StoryScenes.filming),'the raid film follows');await p.click('#storyFilm .ssSkip');await p.waitForTimeout(300)}
  if(id==='fall'){assert(await p.evaluate(()=>window.alone),'he fights alone')}
  if(id==='fall'||id==='troop'){   // Havoc is down: the ice cave is offered first, then the next map
   await p.waitForFunction(()=>/broken chain/.test(document.body.textContent));await p.evaluate(()=>WolfCave.moveOn());await p.waitForFunction(()=>db.wins===1)}

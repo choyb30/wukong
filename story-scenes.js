@@ -4,7 +4,7 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,wolf:.33,scout:.25,pale:.23}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
@@ -18,11 +18,13 @@ const StoryScenes=(()=>{
   pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
  // Once Wukong evolves, his own portrait is used: [file, the part of it to show].
  const FORMS=[null,['infant',[48,11,333,235]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
- const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415]]},extra={}   // portraits in files of their own
+ // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
+ const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den],
+  pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai']},extra={}
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pale:()=>'Young Monkey'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',pale:()=>'Young Monkey'}
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
  const quiet=navigator.webdriver&&!/[?&]scenes\b/.test(location.search)
@@ -182,9 +184,10 @@ const StoryScenes=(()=>{
     ['say','elder','elder_talk','Who will guard us?'],
     ['say','hero','hero','I will be back before anyone knows I left.']
    ]},
+  // ---- Mount Lingtai (lingtai-quests.js starts all but the first) ----
   name:{title:'A new name',lingtai:true,
-   due:r=>story(r)&&r.subzone==='lingtai'&&r.wave===5&&!has(105)&&near(r,r.land.route.guide,150),
-   stage(r){const o=r.land.route.guide;return {x:o.x,y:o.y,hero:{x:-64,y:26},red:0,seal:0,shake:0,actors:{subhuti:{x:14,y:8}}}},
+   due:r=>story(r)&&r.subzone==='lingtai'&&r.wave===5&&!has(105)&&near(r,r.land.route.guide,110),
+   stage(r){const o=r.land.route.guide;return {x:o.x,y:o.y,hero:{x:-64,y:4},red:0,seal:0,shake:0,actors:{master:folk('master',0,0,true)}}},
    steps:[
     ['act',.5,()=>{}],
     ['say','subhuti','subhuti','You crossed an ocean on a few logs. What is your name?'],
@@ -192,14 +195,62 @@ const StoryScenes=(()=>{
     ['say','subhuti','subhuti','Then I will give you one. Sun Wukong: the one who wakes to emptiness.'],
     ['act',1.5,(k,s)=>{s.glow=Math.sin(k*Math.PI);if(k>.4)s.named=true}],
     ['say','hero','hero','Sun Wukong. Sun Wukong! I have a name!'],
-    ['say','subhuti','subhuti','You have a name. You do not have discipline yet. There is the broom.']
+    ['say','subhuti','subhuti','You have a name. You do not have discipline yet.']
    ]},
-  // He shows off, and is sent home. Started when the shrine trial is passed.
-  farewell:{title:'Never say my name',lingtai:true,
-   stage(r){const o=r.land.route.yard;return {x:o.x,y:o.y,hero:{x:0,y:46},heroHide:true,red:0,seal:0,shake:0,actors:{pine:{x:0,y:62},subhuti:{x:150,y:30,a:0}}}},
+  duel:{title:'The top pupil',lingtai:true,
+   stage(){const o=LingtaiQuests.RING;return {x:o.x,y:o.y,hero:{x:-70,y:30},red:0,seal:0,shake:0,actors:{pupil:fighter(52,22,true)}}},
    steps:[
-    ['act',1.8,(k,s)=>{s.claps=k}],
-    ['act',1,(k,s)=>{s.claps=0;const a=s.actors.subhuti,q=ease(k);a.a=Math.min(1,k*3);a.x=mix(150,84,q);a.y=mix(30,44,q)}],
+    ['act',.4,()=>{}],
+    ['say','pupil','proud','A monkey. We scrub the floor for years to be let in, and the master gives a name to a monkey.'],
+    ['say','hero','hero','You can have the broom back if you win.'],
+    ['say','pupil','proud','Bare hands. First one on his knees loses.'],
+    ['act',.6,(k,s)=>{s.actors.pupil.pose=k>.5?'LOW':'STAND'}]
+   ]},
+  beaten:{title:'On one knee',lingtai:true,
+   stage(){const o=LingtaiQuests.RING;return {x:o.x,y:o.y,hero:{x:-60,y:34},red:0,seal:0,shake:0,actors:{pupil:fighter(34,30,true,'KNEEL')}}},
+   steps:[
+    ['act',.6,()=>{}],
+    ['say','pupil','bruised','You fight like rocks falling down a hill. Who taught you that?'],
+    ['say','hero','hero','Rocks, mostly.'],
+    ['act',.7,(k,s)=>{s.actors.pupil.pose=k>.4?'LOW':'KNEEL'}],
+    ['say','pupil','bow','Welcome to the school, Sun Wukong. The broom is still yours.']
+   ]},
+  // The riddle. He says nothing about it afterwards: working it out is the quest.
+  taps:{title:'Three taps',lingtai:true,
+   stage(r){const o=r.land.route.offers[6];return {x:o.x,y:o.y,hero:{x:-56,y:8},red:0,seal:0,shake:0,actors:{master:folk('master',0,0,true)}}},
+   steps:[
+    ['act',.4,()=>{}],
+    ['say','subhuti','subhuti','I could teach you to read the stars. Or to sit still for a year. Which will you have?'],
+    ['say','hero','hero','Would I live forever?'],
+    ['say','subhuti','subhuti','No.'],
+    ['say','hero','hero_angry','Then I won’t learn either one.'],
+    ['say','subhuti','subhuti_stern','You won’t learn this. You won’t learn that. What are you waiting for, monkey?'],
+    ['act',2.4,(k,s)=>{const m=s.actors.master,n=Math.min(2,Math.floor(k*3)),q=k*3-n;m.x=mix(0,-26,ease(Math.min(1,k*4)));m.y=mix(0,4,ease(Math.min(1,k*4)));s.knock=k<1?{n,q}:null;s.shake=q>.5&&q<.62&&k<1?5:0}],
+    ['say','pupil','shocked','He hit him on the head! Three times!'],
+    ['act',2.6,(k,s)=>{const m=s.actors.master;m.art='leaving';m.x=mix(-26,0,ease(span(k,0,.25)));m.y=mix(4,-78,ease(span(k,.15,.8)));m.a=1-span(k,.8,.95);if(k>.95&&job.r.ling)job.r.ling.shut=true;s.shake=k>.95&&k<1?4:0}],
+    ['say','pupil','shocked','He went in without a word and shut the main door. Now you’ve done it. He is furious.'],
+    ['say','hero','hero','Then why did he look so pleased?']
+   ]},
+  lesson:{title:'The secret lesson',lingtai:true,
+   stage(){const o=LingtaiQuests.MASTER;return {x:o.x,y:o.y,hero:{x:0,y:44},red:0,seal:0,shake:0,actors:{master:folk('teach',0,-34)}}},
+   steps:[
+    ['act',.6,()=>{}],
+    ['say','subhuti','subhuti_stern','It is the middle of the night. Why are you not in bed?'],
+    ['say','hero','hero','You told me to come. Three taps, the third watch. Hands behind your back, the back gate.'],
+    ['say','subhuti','subhuti','Nobody else saw it. Sit down. What I say now is for you alone.'],
+    ['act',2.2,(k,s)=>{s.glow=Math.sin(k*Math.PI)}],
+    ['say','subhuti','subhuti','Seventy-two ways to change your shape. And a cloud that crosses the sea in one leap.'],
+    ['say','hero','hero','And living forever?'],
+    ['say','subhuti','subhuti_stern','That too. Heaven will not like it. So learn to hide before you learn to boast.']
+   ]},
+  // He shows off, and is sent home.
+  farewell:{title:'Never say my name',lingtai:true,
+   stage(){const o=LingtaiQuests.COURT;return {x:o.x,y:o.y,hero:{x:0,y:20},heroHide:true,red:0,seal:0,shake:0,actors:{
+    pine:{x:0,y:40,draw:(g,x,y)=>lingtai.thing(g,'tree',x,y,.62)},one:folk('cheer',-104,6),two:folk('clap',108,-22,true),three:folk('clap',-66,-44),four:fighter(92,58,true,'LOW'),master:{...folk('master',20,-190,false),a:0}}}},
+   steps:[
+    ['say','pupil','proud','Go on then. Show us one of your seventy-two. Can you be a pine tree?'],
+    ['act',1.8,(k,s)=>{s.claps=k;for(const n of ['one','two','three'])s.actors[n].hop=Math.abs(Math.sin(k*14))*6}],
+    ['act',1.1,(k,s)=>{s.claps=0;const a=s.actors.master,q=ease(k);a.a=Math.min(1,k*3);a.y=mix(-150,-46,q);a.x=mix(20,34,q);for(const n of ['one','two','three'])s.actors[n].art='stand'}],
     ['say','subhuti','subhuti_stern','Is that what I taught you it for? Applause?'],
     ['act',.9,(k,s)=>{s.puff=k<1?k:0;if(k>.35){s.heroHide=false;s.actors.pine.a=0}}],
     ['say','hero','hero_scared','Master, they asked to see it.'],
@@ -347,13 +398,16 @@ const StoryScenes=(()=>{
  function runTo(a,kid,x0,y0,x1,y1,k,stand){
   const q=ease(k);a.art=kid+(k>0&&k<1?'_run':stand&&k>=1?'_sit':k>=1?'_sit':a.art.slice(4));a.x=mix(x0,x1,q);a.y=mix(y0,y1,q);a.left=x1<x0;a.hop=k<1?Math.abs(Math.sin(k*18))*5:0
  }
+ // Somebody from the school (lingtai.js), and the top pupil in one of his fight poses.
+ const folk=(art,x,y,flip)=>({art,x,y,draw(g,u,v){lingtai.person(g,this.art,u,v-(this.hop||0),flip)}})
+ const fighter=(x,y,flip,pose='STAND')=>({x,y,pose,draw(g,u,v){PupilFight.stand(g,u,v,this.pose,flip)}})
  // Havoc turns to dark wind and is gone.
  function vanish(s,k){const h=s.actors.havoc;h.a=1-span(k,.35,.85);h.lift=ease(span(k,.25,1))*90;h.wind=k<1?k:0;s.red=(1-k)*.12;s.shake=k>.2&&k<.8?4:0}
 
  // ---- Text box ----
  let el,job=null
  function build(){
-  if(run?.den)for(const n in EXTRA)if(!extra[n]){extra[n]=SeaMemory.image();extra[n].src=EXTRA[n][0]}
+  for(const n in EXTRA)if(!extra[n]&&run&&EXTRA[n][2](run)){extra[n]=SeaMemory.image();extra[n].src=EXTRA[n][0]}
   if(el)return
   if(!faces.src){faces.src='art/story-faces.webp';kids.src='art/story-kids.webp'}
   el=document.createElement('div');el.id='storyScene';el.hidden=true
@@ -370,7 +424,7 @@ const StoryScenes=(()=>{
  },true)
  function face(name,who){
   const form=who==='hero'&&own?.naturalWidth?FORMS[formStage]:null,more=EXTRA[who],pic=form?own:more?extra[who]:faces
-  const cv=el.querySelector('canvas'),box=form?form[1]:more?more[1]:FACES[name],left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
+  const cv=el.querySelector('canvas'),box=form?form[1]:more?more[1][name]||more[1]:FACES[name],left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
   const h=Math.round(Math.max(120,innerHeight*(innerHeight<520?1.7:1)*FACE[who])),w=Math.round(h*box[2]/box[3])
   cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px'
   const g=cv.getContext('2d');g.imageSmoothingQuality='high'
@@ -612,6 +666,7 @@ const StoryScenes=(()=>{
    }
    c.restore()
   }
+  if(s.knock&&s.knock.q>.45){const {n,q}=s.knock,u=(q-.45)/.55;c.save();c.globalAlpha=1-u;c.font='800 19px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#3a2410';c.fillStyle='#ffe59a';c.strokeText('Tok!',200+(n-1)*16,cy-62-u*18);c.fillText('Tok!',200+(n-1)*16,cy-62-u*18);c.restore()}
   if(s.splash){c.save();c.strokeStyle='#eafcff';c.lineWidth=2;for(let i=0;i<3;i++){const q=(s.splash*1.6-i*.2);if(q<=0||q>=1)continue;c.globalAlpha=(1-q)*.8;c.beginPath();c.ellipse(ox-6,oy+4,30+q*46,12+q*17,0,0,7);c.stroke()}c.restore()}
   if(s.puff){c.save();for(let i=0;i<11;i++){const q=s.puff,u=i*2.4;c.globalAlpha=Math.sin(q*Math.PI)*.85;c.fillStyle=i%2?'#f4efe0':'#dfe8d8';c.beginPath();c.arc(200+Math.cos(u)*(10+q*40),cy-14+Math.sin(u)*(12+q*26)-q*14,9+q*10+i%3*3,0,7);c.fill()}c.restore()}
   // The pupils stand out of view: only their clapping is seen.
@@ -714,6 +769,7 @@ const StoryScenes=(()=>{
  const wallWas=BridgeSeal.draw
  BridgeSeal.draw=function(){if(!job?.stage.ownSeal)return wallWas.apply(this,arguments)}
  const seen=id=>(db.scenes||[]).includes(id),free=()=>quiet||freeMode||mountainReplay
+ const fresh=id=>again()||!free()&&!seen(id)   // should a scene started by a quest play now?
  const due=r=>!free()&&r?.travel&&!r.ravine&&!LoadingScreen.busy&&!modal.open&&Object.keys(SCENES).find(id=>SCENES[id].due&&!seen(id)&&SCENES[id].due(r))
  // The scroll films for the first visit to a place.
  const PLACES={'Peach Blossom Valley':'peach','Bamboo Gorge':'bamboo'}
@@ -753,10 +809,10 @@ const StoryScenes=(()=>{
    const on=()=>{doneWas(r);if(run===r&&!panel.innerHTML)startFight()}
    if(play('camp',on,true))return
   }
-  if(free()||r.wave!==7||r.subzone!=='lingtai'||seen('farewell'))return doneWas.apply(this,arguments)
-  r.trial=null
-  const home=()=>{doneWas(r);active=false;drag=null;keys.clear();deck();paint();if(!lingtai.showCard(r,'Shrine mastery · +2% power'))startFight()}
-  if(!play('farewell',()=>{if(!showFilm('raid',home,true))home()},true))return doneWas(r)
+  if(r.wave!==7||r.subzone!=='lingtai')return doneWas.apply(this,arguments)
+  // The last thing on Lingtai: he flies home, and a film shows what is waiting there.
+  const home=()=>{doneWas(r);active=false;drag=null;keys.clear();deck();paint();if(!lingtai.showCard(r,'The seventy-two changes · +2% power'))startFight()}
+  if(!fresh('raid')||!showFilm('raid',home,true))home()
  }
  // Only when this press really launches the raft: every camp beaten, and no older quest still to finish first.
  function launches(r){
@@ -796,12 +852,12 @@ const StoryScenes=(()=>{
   if(m[1]==='seal'){   // the start of the game: from the first step, with the camps still standing
    run.fighter=Fighter.normalize();run.wave=0;Fighter.prepare(run);const o=run.land.wild.fortRoad[0];run.px=o.x;run.py=o.y
   }
-  if(SCENES[m[1]].lingtai&&!run.subzone){run.wave=5;lingtai.enter(run)}
+  if(SCENES[m[1]].lingtai&&!run.subzone){run.wave={taps:6,lesson:7,farewell:7}[m[1]]||5;run.collected.push(100+run.wave);if(m[1]==='farewell')run.collected.push(134);if(m[1]==='lesson')mountainTime.set('third watch');lingtai.enter(run)}
   // The village looks different before the lion, after it and after the raid.
   const wave={stay:4,empty:8,ruins:8}[m[1]];if(wave)run.wave=wave
   play(m[1])
  }
  addEventListener('hashchange',preview);setTimeout(preview)
- return {play,watch,fight,wants,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
+ return {play,watch,fresh,fight,wants,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
 })()
 window.StoryScenes=StoryScenes

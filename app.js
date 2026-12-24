@@ -653,14 +653,18 @@ function acceptStory(){
  const contact=({2:83,5:85,8:86})[r.wave]
  if(contact&&!r.collected.includes(contact))r.collected.push(contact)
  if(r.wave===0||r.wave===5)bless(r)
- saveQuest(r);startFight()
+ saveQuest(r)
+ if(r.subzone==='lingtai'&&r.wave===6&&StoryScenes.fresh('taps')&&StoryScenes.play('taps'))return
+ if(r.subzone==='lingtai'&&r.wave===7)mountainTime.set('third watch')
+ startFight()
 }
 // Who stands at each quest offer (same order as storySpeakers): a villager's painting, or one of the troop and whether in the special pose.
 const ROLE_FOLK={elder:1,fisher:1},OFFER_BODY={0:['elder'],1:['fisher'],2:['pale',true],3:['elder'],4:['scout',true],8:['scout'],9:['elder']}
 function drawOffer(r,q,x,y){
  if(x< -40||x>440||y<70||y>gameHUD.height+42)return
  c.save()
- if(r.wave===5||r.wave===6){
+ if(r.subzone==='lingtai');   // he is drawn with everybody else there (lingtai-quests.js)
+ else if(r.wave===5||r.wave===6){
   const portrait=castPortrait(0,0)
   if(portrait)c.drawImage(portrait,x-30,y-60,60,60)
  }else{
@@ -1747,6 +1751,7 @@ function saveQuest(r){
  for(const f of pack)survivors[f.seed/2]=baseHP(f)
  db.checkpoint={world:4,summoned:r.summoned,survivors,level:db.wins,wave,power:r.power,speed:r.speed,hp:r.hp,px:r.px,py:r.py,collected:r.collected,blessing:r.blessing}
  if(r.land.route)db.checkpoint.subzone=r.subzone||null
+ if(r.subzone)db.checkpoint.ground=LingtaiInterlude.MAP_LAYOUT.ground   // which Lingtai map px and py belong to
  persist()
 }
 function storyNote(r,h){
@@ -4812,9 +4817,10 @@ const mountainStages=[
  ['escort','The crossing','Meet the little monkey, cross the bridge, clear the north-bank ambush and reach camp three.'],
  ['cave','Water Curtain Cave','Light the lanterns in order, step through the falls and explore the stone hall inside.'],
  ['fight','Forest ambush','Defeat the ambush scouts and survive the treeline reinforcements to earn a blessing.'],
- ['teacher','A new name','Speak to Subhuti, report to the training yard and strike three wooden dummies.'],
- ['gate','Three knocks','Wait until the third watch at Subhuti’s back gate, then knock the pattern of the falls.'],
- ['trial','The shrine trial','Dodge three pulses or use Stone to block one at Crescent Moon shrine.'],
+ // On Mount Lingtai these three are run by lingtai-quests.js. The types are only for very old saves that still play them on the first map.
+ ['teacher','A new name','Speak to Subhuti, then face his top pupil in the ring of the training yard.'],
+ ['gate','The master’s riddle','Work out what the master meant by three taps on the head.'],
+ ['trial','The night walk','Slip past the sleeping pupils to the back gate at the third watch.'],
  ['stealth','The road north','Follow the drag marks to Havoc’s guard post, slip past the guards and open the two cages.'],
  ['fight','Rescue the troop','Beat Havoc’s three guards in his snow camp, then the Demon King himself, to free the troop.']
 ]
@@ -4875,6 +4881,7 @@ function mission(r){
    detail:inReach(r,point,93)?'Tap Talk to ask Old Fisher about building the raft.':'Leave the courtyard by the south path. Take the northeast trail and look for Old Fisher beside the road.'}
   return {type:'offer',title,label:'Talk to '+name,point,via:[],detail:'Follow the gold ! to '+name+'. Tap Talk and accept the quest.'}
  }
+ if(r.subzone==='lingtai'){const q=LingtaiQuests.objective(r);if(q)return q}
  if(r.legacyFight===i)return {point:n[i],label:'Finish the camp fight',type:'fight',title:'Unfinished battle',detail:'Defeat the remaining guards to continue your journey.',via:[]}
  const done=id=>r.collected.includes(id)
  const task=(point,label,detail=note,via=[],route=null)=>({point,label,detail,type,title,via,route})
@@ -5187,6 +5194,7 @@ function missionTick(r,dt){
   if(inReach(r,q.point)){stop();r.action='Talk · '+storySpeaker(r)[0]}
   return
  }
+ if(q.lingtai)return LingtaiQuests.tick(r,dt,q)
  if(q.type==='rescue'){
   if(has(111)){
    const friend=r.littleGuide??={x:r.px-33,y:r.py-12}
@@ -5317,6 +5325,7 @@ function missionAction(r){
   if(!inReach(r,r.land.route.offers[r.wave]))return false
   offerStory(r);return true
  }
+ if(r.subzone==='lingtai'&&LingtaiQuests.act(r))return true
  if(r.action.startsWith('Gather ')){
   const q=mission(r),item=r.gatherTarget||q?.point
   if(q?.type!=='gather'||!item||!inReach(r,item,58))return false
@@ -6333,7 +6342,7 @@ function walkView(r){
  signCount=0;collectSigns=!!m.wild&&!r.subzone
  if(r.subzone){
   lingtai.view(r,q,cy,h)
-  return travelHUD(r,m,n,h,cy,q)
+  return r.travel&&travelHUD(r,m,n,h,cy,q)
  }
  const began=performance.now()
  terrain(m,r.px-200,r.py-cy,h)
@@ -6643,7 +6652,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.guard||f.den||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.den||f.pupil||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)

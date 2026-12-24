@@ -133,7 +133,8 @@ const LoadingScreen=(()=>{
   const now=performance.now()
   // Stop if the map changed under us (e.g. Lingtai swap).
   if(job.m&&job.r.land.tiles!==job.tiles)job.list.length=job.done
-  while(job.done<job.list.length&&performance.now()-now<PAINT_BUDGET_MS){
+  const waiting=job.m?.ready&&!job.m.ready()   // a painted map waits for its pictures (lingtai.js)
+  while(!waiting&&job.done<job.list.length&&performance.now()-now<PAINT_BUDGET_MS){
    const {i,j}=job.list[job.done++],k=i+','+j,m=job.m
    if(m.tiles.has(k))continue
    const limit=(m.cacheLimit||20)
@@ -144,8 +145,9 @@ const LoadingScreen=(()=>{
   // The bar follows the real work, but eases so short loads still read as a fill.
   const p=Math.min(real,elapsed/MIN_SHOW_MS)
   job.shown+=(p-job.shown)*.35
-  draw(job.done>=job.list.length&&elapsed>=MIN_SHOW_MS?1:job.shown)
-  if(job.done>=job.list.length&&elapsed>=MIN_SHOW_MS)return finish()
+  const whole=job.done>=job.list.length&&!waiting
+  draw(whole&&elapsed>=MIN_SHOW_MS?1:job.shown)
+  if(whole&&elapsed>=MIN_SHOW_MS)return finish()
   requestAnimationFrame(tick)
  }
  function finish(){
