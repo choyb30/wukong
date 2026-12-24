@@ -73,7 +73,8 @@ const WolfCave=(()=>{
  function leave(r){
   if(!r.den)return
   r.land.solid=r.outside.solid;r.den=false;Object.assign(r,{px:M.x,py:r.outside.py,x:M.x,y:r.outside.py,cam:null,lastStepX:null,lastStepY:null,wolf:null});r.stepPrints=[];fade=1;r.travel&&(r.travel.path=null)
-  if(pal){pal.x=M.x;pal.y=M.y+10;pal.path=[]}
+  if(r.backTo){r.px=r.x=r.backTo.px;r.py=r.y=r.backTo.py;r.backTo=null;pal=null}   // a rematch started in the village ends there
+  r.again=false;if(pal){pal.x=M.x;pal.y=M.y+10;pal.path=[]}
  }
  // ---- Walking inside ----
  function walkDen(r,dt,x,y){
@@ -127,7 +128,7 @@ const WolfCave=(()=>{
    r.message='The Frost Wolf King is still standing';r.notice=r.time+3.5;saveQuest(r);deck();return
   }
   r.hp=stats.hp
-  if(r.again){r.again=false;r.message='He shakes the snow off. “Again, some day.”';r.notice=r.time+4;join(r,p.foes[0]);saveQuest(r);deck();return}
+  if(r.again){leave(r);r.message='He shakes the snow off. “Again, some day.”';r.notice=r.time+4;saveQuest(r);deck();return}
   for(const id of [191])if(!r.collected.includes(id))r.collected.push(id)
   if(!db.wolf?.won){db.wolf={won:true,from:key(0),trust:0,step:1};persist()}
   const f=p.foes[0];r.spared={x:f.x,y:f.y,face:r.x<f.x?-1:1};saveQuest(r);deck()
@@ -171,7 +172,8 @@ const WolfCave=(()=>{
   if(!run&&!mountainReplay&&db.wins>0&&!panel.querySelector('.giftCard')&&panel.querySelector('.gold'))panel.insertAdjacentHTML('beforeend','<button onclick="WolfCave.goBack()">Return to the mountain</button><p>'+(db.wolf?.won?'Walk Flower-Fruit Mountain with the wolf':'One quest is left there: the ice cave')+'</p>')
   if(!run||!quest(run)||!run.travel&&!run.den)return
   if(home())for(const b of panel.querySelectorAll('button'))if(/exitMountainReplay/.test(b.getAttribute('onclick')||''))b.textContent='Leave the mountain'
-  if(home()){const h=panel.querySelector('h2');if(h)h.textContent='Flower-Fruit Mountain · Paused'}
+  if(home()){const h=panel.querySelector('h2');if(h)h.textContent='Flower-Fruit Mountain · Paused'
+   for(const q of panel.querySelectorAll('p,small'))if(/Story saves XP|LEVEL|Rescue the troop|Quest replay/i.test(q.textContent)&&!q.querySelector('button'))q.textContent=/XP/.test(q.textContent)?'Your story save stays as it is. Only the wolf’s trust is kept.':''}
   else if(run.travel)panel.insertAdjacentHTML('beforeend','<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
   if(db.wolf?.won){const t=TRUST[step()];panel.insertAdjacentHTML('beforeend','<p>Frost Wolf King · '+STEPS[step()-1]+(t?' · '+Math.min(db.wolf.trust,t)+' of '+t+' full days to the next step':'')+'</p>')}
  }
@@ -196,8 +198,17 @@ const WolfCave=(()=>{
    let near=0,best=1e9;track.forEach((p,i)=>{const d=Math.hypot(p.x-r.px,p.y-r.py);if(d<best){best=d;near=i}})
    if(best<420){let i=near,left=best>90?0:80;while(i<track.length-1&&left>0){left-=Math.hypot(track[i+1].x-track[i].x,track[i+1].y-track[i].y);i++}return [track[i].x-r.px,track[i].y-r.py]}
   }
+  // Going home: out of Havoc's ring the way they came, then round the outside of his camp.
+  if(quest(r)&&!r.den&&beaten(r)&&!r.mini){
+   const u=r.px-N.x,v=r.py-N.y,d=Math.hypot(u,v),to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
+   if(d<430&&u>-330){if(d>375||u>110&&v<-215)return to(260,-520);if(v<-150&&u<100)return to(150,-150);return Math.hypot(u-146,v+205)<30?to(172,-335):to(146,-205)}
+   if(u>-1900&&u<560&&v>-620&&v<(u>300?250:392)&&!SnowCamp.inside(r.px,r.py))return u<-1830?to(-2000,560):v<-400&&u<430||v<-560?to(520,Math.min(-420,v)):u>400?to(560,520):to(u<-800?-2000:560,v)
+  }
   if(r.den){const q=mission(r).point;if(!beaten(r))return [q.x-r.px,q.y-r.py];const p=world(436,1090);return r.py<D.y+DEN.ry-60&&Math.abs(r.px-world(420,0).x)>30?[world(420,0).x-r.px,D.y+DEN.ry-55-r.py]:[p.x-r.px,p.y-r.py]}
-  return aimWas.apply(this,arguments)
+  const go=aimWas.apply(this,arguments)
+  // The high cliff south of his camp has no stairs: walk round its end.
+  const round=quest(r)&&MountainLedge.list.find(l=>l.LEDGE.name==='summit')?.around(r.px,r.py,r.px+go[0],r.py+go[1])
+  return round?[round.x-r.px,round.y-r.py]:go
  }
  // The camp's own way in would lead back to Havoc's ring.
  const exploreWas=explore
@@ -301,7 +312,7 @@ const WolfCave=(()=>{
  const actWas=missionAction
  missionAction=function(r){
   if(r.den){return true}
-  if(beaten(r)&&r.wolfAsk!=null&&r.time-r.wolfAsk<.2){r.again=true;r.met=true;enter(r);if(r.den){const p=world(425,760);r.px=r.x=p.x;r.py=r.y=p.y;pal=null;r.wolf=null;waiting(r)}else r.again=false;return true}
+  if(beaten(r)&&r.wolfAsk!=null&&r.time-r.wolfAsk<.2){const from={px:r.px,py:r.py};r.again=true;r.met=true;enter(r);if(r.den){r.backTo=from;const p=world(409,585);r.px=r.x=p.x;r.py=r.y=p.y;pal=null;r.wolf=null;waiting(r)}else r.again=false;return true}
   return actWas.apply(this,arguments)
  }
  // ---- Drawing on the map ----

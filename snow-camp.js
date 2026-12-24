@@ -173,7 +173,7 @@ const SnowCamp=(()=>{
  }
  const aimWas=routeAim
  routeAim=function(r){
-  if(r.wave===9&&quest(r)&&N&&near(r,900)){
+  if(r.wave===9&&quest(r)&&N&&near(r,900)&&(!window.WolfCave?.beaten(r)||inside(r.px,r.py))){
    const u=r.px-N.x,v=r.py-N.y,way=(WAY_IN[0]+WAY_IN[1])/2,i=turn(r),to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(!inside(r.px,r.py)){
     if(v>SOUTH+30)return Math.abs(u-way)<30||v<SOUTH+60?Math.abs(u-way)<40?to(way,SOUTH-80):to(way,SOUTH+75):to(way,SOUTH+75)
@@ -237,11 +237,12 @@ const SnowCamp=(()=>{
   g.drawImage(floorArt,N.x+LEFT-pad,N.y+TOP-pad,W,H)
  }
  const BARS=[[22,6],[38,6],[54,6],[71,7],[87,13],[108,10],[125,6],[140,6],[156,10],[173,14]]   // where the front bars are in the cage picture
- const freed=(r,o)=>o.yard<3&&beaten(r,o.yard)
+ const freed=(r,o)=>o.yard<3&&beaten(r,o.yard)||empty(r)
+ const empty=r=>!!window.WolfCave?.quest(r)   // Havoc is dead: everyone has gone home
  // A caged child sits behind the bars. Once the yard is won the door stands open and they jump about outside.
  function cage(g,o,r,t){
   const fell=r.camp?.fell
-  caged(g,o,freed(r,o),fell?.guard===o.yard?r.time-fell.t:9,t)
+  caged(g,o,freed(r,o),fell?.guard===o.yard?r.time-fell.t:9,t,null,empty(r))
  }
  // body, when given, draws one captive; gone leaves the open cage empty. Also used by north-road.js.
  function caged(g,o,free,since,t,body,gone){
