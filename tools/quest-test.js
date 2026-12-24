@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fast
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/#game')
  const start=()=>p.evaluate(()=>{db.checkpoint??={level:0,world:4,wave:0,collected:[99]};startFight();active=false;window.m=run.land;window.w=m.wild})
- await start()
+ await start();await p.waitForFunction(()=>PupilFight.prepare())
  await p.evaluate(
 (()=>{
 const r=run,n=m.nodes,k=m.route,steps=[]
@@ -63,14 +63,16 @@ check(!r.hall&&r.wave===4&&has(114),'cave')
 startFight();active=false
 fight(5);check(r.blessing,'blessing');upgrade(1);active=false
 take();check(has(85),'teacher')
-for(let i=0;i<3;i++){follow();check(r.action==='Strike dummy','dummy');missionAction(r)}
-startFight();active=false;check(r.wave===6&&has(116),'yard')
-take();follow();check(r.action,'gate')
-if(r.action==='Wait until third watch'){missionAction(r);check(r.action==='Knock three times','third watch')}
-missionAction(r);[1,0,2].forEach(gateChoice);startFight();active=false;check(r.wave===7,'knocks')
-take();follow();check(r.trial,'trial');missionAction(r)
-for(let i=0;i<3;i++){const p=m.shrines[2];r.px=p.x+(i%2?80:-80);r.py=p.y;for(let j=0;j<61&&r.wave===7;j++)explore(r,.033,0,0)}
-startFight();active=false;check(r.wave===8,'pulses')
+// Lingtai is played for real in lingtai-test.js; here only the order of the quests.
+follow();check(r.action==='Fight','ring');missionAction(r);check(r.foes[0]?.pupil,'top pupil');r.foes=[];roamDone(r,true)
+startFight();active=false;check(r.wave===6&&has(116),'a new name')
+take();LingtaiQuests.setWatch(2);LingtaiQuests.tryGate(3);check(has(132),'third watch, back gate')
+r.action='Lay the stones';LingtaiQuests.act(r)
+{const s=LingtaiQuests.mind(r).sand.stones;Object.assign(s[0],{x:150,y:120,a:0});[[100,98],[150,85],[205,84]].forEach(([x,y],i)=>Object.assign(s[i+1],{x,y}));LingtaiQuests.answer()}
+startFight();active=false;check(r.wave===7,'riddle')
+take();go(LingtaiQuests.MASTER);check(r.action==='Kneel before the master','the master at night');missionAction(r);active=false
+follow();check(r.action==='Ride the cloud home','ledge');missionAction(r)
+startFight();active=false;check(r.wave===8,'home')
 take();check(has(86),'scout')
 NorthRoad.setup(m);check(mission(r).label==='Follow the drag marks','trail')
 r.collected.push(...NorthRoad.FREED);{const o=NorthRoad.at;go({x:o.x+NorthRoad.W+90,y:o.y+NorthRoad.EAST+6})}check(r.wave===9,'road north')

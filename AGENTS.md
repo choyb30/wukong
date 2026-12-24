@@ -156,7 +156,7 @@ Subhuti's walled yard: `COURT` and `LODGE` in app.js, floor in `courtFloor`, str
 - `localStorage.wukong1`, version 2, written only by `persist()`. `habitQi` and `sealNodes` are the newest fields. Practice mode uses `wukongUnlimited`; vows use `wukong25_habits_first_v1`. `db.ravine` = `{step,done,lore}` for the tutorial.
 - Two separate Qi values: `db.habitQi` is saved and pays for the waterfall seal; `run.qi` is for Qi attacks and refills from today's habits.
 - `db.seen` = explored squares of the mountain map (30 rows of 30 bits), written by bird-map.js.
-- Checkpoint `collected` ids already used: 0–12, 20, 30–32, 40–46, 50–52, 60–61, 64–66, 70–72, 80–90, 99–131, 150–157, 170–178, 180–192 (190 Havoc dead and the ice cave open, 191 wolf beaten, 192 wolf home; 86–88 were the old quest 9). Never reuse one. Grep before picking a new id. Meanings: docs/old-HANDOFF.md and docs/HISTORY.md.
+- Checkpoint `collected` ids already used: 0–12, 20, 30–32, 40–46, 50–52, 60–61, 64–66, 70–72, 80–90, 99–135, 150–157, 170–178, 180–192 (190 Havoc dead and the ice cave open, 191 wolf beaten, 192 wolf home; 86–88 were the old quest 9). Never reuse one. Grep before picking a new id. Meanings: docs/old-HANDOFF.md and docs/HISTORY.md.
 
 ## Run and test
 - Play: `python3 -m http.server 8000`, then http://localhost:8000/#game. Add `?nosplash` to skip the launch screen.
