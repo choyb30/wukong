@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),assert=require('assert')
 const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
 // What must be true afterwards: [quest index, foothill camps?, in Lingtai?, chapters won]
-const after={ridge:[9,true,false,0],freed:[9,true,false,0],raft:[2,false,false,0],king:[4,false,false,0],mortal:[5,false,true,0],name:[5,false,true,0],farewell:[8,false,false,0],empty:[8,false,false,0],rematch:[9,false,false,0],troop:[null,false,false,1],ridgerage:[10,true,false,0],rage:[10,false,false,0],fall:[null,false,false,1]}
+const after={ridge:[9,true,false,0],freed:[9,true,false,0],raft:[2,false,false,0],village:[3,true,false,0],king:[4,false,false,0],stay:[4,false,false,0],ruins:[8,false,false,0],mortal:[5,false,true,0],name:[5,false,true,0],farewell:[8,false,false,0],empty:[8,false,false,0],rematch:[9,false,false,0],troop:[null,false,false,1],ridgerage:[10,true,false,0],rage:[10,false,false,0],fall:[null,false,false,1]}
 async function one(b,id){
  const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await c.newPage(),errors=[]
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(60000)
@@ -18,6 +18,10 @@ async function one(b,id){
   if(id==='freed'){fight(4);go({...base,fighter:true,wave:9,collected:[99]});const f=run.land.wild.forts[3];at(f.x,f.y+60)}
   if(id==='raft'){fight(4);db.scenes.push('freed');go({...base,fighter:true,wave:9,collected:[99]});const f=run.land.route.raftLanding;at(f.x,f.y);window.R=buildRaftComplete(run)}
   if(id==='king'){fight(4);db.fighter.built=true;go({...base,wave:4,collected:[...q,103,30,45,114,117,119]});const f=run.land.wild.falls;at(f.x,f.y+54)}
+  const square=()=>{const v=run.land.wild.village;at(v.x-20,v.y+230)}
+  if(id==='village'){fight(1);go({...base,fighter:true,wave:3,collected:[99]});square()}
+  if(id==='stay'){db.scenes.push('king');go({...base,wave:4,collected:[...q,103,104,30,45]});square()}
+  if(id==='ruins'){db.scenes.push('king','empty');go({...base,wave:8,collected:[...q,103,104,105,106,107,85]});square()}
   if(id==='mortal'){fight(4);db.scenes.push('king');db.fighter.built=true;go({...base,wave:4,collected:[...q,103,104,30,45]});const n=run.land.nodes[4];at(n.x,n.y);engage(run,n,false);run.buff.fill(0);run.collected.push(115);run.foes=[];waveDone(run)}
   if(id==='name'){db.fighter=null;go({...base,wave:5,subzone:'lingtai',collected:q});at(500,600)}
   if(id==='farewell'){go({...base,wave:7,subzone:'lingtai',collected:[...q,103,104,105,106,107,85]});at(1050,340);completeStory(run)}
@@ -39,19 +43,20 @@ async function one(b,id){
   if(id==='troop'){db.scenes.push('rematch');go({...base,wave:9,collected:[...q,103,104,105,106,107,108,109,85,86,87,88]});const n=run.land.nodes[9];at(n.x,n.y);engage(run,n,false);run.buff.fill(0);run.foes=[];waveDone(run)}
  },id)
  await p.waitForFunction(()=>StoryScenes.phase==='play')
- const said=await p.evaluate(async()=>{let n=0,at=-1;while(StoryScenes.phase==='play'){if(StoryScenes.step!==at){at=StoryScenes.step;n++}StoryScenes.next();await new Promise(r=>setTimeout(r,190))}return n})
+ const said=await p.evaluate(async id=>{let n=0,at=-1;while(['play','load'].includes(StoryScenes.phase)||StoryScenes.phase==='out'&&id==='empty'&&!db.scenes.includes('ruins')){if(StoryScenes.step!==at){at=StoryScenes.step;n++}StoryScenes.next();await new Promise(r=>setTimeout(r,190))}return n},id)
+ if(id==='empty')assert(await p.evaluate(()=>db.scenes.includes('ruins')),'the burnt village follows the empty cave')
  assert(said>=3,id+' played')
  await p.waitForFunction(()=>!StoryScenes.busy);await p.waitForTimeout(300)
  if(id==='farewell'){assert(await p.evaluate(()=>StoryScenes.filming),'the raid film follows');await p.click('#storyFilm .ssSkip');await p.waitForTimeout(300)}
  if(id==='fall'){assert(await p.evaluate(()=>window.alone),'he fights alone');await p.waitForFunction(()=>db.wins===1)}
  if(id.endsWith('rage'))assert.deepEqual(await p.evaluate(()=>[active,K.hv.roared,K.phase2,!run.travel]),[true,true,true,true],'the fight goes on with his roar')
  const got=await p.evaluate(id=>[[run?run.wave:null,!!run?.fighter,!!run?.subzone,db.wins],db.scenes.includes(id),JSON.parse(localStorage.wukong1).scenes.includes(id),document.body.classList.contains('storyOn')],id)
- assert.deepEqual(got,[after[id],true,true,false],id)
+ assert.deepEqual(got,[after[id],true,true,false],id+" "+JSON.stringify(got))
  if(id==='raft')assert.deepEqual(await p.evaluate(()=>[has(112),db.bridges,db.fighter.built,JSON.parse(localStorage.wukong1).checkpoint.wave]),[true,true,true,2],'the raft leads to quest 3')
  if(run2.includes(id))assert(await p.evaluate(()=>{startFight();for(let i=0;i<5;i++)step(.03);return !StoryScenes.busy}),id+' must not play twice')
  assert.deepEqual(errors,[]);await c.close();console.log('PASS scene',id)
 }
-const run2=['ridgerage','rage','ridge','freed','king','name','empty','rematch']
+const run2=['ridgerage','rage','ridge','freed','king','name','empty','rematch','village','stay','ruins']
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME}),todo=process.env.SCENE?[process.env.SCENE]:Object.keys(after)
  try{await Promise.all([0,1,2].map(async()=>{while(todo.length)await one(b,todo.shift())}))}finally{await b.close()}

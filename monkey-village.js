@@ -160,8 +160,8 @@ const MonkeyVillage=(()=>{
   l.addColorStop(0,'#3a3432');l.addColorStop(.5,'#3a343288');l.addColorStop(1,'#3a343200');g.fillStyle=l;g.fillRect(0,0,64,64);return puff
  }
  const near=(r,d)=>V&&r?.land?.wild?.village===V&&Math.abs(r.px-V.x)<d&&Math.abs(r.py-V.y)<d
- // During a story scene in the square its own actors play, so the villagers there step aside.
- const hides=o=>!!window.StoryScenes?.busy&&!!V&&Math.hypot(o.x-V.x,o.y-V.y)<(o.who==='elder'?900:360)
+ // During a story scene its own actors play, so the villagers in the square and along the west road step aside.
+ const hides=o=>!!window.StoryScenes?.busy&&!!V&&(o.who==='elder'||Math.abs(o.x-V.x+260)<640&&Math.abs(o.y-V.y)<270)
  function drawProp(o,x,y,r){
   const g=c,t=r.fxTime||0
   if(o.who){
@@ -192,6 +192,7 @@ const MonkeyVillage=(()=>{
  }
  // Smoke lies over the raided village.
  function haze(g,r,h){
+  sync(r)   // story scenes stop the walking, so the look is checked here too
   if(look!==3||!near(r,1900))return
   const a=HAZE*Math.max(0,Math.min(1,(1800-Math.hypot(r.px-V.x,r.py-V.y))/600));if(a<=0)return
   g.fillStyle='rgba(74,42,24,'+a.toFixed(3)+')';g.fillRect(-gameHUD.wing-400,-400,1200+gameHUD.wing*2,h+1200)
