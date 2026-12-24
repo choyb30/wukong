@@ -49,8 +49,18 @@ const PalaceQuests=(()=>{
  const missionWas=mission
  mission=function(r){
   if(on(r))return r.travel?objective(r):null
-  if(first(r)&&r.travel&&!r.den){const f=r.land.wild.falls;return {type:'den',title:'The Dragon Palace',via:[],route:null,point:spot('falls',f.x+32,f.y+174),label:'Dive under the waterfall',detail:'The water under the falls runs all the way to the East Sea. Go to the upper pool, open the dragon seal and dive.'}}
+  if(first(r)&&r.travel&&!r.den){const f=r.land.wild.falls;return {type:'den',title:'The Dragon Palace',via:[],route:null,point:north?spot('west',r.land.wild.village.x,r.land.wild.village.y):spot('falls',f.x+32,f.y+174),label:'Dive under the waterfall',detail:'The water under the falls runs all the way to the East Sea. Go to the upper pool, open the dragon seal and dive.'}}
   return missionWas.apply(this,arguments)
+ }
+
+ // From the snow camp the way to the falls leads round the west end of the high cliff and up to the water from the south.
+ // The road to the village does just that, so he follows it until he is south of the falls.
+ let north=false
+ const aimWas=routeAim
+ routeAim=function(r){
+  if(!first(r)||r.den)return aimWas.apply(this,arguments)
+  const f=r.land.wild.falls;if(r.py>f.y+1400||r.px<f.x+400)r.roundCliff=false;else if(r.py<f.y-500)r.roundCliff=true
+  north=!!r.roundCliff;try{return aimWas.apply(this,arguments)}finally{north=false}
  }
 
  // ---- Every step while walking down there ----
@@ -79,7 +89,11 @@ const PalaceQuests=(()=>{
   g.clam=D.clams.find(o=>o.key==='shut'&&!g.clams.includes(o)&&near(r,o,58));if(g.clam)at(g.clam,'Open the clam',58)
  }
  const tickWas=missionTick
- missionTick=function(r,dt){return on(r)?r.travel&&tick(r,dt):tickWas.apply(this,arguments)}
+ missionTick=function(r,dt){
+  if(on(r))return r.travel&&tick(r,dt)
+  if(first(r)&&spots.falls&&near(r,spots.falls,40)){r.travel.auto=false;r.travel.path=null}   // at the falls: the button does the rest
+  return tickWas.apply(this,arguments)
+ }
 
  // ---- The button ----
  function act(r){

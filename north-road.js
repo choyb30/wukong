@@ -304,7 +304,7 @@ const NorthRoad=(()=>{
    const q=objective(r).point
    if(inBox)return guide(r,q)||aimWas.apply(this,arguments)
    if(left(r)<2&&Math.hypot(r.px-O.x-W/2,r.py-O.y-H/2)<1400)return [outside().x-r.px,outside().y-r.py]
-  }else if(r.wave===9&&inBox&&r.px<O.x+W+40&&!window.WolfCave?.beaten(r))return guide(r,wayOut())||aimWas.apply(this,arguments)
+  }else if(r.wave===9&&inBox&&r.px<O.x+W+40&&!window.WolfCave?.past(r))return guide(r,wayOut())||aimWas.apply(this,arguments)
   return aimWas.apply(this,arguments)
  }
 

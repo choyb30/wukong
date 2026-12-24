@@ -6690,7 +6690,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.guard||f.den||f.pupil||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.den||f.pupil||f.sea||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)

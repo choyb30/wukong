@@ -173,7 +173,7 @@ const SnowCamp=(()=>{
  }
  const aimWas=routeAim
  routeAim=function(r){
-  if(r.wave===9&&quest(r)&&N&&near(r,900)&&(!window.WolfCave?.beaten(r)||inside(r.px,r.py))){
+  if(r.wave===9&&quest(r)&&N&&near(r,900)&&(!window.WolfCave?.past(r)||inside(r.px,r.py))){
    const u=r.px-N.x,v=r.py-N.y,way=(WAY_IN[0]+WAY_IN[1])/2,i=turn(r),to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(!inside(r.px,r.py)){
     if(v>SOUTH+30)return Math.abs(u-way)<30||v<SOUTH+60?Math.abs(u-way)<40?to(way,SOUTH-80):to(way,SOUTH+75):to(way,SOUTH+75)

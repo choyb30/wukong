@@ -208,6 +208,8 @@ const WolfCave=(()=>{
   if(quest(r)&&!r.den&&(beaten(r)||elsewhere(r))&&!r.mini){
    const u=r.px-N.x,v=r.py-N.y,d=Math.hypot(u,v),to=(x,y)=>[N.x+x-r.px,N.y+y-r.py]
    if(d<430&&u>-330){if(d>375||u>110&&v<-215)return to(260,-520);if(v<-150&&u<100)return to(150,-150);return Math.hypot(u-146,v+205)<30?to(172,-335):to(146,-205)}
+   // West along the strip between his south fence and the high cliff.
+   if(u>-1900&&u<=600&&v>240&&v<620&&!SnowCamp.inside(r.px,r.py))return u>170?to(150,430):u>-430?to(-460,480):to(-2000,540)
    if(u>-1900&&u<560&&v>-620&&v<(u>300?250:392)&&!SnowCamp.inside(r.px,r.py))return u<-1830?to(-2000,560):v<-400&&u<430||v<-560?to(520,Math.min(-420,v)):u>400?to(560,520):to(u<-800?-2000:560,v)
   }
   if(r.den){const q=mission(r).point;if(!beaten(r))return [q.x-r.px,q.y-r.py];const p=world(436,1090);return r.py<D.y+DEN.ry-60&&Math.abs(r.px-world(420,0).x)>30?[world(420,0).x-r.px,D.y+DEN.ry-55-r.py]:[p.x-r.px,p.y-r.py]}
@@ -454,6 +456,6 @@ const WolfCave=(()=>{
  }
  const hash=()=>{const m=location.hash.match(/^#den(?:-([a-z]+(?:-\d)?))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
  addEventListener('hashchange',hash);setTimeout(hash,50)
- return {prepare,roads,hole,clear,solid,draw,explore:walkDen,view,enter,leave,start,accept,stay,moveOn,goBack,preview,sound,quest,beaten,step,get at(){return M},get lake(){return D},friend,drawPal,get pal(){return pal},set pal(v){pal=v}}
+ return {prepare,roads,hole,clear,solid,draw,explore:walkDen,view,enter,leave,start,accept,stay,moveOn,goBack,preview,sound,quest,beaten,step,get at(){return M},get lake(){return D},past:r=>beaten(r)||elsewhere(r),friend,drawPal,get pal(){return pal},set pal(v){pal=v}}
 })()
 window.WolfCave=WolfCave

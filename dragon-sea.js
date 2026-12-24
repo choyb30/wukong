@@ -81,8 +81,9 @@ const DragonSea=(()=>{
  function enter(r,at){
   const m=r.land,k=m.route
   m.job=null;for(const t of m.tiles.values())t.width=0;m.tiles.clear()   // the mountain's ground is painted again on the way home
-  r.home={map:{...m},route:{...k},stops:r.stops,pin:r.pin,roamers:r.roamers}
-  r.stops=r.pin=r.roamers=null;r.subzone=ID;r.room=null
+  r.home={map:{...m},route:{...k},stops:r.stops,pin:r.pin,roamers:r.roamers,fighter:r.fighter}
+  r.stops=r.pin=r.roamers=r.fighter=null;r.subzone=ID;   // the foothill camps wait up there while he visits
+  r.room=null
   const far=n=>({...n,x:-9000,y:-9000,pack:[]})
   Object.assign(m,{nodes:m.nodes.map(far),shrines:[],peaches:[],tiles:new Map(),render,solid,paintTile:null,warm:null,layout:null,wild:null,folk:null,ready})
   loadArt();curtain()
@@ -93,8 +94,8 @@ const DragonSea=(()=>{
   if(!r.home)return
   for(const t of r.land.tiles.values())t.width=0
   r.land.tiles.clear();freeArt()
-  const {map,route,stops,pin,roamers}=r.home
-  Object.assign(map.route,route);Object.assign(r.land,{ready:null},map);Object.assign(r,{stops,pin,roamers,home:null,subzone:null,room:null})
+  const {map,route,stops,pin,roamers,fighter}=r.home
+  Object.assign(map.route,route);Object.assign(r.land,{ready:null},map);Object.assign(r,{stops,pin,roamers,fighter,home:null,subzone:null,room:null})
   const f=r.land.wild.falls;curtain('FLOWER-FRUIT MOUNTAIN',true)
   place(r,pt(f.x+32,f.y+174));$('arenaTitle').textContent=locationName()
  }
@@ -213,14 +214,17 @@ const DragonSea=(()=>{
   for(const o of props)thing(g,o.key,o.x,o.y,o.size,o.flip)
   return small=cv
  }
- const NAMES=[['Treasury',900,690],['Current home',1424,520],['Dragon Palace',900,1500],['Library',250,1500],['Queen’s house',1572,1500],['Weapons yard',900,2150],['Pearl garden',230,2090],['Guards’ house',1612,1950],['The deep',400,2460],['Coral Gate',900,2700],['Guard camp',900,3240],['Sunken ship',390,3590],['Way up',900,3680]]
+ const NAMES=[['Dragon Palace',900,1500],['Coral Gate',900,2700],['Treasury',900,690],['Weapons yard',900,2150],['Current home',1424,520],['Library',250,1500],['Queen’s house',1572,1500],['Pearl garden',230,2090],['Guards’ house',1612,1950],['The deep',400,2460],['Guard camp',900,3240],['Sunken ship',390,3590],['Way up',900,3680]]
  function atlasView(r,q,h){
   const top=104,room=h-top-170,k=Math.min((gameHUD.wing>60?380:304)/W,room/H),x=200-W*k/2
   c.save();c.fillStyle='#0b2430f2';c.fillRect(-gameHUD.wing,46,gameHUD.width,h)
   c.save();c.beginPath();c.roundRect(x,top,W*k,H*k,12);c.clip();c.drawImage(picture(),x,top,W*k,H*k);c.restore()
   const ax=u=>x+u*k,ay=v=>top+v*k
   c.font='600 10px system-ui';c.textAlign='center';c.lineJoin='round'
-  for(const [t,u,v] of NAMES){c.lineWidth=3;c.strokeStyle='#0c2733e0';c.strokeText(t,ax(u),ay(v));c.fillStyle='#fff1cc';c.fillText(t,ax(u),ay(v))}
+  const taken=[];for(const [t,u,v] of NAMES){
+   const half=c.measureText(t).width/2+3,o=[ax(u)-half,ay(v)-10,ax(u)+half,ay(v)+3]   // on a small map, names that would run into each other are left out
+   if(taken.some(b=>o[0]<b[2]&&o[2]>b[0]&&o[1]<b[3]&&o[3]>b[1]))continue
+   taken.push(o);c.lineWidth=3;c.strokeStyle='#0c2733e0';c.strokeText(t,ax(u),ay(v));c.fillStyle='#fff1cc';c.fillText(t,ax(u),ay(v))}
   if(q)circle(ax(q.point.x),ay(q.point.y),9,'#ffd161',true)
   circle(ax(r.px),ay(r.py),5,'#50cafa')
   if(q)mapLabel(200,top+H*k+26,q.label)
@@ -299,7 +303,7 @@ const DragonSea=(()=>{
  let fadeIn=-1e4                                              // when he last went through a door
  function nodes(r){
   const id=r.room.id,list=id?[[SEE[id][0],SEE[id][1],SEE[id][2],'see']]:DOORS.map(d=>[d[0],d[1],ROOMS[d[2]],d[2]])
-  list.push([BACK[0],BACK[1],id&&r.room.from===0?'Back to the courtyard':'Go outside','back']);return list
+  list.push([BACK[0],BACK[1],id>1&&r.room.from===0?'Back to the courtyard':'Go outside','back']);return list
  }
  function roomWalk(r,dt,x,y){
   const p=r.room,want=quests()?.roomGoal(r);r.time+=dt;r.fxTime+=dt
@@ -317,7 +321,7 @@ const DragonSea=(()=>{
  }
  function roomAct(r){
   const n=r.node,p=r.room;if(!n)return false
-  if(n[3]==='back'){if(p.id&&p.from===0)room(r,0,p.id);else leaveRoom(r)}
+  if(n[3]==='back'){if(p.id>1&&p.from===0)room(r,0,p.id);else leaveRoom(r)}
   else if(n[3]==='see'){if(p.id===1)quests()?.king(r);else quests()?.note(ROOMS[p.id],n[2],SEE[p.id][3])}
   else room(r,n[3])
   return true
