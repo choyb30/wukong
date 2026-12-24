@@ -301,7 +301,7 @@ const WolfFight=(()=>{
  const pillarsIn=(g,list,r,front)=>{for(const p of list)if(front===undefined||(p.y>r.y)===front)pillar(g,p,r)}
  function cone(g,f,b){
   const {a,q}=b.cone,reach=BREATH.reach*Math.min(1,q*7),fade=q>.85?(1-q)/.15:1,x=f.x+b.face*44,y=f.y-26,t=(b.r.fxTime||0)
-  for(let i=0;i<34;i++){const u=(i*.618+t*2.9)%1,w=a+(((i*37)%23)/11-1)*BREATH.half*.95,d=12+reach*u;snow(g,x+(f.x-x)*Math.min(1,u*1.3)+Math.cos(w)*d,y+(f.y+6-y)*Math.min(1,u*1.3)+Math.sin(w)*d,18+u*58,(1-u*.7)*.9*fade)}
+  for(let i=0;i<46;i++){const u=(i*.618+t*2.9)%1,w=a+(((i*5)%23)/11-1)*BREATH.half*.95,d=12+reach*u;snow(g,x+(f.x-x)*Math.min(1,u*1.3)+Math.cos(w)*d,y+(f.y+6-y)*Math.min(1,u*1.3)+Math.sin(w)*d,18+u*58,(1-u*.7)*.9*fade)}
  }
  function ground(g,r){
   const p=r.roam?.pack;if(!p?.pillars||r.travel)return

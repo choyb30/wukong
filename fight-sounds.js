@@ -8,6 +8,7 @@ const FightSounds=(()=>{
  const VARY={pitch:.07,loud:.2}          // no two sound quite the same
  const VOICE=[1.14,1.06,.94,.86,.78]     // pitch of his yelp: Awakening is high, the Monkey King is deep
  const LAST_YELP=.72                     // his yelp when he falls is slower and deeper still
+ const HOWL=.05                          // the wolf king's howl, just as low as the rest
  const YELP_GAP=.45                      // seconds before he can yelp again
  const WARN=.42                          // the blade scrapes this many seconds before the blow (a perfect dodge is the last .2)
  const WARN_GAP=.15,GRUNT_GAP=.45        // seconds before the next scrape, and before the same enemy is heard hurt again
@@ -93,7 +94,18 @@ const FightSounds=(()=>{
   if(r.dodge&&r.dodge!==dodge)play('dodge')
   dodge=r.dodge
  }
+ // The Frost Wolf King's howl is made on the spot: two soft voices that rise, hold and fall.
+ function howl(){
+  if(!on()||!ctx||ctx.state!=='running')return
+  const t=ctx.currentTime,out=ctx.createGain(),low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=950;out.connect(low);low.connect(ctx.destination)
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(HOWL,t+.35);out.gain.setValueAtTime(HOWL,t+1.1);out.gain.exponentialRampToValueAtTime(.0001,t+2.1)
+  for(const [k,v] of [[1,1],[1.007,.6],[2,.16]]){
+   const o=ctx.createOscillator(),g=ctx.createGain(),w=ctx.createOscillator(),d=ctx.createGain();g.gain.value=v;o.type='triangle'
+   o.frequency.setValueAtTime(230*k,t);o.frequency.exponentialRampToValueAtTime(410*k,t+.55);o.frequency.setValueAtTime(410*k,t+1.1);o.frequency.exponentialRampToValueAtTime(255*k,t+2.1)
+   w.frequency.value=5.2;d.gain.value=5*k;w.connect(d);d.connect(o.frequency);o.connect(g);g.connect(out);for(const q of [o,w]){q.start(t);q.stop(t+2.15)}
+  }
+ }
  function set(value){try{localStorage.wukongFightSounds=value?'on':'off'}catch{};if(value)wake()}
- return {on,set,tick,yelp,hit:()=>play('hit'),perfect:()=>play('perfect'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
+ return {on,set,howl,tick,yelp,hit:()=>play('hit'),perfect:()=>play('perfect'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
 })()
 window.FightSounds=FightSounds
