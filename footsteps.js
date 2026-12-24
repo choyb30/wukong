@@ -62,6 +62,7 @@ const Footsteps=(()=>{
   const b=r.land.biomeOf(x,y)
   if(b.path==='snowstone')return 'snow'
   const road=(w.bankRoutes||[]).some(t=>!offRoad(t.pts,ROAD[t.spur?1:0],x,y))||inside(w.village,330,225,x,y)||inside(w.yard,246,175,x,y)||(w.courts||[]).some(o=>inside(o,...YARD,x,y))
+  if(window.MonkeyVillage?.floorAt(x,y))return 'dirt'
   return road?b.path==='stone'?'stone':'dirt':'grass'
  }
  // Called once a frame.

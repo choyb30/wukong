@@ -150,6 +150,8 @@ function migrate(x){
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
+ // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
+ if(x.village)x.village=VillageGames.clean(x.village)
  x.version=SAVE_VERSION
  return x
 }
@@ -1917,7 +1919,9 @@ let chat=null
 function talk(who,key,note=''){
  const r=run;if(!r)return
  active=false;keys.clear();drag=null;if(r.travel)r.travel.auto=false
- const person=people[who],[line,opts]=person.lines[key]
+ const person=people[who],[line,options]=person.lines[key]
+ // Elder Gibbon also keeps his painted tiles by the fire (village-games.js).
+ const opts=who==='elder'&&window.VillageGames&&key===person.start()?[...options.slice(0,-1),['Play Painted Tiles',()=>{VillageGames.intro('tiles');return false}],options.at(-1)]:options
  chat={who,opts}
  paint()
  panel.innerHTML='<small>'+atlas[0][0]+(note?' · '+note:'')+'</small><h2>'+person.name+'</h2><p>“'+(typeof line==='function'?line():line)+'”</p>'+opts.map((o,i)=>'<button'+(o[1]?'':' class=gold')+' onclick="talkPick('+i+')">'+o[0]+'</button>').join('')
@@ -1928,6 +1932,7 @@ function talkPick(i){
  if(deed){note=deeds[deed](r)||'';saveQuest(r)}
  const key=typeof next==='function'?next():next
  if(key)return talk(chat.who,key,note)
+ if(key===false){chat=null;return}
  chat=null;startFight()
 }
 // Elder Gibbon and Old Fisher, plus the fisher's net. Poses across: still, blink, talk, pleased.
@@ -1946,6 +1951,7 @@ function folkView(m,r,cy){
  const f=m.folk,ox=200-r.px,oy=cy-r.py
  c.save();c.textAlign='center'
  for(const o of f.npcs){
+  if(window.MonkeyVillage?.hides(o))continue
   const x=o.x+ox,y=o.y+oy;if(x<-60-gameHUD.wing||x>460+gameHUD.wing||y<-60||y>gameHUD.height+110)continue
   const st=people[o.who].start(),ask=st==='ask'||st==='reward'
   c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+1,25,8,0,0,7);c.fill()
@@ -2228,7 +2234,7 @@ function tileStep(m,shown,limit,steps){
 const cutKinds=new Set()
 function cutAhead(m,i,j){
  for(const o of m.layout?.(i,j)||[]){
-  if(o.pv||o.fort)continue
+  if(o.pv||o.fort||o.mv)continue
   const look=rockLook(o);if(cutKinds.has(look))continue
   cutKinds.add(look)
   if(!dab){dab=document.createElement('canvas');dab.width=dab.height=1}
@@ -3522,6 +3528,7 @@ function mapBuild(level,forts=false){
  if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild)MapMatch.tidy(wild)
+ if(wild)window.MonkeyVillage?.roads(wild)   // the monkey village: its lanes, floors and buildings
  if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
  if(wild)for(const n of nodes)wild.keep.push({x:n.x-113,y:n.y+184,r:65},{x:n.x-187,y:n.y+103,r:55})
  function noise(a,b,k){
@@ -3824,7 +3831,7 @@ function mapBuild(level,forts=false){
    const land=biomeOf(o.x,o.y);if(land.snow>=.5?COLD[o.kind]:land.snow<.3&&WARM[o.kind])o.kind=swap
   }
   MountainLedge.clear(X,Y,out,o=>!!treeSize[o.kind])
-  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes)
+  window.SnowCamp?.clear(X,Y,out,nodes);window.NorthRoad?.clear(X,Y,out,nodes);window.MonkeyVillage?.clear(X,Y,out,wild)
   if(layouts.size>160)layouts.delete(layouts.keys().next().value)
   layouts.set(key,out);return out
  }
@@ -3856,6 +3863,7 @@ function mapBuild(level,forts=false){
   for(const o of wild?layoutTile(i,j):scatter(X,Y)){
    if(o.x<X||o.x>=X+512||o.y<Y||o.y>=Y+512)continue
    if(o.pv&&window.PeachValley){PeachValley.blocks(o,list);continue}
+   if(o.mv){MonkeyVillage.blocks(o,list);continue}
    if(o.fort){FortArt.blocks(o,list);continue}if(o.walkable)continue
    const k=typeof o.kind==='string'?propSolid[o.kind]:o.kind>=9&&o.kind!==24?.28:solidSize[o.kind]
    if(o.kind==='snow_yardwall'){for(let n=-3;n<=3;n++)list.push({x:o.x+n*22,y:o.y-6,r:11})
@@ -4284,12 +4292,13 @@ function mapBuild(level,forts=false){
   g.restore()
  }
  yield tile
- if(wild){for(const _ of foothills.slope(g,X,Y,wild,shrines))yield tile;southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y)}
+ if(wild){for(const _ of foothills.slope(g,X,Y,wild,shrines))yield tile;southCamp.ground(g,wild,X,Y);if(window.PeachValley)PeachValley.ground(g,wild,X,Y);if(window.MonkeyVillage)for(const _ of MonkeyVillage.ground(g,wild,X,Y))yield tile}
  yield tile
  if(wild?.forts)FortArt.ground(g,wild,X,Y);const trees=scatter(X,Y);let drawn=0
  yield tile
  trees.sort((a,b)=>a.y-b.y)
  for(const o of trees){
+  if(o.mv){MonkeyVillage.shadow(g,o);continue}
   if(o.fort||o.pv)continue;if(++drawn%14===0)yield tile;if(wild&&o.kind!==5&&o.kind!==7){
    const ob=biomeOf(o.x,o.y),sn=ob.snow>=.5
    // Single soft, feathered dappled canopy shadow (no harsh double-oval sticker rings).
@@ -4351,6 +4360,8 @@ function mapBuild(level,forts=false){
  // Fresh pictures arrived: a half-painted tile starts again too.
  tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
  // Lay the scenery out again (snow-camp.js, when a map was already open before that file had loaded).
+ // Forget the scenery of one stretch only (monkey-village.js, when the village changes its look).
+ land.forget=(x0,y0,x1,y1)=>{for(const m of [layouts,blockers])for(const k of [...m.keys()]){const [i,j]=k.split(',').map(Number);if(i*512<x1&&i*512+512>x0&&j*512<y1&&j*512+512>y0)m.delete(k)}tallKey=''}
  land.relayout=()=>{layouts.clear();blockers.clear();tallKey='';tiles.clear()}
  return land
 }
@@ -4556,7 +4567,7 @@ function trailStops(m){
  add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','Find the keeper walking the southern edge of the training yard.')
  add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside the hall between camps seven and eight.')
  add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','Explore the snowy courtyard on the final road to the Demon King.')
- add(131,w.village,-199,5,'fruit','Village orchard','Pick peach','Look below the peach tree by the village well.')
+ add(131,w.village,-160,-190,'fruit','Village orchard','Pick peach','Look below the peach tree beside the big hall in the monkey village.')
  return spots
 }
 function thirdWatch(){return mountainTime.hour>=23||mountainTime.hour<1}
@@ -4759,6 +4770,7 @@ const CAMP_SHRINES=[
  {x:9957,y:6200,name:'the Snowline Shrine'}
 ]
 function openLand(r){
+ window.MonkeyVillage?.open(r)
  r.land=mapBuild(arenaWins(),!freeMode&&arenaWins()===0)
  if(r.land.wild&&(!freeMode||mountainReplay)){
   r.land.route=mountainRoute(r.land)
@@ -5276,10 +5288,12 @@ function rescueChild(r){
  return true
 }
 function missionAction(r){
+ if(r.mini)return true
  if(window.NorthRoad?.act(r))return true
  if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(window.PeachValley&&PeachValley.action(r))return true; if(southCamp.action(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
+ if(!r.action&&!r.nearNpc&&window.VillageGames?.action(r))return true
  if(r.action==='Reassure'||r.action==='Lift branch')return rescueChild(r)
  if(pendingOffer(r)){
   if(!inReach(r,r.land.route.offers[r.wave]))return false
@@ -5530,11 +5544,12 @@ function mapSpeed(r,push,touch){
 }
 function explore(r,dt,x,y){
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
- if(Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
+ if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.reset(r);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
  r.time+=dt;r.fxTime+=dt
  ArenaMist.tick(r,dt)
  window.BridgeSeal?.tick(r)
+ window.MonkeyVillage?.sync(r)
  if(r.cool>0)r.cool=Math.max(0,r.cool-dt)
  if(r.dodgeWait>0)r.dodgeWait=Math.max(0,r.dodgeWait-dt)
  if(r.swing>0)r.swing=Math.max(0,r.swing-dt/(r.swingDuration||.32))
@@ -5576,9 +5591,10 @@ function explore(r,dt,x,y){
  else if(a.auto){
   [x,y]=routeAim(r)
  }
+ if(r.mini)[x,y]=VillageGames.steer(r,x,y)   // a village game is running (village-games.js)
  const d=Math.hypot(x,y)
  if(!r.trial?.stone&&!r.charging&&!r.dodge&&d>(drag?6:0)){
-  const speed=window.NorthRoad?.speed(r,d,!!drag)||mapSpeed(r,d,!!drag)
+  const speed=window.NorthRoad?.speed(r,d,!!drag)||mapSpeed(r,d,!!drag)*(r.mini?VillageGames.speed(r):1)
   const step=Math.min(a.auto&&(r.localGoal||r.subzone)?d:Infinity,dt*(a.auto?600:speed))
   // Try the straight step, then slide along whatever is in the way.
   const base=Math.atan2(y,x)
@@ -5587,6 +5603,7 @@ function explore(r,dt,x,y){
   r.heading=base
   r.walk+=dt*13*(a.auto?1:.4+.6*speed/210)   // his legs keep up with his speed
  }else r.walk=0
+ if(r.mini)return VillageGames.tick(r,dt)
  for(const t of r.land.shrines){
   if(!r.collected.includes(t.id)&&Math.hypot(r.px-t.x,r.py-t.y)<45){
    r.collected.push(t.id);r.power*=1.1;r.message=t.title+' · +10% power · Travel unlocked';r.notice=r.time+3
@@ -5630,7 +5647,7 @@ function explore(r,dt,x,y){
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
  if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r)}
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
- const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:a.auto?'Stop walking':GuidingWind.LABEL)
+ const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
 }
 // World signs are collected during painting and composited above the weather.
@@ -6248,16 +6265,18 @@ function propsView(m,r,cy,h,front){
   if(x< -gameHUD.wing-extent-padX||x>400+gameHUD.wing+extent+padX||y< -extent-padY||y>h+2*extent+padY)continue
   // Scenery fades while it covers Wukong. The fade is kept on the prop, so it eases in and out.
   // Camp, Peach Valley and Bamboo Gorge pieces already do this in their own files.
-  const hides=front&&!o.pv&&!o.fort&&!String(o.kind).startsWith('bg_')&&y-cy<o.size*.95&&Math.abs(x-200)<o.size*.42+10,goal=hides?PROP_FADE:1
+  const hides=front&&!o.pv&&!o.fort&&!o.low&&!String(o.kind).startsWith('bg_')&&y-cy<o.size*.95&&Math.abs(x-200)<o.size*.42+10,goal=hides?PROP_FADE:1
   if(hides||o.seen<1){o.seen=(o.seen??1)+(goal-(o.seen??1))*.16;if(o.seen>.99)o.seen=1}
   const faded=o.seen<1;if(faded){c.save();c.globalAlpha=o.seen}
-  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
+  if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.mv)MonkeyVillage.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
   if(faded)c.restore()
  }
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
  window.SnowCamp?.draw(c,r,cy,h,front)
  window.NorthRoad?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
+ if(r.mini&&front!==undefined)VillageGames.draw(c,r,cy,front)
+ if(front)window.MonkeyVillage?.haze(c,r,h)
 }
 // An optional overview. The static part is a reduced copy of the real map
 // tiles. Reuse the live waterfall, lantern progress and hero coordinates.
@@ -6490,6 +6509,7 @@ function walkView(r){
  travelHUD(r,m,n,h,cy,q)
 }
 function travelHUD(r,m,n,h,cy,q){
+ if(r.mini){if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}return}
  if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
  if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
  if(r.subzone&&r.travel.full)return lingtai.atlasView(r,q,h)
@@ -7278,6 +7298,7 @@ function showArts(r){
  c.restore()
 }
 function deck(){
+ window.VillageGames?.sync(run)
  southCamp.sync(run)
  if(window.PeachValley)PeachValley.sync(run)
  $('sandbox').querySelector('small').textContent=run?.challenge?'CHALLENGE · LIMITED HP · NO XP':'∞ UNLIMITED · NO XP'

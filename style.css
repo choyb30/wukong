@@ -1023,3 +1023,17 @@ body.storyOn .tabs,body.storyOn #field>:not(canvas){visibility:hidden!important}
 #firstTip.fight{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 104px)}
 #firstTip.today{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 @media (orientation:landscape) and (max-height:500px){#firstTip{bottom:70px}#firstTip.fight{top:64px}}
+/* Monkey village games (village-games.js) */
+body.mini #field>:not(canvas):not(#panel):not(#vgBar){display:none!important}
+#vgBar{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100% - 20px);padding:5px 6px 5px 16px;border:1px solid #c69a52;border-radius:22px;background:#132720e8;color:#fff5dc;font:600 14px system-ui;white-space:nowrap}
+#vgBar[hidden]{display:none}#vgBar b{color:#ffcf5a;font-size:16px}#vgBar span{font-variant-numeric:tabular-nums}
+#vgBar button{min-height:34px;margin:0;padding:0 14px;border-radius:17px;font-size:13px;background:#3a2a1c;color:#ffe6b0;border:1px solid #8d6a3a}
+.vgCard{width:100%;max-width:340px;max-height:100%;overflow:auto;padding:16px 14px 12px;background:#102720;border:1px solid #b89c5e;border-radius:16px;text-align:center;touch-action:pan-y}
+#panel .vgCard h2{margin:6px 0;font-size:25px}#panel .vgCard p{margin:9px 0;font-size:14.5px;line-height:1.45}#panel .vgCard .vgSmall{font-size:12.5px;color:#d9c79a;margin:6px 0}
+.vgRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}#panel .vgRow button{min-height:42px;margin:0;padding:8px 20px;font-size:14px}
+#vgBoard{position:relative;width:100%;aspect-ratio:4/3;margin:8px 0}
+#panel .vgTile{position:absolute;width:25%;height:33.33%;margin:0;padding:2px;border:0;background:none;box-shadow:none;transition:left .55s ease-in-out,top .55s ease-in-out,transform .11s}
+.vgTile i{display:block;width:100%;height:100%;border-radius:9px;background:url(art/village-tiles.webp) 100% 100%/400% 200%}
+#panel .vgTile.thin{transform:scaleX(.05)}#panel .vgTile.jump{z-index:2;transform:scale(1.1) rotate(4deg)}#panel .vgTile.pair{opacity:.55;transform:scale(.94)}
+.vgList{list-style:none;margin:8px 0;padding:0;text-align:left;font-size:14px}.vgList li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 2px;border-bottom:1px solid #b89c5e44}.vgList span{color:#ffdc92}#panel .vgList small{grid-column:1/-1;font-size:11.5px;color:#b9b08f;text-transform:none;letter-spacing:0}
+.vgPond{display:flex;justify-content:center;align-items:center;gap:10px;min-height:44px}.vgPic{display:inline-block;background:url(art/village-games.webp) no-repeat}.vgPic.no{width:40px;height:34px;line-height:34px;border:1px dashed #b89c5e88;border-radius:8px;background:none;color:#b89c5e;font-style:normal}
