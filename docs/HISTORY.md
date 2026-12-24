@@ -998,3 +998,6 @@ Hayden: "can you do a complete redesign of lingtai mountain", areas 1 and 3 bigg
 - Quest 6 is the name, then a bare-handed fight with the top pupil. Quest 7 is the riddle: three taps = third watch (water clock), hands behind the back = back gate, then the word for heart from a curved stone and three round ones. A wrong answer means sweeping the yard; the cook hints after three. Quest 8 is the walk at night past sleepers and a lantern, then the lesson and the pine tree.
 - From the novel: the woodcutter, the hidden school, three taps, the back door at the third watch, the pine tree. Invented: the fight, the moon shrine, the pond, the ledge.
 - Lingtai saves made before this start at the quest's own place on the new map. The first map's ground is freed while he is on Lingtai.
+
+## The way home from Lingtai (v99, 2026-12-24)
+Hayden played the #lingtai link: the scenes after it never came and he stood on the northern ridge. Quest replays kept all self-starting scenes silent; story replays now play them with their own list. On every save he now lands in the burnt village beside the scout, not up the north road.

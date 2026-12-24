@@ -361,7 +361,7 @@ const StoryScenes=(()=>{
  }
  const near=(r,p,d)=>Math.hypot(r.px-p.x,r.py-p.y)<d
  const walking=r=>!!r.travel&&!r.travel.full&&!r.subzone&&!r.hall
- const story=r=>!r.fighter&&db.wins===0&&!!r.land.route&&!!r.travel&&!r.travel.full&&!r.hall&&!r.trial&&!r.companion
+ const story=r=>!r.fighter&&(db.wins===0||!!mountainReplay?.scenes)&&!!r.land.route&&!!r.travel&&!r.travel.full&&!r.hall&&!r.trial&&!r.companion
  const chime=n=>{try{ArenaMist.playSFX(n)}catch{}}
  const pool=(r,actors)=>({x:r.land.wild.falls.x,y:r.land.wild.falls.y,hero:{x:-74,y:278},red:0,seal:0,shake:0,actors})   // on the bank, clear of the pool and the stream
  // The village scenes: places are measured from the middle of the square. The big tree fills x -75 to 75, y -60 to 92.
@@ -549,7 +549,7 @@ const StoryScenes=(()=>{
   if(!job||job.phase==='out'||job.phase==='back')return
   if(done===true&&job.scene.next)job.on=job.scene.next
   job.phase='out';el.classList.remove('talk')
-  if(!freeMode&&!mountainReplay){db.scenes=[...new Set([...(db.scenes||[]),job.id])];persist()}
+  remember(job.id)
   if(job.scene.here)backToFight()
   job?.scene.after?.(job.r)
  }
@@ -706,7 +706,7 @@ const StoryScenes=(()=>{
   const v=box.querySelector('video'),p=box.querySelector('p');let shown=-1,over=false
   function finish(){
    if(over)return;over=true
-   if(!freeMode&&!mountainReplay){db.scenes=[...new Set([...(db.scenes||[]),id])];persist()}
+   remember(id)
    removeEventListener('hashchange',leave);clearTimeout(slow);v.pause();v.removeAttribute('src');v.load();film=null
    box.classList.add('gone');setTimeout(()=>box.remove(),350)
    then?.()
@@ -768,14 +768,19 @@ const StoryScenes=(()=>{
  // In a scene that breaks the seal, the scene draws that bridge's seal itself.
  const wallWas=BridgeSeal.draw
  BridgeSeal.draw=function(){if(!job?.stage.ownSeal)return wallWas.apply(this,arguments)}
- const seen=id=>(db.scenes||[]).includes(id),free=()=>quiet||freeMode||mountainReplay
+ // A quest replay that tells the story keeps its own list, so the scenes play again there and the save is not touched.
+ const seen=id=>(mountainReplay?.scenes||db.scenes||[]).includes(id),free=()=>quiet||(freeMode||mountainReplay)&&!mountainReplay?.scenes
+ function remember(id){
+  if(mountainReplay?.scenes)mountainReplay.scenes.push(id)
+  else if(!freeMode&&!mountainReplay){db.scenes=[...new Set([...(db.scenes||[]),id])];persist()}
+ }
  const fresh=id=>again()||!free()&&!seen(id)   // should a scene started by a quest play now?
  const due=r=>!free()&&r?.travel&&!r.ravine&&!LoadingScreen.busy&&!modal.open&&Object.keys(SCENES).find(id=>SCENES[id].due&&!seen(id)&&SCENES[id].due(r))
  // The scroll films for the first visit to a place.
  const PLACES={'Peach Blossom Valley':'peach','Bamboo Gorge':'bamboo'}
  function visit(r){
   const id=PLACES[r?.zoneName]
-  if(!id||free()||seen(id)||!r.travel||r.travel.full||r.subzone||r.hall||r.ravine||LoadingScreen.busy||modal.open)return false
+  if(!id||free()||seen(id)||r.wave===8||!r.travel||r.travel.full||r.subzone||r.hall||r.ravine||LoadingScreen.busy||modal.open)return false
   const auto=r.travel.auto
   active=false;keys.clear();drag=null
   return showFilm(id,()=>{if(run!==r)return;startFight();r.travel.auto=auto})
@@ -788,14 +793,14 @@ const StoryScenes=(()=>{
  }
  // Called by havoc-boss.js: at half health, and when he is on both knees.
  // A quest replay saves nothing, so there they play every time.
- const again=()=>!quiet&&!!mountainReplay
- const wants=(id,r)=>(again()||!free()&&!seen(id)&&db.wins===0)&&!r.travel&&!!r.land?.wild
+ const again=()=>!quiet&&!!mountainReplay&&!mountainReplay.scenes
+ const wants=(id,r)=>(again()||!free()&&!seen(id)&&(db.wins===0||!!mountainReplay))&&!r.travel&&!!r.land?.wild
  const fight=(id,r,f)=>wants(id,r)&&play(id,null,false,f)
  // Scenes that hold up a quest: they play first, then the game goes on exactly as before.
  const wonWas=waveDone,doneWas=completeStory,raftWas=buildRaftComplete,launchWas=Fighter.launch
  waveDone=function(r){
   const id=!r.fighter&&!r.subzone&&arenaWins()===0&&r.land.route&&!r.travel?({5:'mortal',10:'troop'})[r.wave]:null
-  if(!id||(again()?id!=='troop':free()||seen(id)))return wonWas.apply(this,arguments)
+  if(!id||(mountainReplay&&id==='troop'||!again()&&(free()||seen(id))))return wonWas.apply(this,arguments)
   ArenaMist.leave(r);r.land.nodes[r.wave-1].pack=[]
   Object.assign(r,{px:r.x,py:r.y,travel:{},cam:null,arenaFX:null,mobFX:null,hazards:[],walk:0})
   // The rest of the game has no quest 11, so the counter waits at the last quest while the scene plays.
@@ -816,7 +821,7 @@ const StoryScenes=(()=>{
  }
  // Only when this press really launches the raft: every camp beaten, and no older quest still to finish first.
  function launches(r){
-  if(free()||seen('raft')||!r?.travel||!inReach(r,r.land.route.raftLanding,68))return false
+  if(free()||mountainReplay||seen('raft')||!r?.travel||!inReach(r,r.land.route.raftLanding,68))return false
   if(!r.fighter)return mission(r)?.type==='gather'&&[80,81,82].every(has)&&Fighter.ready(db.fighter||Fighter.normalize())
   const old=db.alternateStory
   return Fighter.ready(r.fighter)&&Fighter.canTrack(r)&&(!old||old.fighter||old.wave===0&&!old.collected?.includes(100)||old.wave===1&&[80,81,82,101].every(id=>old.collected?.includes(id)))

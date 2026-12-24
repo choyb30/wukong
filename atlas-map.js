@@ -108,7 +108,7 @@ const AtlasMap=(()=>{
   if(here){if(!active)startFight();return}
   if(s==='open'){$('levelPick').value=i+1;resetPractice()}
   if(location.hash!=='#game'){history.replaceState(null,'','#game');route()}
-  if(s==='done')startMountainReplay()
+  if(s==='done')startMountainReplay(false,true)
   else startFight()
   // Only the first map has loading paintings. Other chapters start straight away.
   const key=run&&LoadingScreen.area(run)
