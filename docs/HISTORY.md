@@ -9,6 +9,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - gear uses current habit checks across days. Weapons grant attack at 3/10/20/40 checks and armour grants HP at 5/12/25/50. These are stat bonuses only. Removing checks reverses eligibility. equip and equipped handle manual choices and automatic fallback.
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
+## v91: Infant gets the full set of moves (2026-12-24)
+- The teal robe form now walks and runs in eight directions, breathes when idle, and has punches, a heavy slam, a hit and a painted defeat, like the three older forms. Damage and speed are unchanged.
+- Painted in Google Flow (Nano Banana 2.1): the Infant walk sheet plus the finished Disciple sheet as references, asking for the same poses with the other character. Five sheets, cut by tools/cut-moves.py. `packed[1]` is 253, `RUN_SPEED[1]` is .9.
+
 ## v90: quest 9 rebuilt as The road north (2026-12-23)
 - The old quest (two guards you could walk round in 7 seconds) is gone. Drag marks now lead to Havoc's fenced guard post on the north road: five patrols, hiding bushes, pebble piles, two locked cages. The east gate opens when both are free.
 - From behind the button knocks a guard out. Seen, he rings his bell: he, the nearest guard and an imp fight. Lose and you are outside the west gate or at the North Road Shrine; freed cages and fallen guards stay.
