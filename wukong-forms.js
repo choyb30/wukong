@@ -236,7 +236,12 @@ const WukongForms=(()=>{
     if(p===armed)return StaffMoves.frame(ctx,form,p)
     const top=armed&&StaffMoves.onTop(r,form)
     if(armed&&!top)StaffMoves.slung(ctx,form)
-    p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)
+    const carry=!armed&&window.StaffMoves?.carries(r)&&(p.run?'dash'+p.run.join('-'):p.key)   // the staff in his hand on the map
+    const picture=key=>key.startsWith('dash')&&form===0?runFrame(ctx,...key.slice(4).split('-').map(Number)):frame(ctx,form,key)
+    const body=()=>carry?StaffMoves.body(ctx,form,carry,picture):p.run?runFrame(ctx,...p.run):frame(ctx,form,p.key)
+    if(carry)StaffMoves.held(ctx,r,form,carry,body,true)
+    body()
+    if(carry)StaffMoves.held(ctx,r,form,carry,body,false)
     if(top)StaffMoves.slung(ctx,form)}
    if(p.dash!=null)for(const k of [2,1]){ctx.save();ctx.globalAlpha=(1-p.dash)*.3/k;place(k*11);ctx.restore()}
    place(0)

@@ -27,38 +27,38 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 261–497 | Custom vows, Grace Scrolls, pillars | `PILLARS`, `vowDue`, `vowExcused`, `activeStreak`, `earnGrace`, `graceSheet`, `pillarBonus`, `brewLimit`, `mindStrike`, `vowSheet` |
 | 498–587 | Checking a habit, copper, history, settings, backup | `copperRate`, `toggle`, `checkHabit`, `walletView`, `evolution`, `historyView`, `settings`, `showNotice`, `restore` |
 | 588–722 | Practice, replay, story offers, gifts | `canvas`, `freeMode`, `startMountainReplay`, `storyOffers`, `offerStory`, `acceptStory`, `gift`, `bossGift`, `setFree` |
-| 723–931 | Start screen, stats, links, start a fight | `adventure`, `refreshStats`, `route`, `pauseFight`, `menu`, `startFight`, `makePack` |
-| 932–1456 | Enemy drawing: shape bodies, then painted bodies | `enemyRig`, `patrol`, `beastBody`, `paintedRigs`, `paintedPlans`, `rigPose`, `mountainPose`, `paintedBody` |
-| 1457–1645 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
-| 1646–1706 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
-| 1707–1787 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
-| 1788–1911 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
-| 1912–2087 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
-| 2088–2294 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
-| 2295–2620 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
-| 2621–2898 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
-| 2899–3518 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
-| 3519–4415 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
-| 4416–4833 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
-| 4834–5013 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 5014–5225 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
-| 5226–5550 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5551–5818 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 5819–6184 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 6185–6616 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6617–6903 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 6904–6991 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 6992–7071 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 7072–7394 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7395–7493 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7494–7850 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7851–8198 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 8199–8262 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
-| 8263–8592 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8593–9327 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9328–9588 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9589–9960 | Southern Foothills camp and quests | `southCamp` |
-| 9961–10155 | Satchel, then service worker start-up | `satchel` |
+| 723–933 | Start screen, stats, links, start a fight | `adventure`, `refreshStats`, `route`, `pauseFight`, `menu`, `startFight`, `makePack` |
+| 934–1458 | Enemy drawing: shape bodies, then painted bodies | `enemyRig`, `patrol`, `beastBody`, `paintedRigs`, `paintedPlans`, `rigPose`, `mountainPose`, `paintedBody` |
+| 1459–1647 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
+| 1648–1708 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
+| 1709–1789 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
+| 1790–1913 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
+| 1914–2089 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
+| 2090–2296 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
+| 2297–2622 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
+| 2623–2900 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
+| 2901–3520 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
+| 3521–4417 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
+| 4418–4835 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
+| 4836–5015 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
+| 5016–5227 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
+| 5228–5552 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5553–5820 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 5821–6186 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 6187–6618 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6619–6905 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 6906–6993 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 6994–7073 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 7074–7396 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7397–7495 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7496–7852 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7853–8200 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 8201–8264 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
+| 8265–8594 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8595–9329 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9330–9590 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9591–9962 | Southern Foothills camp and quests | `southCamp` |
+| 9963–10157 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -109,8 +109,8 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | dragon_palace.js, dragon_palace.html | 388, 49 | The old East Sea page, D1 to D6. Nothing leads there since the Dragon Palace moved into the game; kept for anybody still on it |
 | sea-floor.js, sea-depth.js, palace-rooms.js | 303, 97, 176 | East Sea floors, gates, six palace rooms |
 | sea-memory.js | 25 | Makes images and canvases so they can be freed when changing map |
-| wukong-forms.js | 269 | All five painted Wukong forms: size, speed and shadow (`SHADOW`) tuning at the top, frame choice, dash, defeat, stone statue, Dragon Palace drawing |
-| staff-moves.js | 202 | The iron staff in fights: STAFF TUNING at the top, `owns` (from `db.palace.step` 5, quest 13; never in replays or while walking the map), `tick` (the draw out of his ear; the fight waits, a tap skips it), `pose` and `frame` (all staff moves of the five forms; swings are `SLASH`, `SMASH`, `WHIRL`, `THRUST`: the staff's angle over time, the body picture follows it), `slung` (across his back while he runs), `paint` (the draw alone, for a scene). wukong-forms.js asks it first. Loads before app.js. Art: art/staff*.webp from tools/cut-staff.py, which prints the table; keep it out of sw.js. Preview (unsaved): #staff, #staff-1 to #staff-5 per form. Test: tools/staff-test.js |
+| wukong-forms.js | 274 | All five painted Wukong forms: size, speed and shadow (`SHADOW`) tuning at the top, frame choice, dash, defeat, stone statue, Dragon Palace drawing |
+| staff-moves.js | 300 | The iron staff in fights: STAFF TUNING at the top, `owns` (from `db.palace.step` 5, quest 13; never in replays; on the map only with "Carry the staff" on in Settings, kept in `wukongCarry`), `tick` (the draw out of his ear; the fight waits, a tap skips it), `pose` and `frame` (all staff moves of the five forms; swings are `SLASH`, `SMASH`, `WHIRL`, `THRUST`: the staff's angle over time, the body picture follows it), `slung` (across his back while he runs), `paint` (the draw alone, for a scene). wukong-forms.js asks it first. Carrying it on the map: `CARRY` = walking, `RUN` = running (across his back, from Hayden's drawing), `OVER_LEG` = forms that run with it slanting over the front leg seen from the side (the first, with its own `RUN_SMALL`, and `RUN_SLANT` away on the slant), `GRASP` = his painted hand around the staff, laid over the empty running fist: palm side seen from the front, back of the hand seen from behind (`grasp`, art/staff-hands.webp from tools/cut-staff-hands.py), `hands` = where his right hand is in every map picture, `arms` = running pictures that borrow the low arm of another picture, `body` and `held` draw him (called from wukong-forms.js). Preview (unsaved): #carry, #carry-1 to #carry-5 per form. Loads before app.js. Art: art/staff*.webp from tools/cut-staff.py, which prints the table; keep it out of sw.js. Preview (unsaved): #staff, #staff-1 to #staff-5 per form. Test: tools/staff-test.js |
 | headband-home.js | 102 | Animated headband on the Today card: poses, glow, relief when a vow is kept (display only) |
 | habit-progression-addon.js | 417 | Habit-based difficulty and cultivation |
 | habits-first-w25-addon.js | 320 | Vow list and New Vow sheet |

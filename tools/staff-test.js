@@ -27,8 +27,14 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    ...['sunder','pillar','decoy'].flatMap(kind=>[.1,.6,.95].map(t=>({qiCast:{kind,t,dur:1}}))),{hitAnim:{t:.1,dur:.44}},{hp:5},{walk:1},{walk:1,heading:-1.5},{dodge:{t:.1}},{dying:{t:.6,dur:2}},{staff:{t:9,put:.1}},{staff:{t:9,put:.3}}]
   res.blank=[];for(let form=0;form<5;form++)moves.forEach((m,i)=>{g.clearRect(0,0,300,300);let ok=false;try{ok=WukongForms.draw(g,{...base,...m},form,100)}catch(e){ok=false}
    const d=g.getImageData(0,0,300,300).data;let c=0;for(let k=3;k<d.length;k+=4)if(d[k]>200)c++;if(!ok||c<450)res.blank.push([form,i,c])})
+  // Carried on the map: only once he owns it and only with the switch on; every picture he walks and runs with exists
+  const go={travel:{},hp:100,time:1,walk:1,heading:0,face:1,foes:[],px:0,py:0,x:150,y:200,buff:[0,0,0,0,0,0]};StaffMoves.setCarry(false);res.carry=[StaffMoves.carries(go)];StaffMoves.setCarry(true);res.carry.push(StaffMoves.carries(go));db.palace={step:4};res.carry.push(StaffMoves.carries(go));db.palace={step:5}
+  const shot=(form,h,i,fast,on)=>{StaffMoves.setCarry(on);const q={...go,travel:{},time:1,heading:h*Math.PI/4,face:h>2&&h<6?-1:1,walk:.1+i*Math.PI/2/[1,.9,.85,.8,.75][form]};if(fast)for(let n=0;n<30;n++){q.time+=.02;q.px+=6;WukongForms.running(q)}
+   g.clearRect(0,0,300,300);WukongForms.draw(g,q,form,100);const d=g.getImageData(0,0,300,300).data;let c=0;for(let k=3;k<d.length;k+=4)if(d[k]>200)c++;return c}
+  res.lost=[];const dash=()=>{for(let form=0;form<5;form++)for(let h=0;h<8;h++)for(let i=0;i<4;i++)for(const fast of [false,true]){let ok=false;try{ok=shot(form,h,i,fast,true)>shot(form,h,i,fast,false)-150}catch(e){res.error=e.message}if(!ok)res.lost.push([form,h,i,fast])}}
+  dash();StaffMoves.setCarry(false)
   return res})
- assert.deepEqual(out,{before:[false,false],pillar:false,draw:[true,true],after:true,skip:true,putting:true,away:true,replay:false,blank:[]})
- assert.deepEqual(errors,[]);console.log('PASS: staff owned from quest 13, draw, skip, put away, replays, every move of all five forms')
+ assert.deepEqual(out,{before:[false,false],pillar:false,draw:[true,true],after:true,skip:true,putting:true,away:true,replay:false,blank:[],carry:[false,true,false],lost:[]})
+ assert.deepEqual(errors,[]);console.log('PASS: staff owned from quest 13, draw, skip, put away, replays, every move of all five forms, carrying it on the map')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
