@@ -157,7 +157,7 @@ const MobAnim=(()=>{
  }
  // Draws one frame. While a dodge would be perfect the enemy himself lights up jade, the colour of the PERFECT DODGE words (gold was lost on the sand);
  // a hit is a plain white blink, so the two never look alike. No marks on the ground (Hayden's rule).
- const GLOW='#12f0c0',GLOW_FILL=.7,GLOW_EDGE=.026   // colour, how strongly it covers him, width of the edge as a share of the picture
+ const GLOW='#12f0c0',GLOW_FILL=.11,GLOW_RIM=.05,GLOW_EDGE=.016   // colour, how strongly it covers him, how strong the edge is, its width as a share of the picture. Keep it faint: Hayden found .7 far too obvious
  let veil=null,veiled=''
  function lit(g,on,img,sx,sy,sw,sh,dx,dy,dw,dh){
   if(!on)return g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh)
@@ -171,7 +171,9 @@ const MobAnim=(()=>{
    v.drawImage(img,sx,sy,sw,sh,0,0,w,h);v.globalCompositeOperation='source-in';v.fillStyle=GLOW;v.fillRect(0,0,veil.width,veil.height)
   }
   const e=dh*GLOW_EDGE
+  g.save();g.globalAlpha*=GLOW_RIM
   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]])g.drawImage(veil,0,0,w,h,dx+u*e,dy+v*e,dw,dh)
+  g.restore()
   g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh)
   g.save();g.globalAlpha*=GLOW_FILL;g.drawImage(veil,0,0,w,h,dx,dy,dw,dh);g.restore()
  }
