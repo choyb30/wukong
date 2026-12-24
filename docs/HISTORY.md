@@ -17,6 +17,7 @@ edge, at 1.5 pixels per unit (TILE_SHARP). A tile takes about half the time to p
 Start camp: one road through a real yard, shrine and pot on its east side, Lin's fenced herb patch, two lanterns at the
 way out; loose walls, slanted fence, petal piles and stepping stones removed.
 - Then the rest of the map (same release): Bamboo Gorge, Pine Terrace (frost and paved roads), snow (trodden earth-grey roads with footprints), and the floors of all camps, the village and the birth stone circle. Loose bits of wall and fence are gone, and no bamboo stands in a road. Fixed on the way: Bamboo Gorge drew its sites at the wrong size on the sharper tiles.
+- v101: the snow camp's art now loads whenever he comes near (before, only in quests 9 and 10, so its walls were invisible but solid). Its cages stand open and empty until the village is raided. Moss no longer lies across roads.
 
 ## Softer, darker shadow under Wukong (2026-12-24)
 The hard flat oval became one soft dark pad (`SHADOW` and `shade` in wukong-forms.js), painted once and sized to his form. Hayden picked it over a stronger one; no glow, ring or outline.
