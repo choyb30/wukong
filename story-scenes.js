@@ -7,7 +7,7 @@ const StoryScenes=(()=>{
  const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,subhuti:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
- const DUSK=18.6           // hour of the day in the two scenes after the raid
+ const DUSK=19.8           // hour of the day in the two scenes after the raid
  const TAP_GAP=180         // a second tap this soon (ms) is ignored, so a double tap never skips a line
  // ========================
  const FACES={havoc:[0,0,845,460],havoc_roar:[849,0,777,460],havoc_rest:[0,464,662,460],elder:[666,464,566,460],elder_talk:[0,928,613,460],hero:[617,928,491,420],hero_angry:[0,1392,646,420],
@@ -200,7 +200,7 @@ const StoryScenes=(()=>{
   // Slow and quiet on purpose. If he skipped the cave scene, this plays when he walks into the village.
   ruins:{title:'What is left',
    due:r=>story(r)&&r.wave===8&&!r.subzone&&!!r.land.wild&&seen('empty')&&near(r,r.land.wild.village,VILLAGE_NEAR),
-   stage:r=>village(r,{x:-800,y:62},{pale:{troop:'pale',x:-226,y:172,a:0},scout:{troop:'scout',x:-420,y:66,a:0}},{hour:DUSK,red:.08}),
+   stage:r=>village(r,{x:-800,y:62},{pale:{troop:'pale',x:-226,y:172,a:0},scout:{troop:'scout',x:-420,y:66,a:0}},{hour:DUSK,fires:[[-695,-78,150],[-672,-62,95]]}),
    steps:[
     ['act',4,(k,s)=>stroll(s,-800,62,-470,62,k)],
     ['say','hero','hero_sad','They stayed because they were happy here.'],
@@ -510,6 +510,12 @@ const StoryScenes=(()=>{
   if(s.glow){
    const g=c.createRadialGradient(200,cy-18,4,200,cy-18,120);g.addColorStop(0,'#ffe9a0');g.addColorStop(.4,'#ffcf5a88');g.addColorStop(1,'#ffcf5a00')
    c.save();c.globalAlpha=s.glow;c.globalCompositeOperation='screen';c.fillStyle=g;c.fillRect(70,cy-148,260,260);c.restore()
+  }
+  // Firelight on the burning cabin and the ground before it.
+  for(const [i,[fx,fy,R]] of (s.fires||[]).entries()){
+   const x=ox+fx,y=oy+fy;if(x<-R-gameHUD.wing||x>400+R+gameHUD.wing)continue
+   const g=c.createRadialGradient(x,y,6,x,y,R);g.addColorStop(0,'#ff9a3cb0');g.addColorStop(.45,'#ff6a2050');g.addColorStop(1,'#ff5a1000')
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha=.85+.15*Math.sin(t*9+i*2)*Math.sin(t*5.3);c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2);c.restore()
   }
   if(s.lion)memory(r,s.lion,cy)
   for(const [n,a] of Object.entries(s.actors).sort((p,q)=>p[1].y-q[1].y)){
