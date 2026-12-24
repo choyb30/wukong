@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
-"""Cuts his painted hand closed around the staff out of the fighting sheets (Flow) into art/staff-hands.webp:
-five cells of 60 x 60, one per form, in the order of FORMS. staff-moves.js lays it over the staff while he runs
-seen from the front or behind, because the running pictures only have empty fists there.
-Usage: python3 -I tools/cut-staff-hands.py <folder with <form>-moves.png>"""
-import sys, os
+"""Cuts his painted hand closed around the staff into art/staff-hands.webp: two rows of five cells of 60 x 60,
+one per form, in the order of FORMS. staff-moves.js lays them over the staff while he runs.
+Row 0, seen from behind: the back of his hand, from his own running pictures seen from the side (art/form-*.webp).
+Row 1, seen from the front: the palm side with the fingers curled over the staff, from the fighting sheets (Flow),
+the pose with the staff over his head.
+Usage: python3 -I tools/cut-staff-hands.py <folder with <form>-moves.png>   (from the game folder)"""
+import sys, os, re, json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 FORMS = ['awakening', 'infant', 'disciple', 'warrior', 'monkeyking']
 CELL = 60
-AT = {'awakening': (1977, 291)}         # top left of the cell in the sheet (his front hand in the guard pose)
-AT_REST = (1976, 291)
-# The outline of the hand inside the cell.
-HAND = {'awakening': [(8, 27), (13, 17), (20, 12), (29, 10.5), (37, 13), (44, 19), (48.5, 28), (47.5, 35), (43, 42), (38, 46.5), (31, 47), (23, 44), (16, 41), (9, 37), (7.5, 32)]}
-HAND_REST = [(11, 28), (14, 21), (19, 15.5), (24, 13), (31, 16), (38, 19.5), (45, 24), (47.5, 29), (47.5, 36), (46, 41), (42, 45), (35, 45.5), (27, 43.5), (18, 41), (11.5, 38), (10.5, 33)]
+# Back of the hand: [picture, middle of the fist in it, outline from that middle], in the picture's own pixels.
+BACK = {
+  'awakening':  ('awakening-run', (337, 385.5), [(-13.7, -3.7), (-11.9, -10.6), (-8.7, -13.1), (5.6, -12.5), (7.7, -10), (10.2, -2.5), (9.4, 3.1), (5.6, 7.5), (.6, 9), (-6.2, 6.9), (-11.9, 3.1)]),
+  'infant':     ('infant', None, [(-11.5, -6.5), (-9.5, -13), (-8.5, -16), (4.5, -16), (6.5, -11.5), (9.5, -5.5), (9.5, 1.5), (5.7, 8.6), (.7, 9.6), (-5.7, 8), (-11.3, 3), (-11.9, -3)]),
+  'disciple':   ('disciple', None, [(-13.3, -12.8), (2.6, -12.8), (5, -10), (8.2, -3), (8, 3), (3.6, 9.4), (-1.4, 10.2), (-8.6, 8), (-14.4, 3.6), (-14.7, -3), (-13.7, -8.5)]),
+  'warrior':    ('warrior', None, [(-8.9, -9.3), (5.7, -9.3), (8, -7), (10.6, -1.4), (9.4, 3.6), (5.7, 8), (0, 8.8), (-7.2, 6.4), (-10.5, 0), (-10.5, -4.3)]),
+  'monkeyking': ('monkeyking', None, [(-9.3, -10.7), (3.6, -10.7), (5.8, -8.5), (8, -2.8), (8, 4.3), (4.3, 10.4), (-1.4, 11), (-8.6, 8.7), (-11.6, 3.6), (-11.6, -2), (-10, -7)]),
+}
+WIDE = 40                               # how many of those pixels fill a cell
+PALM_AT = (1273, 1154)
+PALM = [(11, 27), (12, 18), (20, 13), (28, 9), (38, 8), (46, 9.5), (50, 15), (50.5, 21), (53.5, 28), (51, 36), (46, 43), (40, 47), (32, 49), (22, 48), (15, 46.5), (14, 39), (13, 33)]
+PALM_DOWN = {'disciple': 1.5}           # in his picture the hand is this much lower
 LIGHT = 1.13                            # the sheets are a little darker than the running pictures
 LINE = (44, 28, 18)                     # the thin dark line around it, like the rest of the drawing
 
@@ -24,17 +33,35 @@ def mask(points, grow=0):
     if grow: big = big.filter(ImageFilter.MaxFilter(grow * 16 + 1))
     return np.asarray(big.resize((CELL, CELL), Image.LANCZOS), float) / 255
 
+def cell(sheet, at, points):
+    x, y = at
+    rgb = np.asarray(sheet.crop((x, y, x + CELL, y + CELL)), float)
+    green = np.clip((rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) - 4) / 30, 0, 1)[..., None]
+    ink = mask(points)[..., None] * (1 - green)
+    rgb = np.clip(rgb * LIGHT, 0, 255) * ink + np.array(LINE) * (1 - ink)
+    return Image.fromarray(np.dstack([rgb, mask(points, 1) * 255]).round().astype('uint8'), 'RGBA')
+
+def back(form):
+    """His fist from the first running picture; where that is comes from the tables in the game."""
+    name, middle, outline = BACK[form]
+    if middle is None:
+        frame = json.loads(re.search(r'\n  ' + form + r':(\{.*?"runup0".*?\})', open('wukong-forms.js').read()).group(1))['run0']
+        moves = open('staff-moves.js').read()
+        hand = json.loads(re.search(r'\n  ' + form + r':(\{.*?\})', moves[moves.index('const hands={'):]).group(1))['run0']
+        middle = (frame[0] + frame[4] + hand[0], frame[1] + frame[5] + hand[1])
+    x, y = middle[0] - WIDE / 2, middle[1] - WIDE / 2
+    big = Image.open('art/form-' + name + '.webp').convert('RGBA').transform((CELL, CELL), Image.AFFINE, (WIDE / CELL, 0, x, 0, WIDE / CELL, y), Image.BICUBIC)
+    big = np.asarray(big, float).copy()
+    big[..., 3] *= mask([((px + WIDE / 2) * CELL / WIDE, (py + WIDE / 2) * CELL / WIDE) for px, py in outline])
+    return Image.fromarray(big.round().astype('uint8'), 'RGBA')
+
 def main(folder):
-    out = Image.new('RGBA', (CELL * len(FORMS), CELL))
+    out = Image.new('RGBA', (CELL * len(FORMS), CELL * 2))
     for i, form in enumerate(FORMS):
-        x, y = AT.get(form, AT_REST)
-        rgb = np.asarray(Image.open(os.path.join(folder, form + '-moves.png')).convert('RGB').crop((x, y, x + CELL, y + CELL)), float)
-        green = np.clip((rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) - 4) / 30, 0, 1)[..., None]
-        points = HAND.get(form, HAND_REST)
-        inner = mask(points)[..., None]
-        ink = inner * (1 - green)
-        rgb = np.clip(rgb * LIGHT, 0, 255) * ink + np.array(LINE) * (1 - ink)
-        out.paste(Image.fromarray(np.dstack([rgb, mask(points, 1) * 255]).round().astype('uint8'), 'RGBA'), (i * CELL, 0))
+        out.paste(back(form), (i * CELL, 0))
+        sheet = Image.open(os.path.join(folder, form + '-moves.png')).convert('RGB')
+        down = PALM_DOWN.get(form, 0)
+        out.paste(cell(sheet, PALM_AT, [(x, y + down) for x, y in PALM]), (i * CELL, CELL))
     out.save('art/staff-hands.webp', quality=92, method=6)
 
 main(sys.argv[1])
