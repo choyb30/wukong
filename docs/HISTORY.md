@@ -971,3 +971,6 @@ Six beats on a separate map: walk out of the cave, scout and barricade, stone ta
 - first-tips.js: one tip each for the Guiding wind, Brew, Satchel, Loadout and Grace Scrolls, shown once and kept in the optional save field `db.tips`. Older saves only get the Guiding wind tip.
 - Hayden: "make it minimalist and clean", then "custom make the font like some northern chinese type shit" and "nah i want a jade theme" (after a rice paper version). Look: polished jade stone, ivory letters, pale jade buttons. Font: tools/build-wei-font.py, after Northern Wei stone carving. Background: a jade carving of northern peaks and the Great Wall from his Google Flow, picked by him, cut by tools/cut-opening-jade.py.
 - New players start with 3 habits instead of 5, so they earn XP more slowly until they add more.
+
+## Mini game links and faster tests (v93, 2026-12-24)
+#minigames opens a list of the five village games in a quest replay; #minigames-fish and so on open one. Tests for story, wind, loadout and quest draw fewer frames (tools/fast.js).

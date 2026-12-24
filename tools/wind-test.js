@@ -1,15 +1,17 @@
 // Guiding wind: walks Wukong at walking speed along each gust, tapping again when it runs out, and checks that every
 // quest on Map 1 can be found that way from the last one and from odd corners. Also: the button never walks him.
 // Needs the server on port 8000 (or BASE_URL) and CHROME. SHOTS=folder saves pictures.
-const {chromium}=require('playwright'),assert=require('assert')
+const {chromium}=require('playwright'),assert=require('assert'),fast=require('./fast.js')
 const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME}),errors=[]
- async function start(save){
-  const c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:2,serviceWorkers:'block'}),p=await c.newPage()
+ async function start(save,build=true){
+  const c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:process.env.SHOTS?2:1,serviceWorkers:'block'});if(!process.env.SHOTS)await fast(c)
+  const p=await c.newPage()
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(s=>{if(s&&!localStorage.wukong1)localStorage.wukong1=JSON.stringify(s)},save)
-  await p.goto(base+'?nosplash#game');await p.waitForTimeout(1200);await p.evaluate(()=>startFight());await p.waitForFunction(()=>run?.land?.wild&&run.travel);await p.waitForTimeout(500)
+  await p.goto(base+'?nosplash#game');await p.waitForFunction(()=>window.GuidingWind&&window.StoryScenes&&document.readyState==='complete')
+  if(build)await p.evaluate(()=>{startFight();active=false})
   await p.evaluate(()=>{active=false
    // Follow the gusts on foot from (x, y). Ends at the quest: a fight, a prompt, or standing close to it.
    window.wander=(x,y,most=40)=>{
@@ -36,15 +38,15 @@ const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
  // Every camp from the one before, with the bridges sealed as on a real new save. Four walks run side by side.
  const jobs=[]
  for(let i=0;i<5;i++)jobs.push(async()=>{
-  const p=await start()
+  const p=await start(null,false)   // the job builds its own map, once
   check(i<4?'camp '+(i+1):'raft after the camps',await p.evaluate(i=>{
-   const f=db.fighter,forts=run.land.wild.forts;for(const k of Fighter.camps.slice(0,i)){f.cleared[k.id]=true;if(!f.materials.includes(k.item))f.materials.push(k.item)}
-   run=null;startFight();active=false;const from=i?forts[i-1]:{x:run.px,y:run.py-200};return wander(from.x,from.y+200)},i))
+   const f=db.fighter=Fighter.normalize(db.fighter||{});for(const k of Fighter.camps.slice(0,i)){f.cleared[k.id]=true;if(!f.materials.includes(k.item))f.materials.push(k.item)}
+   run=null;startFight();active=false;const forts=run.land.wild.forts,from=i?forts[i-1]:{x:run.px,y:run.py-200};return wander(from.x,from.y+200)},i))
   await p.context().close()
  })
  // The ten main quests, told apart by wave: the offer or the quest itself, from the camp before or from (x, y).
  const quest=(wave,collected,name,spot)=>jobs.push(async()=>{
-  const p=await start()
+  const p=await start(null,false)   // the job builds its own map, once
   const [at,r]=await p.evaluate(([wave,collected,spot])=>{
    db.bridges=true;db.fighter=null;db.alternateStory=null;db.checkpoint={level:0,world:4,wave,hp:100,power:1,speed:1,collected,survivors:Array(7).fill(0),px:0,py:0};run=null;startFight();active=false;run.fighter=null
    const n=run.land.nodes[Math.max(0,wave-1)];let [x,y]=spot||[n.x,n.y+40];for(let k=0;k<40&&run.land.solid(x,y);k++)x+=30

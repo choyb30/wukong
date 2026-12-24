@@ -99,7 +99,7 @@ const VillageGames=(()=>{
   const k=spot(r);if(!k||quiet(k))return false
   if(k==='board')board();else intro(k);return true
  }
- const shut=()=>{panel.innerHTML='';startFight()}
+ const shut=()=>{if(run?.arcade)return games();panel.innerHTML='';startFight()}
  function card(kicker,title,html,buttons){
   panel.innerHTML='<div class=vgCard><small>'+kicker+'</small><h2>'+title+'</h2>'+html+'<div class=vgRow></div></div>'
   for(const [label,fn,gold] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;if(gold)b.className='gold';panel.querySelector('.vgRow').append(b)}
@@ -137,7 +137,7 @@ const VillageGames=(()=>{
  }
  const cap=t=>t[0].toUpperCase()+t.slice(1)
  function sound(n){try{window.FightSounds?.[n]?.()}catch{}}
- function quit(){const r=run;if(!r?.mini)return;const k=r.mini.kind;r.mini=null;if(k==='race'){const p=at('race');r.px=p.x+42;r.py=p.y+26}sync(r);startFight()}
+ function quit(){const r=run;if(!r?.mini)return;const k=r.mini.kind;r.mini=null;if(k==='race'){const p=at('race');r.px=p.x+42;r.py=p.y+26}sync(r);if(r.arcade){trailPause();games()}else startFight()}
  // The little bar on top, and everything else out of the way
  let bar=null
  function sync(r){
@@ -397,7 +397,22 @@ const VillageGames=(()=>{
   const list=[...db0().tales].sort((a,b)=>a-b),i=list[n]
   card('ELDER’S TALES · '+(n+1)+' OF '+list.length,TALES[i][0],'<p>“'+TALES[i][1]+'”</p>',[...(list.length>1?[['Next ›',()=>tales((n+1)%list.length)]]:[]),['Back',board,true]])
  }
+ // DIRECT LINKS: #minigames lists all five, #minigames-peach (tiles, race, spar, fish) opens one. They run in a quest
+ // replay, so the player's own quest is saved first and not touched. Trophies and best scores do count.
+ function games(){
+  load();const s=db0()
+  card('MONKEY VILLAGE','Mini games','<p>Just for fun. Pick one.</p>',[...Object.entries(GAMES).map(([k,g])=>[(s.won.includes(k)?'🏆 ':'')+g.name,()=>intro(k),true]),['Walk round the village',()=>{run.arcade=false;shut()}]])
+ }
+ function link(){
+  const m=location.hash.match(/^#minigames(?:-([a-z]+))?$/);if(!m)return
+  if(run&&!freeMode&&(run.travel||run.hall))saveQuest(run)
+  active=false;run=null;if(mountainReplay)exitMountainReplay()
+  history.replaceState(null,'','#game');$('wukongSplash')?.remove();route();startMountainReplay()
+  const r=run;r.wave=4;r.arcade=true;r.px=V().x+20;r.py=V().y+230;for(const n of r.land.nodes.slice(0,4))n.pack=[]
+  sync(r);trailPause();paint();if(GAMES[m[1]])intro(m[1]);else games()
+ }
+ addEventListener('hashchange',()=>setTimeout(link));addEventListener('load',()=>setTimeout(link))
  if(document.readyState==='loading')addEventListener('DOMContentLoaded',hook);else hook()
- return {furnish,hides,prompt,action,steer,speed,tick,draw,sync,intro,start,clean,free,load,board,GAMES,TALES,get tiles(){return tiles.game}}
+ return {furnish,hides,prompt,action,steer,speed,tick,draw,sync,intro,start,clean,free,load,board,games,GAMES,TALES,get tiles(){return tiles.game}}
 })()
 window.VillageGames=VillageGames
