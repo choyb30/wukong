@@ -13,11 +13,11 @@ FORMS = ['awakening', 'infant', 'disciple', 'warrior', 'monkeyking']
 CELL = 60
 # Back of the hand: [picture, middle of the fist in it, outline from that middle], in the picture's own pixels.
 BACK = {
-  'awakening':  ('awakening-run', (337, 385.5), [(-13.7, -3.7), (-11.9, -10.6), (-8.7, -13.1), (5.6, -12.5), (7.7, -10), (10.2, -2.5), (9.4, 3.1), (5.6, 7.5), (.6, 9), (-6.2, 6.9), (-11.9, 3.1)]),
-  'infant':     ('infant', None, [(-11.5, -6.5), (-9.5, -13), (-8.5, -16), (4.5, -16), (6.5, -11.5), (9.5, -5.5), (9.5, 1.5), (5.7, 8.6), (.7, 9.6), (-5.7, 8), (-11.3, 3), (-11.9, -3)]),
-  'disciple':   ('disciple', None, [(-13.3, -12.8), (2.6, -12.8), (5, -10), (8.2, -3), (8, 3), (3.6, 9.4), (-1.4, 10.2), (-8.6, 8), (-14.4, 3.6), (-14.7, -3), (-13.7, -8.5)]),
-  'warrior':    ('warrior', None, [(-8.9, -9.3), (5.7, -9.3), (8, -7), (10.6, -1.4), (9.4, 3.6), (5.7, 8), (0, 8.8), (-7.2, 6.4), (-10.5, 0), (-10.5, -4.3)]),
-  'monkeyking': ('monkeyking', None, [(-9.3, -10.7), (3.6, -10.7), (5.8, -8.5), (8, -2.8), (8, 4.3), (4.3, 10.4), (-1.4, 11), (-8.6, 8.7), (-11.6, 3.6), (-11.6, -2), (-10, -7)]),
+  'awakening':  ('awakening-run', (337, 385.5), [(-13.7, -2), (-12, -6.5), (-7.5, -9.5), (0, -10.5), (6, -9.5), (9, -6), (10.2, -1.5), (9.4, 3.1), (5.6, 7.5), (.6, 9), (-6.2, 6.9), (-11.9, 3.1)]),
+  'infant':     ('infant', None, [(-11.9, -3), (-10.5, -7.5), (-6.5, -11.5), (0, -12.5), (5, -11.5), (8, -8), (9.5, -4), (9.5, 1.5), (5.7, 8.6), (.7, 9.6), (-5.7, 8), (-11.3, 3)]),
+  'disciple':   ('disciple', None, [(-14.7, -2), (-13, -6), (-8, -9.5), (-2, -10.8), (3.5, -10), (6.5, -6.5), (8.2, -2), (8, 3), (3.6, 9.4), (-1.4, 10.2), (-8.6, 8), (-14.4, 3.6)]),
+  'warrior':    ('warrior', None, [(-10.5, -1.5), (-9, -5.5), (-5, -8.3), (0, -9.3), (5.7, -8.8), (8.5, -6), (10.6, -1.4), (9.4, 3.6), (5.7, 8), (0, 8.8), (-7.2, 6.4), (-10.5, 1.5)]),
+  'monkeyking': ('monkeyking', None, [(-11.6, -1), (-10.3, -5), (-6.5, -8.5), (-1, -10), (4, -9.5), (6.8, -6.5), (8, -2), (8, 4.3), (4.3, 10.4), (-1.4, 11), (-8.6, 8.7), (-11.6, 3.6)]),
 }
 WIDE = 40                               # how many of those pixels fill a cell
 PALM_AT = (1273, 1154)
@@ -52,7 +52,12 @@ def back(form):
     x, y = middle[0] - WIDE / 2, middle[1] - WIDE / 2
     big = Image.open('art/form-' + name + '.webp').convert('RGBA').transform((CELL, CELL), Image.AFFINE, (WIDE / CELL, 0, x, 0, WIDE / CELL, y), Image.BICUBIC)
     big = np.asarray(big, float).copy()
-    big[..., 3] *= mask([((px + WIDE / 2) * CELL / WIDE, (py + WIDE / 2) * CELL / WIDE) for px, py in outline])
+    points = [((px + WIDE / 2) * CELL / WIDE, (py + WIDE / 2) * CELL / WIDE) for px, py in outline]
+    if form == 'awakening':             # drawn with a clear line all round, so his hand gets one too
+        ink = (mask([(x + (30 - x) * .07, y + (30 - y) * .07) for x, y in points]) * big[..., 3] / 255)[..., None]
+        big[..., :3] = big[..., :3] * ink + np.array(LINE) * (1 - ink)
+        big[..., 3] = mask(points) * 255
+    else: big[..., 3] *= mask(points)
     return Image.fromarray(big.round().astype('uint8'), 'RGBA')
 
 def main(folder):

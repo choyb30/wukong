@@ -37,8 +37,9 @@ const StaffMoves=(()=>{
  const FINGERS=[11,8.5,8.5,8.5,8.5]               // size of the patch of hand painted over the staff (in his pictures)
  // His hand closed around the staff while he runs (art/staff-hands.webp, tools/cut-staff-hands.py). Seen from the front it is the
  // palm side with the fingers over the staff, seen from behind the back of his hand. Sizes: how wide a cell is in his pictures, per form.
- // palm = how the staff slants in the first picture, in degrees; follow = how much the back of his hand turns with the staff (0 to 1).
- const GRASP={front:[35,28,28,28,28],palm:255,back:[44,44,44,46,44],follow:.15}
+ // palm = how the staff slants in the first picture, in degrees; follow = how much the back of his hand turns with the staff
+ // (0 to 1), flat = its height next to its width, drop = how far it sits past the staff on the slant (it covers the hand in the picture). WRIST = the patch of his arm drawn over the top edge of that hand: half its width, its top, its bottom.
+ const GRASP={front:[35,28,28,28,28],palm:255,back:[46,44,44,46,44],follow:[1,.65,.65,.65,.65],drop:3,flat:[.95,.9,.9,.9,.9]},WRIST=[14,24,8.5]
  const SETTLE=14                   // how quickly the staff swings to a new slant when he turns
  // ==============================
  const names=['awakening','infant','disciple','warrior','monkeyking']
@@ -268,13 +269,16 @@ const StaffMoves=(()=>{
   rod(ctx,form,s.long,s.at*RAD,1,s.grip);ctx.restore()
   if(under)return
   ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS[form]*k,0,7);ctx.clip();again();ctx.restore()
-  if(fast&&(away||kind==='down'))grasp(ctx,form,hand[0]*k,hand[1]*k,s.at*RAD,kind==='down')
+  if(fast&&(away||kind==='down'))grasp(ctx,form,hand[0]*k,hand[1]*k,s.at*RAD,kind==='down',slant?GRASP.drop*k:0)
+  if(fast&&away){   // his wrist lies over the top edge of that hand
+   ctx.save();ctx.translate(hand[0]*k,hand[1]*k);ctx.rotate((s.at-Math.sign(s.at)*90)*RAD*GRASP.follow[form]);ctx.beginPath();ctx.rect(-WRIST[0]*k,-WRIST[1]*k,2*WRIST[0]*k,(WRIST[1]-WRIST[2])*k);ctx.restore();ctx.save();ctx.clip();again();ctx.restore()
+  }
  }
  // The painted hand over the staff, turned with it, so the staff runs through his fist and not behind it.
- function grasp(ctx,form,x,y,turn,palm){
+ function grasp(ctx,form,x,y,turn,palm,drop){
   if(!gripImg?.naturalWidth)return
-  const w=GRASP[palm?'front':'back'][form]*size(form),side=palm?1:-1,tilt=palm?turn-GRASP.palm*RAD:(turn-Math.sign(turn)*90*RAD)*GRASP.follow
-  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(side,1);ctx.drawImage(gripImg,form*60,palm?60:0,60,60,-w/2,-w/2,w,w);ctx.restore()
+  const w=GRASP[palm?'front':'back'][form]*size(form),side=palm?1:-1,tilt=palm?turn-GRASP.palm*RAD:(turn-Math.sign(turn)*90*RAD)*GRASP.follow[form]
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.translate(0,drop);ctx.scale(side,palm?1:GRASP.flat[form]);ctx.drawImage(gripImg,form*60,palm?60:0,60,60,-w/2,-w/2,w,w);ctx.restore()
  }
  // Beaten: it slips out of his hand and lies in front of him.
  function dropped(ctx,r,form){
