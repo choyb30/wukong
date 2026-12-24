@@ -1,11 +1,11 @@
 // Story scenes: each one starts by its own trigger, plays to the end once, and the quest goes on after it.
 // Needs the server on port 8000. SCENE=raft runs one. About a minute for all of them.
-const {chromium}=require('playwright'),assert=require('assert')
+const {chromium}=require('playwright'),assert=require('assert'),fast=require('./fast.js')
 const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
 // What must be true afterwards: [quest index, foothill camps?, in Lingtai?, chapters won]
 const after={ridge:[9,true,false,0],freed:[9,true,false,0],raft:[2,false,false,0],village:[3,true,false,0],king:[4,false,false,0],stay:[4,false,false,0],ruins:[8,false,false,0],mortal:[5,false,true,0],name:[5,false,true,0],farewell:[8,false,false,0],empty:[8,false,false,0],rematch:[9,false,false,0],troop:[null,false,false,1],ridgerage:[10,true,false,0],rage:[10,false,false,0],fall:[null,false,false,1]}
 async function one(b,id){
- const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await c.newPage(),errors=[]
+ const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),errors=[];await fast(c);const p=await c.newPage()
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(60000)
  await p.goto(base+'?nosplash&scenes#game');await p.waitForTimeout(900)
  await p.evaluate(id=>{
@@ -59,5 +59,5 @@ async function one(b,id){
 const run2=['ridgerage','rage','ridge','freed','king','name','empty','rematch','village','stay','ruins']
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME}),todo=process.env.SCENE?[process.env.SCENE]:Object.keys(after)
- try{await Promise.all([0,1,2].map(async()=>{while(todo.length)await one(b,todo.shift())}))}finally{await b.close()}
+ try{await Promise.all([0,1,2,3].map(async()=>{while(todo.length)await one(b,todo.shift())}))}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

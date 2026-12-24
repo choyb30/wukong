@@ -154,6 +154,7 @@ Subhuti's walled yard: `COURT` and `LODGE` in app.js, floor in `courtFloor`, str
 - Play: `python3 -m http.server 8000`, then http://localhost:8000/#game. Add `?nosplash` to skip the launch screen.
 - Unsaved test links: #quests, #falls, #trails, #stealth, #lingtai, #valley-C1 to C4, #valley-fight-C1 to C4, #foothills-fight-1 to 4, #combat-tap (also charge, dodge, hit, death, defeated, sunder, pillar, decoy), #dragon, #ravine, #ravine-1 to #ravine-10.
 - Tests need Playwright and `CHROME=/path/to/chrome`. `node tools/smoke-test.js` runs by itself. The others need the server on port 8000.
+- Small edit: run only the test for that part. Full set once, right before a release. `tools/fast.js` makes rule tests draw one frame in 12 (story, wind, loadout and quest use it); not for picture, speed or freeze tests. Build the map once per page: each `startFight()` on a new run costs about 2.5 s here.
 - Mob sheets and the Havoc fight: `node tools/mob-sheets-test.js`, `node tools/mob-animation-test.js`.
 - A fresh save starts in Misty Ravine, except in automated tests, which start in the Foothills unless the address has `?ravine`. Tutorial test: `node tools/ravine-test.js` (PART=1, 2 or 3 for one part).
 - Out of date, failing before V55 too: fighter, progression, mountain-render, quest, foothills. A failure there is not proof of a new bug.

@@ -1,6 +1,6 @@
 // Character Loadout: opening, closing, shrine gate, tiers, clues, saves and phone sizes.
 // Server on port 8000 (or BASE_URL). CHROME=/path/to/chrome node tools/loadout-test.js
-const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fast=require('./fast.js')
 const url=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/?nosplash'
 const T=['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities']
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -9,7 +9,7 @@ function save(n,loadout,wins=0){const days={};for(let i=0;n>0;i++,n-=5)days[day(
  const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{})
  const errors=[]
  async function page(s,w=390,h=844){
-  const c=await b.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,serviceWorkers:'block'}),p=await c.newPage()
+  const c=await b.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,serviceWorkers:'block'});await fast(c);const p=await c.newPage()
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(9000)
   await p.addInitScript(v=>{if(!sessionStorage.s){sessionStorage.s=1;localStorage.wukong1=JSON.stringify(v);localStorage.wukong_onboarding_done='1'}},s)
   await p.goto(url+'#game');await p.waitForFunction(()=>typeof LoadoutSheet!=='undefined')
@@ -93,8 +93,9 @@ function save(n,loadout,wins=0){const days={};for(let i=0;n>0;i++,n-=5)days[day(
  assert.deepEqual(await p.evaluate(()=>[LoadoutSheet.shown,document.querySelector('.loTile.on span').textContent,document.querySelector('#satchel').open]),[true,'chest',false])
  console.log('PASS cap, Today page, Satchel')
  // layout
- for(const [w,h] of [[320,568],[375,667],[390,844],[430,932],[844,390],[667,375]]){
-  p=await page(save(16),w,h);await start(p);await p.evaluate(()=>LoadoutSheet.open('shoulders'));await p.waitForFunction(()=>{const s=document.querySelector('.loSheet');return $('loadout').classList.contains('in')&&!s.getAnimations().length&&s.getBoundingClientRect().bottom<=innerHeight+1})
+ const sizes=[[320,568],[375,667],[390,844],[430,932],[844,390],[667,375]]
+ await Promise.all([0,1,2].map(async()=>{while(sizes.length){
+  const [w,h]=sizes.shift(),p=await page(save(16),w,h);await start(p);await p.evaluate(()=>LoadoutSheet.open('shoulders'));await p.waitForFunction(()=>{const s=document.querySelector('.loSheet');return $('loadout').classList.contains('in')&&!s.getAnimations().length&&s.getBoundingClientRect().bottom<=innerHeight+1})
   const r=await p.evaluate(()=>{const s=document.querySelector('.loSheet').getBoundingClientRect(),bad=[]
    for(const n of document.querySelectorAll('.loTile,.loSeal,.loActions button,.loNumbers,.loStatus,.loStatus span,h2#loTitle,.loPill,.loGrip')){const q=n.getBoundingClientRect();if(q.left<0||q.right>innerWidth||q.bottom>innerHeight||q.top<s.top)bad.push(n.className||n.id)}
    const q=document.querySelector('.loTile').getBoundingClientRect(),z=document.querySelector('.loSeal').getBoundingClientRect(),a=document.querySelector('.loClose').getBoundingClientRect()
@@ -104,6 +105,6 @@ function save(n,loadout,wins=0){const days={};for(let i=0;n>0;i++,n-=5)days[day(
   assert.deepEqual([r.bad,r.wide],[[],[]],w+'x'+h+' '+JSON.stringify(r));assert(r.tall<=.881&&r.seal>=44&&r.button>=44,JSON.stringify(r))
   console.log('PASS',w+'x'+h,'tile '+Math.round(r.tile)+'px, height '+Math.round(r.tall*100)+'%')
   await p.context().close()
- }
+ }}))
  assert.deepEqual(errors,[]);await b.close();console.log('ALL PASSED')
 })().catch(e=>{console.error(e);process.exit(1)})

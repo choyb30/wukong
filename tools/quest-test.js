@@ -1,10 +1,10 @@
 // Unflagged world-4 saves retain the original quest route.
 // Serve game locally. The route simulation skips actual combat to isolate objective transitions.
-const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fast=require('./fast.js')
 ;(async()=>{
  const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{})
  try{
- const p=await browser.newPage({serviceWorkers:'block'})
+ const c=await browser.newContext({serviceWorkers:'block'});await fast(c);const p=await c.newPage()
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto((process.env.BASE_URL||'http://127.0.0.1:8000')+'/#game')
