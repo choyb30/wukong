@@ -124,6 +124,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowEdit{position:relative;z-index:4;flex:none;display:none;min-height:44px;margin:0;padding:0 8px;border:0;background:none;box-shadow:none;color:var(--hs-ink);font:700 18px/1 var(--hs-text);text-decoration:underline;text-underline-offset:4px}
 #habits.editing .vowEdit{display:block}
 #habits .vowEdit[data-hf=drop]{padding-left:0;color:#8d1c15}
+@media(max-width:360px){#habits.editing .vowPic{display:none}#habits.editing .vowEdit{padding:0 5px;font-size:15px}#habits.editing .vowEdit[data-hf=drop]{padding-left:3px}}
 #habits.editing :is(.vowXP,.vowTools,input){display:none!important}
 #habits.editing label{pointer-events:none}
 #today #habits .vow-juiced{animation:none}

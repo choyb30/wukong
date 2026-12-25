@@ -18,7 +18,7 @@ body dialog:not(#satchel):not(#_)::backdrop,#vowSheet.open,#vowScrollOverlay{bac
 #vowScrollOverlay#vowScrollOverlay{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
 #vowSheet#vowSheet .vowPanel{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 62px);background-position:0 -46px,0 100%}
 #vowScrollOverlay #vowScrollSheet{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 64px);background-position:0 -46px,0 100%}
-#vowSheet .vowGrab,#vowScrollSheet .vsHandle{width:44px;height:4px;margin:0 auto 26px;border-radius:2px;background:#33200f66}
+#vowSheet .vowGrab,#vowScrollSheet#vowScrollSheet .vsHandle{width:44px;height:4px;margin:0 auto 26px;border-radius:2px;background:#33200f66}
 /* A phone's own colour behind the clock and under the home bar stays the page's */
 
 /* Words */
@@ -149,15 +149,16 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 #vowScrollSheet#vowScrollSheet :is(.vdVows,.vdHealth){font:500 17px/1.35 var(--hs-text)}#vowScrollSheet#vowScrollSheet .vdVows li::before{color:var(--hs-red)}#vowScrollSheet#vowScrollSheet .vdHealth dt{color:var(--mn-soft)}
 
 /* The map screen (bird-map.js draws the map itself, PAPER and SLIP there) */
-#birdAtlas#birdAtlas{color:var(--mn-ink);font-family:var(--hs-text)}
-#birdAtlas::before{content:"";position:absolute;z-index:0;left:calc(-1*var(--safe,12px));right:calc(-1*var(--safe,12px));top:calc(-1*var(--top,12px));height:150px;background:linear-gradient(#e9d5a6a6,#e9d5a6a6),url(art/menu-peaks.webp) center 0/max(100%,430px) auto no-repeat;pointer-events:none}
+#birdAtlas#birdAtlas{grid-template-columns:minmax(0,1fr);color:var(--mn-ink);font-family:var(--hs-text)}
+#birdAtlas::before{content:"";position:absolute;z-index:0;left:calc(-1*var(--safe,12px));right:calc(-1*var(--safe,12px));top:calc(-1*var(--top,12px));height:calc(var(--top,12px) + 92px);-webkit-mask:linear-gradient(#000 60%,#0000);mask:linear-gradient(#000 60%,#0000);background:linear-gradient(#e9d5a6a6,#e9d5a6a6),url(art/menu-peaks.webp) center 0/max(100%,430px) auto no-repeat;pointer-events:none}
 #birdAtlas>*{position:relative}
 #birdAtlas .surveyHead strong{white-space:nowrap;font:400 clamp(17px,5.3vw,27px)/1.05 var(--hs-title);color:var(--mn-ink)}
 #birdAtlas .surveyHead span{font:700 15px/1.2 var(--hs-text);margin-top:2px;color:var(--mn-ink)}
 #field#field #birdAtlas#birdAtlas button,.playing #field#field.special #hud.editKit #mapBtn{box-sizing:border-box;height:42px;min-height:0;padding:0 2px 0 5px;border:solid transparent;border-width:12px 14px 12px 16px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/12px 14px 12px 16px;border-radius:0;background:none;box-shadow:none;font:400 17px/1 var(--hs-title);letter-spacing:0;color:var(--mn-ink);text-shadow:0 1px 0 #fbe8b8;white-space:nowrap}
 #field#field #birdAtlas#birdAtlas #birdJournal{height:38px;min-width:92px}
 #birdAtlas .surveyLegend{font:700 16px/1 var(--hs-text);color:#9a5a10}#birdAtlas .surveyLegend span:first-child{color:#1f64a8}#birdAtlas .surveyLegend span:nth-child(2){color:#9a5a10}#birdAtlas .surveyLegend span:last-child{color:#2c5a3a}
-#birdAtlas .surveyList{gap:0}
+#birdAtlas .surveyList{gap:0}#birdAtlas .surveyTabs button{min-width:0}
+@media(orientation:landscape){#birdAtlas#birdAtlas{grid-template-columns:minmax(0,1fr) auto}}
 #birdAtlas .surveyList>div{border:0;border-top:1px solid var(--mn-line);border-radius:0;background:none;color:var(--mn-ink);font:500 17px/1.15 var(--hs-text)}
 #birdAtlas .surveyList strong{font:400 19px/1.1 var(--hs-title)}
 #birdAtlas .surveyList small{font:500 15px/1.2 var(--hs-text);color:var(--mn-soft)}
@@ -194,9 +195,13 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 
 /* Equipment keeps Hayden's own sheet: only its title and two buttons join the others */
 #loadout#loadout h2{font-family:var(--hs-title)}
+#loadout#loadout .loFoot{width:100%;max-width:none}
 #loadout#loadout .loActions button{font-family:var(--hs-title);font-weight:400;font-size:calc(4.6*var(--u));text-transform:none;letter-spacing:0}
 #loadout#loadout .loClose{border:solid transparent;border-width:14px 17px 14px 19px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/14px 17px 14px 19px;background:none}
 
-@media(max-width:350px){body{--mn-text:16px;--mn-title:25px}#vowSheet#vowSheet .vowDays button{width:34px;height:38px}}
-@media(max-height:500px) and (orientation:landscape){body{--mn-peaks:26px}body dialog:not(#satchel):not(#_){max-height:96dvh;background-position:0 -70px,0 100%}#vowSheet .vowGrab,#vowScrollSheet .vsHandle{margin-bottom:12px}}
+@media(min-width:480px){body{--mn-peaks:88px}#vowSheet .vowGrab,#vowScrollSheet#vowScrollSheet .vsHandle{margin-bottom:48px}#vowScrollOverlay #vowScrollSheet{padding-bottom:104px}#vowSheet#vowSheet .vowPanel{padding-bottom:90px}}
+@media(max-height:640px){#logbook#logbook{background:linear-gradient(#e9d5a6a6,#e9d5a6a6) 0 0/100% 170px no-repeat,url(art/menu-peaks.webp) center 0/max(100%,470px) auto no-repeat,var(--mn-paper)}}
+@media(max-width:350px){body{--mn-text:16px;--mn-title:25px}body dialog:not(#satchel):not(#_) .forms button{font-size:14px;border-width:12px 8px 12px 12px;padding:0}
+ #field#field #birdAtlas#birdAtlas button{font-size:15px}#field#field #birdAtlas#birdAtlas #birdJournal{min-width:0;width:80px}#birdAtlas .surveyHead strong{font-size:15.5px}#birdAtlas .surveyHead span{font-size:13px}#vowSheet#vowSheet .vowDays button{width:34px;height:38px}}
+@media(max-height:500px) and (orientation:landscape){body{--mn-peaks:26px}body dialog:not(#satchel):not(#_){max-height:96dvh;background-position:0 -70px,0 100%}#vowSheet .vowGrab,#vowScrollSheet#vowScrollSheet .vsHandle{margin-bottom:12px}}
 #satchel#satchel::backdrop{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
