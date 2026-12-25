@@ -881,6 +881,7 @@ function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift(
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
    panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay(false,true)">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
+   if(freeMode)panel.insertAdjacentHTML('beforeend','<button onclick="location.hash=\'underworld\'">Walk the Underworld</button><p>Map 2 so far · Nothing saved</p>')
   }else panel.insertAdjacentHTML('beforeend','<p>Demons have camped on your mountain. Drive them out of all four camps.</p>')
  }
  if(mountainReplay)panel.insertAdjacentHTML('beforeend','<button onclick="exitMountainReplay()">Leave quest replay</button>')
