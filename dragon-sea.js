@@ -302,17 +302,18 @@ const DragonSea=(()=>{
  }
  const hero=(r,cy)=>heroSprite({...r,x:200,y:cy})
 
- // ---- The six rooms inside, painted earlier for the first East Sea ----
+ // ---- The six rooms inside (pictures from tools/palace-rooms/) ----
  // x, y in a room of 400 by 800. doors: [x, y, room, name]. see: [x, y, words on the button, what he finds].
  const ROOMS=['Grand Courtyard','Throne Hall','Armory','Tide-Scroll Library','Banquet Hall','Ramparts']
- const DOORS=[[200,274,1],[105,562,2],[105,378,3],[295,378,4],[295,562,5]]
+ const DOORS=[[200,274,1],[88,564,2],[88,380,3],[312,380,4],[316,566,5]]
  const SEE=[null,[200,322,'Speak to Ao Guang'],[200,311,'Lift the trident','The bronze shaft rises easily. Three jade blades hum in the water. Too light, like everything else down here.'],
   [200,319,'Sound the chimes','Three pearls answer, one after the other. The turtle minister looks up from his scroll, sighs, and goes back to the top of the page.'],
   [200,279,'Taste the tea','Salt at first. Then, somehow, the peaches above the falls.'],[200,305,'Look over the wall','Carved dragon mouths point down into the deep. Whatever they are meant to stop, it is already inside the walls, asleep.']]
- const TOP=[245,310,292,296,260,286],SIDE=[79,76,96,99,106,90],BACK=[200,663]
+ const TOP=[245,310,292,296,260,286],SIDE=[79,76,98,101,117,90],BACK=[200,663]
+ const HOUSES=[[30,278,138,368],[262,278,370,368],[30,454,132,552],[260,480,370,554]]   // the four small houses of the courtyard: he walks round them
  const rooms=new Map()
  function room(r,id,from){
-  let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/inside-'+id+'.webp';rooms.set(id,im)}
+  let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/room-'+id+'.webp';rooms.set(id,im)}
   const door=DOORS.find(d=>d[2]===from)
   r.room={id,im,x:door?door[0]+(door[0]<150?26:door[0]>250?-26:0):200,y:door?door[1]+34:id?560:560,out:r.room?.out||{x:r.px,y:r.py+26},from:r.room&&id&&r.room.id===0?0:r.room?.from??-1}
   r.action='';r.travel.auto=false;r.travel.path=null;drag=null;keys.clear();fadeIn=performance.now()
@@ -332,7 +333,10 @@ const DragonSea=(()=>{
    const top=TOP[p.id],ny=Math.max(top,Math.min(690,p.y+Math.min(step,r.travel.auto?d:step)*y/d))
    const margin=v=>Math.max(SIDE[p.id],143-Math.max(0,Math.min(80,(v-300)*1.35)),v>677?122:0)
    const nx=p.x+Math.min(step,r.travel.auto?d:step)*x/d
-   p.y=ny;p.x=Math.max(margin(ny),Math.min(400-margin(ny),nx));if(Math.abs(x)>1)r.face=Math.sign(x);r.heading=Math.atan2(y,x);r.walk+=dt*11
+   let tx=Math.max(margin(ny),Math.min(400-margin(ny),nx)),ty=ny
+   if(!p.id)for(const [a,b,e,f] of HOUSES)if(tx>a&&tx<e&&ty>b&&ty<f){if(p.y<=b||p.y>=f)ty=p.y;else tx=p.x<200?e:a}   // from the side he slides along the wall
+   if(ty===p.y&&ty!==ny&&r.travel.auto)tx=p.x+Math.sign(200-p.x)*step   // the wind walks him round the corner
+   p.y=ty;p.x=tx;if(Math.abs(x)>1)r.face=Math.sign(x);r.heading=Math.atan2(y,x);r.walk+=dt*11
   }else r.walk=0
   const n=nodes(r).find(n=>Math.hypot(n[0]-p.x,n[1]-p.y)<44);r.node=n||null;r.action=n?(typeof n[3]==='number'?'Enter · '+n[2]:n[2]):''
   if(n&&r.travel.auto&&want&&Math.hypot(want[0]-p.x,want[1]-p.y)<30)r.travel.auto=false
