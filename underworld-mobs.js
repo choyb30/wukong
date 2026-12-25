@@ -1,4 +1,4 @@
-// The four enemies of Yellow Springs: ghost soldier, White Summoner, Black Summoner, Ox-Head: their pictures, how those flow
+// The enemies of Yellow Springs: ghost soldier, White Summoner, Black Summoner, Ox-Head and Horse-Face (moves only, no fight yet): their pictures, how those flow
 // into moves, and their walk up and down the road. The fights are in underworld-fights.js, which plays the same clips.
 // Art: tools/cut-underworld-mobs.py (its rows are explained there), loaded with the link and freed on leaving, so keep it out of sw.js.
 const UnderworldMobs=(()=>{
@@ -7,8 +7,9 @@ const UnderworldMobs=(()=>{
   ghost:{tall:66,body:284,speed:46,float:5,trail:.13},   // tall: height in map steps
   white:{tall:78,body:290,speed:40,stride:184,trail:.07},  // stride: sheet dots walked in one whole round of steps
   black:{tall:75,body:290,speed:40,stride:184,trail:.07},
-  ox:{tall:136,body:300,speed:44,stride:248,trail:.08}}
- const LIGHT={ghost:.62,white:.3,black:.55,ox:.6}   // how much each stands out from the dark, 0 to 1
+  ox:{tall:136,body:300,speed:44,stride:248,trail:.08},
+  horse:{tall:146,body:300,speed:50,stride:200,trail:.08,walk:12}}   // walk: the picture his steps begin at (20 for the others)
+ const LIGHT={ghost:.62,white:.3,black:.55,ox:.6,horse:.8}   // how much each stands out from the dark, 0 to 1
  const GHOST_LIGHT=[95,'#78ffb0']          // the pale light round a ghost: size and colour
  // Every clip: [picture, seconds, dots forward]. Pictures are numbered along the rows of the sheet, four to a row.
  const CLIPS={
@@ -18,11 +19,13 @@ const UnderworldMobs=(()=>{
    hit:[[3,.22,-14],[15,.2,-20],[8,.14,-8]],fall:[[3,.16,-14],[16,.34,-10,'hat'],[17,.42,-6],[7,1.7,-2]]},
   ox:{notice:[[0,.2],[12,.55]],stab:[[8,.13],[9,.1,-6],[1,.5,-26],[10,.05,20],[2,.28,44],[10,.12,26],[9,.12,8],[8,.15]],slam:[[12,.15],[4,.16],[13,.46,-10],[14,.06,14],[5,.42,26,'dust'],[15,.22,12],[12,.16,4]],
    charge:[[12,.1],[16,.6,-14],[6,.13,30,'run'],[17,.13,75,'run'],[18,.13,125,'run'],[17,.13,175,'run'],[6,.13,215,'run'],[16,.26,232,'dust'],[8,.2,232]],
-   hit:[[3,.24,-12],[11,.18,-6]],fall:[[3,.22,-12],[15,.3,-8],[19,1.9]]}}
+   hit:[[3,.24,-12],[11,.18,-6]],fall:[[3,.22,-12],[15,.3,-8],[19,1.9]]},
+  horse:{notice:[[0,.25],[8,.5]],stab:[[8,.15],[1,.5,-26],[2,.3,46],[1,.16,18],[8,.2]],slam:[[8,.14],[4,.6,-12],[5,.42,30],[8,.22,8]],
+   charge:[[8,.12],[1,.55,-20],[6,.42,150,'leap'],[2,.4,168,'dust'],[8,.22,160]],hit:[[3,.26,-16],[8,.2,-6]],fall:[[3,.34,-16],[7,2,-8]]}}
  CLIPS.black=CLIPS.white
  // How far each picture moves so his back foot stays on its spot (dots, from the art tool; kneeling, lying and flying ones set by eye).
  const SHIFT={white:[0,55,69,-4,26,92,40,30,29,42,65,30,25,53,0,-5,28,40,14,8],black:[0,55,73,-3,28,92,40,30,31,39,65,31,28,55,0,-5,27,40,16,7],
-  ox:[0,26,69,33,2,47,0,30,40,26,69,33,20,13,46,34,29,0,0,30]}
+  ox:[0,26,69,33,2,47,0,30,40,26,69,33,20,13,46,34,29,0,0,30],horse:[0,24,85,-30,28,58,30,24,27]}
  // Where the throwing hand is in the pictures of the rope throw, and the loose pieces in the spare picture 14.
  const HAND={1:[178,64],10:[334,131],2:[326,124],11:[288,128]},LOOP=[300,60,106,130],HAT=[78,72,84,96]
  const ROPE={white:['#2a201b','#8c7058'],black:['#17120f','#7c524a']}
@@ -94,15 +97,16 @@ const UnderworldMobs=(()=>{
   const K=KINDS[m.kind],s=K.tall/K.body,ghost=m.kind==='ghost',o=m.clip&&frame(m),air=ghost?K.float*(1.1+Math.sin(t*2.1+m.seed)):0
   let n=0,forward=0,lean=0,sx=1,sy=1,alpha=m.alpha
   if(o){
-   n=o.f[0];const from=o.before?o.before[2]||0:0,to=o.f[2]||0;forward=o.f[3]==='run'?mix(from,to,o.u):mix(from,to,1-(1-Math.min(1,o.t/Math.min(.14,o.f[1])))**3)
+   n=o.f[0];const from=o.before?o.before[2]||0:0,to=o.f[2]||0;forward=o.f[3]==='run'||o.f[3]==='leap'?mix(from,to,o.u):mix(from,to,1-(1-Math.min(1,o.t/Math.min(.14,o.f[1])))**3)
+   if(o.f[3]==='leap')y-=Math.sin(o.u*Math.PI)*K.tall*.16
    const kick=Math.exp(-o.t*16);sy=1+(o.f[1]<.08?.035:-.022)*kick;sx=2-sy                       // a small squeeze as a pose lands
    if(o.f[1]>.28&&m.clip!=='fall'){const q=Math.sin(o.t*3.2);sy+=.008*q;lean=-.012*o.u}        // a long wind-up keeps breathing and leans back
    if(ghost&&m.clip==='fall'){alpha*=n===19?1-o.u*.95:1;y-=n===19?o.u*22:0}
-  }else if(m.moving){n=ghost?20+DRIFT[Math.floor(m.gait*6)%6]:20+Math.floor(m.gait*8)%8;lean=ghost?.03:0}
-  else{const q=Math.sin(t*(m.kind==='ox'?1.7:2.1)+m.seed);sy=1+q*.009;sx=1-q*.004;lean=Math.sin(t*.9+m.seed)*(ghost?.022:.006)}
+  }else if(m.moving){n=ghost?20+DRIFT[Math.floor(m.gait*6)%6]:(K.walk||20)+Math.floor(m.gait*8)%8;lean=ghost?.03:0}
+  else{const q=Math.sin(t*(m.kind==='ox'||m.kind==='horse'?1.7:2.1)+m.seed);sy=1+q*.009;sx=1-q*.004;lean=Math.sin(t*.9+m.seed)*(ghost?.022:.006)}
   g.save();g.globalAlpha*=alpha
   const wide=K.tall*(m.kind==='ox'?.34:.3)
-  if(!(ghost&&n===19)){g.fillStyle='#120e1866';g.beginPath();g.ellipse(x+m.face*(forward+(SHIFT[m.kind]?.[n]||0))*s,y-1,wide*(ghost?.8:1),wide*.24,0,0,7);g.fill()}
+  if(!(ghost&&n===19)){g.fillStyle='#120e1866';g.beginPath();g.ellipse(x+m.face*(forward+(SHIFT[m.kind]?.[n]||0)*(m.kind==='horse'?.35:1))*s,y-1,wide*(ghost?.8:1),wide*.24,0,0,7);g.fill()}
   if(o&&o.f[3]==='dust')dust(g,x+m.face*(forward+(m.clip==='slam'?150:0))*s,y+2,o.u,K.tall*(m.clip==='slam'?.5:.36))
   g.translate(x,y-air);g.scale(m.face*s,s);if(o)throwRope(g,m,o,s,true);g.save();g.rotate(lean);g.scale(sx,sy);g.imageSmoothingQuality='high'
   // The pose before lingers for a moment, so quick moves flow into each other.
