@@ -309,7 +309,7 @@ const DragonSea=(()=>{
  const SEE=[null,[200,322,'Speak to Ao Guang'],[200,311,'Lift the trident','The bronze shaft rises easily. Three jade blades hum in the water. Too light, like everything else down here.'],
   [200,319,'Sound the chimes','Three pearls answer, one after the other. The turtle minister looks up from his scroll, sighs, and goes back to the top of the page.'],
   [200,279,'Taste the tea','Salt at first. Then, somehow, the peaches above the falls.'],[200,305,'Look over the wall','Carved dragon mouths point down into the deep. Whatever they are meant to stop, it is already inside the walls, asleep.']]
- const TOP=[245,310,292,296,260,286],SIDE=[79,76,96,99,106,90],BACK=[200,663]
+ const TOP=[245,310,292,296,260,286],SIDE=[79,76,98,101,117,90],BACK=[200,663]
  const HOUSES=[[30,278,138,368],[262,278,370,368],[30,454,132,552],[260,480,370,554]]   // the four small houses of the courtyard: he walks round them
  const rooms=new Map()
  function room(r,id,from){

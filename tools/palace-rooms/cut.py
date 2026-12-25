@@ -66,3 +66,22 @@ pal=Image.open('palace.png');w,h=pal.size;f=w/797
 d=pal.crop((int(236*f),int(6*f),int(352*f),int(99*f)));d.save('dragon.png');print(d.size[0]/d.size[1])
 x,y,w,h,_=sh[lh[int(200*q),int((1248-1188)*q)]];t=H[y-3:y+h+3,x-3:x+w+3];m=~mag(t);L_=lab(t);L_[...,1:]*=.85;L_[...,0]=L_[...,0]*.92+8
 Image.fromarray(np.dstack([np.uint8(np.clip(cv2.cvtColor(np.float32(L_),cv2.COLOR_LAB2RGB),0,1)*255),cv2.GaussianBlur(np.uint8(m)*255,(0,0),.9)])).save('turtle.png')
+# ---- The sheets painted for the rooms (Google Flow, 25 December), already in the right colours ----
+def sheet(file,names,least=900):
+    a=np.asarray(Image.open(S+file).convert('RGB'));m=~((np.minimum(a[...,0],a[...,2]).astype(int)-a[...,1])>70);m[:4]=m[-4:]=0;m[:,:4]=m[:,-4:]=0
+    n,L,s,c=cv2.connectedComponentsWithStats(np.uint8(m));got=[i for i in range(1,n) if s[i][4]>least]
+    for k,(px,py) in names.items():
+        i=min(got,key=lambda i:0 if s[i][0]<=px<s[i][0]+s[i][2] and s[i][1]<=py<s[i][1]+s[i][3] else 1e6+abs(c[i][0]-px)+abs(c[i][1]-py))
+        x,y,w,h,_=s[i];b=[max(0,y-2),y+h+2,max(0,x-2),x+w+2];q=a[b[0]:b[1],b[2]:b[3]].astype(np.float32)
+        al=np.float32(m[b[0]:b[1],b[2]:b[3]]);al=cv2.resize(al,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC);al=np.clip((cv2.GaussianBlur(al,(0,0),1.4)-.5)*2.4,0,1)
+        q=np.clip(cv2.resize(q,None,fx=2,fy=2,interpolation=cv2.INTER_LANCZOS4),0,255)
+        spill=np.clip(np.minimum(q[...,0],q[...,2])-q[...,1]-(26 if k=='planter' else 4),0,None);near=cv2.dilate(np.float32(al<.6),np.ones((21,21)));q[...,0]-=spill*near;q[...,2]-=spill*near   # magenta left on the edges
+        Image.fromarray(np.dstack([np.uint8(q),np.uint8(al*255)])).save(k+'.png');print(k,w,h)
+sheet('room-walls.jpg',dict(dragonpillar=(105,240),pillar=(245,240),curtain=(400,150),lattice=(625,220),moon=(740,370),beam=(260,500),wallpiece=(260,660),steps=(720,690),pearl=(985,600)))
+sheet('room-furniture.jpg',dict(tall=(145,220),low=(400,330),chimes=(625,380),cabinet=(810,230),burner=(985,320),banquet=(270,500),desk=(180,700),cushion=(455,715),vase=(620,700),planter=(790,710),armour=(975,620)))
+a=np.asarray(Image.open(S+'room-floors.jpg').convert('RGB'))
+for k,(x0,y0,x1,y1,mx,my) in dict(wood=(57,11,484,389,0,1),slate=(550,11,1064,389,1,1),rose=(69,470,471,740,0,0),teal=(631,507,983,702,0,0)).items():
+    t=a[y0:y1,x0:x1]   # cut on the joints, or mirrored, so that it repeats without a seam
+    if mx:t=np.concatenate([t,t[:,::-1]],1)
+    if my:t=np.concatenate([t,t[::-1]],0)
+    Image.fromarray(t).save('floor-'+k+'.png')
