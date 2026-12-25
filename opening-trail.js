@@ -2,7 +2,7 @@
 // Havoc walks off down the west road in the opening scene (seal, in story-scenes.js). His deep footprints, the toys the
 // little ones dropped, two places his men left smoking and the black smoke over the camp all lead to Smoldering Foothill.
 // The first gust of the Guiding wind blows by itself. All of it is gone once the first camp is beaten.
-// Nothing here is saved, and only what is on screen is drawn. Art: tools/pack-trail-signs.py.
+// Nothing here is saved, and only what is on screen is drawn. Art: tools/pack-trail-signs.py, the ball tools/make-bamboo-ball.js.
 const OpeningTrail=(()=>{
  // OPENING TRAIL TUNING (distances in world units; the phone screen is 400 wide, Wukong runs at about 210 to 330 a second)
  const STRIDE=58                 // between two of Havoc's footprints
@@ -17,10 +17,10 @@ const OpeningTrail=(()=>{
   ['cart',1040,-96,76,230],['peach',985,-50,17],['peach',1010,-38,15],['peach',1092,-46,17],
   ['ball',1640,46,20],['camp',2230,-104,88,170],['flag',2860,52,42]]
  // ========================
- const RECT={cart:[0,0,183,127],camp:[187,0,200,180],flag:[391,0,86,110],peach:[481,0,63,60],ball:[548,0,59,70]}
+ const RECT={cart:[0,0,183,127],camp:[187,0,200,180],flag:[391,0,86,110],peach:[481,0,63,60],ball:[548,0,72,72]}
  const art=SeaMemory.image()
  let made=null,puff=null,boot=null,burn=null
- const load=()=>{if(!art.src)art.src='art/trail-signs.webp'}
+ const load=()=>{if(!art.src)art.src='art/trail-signs2.webp'}
  // The road from the start to the first camp, and everything on it. Worked out once per map.
  function plan(w){
   if(made?.w===w)return made
