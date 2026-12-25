@@ -31,11 +31,11 @@ const HomeScreen=(()=>{
   go.append(main)
   for(const b of others){
    const w=WAYS.find(w=>b.textContent.startsWith(w[0]))
-   if(w)b.innerHTML=w[1]+'<small>'+w[2]+'</small>'
+   if(w)b.innerHTML='<b class=cut>'+w[1]+'</b><small>'+w[2]+'</small>'
    mat.append(b)
   }
   if(!freeMode&&!mountainReplay&&(db.wins>0||db.checkpoint)){
-   const b=el('button','','Unlimited practice<small>Any form and level, no XP</small>')
+   const b=el('button','','<b class=cut>Unlimited practice</b><small>Any form and level, no XP</small>')
    b.onclick=()=>{open=false;setFree(true)}
    mat.prepend(b)
   }
