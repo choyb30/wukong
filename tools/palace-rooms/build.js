@@ -32,6 +32,8 @@ const sides=w(`<path d="M-6 244H14V806H-6Z" fill="#5d9596" class="o"/><path d="M
 const exit=w(`<path d="M-6 712H150V806H-6Z" fill="#5d9596" class="o"/><path d="M250 712H406V806H250Z" fill="#5d9596" class="o"/><path d="M-6 730H150M250 730H406M50 730V800M110 730V800M290 730V800M350 730V800M-6 765H150M250 765H406" class="i"/>`)+'<image href="stairs.png" x="138" y="702" width="124" height="112" preserveAspectRatio="none"/>'
 const seal=(y,d=124)=>`<ellipse cx="202" cy="${y+3}" rx="${d*.51}" ry="${d*.5}" fill="#2b1d14" opacity=".35" style="filter:blur(2px)"/><image href="seal.png" x="${200-d/2}" y="${y-d*.516}" width="${d}" height="${d*1.032}"/><circle cx="200" cy="${y}" r="${d*.48}" fill="none" stroke="#2b1d14" stroke-width="1.2" filter="url(#w)"/>`
 const rug=(x,y,W,H)=>`<rect x="${x+2}" y="${y+3}" width="${W}" height="${H}" fill="#2b1d14" opacity=".4" style="filter:blur(2px)"/><image href="rug.png" x="${x}" y="${y}" width="${W}" height="${H}" preserveAspectRatio="none" style="filter:saturate(.75)"/><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="none" stroke="#2b1d14" stroke-width="1.25" filter="url(#w)"/>`
+// the outer wall seen from above, along the left and right of the open courts
+const edge=(x,top=290)=>{let s='';for(let y=top;y<700;y+=46)s+=`<path d="M${x} ${y}h26v22h-26z" fill="#e0d6ba" class="o"/><path d="M${x} ${y+22}h26v8h-26z" fill="#95896a" class="o"/>`;return s}
 const rooms={
  0(){ // the open court: each side door is its own small house, the way to the throne is the great hall
   const way=(d,fill)=>`<path d="${d}" fill="${fill}" class="o"/>`,WALK='M176 262H224V712H176Z',WAYS=['M38 394H178V422H38Z','M222 394H362V422H222Z','M38 584H178V612H38Z','M222 584H362V612H222Z']
@@ -41,8 +43,10 @@ const rooms={
   floor.replace(/<rect[^>]*>/,'')+shade(200,256,140,9,.5)+thing('palace',200,262,322,0,1)+
   w(WAYS.concat(WALK).map(d=>way(d,'#e0d6ba')).join('')+WAYS.map(d=>`<path d="${d}" fill="#e0d6ba"/>`).join('')+WAYS.map(d=>{const [x,y]=d.match(/\d+/g).map(Number);return `<path d="M${x<200?`${x} ${y}H176M${x} ${y+28}H176`:`224 ${y}H362M224 ${y+28}H362`}" fill="none" class="o"/>`+`<path d="M${x+34} ${y}v28M${x+72} ${y}v28M${x+108} ${y}v28" class="i"/>`}).join('')+
   '<path d="M176 300H224M176 335H224M176 366H224M176 450H224M176 560H224M176 640H224M176 676H224M200 262V300M192 300V335M206 335V366M196 366V394M204 612V640M194 640V676M203 676V712" class="i"/>')+
-  sides+seal(504,82)+
+  sides+w(`<path d="M-6 262H18V712H-6Z" fill="#cfc5a6" class="o"/><path d="M382 262H406V712H382Z" fill="#cfc5a6" class="o"/>`+edge(-6,268)+edge(380,268))+seal(504,82)+
   house('library',79,398,124)+house('queen',326,398,112)+house('guards',80,588,149)+`<rect x="322" y="528" width="28" height="50" fill="#0c4250"/>`+house('ramparts',338,588,118).replace('<image href="ramparts','<image style="filter:brightness(.93) saturate(1.15)" href="ramparts')+
+  // the gate's wall joins the outer wall on the right and ends behind a carved lamp pillar on the left
+  thing('lamp',258,592,122)+
   both('lamp',160,300,70)+both('planter',46,696,76)+exit},
  1(){ // the throne is a giant clam
   return ground('teal','brightness(1.12) saturate(.9)')+wall()+alcove(122,156)+beam+
@@ -70,7 +74,6 @@ const rooms={
   both('planter',48,696,76)+exit},
  5(){ // the top of the wall, with the deep behind it
   const cren=(y,n,W)=>{let s='';for(let i=0;i<n;i++)s+=`<path d="M${-6+i*W} ${y}h${W*.62}v24h${-W*.62}z" fill="#cfc5a6" class="o"/><path d="M${-6+i*W} ${y}h${W*.62}v6h${-W*.62}z" fill="#e0d6ba" class="o"/>`;return s}
-  const edge=x=>{let s='';for(let y=290;y<700;y+=46)s+=`<path d="M${x} ${y}h26v22h-26z" fill="#e0d6ba" class="o"/><path d="M${x} ${y+22}h26v8h-26z" fill="#95896a" class="o"/>`;return s}
   return `<rect width="400" height="800" fill="#0a3a44"/><image href="deep.png" x="0" y="-10" width="400" height="300" preserveAspectRatio="none"/>`+
   `<g opacity=".5"><image href="spire.png" x="20" y="70" width="86" height="146"/><image href="spire.png" x="86" y="110" width="60" height="102"/><image href="spire.png" x="286" y="80" width="80" height="136"/></g>`+
   `<image href="floor.png" x="14" y="250" width="372" height="462" preserveAspectRatio="none" style="filter:contrast(.82) brightness(1.06)"/>`+

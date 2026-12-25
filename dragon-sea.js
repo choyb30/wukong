@@ -310,7 +310,7 @@ const DragonSea=(()=>{
   [200,319,'Sound the chimes','Three pearls answer, one after the other. The turtle minister looks up from his scroll, sighs, and goes back to the top of the page.'],
   [200,279,'Taste the tea','Salt at first. Then, somehow, the peaches above the falls.'],[200,305,'Look over the wall','Carved dragon mouths point down into the deep. Whatever they are meant to stop, it is already inside the walls, asleep.']]
  const TOP=[245,310,292,296,260,286],SIDE=[79,76,98,101,117,90],BACK=[200,663]
- const HOUSES=[[-9,240,166,400],[236,240,409,400],[-9,442,166,590],[245,474,409,590]]   // the four small houses of the courtyard: he walks round them
+ const HOUSES=[[-9,240,166,400],[236,240,409,400],[-9,442,166,590],[238,464,409,592]]   // the four small houses of the courtyard: he walks round them
  const rooms=new Map()
  function room(r,id,from){
   let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/palace-room-'+id+'.webp';rooms.set(id,im)}
