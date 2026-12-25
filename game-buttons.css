@@ -67,13 +67,17 @@
 .playing #field#field #hud#hud #diamondHud .d-btn.spent{opacity:.72;filter:saturate(.25) brightness(.78)}
 .playing #field#field #hud#hud #diamondHud .d-in{color:var(--gb-ink);text-shadow:none}
 /* The picture and word sit a little high, so the longer words clear the lower corner. */
-.playing #field#field #hud#hud #diamondHud :is(.d-top,.d-bottom) .d-in{translate:0 -4px}
+.playing #field#field #hud#hud #diamondHud :is(.d-top,.d-bottom) .d-in{translate:-3px -3px}
 .playing #field#field #hud#hud #diamondHud .d-ico{filter:none}
 .playing #field#field #hud#hud #diamondHud .d-lbl{font:700 12px/1 var(--gb-text);color:var(--gb-ink);letter-spacing:0}
 .playing #field#field #hud#hud #diamondHud .d-glyph{color:var(--gb-ink);text-shadow:none}
 .playing #field#field #hud#hud #diamondHud .d-glyph svg{fill:#3f7d5a;stroke:#1d3a29}
 .playing #field#field #hud#hud #diamondHud .d-btn.active :is(.d-in,.d-lbl,.d-glyph){color:#fdf0cd}
 .playing #field#field #hud#hud #diamondHud .qiLow{filter:saturate(.5)}.playing #field#field #hud#hud #diamondHud .qiLow .d-lbl{color:#8d1c15}
+
+@media(max-height:600px){
+ .playing #field#field #hud#hud #diamondHud .d-lbl{font-size:10.5px}
+}
 
 .pillHud.playing #field#field:not(.special) #location{border:1.2px solid var(--gb-ink);border-radius:3px 6px 4px 7px;background:var(--gb-paper);height:21px;line-height:18.5px;font-family:var(--gb-text);font-size:13px;font-weight:500;color:var(--gb-ink);text-shadow:none}
 #field #location strong{color:var(--gb-ink);font-weight:700}
