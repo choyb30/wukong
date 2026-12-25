@@ -82,14 +82,14 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 /* a tall vow is written over two slats */
 #habits:not(.editing) .vowMat>.row:has(.vowTools){background-size:100% 50%;background-repeat:repeat-y}
 #habits:not(.editing) .vowMat>.row:has(.vowTools)::before,#habits:not(.editing) .vowMat>.row:has(.vowTools)::after{background-size:100% 50%}
-#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px 47px 5px 50px;overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
+#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px calc(9.2% + 12px) 5px calc(9.2% + 15px);overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
 #habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
 #habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
 #habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
 #habits .vowMat>.row:nth-child(5n+5){background-image:url(art/home-mat4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
 #habits:not(.editing) .vowMat>.row:has(.vowTools){align-items:flex-start}
 #habits:not(.editing) .vowMat>.row:has(.vowTools) .vowPic{align-self:flex-start;margin-top:4px}
-#habits:not(.editing) .vowMat>.row:has(.vowTools) .vowXP{align-self:flex-start;margin-top:15px}
+#habits:not(.editing) .vowMat>.row:has(.vowTools) .vowXP{align-self:flex-start;margin-top:18px}
 /* pictures and words are inked into the bamboo */
 #habits .vowPic{flex:none;width:32px;height:32px;object-fit:contain;filter:grayscale(1) sepia(.75) contrast(1.5) brightness(.92);mix-blend-mode:multiply}
 #habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
@@ -98,7 +98,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowName small{display:block;margin:3px 0 0;font:500 15px/1.1 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--hs-slipsoft)}
 #today #habits .vowMat .vowXP{flex:none;width:46px;margin:0;font:500 16px/1 var(--hs-text);color:var(--hs-slipsoft);white-space:nowrap;text-align:center}
 /* The tick box is the seal */
-#habits .vowMat input[type=checkbox]{-webkit-appearance:none;appearance:none;position:absolute;right:43px;top:50%;width:51px;height:51px;margin:-26px 0 0;border:0;background:var(--seal) center/contain no-repeat;opacity:0;transform:rotate(var(--turn));cursor:pointer}
+#habits .vowMat input[type=checkbox]{-webkit-appearance:none;appearance:none;position:absolute;right:calc(9.2% + 8px);top:50%;width:51px;height:51px;margin:-26px 0 0;border:0;background:var(--seal) center/contain no-repeat;opacity:0;transform:rotate(var(--turn));cursor:pointer}
 #habits .vowMat input[type=checkbox]:checked{opacity:1}
 #habits .vowMat label:focus-within:has(:focus-visible)::before{outline:2px solid var(--hs-ink);outline-offset:-5px}
 #habits .kept .vowXP{visibility:hidden}
@@ -174,7 +174,7 @@ body:has(#idleSpace) #game{position:static}
 #panel .homeMore .vowMat{display:none;position:relative;max-width:var(--hs-wide);margin:0 auto}
 #panel .homeMore.open{padding-top:50px;background:linear-gradient(transparent,var(--hs-ground) 50px)}
 #panel .homeMore.open .vowMat{display:block}
-#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;position:relative;min-height:60px;margin:0;padding:6px 48px 6px 52px;border:0;border-radius:0;background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
+#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;position:relative;min-height:60px;margin:0;padding:6px calc(9.2% + 12px) 6px calc(9.2% + 16px);border:0;border-radius:0;background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
 #game #panel .homeMore .vowMat button:nth-child(5n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat1.webp)}
 #game #panel .homeMore .vowMat button:nth-child(5n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat2.webp)}
 #game #panel .homeMore .vowMat button:nth-child(5n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat3.webp)}
@@ -198,6 +198,8 @@ body:has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{bottom:calc(env(safe-a
 @media(orientation:landscape) and (max-height:500px){
  body{--hs-scene:270px;--hs-him:170px}
  .homeHim,body:has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{--s:min(240px,62dvh);left:12%;bottom:12px}
+ #panel:has(#idleSpace) .homeTitle h2{font-size:36px;max-width:none}
+ #panel:has(#idleSpace) .homeTitle{left:max(18px,env(safe-area-inset-left,0px))}
  #panel .homeGo{left:auto;right:24px;width:min(46%,360px)}
  body:has(#idleSpace) #sandbox:not([hidden]){left:auto;right:24px;width:min(46%,360px)}
  #panel .homeMore:not(.open){left:auto;right:24px;width:min(46%,360px)}
