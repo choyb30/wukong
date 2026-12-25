@@ -752,13 +752,13 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 @media(prefers-reduced-motion:reduce){.hudArt #staff.low i,.hudArt #qiBar.ready:after{animation:none}.hudArt #qiBar.ready:after{opacity:.7}}
 
 /* Misty Ravine tutorial: lesson card */
-#ravineTip{position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);transform:translateX(-50%);width:max-content;max-width:min(74%,280px);display:flex;align-items:center;gap:7px;padding:1px 5px 1px 10px;background:linear-gradient(100deg,#e9dcbce8,#f3e8cdf0 45%,#dccba2e8);border:1px solid #5d4a2f99;border-radius:3px 9px 4px 8px;box-shadow:0 3px 12px #07100d66,inset 0 0 14px #9c7f4a55;color:#2a2019;pointer-events:none}
+#ravineTip{position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);transform:translateX(-50%);width:max-content;max-width:min(74%,280px);display:flex;align-items:center;gap:7px;padding:1px 5px 1px 10px;background:#f0dfb4f2;border:1.6px solid #2b1d14;border-radius:5px 7px 4px 8px;box-shadow:0 2px 4px #0006;color:#33200f;pointer-events:none}
 #ravineTip[hidden]{display:none}
-#ravineTip p{flex:1;margin:0;padding:5px 0;font:600 13px/1.3 Georgia,serif;text-align:left}
-#field#field #ravineTip p{color:#2a2019}
-#field#field #ravineTip b{color:#8a2a1c}
-#field#field #ravineTip small{display:block;margin-top:2px;font:11px system-ui;letter-spacing:0;color:#5d4a2f}
-#field#field #ravineTip button{pointer-events:auto;box-shadow:none;margin:0;flex:none;min-height:28px;position:relative;min-width:38px;padding:0 8px;background:none;border:0;color:#5d4a2f;font:12px system-ui;text-decoration:underline}
+#ravineTip p{flex:1;margin:0;padding:6px 0;font:500 17px/1.2 var(--hs-text);text-align:left}
+#field#field #ravineTip p{color:#33200f}
+#field#field #ravineTip b{font-weight:700;color:#8d1c15}
+#field#field #ravineTip small{display:block;margin-top:2px;font:500 14.5px/1.2 var(--hs-text);letter-spacing:0;color:#5f4526}
+#field#field#field #ravineTip#ravineTip button{pointer-events:auto;box-shadow:none;margin:0;flex:none;min-height:28px;position:relative;min-width:38px;padding:0 8px;background:none;border:0;color:#5f4526;font:500 15px/1 var(--hs-text);text-decoration:underline;text-underline-offset:3px}
 /* The Skip button looks small but keeps a 44 px touch area. */
 #ravineTip button:after{content:"";position:absolute;inset:-8px -5px}
 .rvHand{display:none;flex:none;width:30px;height:30px;position:relative;scale:.8;margin:-3px}
@@ -775,7 +775,7 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 @media (orientation:landscape) and (max-height:500px){#ravineTip,#ravineTip.fight{top:auto;bottom:112px;left:12px;transform:none;width:max-content;max-width:240px}#ravineTip.fight{top:92px;bottom:auto}}
 @media (prefers-reduced-motion:reduce){.rvHand:before{animation:none!important}}
 #ravineTip.fight{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 94px)}
-#field#field #ravineTip.fight button{display:none}
+#field#field#field #ravineTip#ravineTip.fight button{display:none}
 body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 .rvScene{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;margin:0 0 12px}
 
@@ -975,7 +975,7 @@ html,dialog,#panel,#choices{scrollbar-color:#8a6d3a #0f211c;scrollbar-width:thin
 body:not(.playing) #game>.row>button[onclick="pauseFight()"]{display:none}
 
 /* The Logbook (logbook.js): polished jade, like the opening screens */
-#logbook{position:fixed;inset:0;z-index:1002;background:linear-gradient(#0f3a30b8,#0d3329f2 46%),url("art/opening-jade.webp") center top/cover no-repeat #164f40;color:#f5f3e4;font:16px/1.45 system-ui,-apple-system,sans-serif;text-align:left;letter-spacing:normal}
+#logbook{position:fixed;inset:0;z-index:1002;background:#e9d5a6;color:#f5f3e4;font:16px/1.45 system-ui,-apple-system,sans-serif;text-align:left;letter-spacing:normal}
 #logbook[hidden],#logbook [hidden]{display:none}
 #logbook *{box-sizing:border-box}
 #logbook .lbSheet{height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left))}

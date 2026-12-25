@@ -1128,3 +1128,7 @@ Ability symbols: Hayden asked for calligraphy style drawings, so all 14 (and the
 - The Crab General was only solid in a flat strip and `slideStep` steered round him: `DragonSea.guarded` now stops Wukong dead from every side. Test him from all four sides.
 - `dropTouches` lets go of held fingers on pause (Resume ignored the first tap). Retrying a fight resets brews and Qi in the test links too. Logbook: quest 1 in So far, distance to the camps. Map: names for the three shrines he can travel to.
 - Every dark box with gold lines over the game (warning, defeat, talks, quest offers, rewards, pause, village games) is now the paper sheet of menus.css with bamboo buttons and one red plaque (Hayden: "the box design we dont want").
+
+## Tutorial in the Home Screen look (v129, 2026-12-25)
+- Hayden: "Tutorial screen needs changing too". The three opening screens leave the jade: the Home Screen painting, ink titles, habits on the bamboo scroll with a red seal, the red plaque button. Words and steps are the same. Misty Ravine's lesson card is paper with the game's own text font. art/opening-jade.webp is no longer used or cached.
+- ravine-test part 3 opens "More ways to play" first; the replay button moved there in v118.

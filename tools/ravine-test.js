@@ -88,7 +88,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000',shots=process.env.SHOTS
    assert(await p.evaluate(()=>!MobAnim.live.has('misty')&&!Ravine.wanted&&![...spriteCuts.keys()].some(k=>k.includes('art/ravine-'))),'ravine art is unloaded')
    // Replay leaves an existing story save alone.
    const before=await p.evaluate(()=>{pauseFight();run=null;active=false;menu();return JSON.stringify(db.checkpoint)});await shot('menu')
-   await p.locator('#ravineReplay').tap();await p.waitForFunction(()=>run?.ravine?.replay)
+   await p.getByText('More ways to play').tap();await p.locator('#ravineReplay').tap();await p.waitForFunction(()=>run?.ravine?.replay)
    await p.waitForTimeout(700);await p.evaluate(()=>pauseFight());await shot('paused')
    await p.getByText('Leave tutorial',{exact:true}).tap()
    assert.equal(await p.evaluate(()=>JSON.stringify(db.checkpoint)),before)
