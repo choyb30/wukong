@@ -56,6 +56,16 @@
  .playing #field#field:not(.special) #hud.crossing:not(.follow)>#attack{bottom:4px;left:auto;right:0}
 }
 
+/* Ability symbols: calligraphy drawings, painted in the text's own colour (asked for by Hayden 2026-12-25). `--n` = which one. */
+.ink{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.4em;background:currentColor;-webkit-mask:url(art/ability-ink.webp) calc(var(--n)*100%/14) 0/1500% 100% no-repeat;mask:url(art/ability-ink.webp) calc(var(--n)*100%/14) 0/1500% 100% no-repeat}
+#diamondHud .d-in .ink{display:block;width:30px;height:30px;margin:-2px auto -1px}
+#jadeRow b .ink{display:block;width:26px;height:26px;margin:auto}
+#hud #choices button .ink{display:block;width:34px;height:34px;margin:0 auto 2px}
+@media(max-height:600px){
+ #diamondHud .d-in .ink{width:24px;height:24px}
+ #hud #choices button .ink{width:26px;height:26px}
+}
+
 /* The fight buttons, the place name, the tips and the small cards of the HUD (2026-12-25): wood and paper
    with ink, places and sizes as before. The slab picture has two halves: ready, and red while the skill is on. */
 .pillHud{--gb-ink:#33200f;--gb-paper:#f0dfb4;--gb-text:'Loadout Sans',system-ui,sans-serif}
@@ -68,10 +78,8 @@
 .playing #field#field #hud#hud #diamondHud .d-in{color:var(--gb-ink);text-shadow:none}
 /* The picture and word sit a little high, so the longer words clear the lower corner. */
 .playing #field#field #hud#hud #diamondHud :is(.d-top,.d-bottom) .d-in{translate:-3px -3px}
-.playing #field#field #hud#hud #diamondHud .d-ico{filter:none}
 .playing #field#field #hud#hud #diamondHud .d-lbl{font:700 12px/1 var(--gb-text);color:var(--gb-ink);letter-spacing:0}
 .playing #field#field #hud#hud #diamondHud .d-glyph{color:var(--gb-ink);text-shadow:none}
-.playing #field#field #hud#hud #diamondHud .d-glyph svg{fill:#3f7d5a;stroke:#1d3a29}
 .playing #field#field #hud#hud #diamondHud .d-btn.active :is(.d-in,.d-lbl,.d-glyph){color:#fdf0cd}
 .playing #field#field #hud#hud #diamondHud .qiLow{filter:saturate(.5)}.playing #field#field #hud#hud #diamondHud .qiLow .d-lbl{color:#8d1c15}
 
