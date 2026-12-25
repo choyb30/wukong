@@ -15,47 +15,66 @@
   const PAGES = 3
   const still = matchMedia('(prefers-reduced-motion: reduce)')
 
-  // Kept plain on purpose: polished jade, one picture, one line, one button.
+  // The look of the Home Screen (home-screen.css has the colours): its painting, one title, habits on bamboo.
   const CSS = `
-#wukongGuide{position:fixed;inset:0;z-index:99990;overflow-y:auto;overscroll-behavior:contain;background:url("art/opening-jade.webp") center top/auto 116% no-repeat #164f40;color:#f5f3e4;font:16px/1.4 system-ui,-apple-system,sans-serif;opacity:0;transition:opacity .34s;-webkit-tap-highlight-color:transparent}
+#wukongGuide{--og-him:min(340px,42dvh);--og-pose:min(290px,33dvh);--og-slat:58px;--og-name:23px;   /* Wukong on screen 1 and 3, a bamboo slat, the words on it */
+ position:fixed;inset:0;z-index:99990;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#f7e3b8f0,#f7e3b899 24%,transparent 44%,transparent 60%,var(--hs-ground) 94%),url("art/opening-scene.webp") 56% 0/cover no-repeat var(--hs-ground);color:var(--hs-ink);font:500 17px/1.3 var(--hs-text);opacity:0;transition:opacity .34s;-webkit-tap-highlight-color:transparent}
 #wukongGuide.open{opacity:1}
 #wukongGuide.closing{pointer-events:none}
 #wukongGuide *{box-sizing:border-box}
-#wukongGuide .wgPage{min-height:100%;width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top,0px)) 24px max(22px,env(safe-area-inset-bottom,0px))}
+#wukongGuide .wgPage{min-height:100%;width:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top,0px)) 18px max(20px,env(safe-area-inset-bottom,0px))}
 #wukongGuide .wgTop{display:flex;align-items:center;justify-content:space-between;min-height:44px;flex:none}
 #wukongGuide .wgStep{display:flex;gap:7px}
-#wukongGuide .wgStep i{width:6px;height:6px;border-radius:50%;background:#ffffff45}
-#wukongGuide .wgStep i.on{background:#f3d98f}
-#wukongGuide button{margin:0;border:0;box-shadow:none;font:inherit;cursor:pointer}
-#wukongGuide button:focus-visible{outline:3px solid #f3d98f;outline-offset:2px}
-#wukongGuide .wgLink{min-height:44px;padding:0;background:none;color:#d3e6d8;font-size:16px}
-#wukongGuide h2,#wukongGuide .wgGain{margin:0;font:400 clamp(30px,8.8vw,38px)/1.16 'Wukong Wei',Georgia,serif;color:#fbf8ea;text-align:center;text-shadow:none;text-wrap:balance;outline:0}
-#wukongGuide .wgGain{color:#f7dc92}
-#wukongGuide .wgSub{margin:8px auto 0;max-width:320px;text-wrap:balance;color:#d3e6d8;text-align:center}
-#wukongGuide .wgFoot{margin-top:auto;padding-top:22px;text-align:center}
-#wukongGuide .wgMain{width:100%;min-height:54px;border-radius:6px;background:#e3f0df;color:#123f34;font:400 23px/1 'Wukong Wei',Georgia,serif;padding:3px 0 0}
-#wukongGuide .wgMain:disabled{background:#ffffff1f;color:#d3e6d8;opacity:1;cursor:default}
+#wukongGuide .wgStep i{width:22px;height:4px;border-radius:60% 30% 70% 20%/90% 60% 80% 50%;background:#2b1d1440}
+#wukongGuide .wgStep i.on{background:var(--hs-ink)}
+#wukongGuide button{margin:0;border:0;box-shadow:none;text-shadow:none;cursor:pointer}
+#wukongGuide button:focus-visible{outline:2px solid var(--hs-ink);outline-offset:-3px}
+#wukongGuide .wgLink{min-height:44px;padding:0 4px;background:none;color:var(--hs-ink);font:500 17px/1 var(--hs-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#wukongGuide h2,#wukongGuide .wgGain{margin:6px 0 0;font:400 clamp(36px,11vw,46px)/1.02 var(--hs-title);letter-spacing:0;color:inherit;text-align:left;text-shadow:none;text-wrap:balance;outline:0}
+#wukongGuide .wgSub{margin:6px 0 0;color:inherit;font:500 17px/1.3 var(--hs-text);text-align:left;text-wrap:pretty}
+#wukongGuide .wgFoot{flex:none;order:4;display:flex;flex-direction:column;justify-content:flex-end;min-height:92px;padding-top:14px;text-align:center}
+#wukongGuide .wgList~.wgFoot{margin-top:auto}
+#wukongGuide .wgHero~.wgFoot{margin-top:0}   /* the page does not jump when the button comes */
+#wukongGuide .wgFoot .wgLink{color:var(--hs-on)}
+#wukongGuide .wgMain{display:block;width:100%;height:78px;padding:3px 8px 0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;color:var(--hs-on);font:400 29px/1 var(--hs-title)}
+#wukongGuide .wgMain:active{transform:scale(.98)}
+#wukongGuide .wgMain:disabled{background:none;color:var(--hs-on);opacity:1;cursor:default}
 
-#wukongGuide .wgForms,#wukongGuide .wgHero{position:relative;flex:1;min-height:170px;display:grid;place-items:center}
-#wukongGuide .wgForms{max-height:400px;margin:22px 0 0}
-#wukongGuide .wgHero{max-height:270px;margin-bottom:14px}
-#wukongGuide .wgForms img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
+#wukongGuide .wgForms,#wukongGuide .wgHero{position:relative;flex:none;margin:auto auto 0;width:var(--og-him);height:var(--og-him)}
+#wukongGuide .wgHero{width:var(--og-pose);height:var(--og-pose);margin-top:auto}
+#wukongGuide :is(.wgForms,.wgHero)::before{content:"";position:absolute;left:22%;width:58%;bottom:-2%;height:10%;border-radius:50%;background:radial-gradient(#070a03d0,#070a0370 45%,transparent 72%)}
+#wukongGuide .wgForms img{position:absolute;left:-5.55%;bottom:0;width:111.1%;height:100%;max-width:none;opacity:0;transition:opacity .5s}
 #wukongGuide .wgForms img.on{opacity:1}
-#wukongGuide .wgForm{margin:8px 0 0;text-align:center;color:#d3e6d8;font:400 21px/1.2 'Wukong Wei',Georgia,serif}
-#wukongGuide .wgPose{height:100%;aspect-ratio:1;background:url("art/home-awakening.webp") 0 0/400% 400% no-repeat}
+#wukongGuide .wgForm{margin:14px 0 0;text-align:center;color:var(--hs-on);font:400 24px/1.2 var(--hs-title);text-shadow:0 1px 4px #000c}
+#wukongGuide .wgPose{position:relative;height:100%;aspect-ratio:1;background:url("art/opening-poses.webp") 0 0/400% 100% no-repeat}
+#wukongGuide .wgSay{order:0;min-height:118px}
+#wukongGuide .wgSay :is(h2,.wgGain){font-size:clamp(32px,9.6vw,44px)}
+#wukongGuide .wgHero{order:1}
 
-#wukongGuide .wgList{display:grid;margin-top:22px}
-#wukongGuide .wgRow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 2px;border-bottom:1px solid #ffffff2e;border-radius:0;background:none;color:#f5f3e4;font-size:18px;text-align:left}
-#wukongGuide .wgRow:last-child{border-bottom:0}
-#wukongGuide .wgRow:after{content:"";flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #b9d8c5;display:grid;place-items:center;color:#123f34;font-size:15px;font-weight:800;line-height:1}
-#wukongGuide .wgRow[aria-pressed=true]:after{content:"✓";background:#e3f0df;border-color:#e3f0df}
-#wukongGuide .wgRow:disabled{color:#a3c6b3;opacity:1}
-#wukongGuide .wgRow:disabled:after{border-color:#ffffff40}
+/* The habits: one bamboo scroll, a slat each; a brush tick on a picked one, the red seal on a kept one */
+#wukongGuide .wgList{order:2;position:relative;flex:none;display:grid;margin:18px -11px 0}
+#wukongGuide .wgHero~.wgList{margin-top:10px}
+#wukongGuide .wgList::after{content:"";height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/home-roll4.webp) 0 0/100% 400% no-repeat}
+#wukongGuide .wgRow{position:relative;display:flex;align-items:center;width:100%;min-height:var(--og-slat);padding:5px 76px 5px calc(9.2% + 17px);border-radius:0;background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
+#wukongGuide .wgRow:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
+#wukongGuide .wgRow:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
+#wukongGuide .wgRow:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
+#wukongGuide .wgRow:nth-child(5n+5){background-image:url(art/home-mat4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
+#wukongGuide .wgRow span{font:400 var(--og-name)/1.15 var(--hs-title);background:linear-gradient(#2a1507 20%,#8a5626 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #fbe8b8) drop-shadow(.6px 0 0 #fbe8b8)}
+#wukongGuide .wgRow::before,#wukongGuide .wgRow::after{content:"";position:absolute;z-index:1;top:0;bottom:0;left:calc(9.2% - 10px);width:20px;background:url(art/home-cord0.webp) 0 0/100% 100%}
+#wukongGuide .wgRow::after{left:auto;right:calc(9.2% - 10px);background-image:url(art/home-cord1.webp)}
+#wukongGuide .wgRow i{position:absolute;right:calc(9.2% + 9px);top:50%;width:50px;height:50px;margin-top:-25px;background:var(--seal) center/contain no-repeat;transform:rotate(var(--turn));opacity:0}
+#wukongGuide .wgRow[data-pick] i{width:62px;height:56px;margin-top:-30px;background:url(art/opening-tick.webp) center/contain no-repeat;transform:none}   /* picked: a brush tick. The seal is only for done */
+#wukongGuide .wgRow[data-pick][aria-pressed=true] i{opacity:1;animation:wgTick .28s ease-out}
+@keyframes wgTick{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#wukongGuide .wgRow[data-tick][aria-pressed=true] i{opacity:1;animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
+#wukongGuide .wgRow:disabled{opacity:1}
+#wukongGuide .wgRow:disabled span{opacity:.5}
 
-@media (max-height:700px){#wukongGuide{background-size:auto 142%}#wukongGuide .wgRow{min-height:50px}#wukongGuide .wgList{margin-top:14px}#wukongGuide .wgForm{margin-bottom:18px}}
-@media (orientation:landscape) and (max-height:500px){#wukongGuide .wgPage{max-width:560px}#wukongGuide .wgForms,#wukongGuide .wgHero{flex:none;height:150px;min-height:0}#wukongGuide .wgForm{margin:4px 0 8px}}
-@media (min-aspect-ratio:3/5){#wukongGuide{background-size:100% auto;background-position:center 35%}}
-@media (prefers-reduced-motion:reduce){#wukongGuide,#wukongGuide *{transition:none!important}}
+@media (max-height:700px){#wukongGuide{--og-slat:50px;--og-name:21px;--og-pose:30dvh}#wukongGuide h2,#wukongGuide .wgGain{font-size:34px}#wukongGuide .wgMain{height:64px;font-size:25px}#wukongGuide .wgFoot{min-height:76px;padding-top:10px}#wukongGuide .wgSay{min-height:98px}#wukongGuide .wgList{margin-top:12px}}
+@media (orientation:landscape) and (max-height:500px){#wukongGuide{--og-him:150px;--og-pose:140px;background-attachment:local}#wukongGuide .wgPage{max-width:560px}#wukongGuide .wgForm{margin-top:6px}}
+@media (min-aspect-ratio:1){#wukongGuide{background-position:50% 74%}#wukongGuide .wgMain{max-width:380px;margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){#wukongGuide,#wukongGuide *{transition:none!important;animation:none!important}}
 `
 
   let root = null, page = 0, demo = false, picks = [], ticked = [], timers = [], prevOverflow = ''
@@ -83,11 +102,11 @@
   }
 
   // ----- Screens -----
-  const row = (kind, title, extra = '') => `<button type="button" class="wgRow" data-${kind}="${title}"${extra}>${title}</button>`
+  const row = (kind, title, extra = '') => `<button type="button" class="wgRow" data-${kind}="${title}"${extra}><span>${title}</span><i></i></button>`
 
   const hook = () => `
     <h2 tabindex="-1">Your habits make Wukong stronger</h2>
-    <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/portrait-${n}.webp" alt="">`).join('')}</div>
+    <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/opening-wukong-${n}.webp" alt="">`).join('')}</div>
     <div class="wgForm" aria-hidden="true"></div>
     <div class="wgFoot"><button type="button" class="wgMain" data-act="next">Start</button></div>`
 
@@ -113,7 +132,7 @@
     root.scrollTop = 0
     if (page === 0) playForms()
     if (page === 1) paintPicks()
-    if (page === 2) { pose(1, 1); paintTicks() }
+    if (page === 2) { pose('worried'); paintTicks() }
     root.querySelector('h2')?.focus({ preventScroll: true })
   }
 
@@ -138,10 +157,11 @@
     next.textContent = left ? `${left} to go` : 'Next'
   }
 
-  // Painted headband poses, the same sheet the Today card uses: [row, column].
-  function pose(row, col) {
+  // Painted headband poses, big and sharp, in one row (tools/sharp-wukong.py).
+  const STEPS = ['worried', 'loosens', 'relief', 'happy']
+  function pose(name) {
     const el = root?.querySelector('.wgPose')
-    if (el) el.style.backgroundPosition = `${col * 100 / 3}% ${row * 100 / 3}%`
+    if (el) el.style.backgroundPosition = `${STEPS.indexOf(name) * 100 / 3}% 0`
   }
   const isDone = t => demo ? ticked.includes(t) : day.done.includes(t)
 
@@ -165,10 +185,10 @@
     paintTicks()
     if (now === before) return
     stop()
-    if (!now) return pose(1, 1)
-    pose(3, 1)
-    later(() => pose(3, 3), still.matches ? 0 : 500)
-    later(() => pose(0, 1), 2600)
+    if (!now) return pose('worried')
+    pose('loosens')
+    later(() => pose('relief'), still.matches ? 0 : 500)
+    later(() => pose('happy'), 2600)
   }
 
   function next() {
