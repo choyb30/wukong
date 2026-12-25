@@ -1057,3 +1057,10 @@ Hayden had Antigravity playtest v106 (25 points) and chose "Fix all the real one
 - Bosses have a long health bar at the top (`bossBar` in game-hud.js). Sunder Slam cracks have no dark outline. The skill picker says what each skill does.
 - The Crab General is solid. Dragon Palace pause and map show the right quest and home label. The palace path runs out under sand and the snow loading picture lost its patch (tools/soften-edges.py, run once on the v107 files, not again).
 - Smaller: plurals (`many`), one name for the next form, the headband ribbon fits, the top pupil no longer stands in the tree, no codes on the old replay map, no Pause button while paused, bare fists left out of the satchel, bell fight guards start clear of racks and tents.
+
+## Second playtest report (v111, 2026-12-25)
+Antigravity tested v108; seven of its eight bugs were real and Hayden chose "Fix all the real ones".
+- The Crab General is now solid as wide as his claws (`crab` in dragon-sea.js) and stops Wukong in front of him; the v108 shape was too small. The Coral Gate wall starts behind the pillars and its outer ends fade into the water (`wallEnd`).
+- Quest 2: the log and the first reeds moved onto the grass south-east of the side stream. Old Fisher stays after a reload (`checkpoint.giver`, optional; old saves work).
+- Misty Ravine footbridge: the painting sits 26 lower so he walks on the deck, and the near railing is drawn over him (`RAIL`).
+- Long pinned names fit. Loading pictures continue mirrored above and below on tall phones. While he can walk, `explore` keeps the Guiding wind button switched on (the report saw it off; never reproduced).

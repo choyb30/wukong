@@ -922,6 +922,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
    }
   }
   meetScout(run)
+  if(cp.giver&&!run.fighter&&!run.subzone&&STAYS.includes(run.wave)&&has(100+run.wave))run.giver={...run.land.route.offers[run.wave],wave:run.wave}
   if(cp.blessing){
    if(run.subzone&&run.wave===5)run.journeyCard=LingtaiInterlude.TRANSITIONS.departToLingtai
    run.blessing=true;deck();paint();blessings();return}
@@ -1782,6 +1783,7 @@ function saveQuest(r){
  for(const f of pack)survivors[f.seed/2]=baseHP(f)
  db.checkpoint={world:4,summoned:r.summoned,survivors,level:db.wins,wave,power:r.power,speed:r.speed,hp:r.hp,px:r.px,py:r.py,collected:r.collected,blessing:r.blessing}
  if(r.land.route)db.checkpoint.subzone=r.subzone||null
+ if(r.giver&&r.giver.wave===wave)db.checkpoint.giver=true   // whoever gave the quest still stands beside him
  if(r.subzone)db.checkpoint.ground=LingtaiInterlude.MAP_LAYOUT.ground   // which Lingtai map px and py belong to
  persist()
 }
@@ -4856,9 +4858,9 @@ function mountainRoute(m){
  const raftLanding={x:b.x-165,y:bankY(b.x-165)+106}
  const raftDock={x:b.x-165,y:bankY(b.x-165)+48}
  const materials=[
-  {id:80,kind:'reeds',name:'west bank reeds',x:b.x-340,y:bankY(b.x-340)+112},
+  {id:80,kind:'reeds',name:'west bank reeds',x:b.x-248,y:bankY(b.x-248)+112},
   {id:81,kind:'reeds',name:'east bank reeds',x:b.x+240,y:bankY(b.x+240)+112},
-  {id:82,kind:'timber',name:'fallen timber',x:b.x-290,y:b.y+390}
+  {id:82,kind:'timber',name:'fallen timber',x:b.x-185,y:b.y+505}
  ]
  const bankApproach={x:b.x-35,y:b.y+155}
  const raftPaths=[
@@ -5684,6 +5686,7 @@ function explore(r,dt,x,y){
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
  const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
+ if(active&&$('attack').disabled&&!r.stone)$('attack').disabled=false   // walking: the button (Guiding wind) always answers
 }
 // World signs are collected during painting and composited above the weather.
 let signCount=0,collectSigns=false

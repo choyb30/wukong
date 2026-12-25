@@ -46,16 +46,16 @@ const DragonSea=(()=>{
   return o
  }
  for(const t of THINGS)put(...t)
- // The coral wall, from the gate out to both sides, and the feet of the gate itself.
+ // The coral wall, from the gate out to both sides, and the feet of the gate itself. It starts behind the gate's outer pillars.
  const PIECE_W=span(BOX.wall)-1
- for(const side of [-1,1])for(let k=0;k<5;k++)put('wall',GATE.x+side*(178+PIECE_W*(k+.5)),GATE.y-4)
+ for(const side of [-1,1])for(let k=0;k<5;k++)put('wall',GATE.x+side*(144+PIECE_W*(k+.5)),GATE.y-4).end=k===4?side:0   // the last piece on each side fades into the dark water
  for(const s of STANDS)feet.push([s.x-20,s.y-16,s.x+20,s.y+2])
  const clams=props.filter(o=>o.key==='shut'||o.key==='clam')
  props.sort((a,b)=>a.y-b.y)
  const quests=()=>window.PalaceQuests
 
  // ---- What Wukong can't walk through (x, y is the middle of him) ----
- const crab=(x,y)=>Math.hypot((x-RING.x)/46,(y-RING.y+4)/26)<1
+ const crab=(x,y)=>Math.abs(x-RING.x)<76&&y>RING.y-40&&y<RING.y+24   // as wide as his claws and blade
  function solid(x,y){
   if(x<46||x>W-46||y<70||y>H-90)return true
   if(y<760){   // the treasury: the round floor, the way to the current, and the way down to the stairs
@@ -236,6 +236,20 @@ const DragonSea=(()=>{
  }
 
  // ---- The map while walking and fighting ----
+ // The outer end of the coral wall, painted once with its far side fading away.
+ const ends={}
+ function wallEnd(o,x,y){
+  const w=Math.ceil(o.w)+4,h=Math.ceil(o.h)+8,k=3
+  let e=ends[o.end]
+  if(!e){
+   if(!cutOut('props','wall',BOX.wall))return
+   e=SeaMemory.canvas();e.width=w*k;e.height=h*k
+   const g=e.getContext('2d');g.scale(k,k);thing(g,'wall',w/2,h-4,o.size,o.flip)
+   const l=g.createLinearGradient(o.end>0?w*.4:w*.6,0,o.end>0?w:0,0);l.addColorStop(0,'#000');l.addColorStop(1,'#0000')
+   g.globalCompositeOperation='destination-in';g.fillStyle=l;g.fillRect(0,0,w,h);ends[o.end]=e
+  }
+  c.drawImage(e,x-w/2,y-h+4,w,h)
+ }
  function view(r,q,cy,h){
   if(r.room)return roomView(r,h)
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
@@ -251,6 +265,7 @@ const DragonSea=(()=>{
     if((o.y>line)!==front||x+w/2<left-10||x-w/2>right+10||y<-10||y-tall>h+10)continue
     if(o.draw){o.draw(c,x,y);continue}
     if(o.who){person(c,o.who,x,y,o.flip);continue}
+    if(o.end){wallEnd(o,x,y);continue}
     c.save()
     if(front&&o.y-r.py<tall+18&&Math.abs(o.x-r.px)<w*.5)c.globalAlpha=FADE
     if(o.key==='bubbles'){current(x,y,t);c.restore();continue}
