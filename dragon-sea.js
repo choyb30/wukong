@@ -8,7 +8,7 @@ const DragonSea=(()=>{
  // ===== PALACE PLACES (map steps; x, y is the middle of the foot of a thing) =====
  const PATH=900
  const POOL={x:900,y:3606},RING={x:900,y:3045},GATE={x:900,y:2806},YARD={x:900,y:1890}    // where he lands; the dragon stone; the Coral Gate; the weapons yard
- const DOOR={x:900,y:1412},LIBRARY={x:250,y:1404},QUEEN={x:1572,y:1404},GUARDS={x:1612,y:1860}   // in front of each door
+ const DOOR={x:900,y:1412},LIBRARY={x:250,y:1404},QUEEN={x:1572,y:1404},GUARDS={x:1612,y:1860}   // the way in; where the turtle, the queen and the guard stand
  const PILLAR={x:900,y:390},TREASURE={x:898,y:372},CURRENT={x:1424,y:392}                 // the pillar's foot; middle of the round floor; the current that carries him home
  const STANDS=[{x:740,y:1950,art:'sword'},{x:900,y:1950,art:'fork'},{x:1060,y:1950,art:'halberd'}]
  const LEDGES=[[762,878,62],[1540,1656,62]],TRENCH=[2276,2632],BRIDGE=50      // top, foot and half width of the stairs; the trench; half width of the bridge
@@ -16,9 +16,9 @@ const DragonSea=(()=>{
  const SHARP=1.5,PIECE=600                        // picture dots per step, size of one piece of floor
  // Things that stand here: art, x, y, how deep its solid foot is (0 = you can walk through it), size (1 = as painted), 1 = mirrored
  const THINGS=[
-  ['palace',900,1396,120],['library',250,1392,70],['queen',1572,1392,70],['guards',1612,1848,60],['gate',GATE.x,GATE.y,0],
+  ['front',900,1398,110],['clam',250,1386,20,1.2],['fan',176,1372,12],['coral',322,1366,12],['clam',1572,1386,20,1.2],['reef',1500,1366,14],['fan',1650,1372,12],['tent',1612,1848,40],['gate',GATE.x,GATE.y,0],
   ['lion',760,1444,24,.8],['lion',1040,1444,24,.8,1],['lamp',662,1512,12],['lamp',1138,1512,12],
-  ['lamp',470,1492,12],['lamp',1330,1492,12],['banner',404,1392,10],['banner',1410,1392,10],
+  ['lamp',470,1492,12],['lamp',1330,1492,12],
   ['rack',560,1748,18],['rack',1240,1748,18],['lamp',490,1700,12],['lamp',1310,1700,12],['lamp',490,2084,12],['lamp',1310,2084,12],['banner',700,1730,10],['banner',1100,1730,10],
   ['clam',120,1850,20],['shut',300,1840,20],['clam',140,1990,20],['shut',330,2010,20],['fan',215,1800,12],['kelp',60,1900,0],['weed',400,2040,0],
   ['tent',330,2990,40],['tent',150,3060,40],['tent',1480,2990,40,1,1],['rack',1620,3040,18],['banner',600,2880,10],['banner',1200,2880,10],['lamp',586,3240,12],['lamp',1214,3240,12],
@@ -35,14 +35,14 @@ const DragonSea=(()=>{
   ['kelp',1340,3180,0],['spire',1460,3300,20],['reef',1240,3390,14],['fan',1700,3190,12],['weed',1120,3470,0],['coral',1180,3640,12],['rocks',1330,3560,24],['kelp',640,3700,0]]
  // ==================================================================================
  // Boxes from tools/cut-palace.py: x, y, w, h in the sheet, height in map steps
- const BOX={palace:[0,0,797,799,470],pillar:[801,0,179,544,320],ship:[984,0,525,425,250],gate:[0,803,659,377,222],queen:[663,803,513,333,196],library:[1180,803,422,323,190],guards:[0,1184,312,292,172],bubbles:[316,1184,101,289,170],tent:[421,1184,237,224,132],kelp:[662,1184,115,218,128],spire:[781,1184,127,218,128],banner:[912,1184,95,177,104],lion:[1011,1184,117,177,104],halberd:[1132,1184,69,170,100],fork:[1205,1184,63,163,96],wall:[1272,1184,246,156,92],sword:[1522,1184,63,156,92],rack:[1589,1184,138,150,88],weed:[0,1480,123,146,86],fan:[127,1480,143,139,82],lamp:[274,1480,56,133,78],coral:[334,1480,130,133,78],reef:[468,1480,130,129,76],clam:[602,1480,138,126,74],rocks:[744,1480,149,105,62],chest:[897,1480,97,99,58],shut:[998,1480,152,95,56],stand:[1154,1480,59,61,36]}
+ const BOX={front:[0,0,1200,864,432,'front'],palace:[0,0,797,799,470],pillar:[801,0,179,544,320],ship:[984,0,525,425,250],gate:[0,803,659,377,222],queen:[663,803,513,333,196],library:[1180,803,422,323,190],guards:[0,1184,312,292,172],bubbles:[316,1184,101,289,170],tent:[421,1184,237,224,132],kelp:[662,1184,115,218,128],spire:[781,1184,127,218,128],banner:[912,1184,95,177,104],lion:[1011,1184,117,177,104],halberd:[1132,1184,69,170,100],fork:[1205,1184,63,163,96],wall:[1272,1184,246,156,92],sword:[1522,1184,63,156,92],rack:[1589,1184,138,150,88],weed:[0,1480,123,146,86],fan:[127,1480,143,139,82],lamp:[274,1480,56,133,78],coral:[334,1480,130,133,78],reef:[468,1480,130,129,76],clam:[602,1480,138,126,74],rocks:[744,1480,149,105,62],chest:[897,1480,97,99,58],shut:[998,1480,152,95,56],stand:[1154,1480,59,61,36]}
  const FOLK={aoguang:[0,0,126,202,92],aorun:[130,0,143,198,90],aoqin:[277,0,181,198,90],aoshun:[462,0,142,198,90],guard:[608,0,119,198,90],queen:[731,0,115,185,84],eel:[850,0,124,185,84],fish:[978,0,107,176,80],turtle:[1089,0,106,172,78],servants:[0,206,221,132,60]}
  const pt=(x,y)=>({x,y}),span=(b,size=1)=>b[2]*b[4]/b[3]*size
  const props=[],feet=[],lamps=[]
  function put(key,x,y,deep=0,size=1,flip=0){
   const b=BOX[key],w=span(b,size),o={key,x,y,size,flip,w,h:b[4]*size};props.push(o)
   if(key==='lamp')lamps.push(o)
-  if(deep){const half=['coral','fan'].includes(key)?16:key==='tent'?w*.36:w*.44;feet.push([x-half,y-deep,x+half,y+2])}
+  if(deep){const half=['coral','fan'].includes(key)?16:key==='tent'?w*.36:key==='front'?w*.49:w*.44;feet.push([x-half,y-deep,x+half,y+2])}
   return o
  }
  for(const t of THINGS)put(...t)
@@ -147,7 +147,7 @@ const DragonSea=(()=>{
  function loadArt(){
   if(pieces)return
   began=performance.now();pieces=[];sheets={}
-  for(const n of ['props','people']){const i=sheets[n]=SeaMemory.image();i.src='art/palace-'+n+'.webp'}
+  for(const n of ['props','people','front']){const i=sheets[n]=SeaMemory.image();i.src='art/palace-'+n+'.webp'}
   for(let j=0;j*PIECE<H;j++)for(let i=0;i*PIECE<W;i++){
    const im=SeaMemory.image(),p={im,x:i*PIECE,y:j*PIECE};pieces.push(p)
    im.onload=()=>{   // ground painted before this piece arrived is painted again
@@ -181,7 +181,7 @@ const DragonSea=(()=>{
   return k
  }
  function thing(g,key,x,y,size=1,flip=0){
-  const b=BOX[key],k=cutOut('props',key,b);if(!k)return
+  const b=BOX[key],k=cutOut(b[5]||'props',key,b);if(!k)return
   const h=b[4]*size,w=span(b,size)
   if(!flip){g.drawImage(k,x-w/2,y-h,w,h);return}
   g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(k,-w/2,-h,w,h);g.restore()
@@ -217,7 +217,7 @@ const DragonSea=(()=>{
   for(const o of props)thing(g,o.key,o.x,o.y,o.size,o.flip)
   return small=cv
  }
- const NAMES=[['Dragon Palace',900,1500],['Coral Gate',900,2700],['Treasury',900,690],['Weapons yard',900,2150],['The way home',1424,520],['Library',250,1500],['Queen’s house',1572,1500],['Pearl garden',230,2090],['Guards’ house',1612,1950],['The deep',400,2460],['Guard camp',900,3240],['Sunken ship',390,3590],['Way up',900,3680]]
+ const NAMES=[['Dragon Palace',900,1500],['Coral Gate',900,2700],['Treasury',900,690],['Weapons yard',900,2150],['The way home',1424,520],['Queen’s garden',1572,1500],['Pearl garden',230,2090],['Guards’ tent',1612,1950],['The deep',400,2460],['Guard camp',900,3240],['Sunken ship',390,3590],['Way up',900,3680]]
  function atlasView(r,q,h){
   const top=104,room=h-top-170,k=Math.min((gameHUD.wing>60?380:304)/W,room/H),x=200-W*k/2
   c.save();c.fillStyle='#0b2430f2';c.fillRect(-gameHUD.wing,0,gameHUD.width,h+46)
@@ -305,15 +305,15 @@ const DragonSea=(()=>{
  // ---- The six rooms inside (pictures from tools/palace-rooms/) ----
  // x, y in a room of 400 by 800. doors: [x, y, room, name]. see: [x, y, words on the button, what he finds].
  const ROOMS=['Grand Courtyard','Throne Hall','Armory','Tide-Scroll Library','Banquet Hall','Ramparts']
- const DOORS=[[200,274,1],[88,564,2],[88,380,3],[312,380,4],[316,566,5]]
+ const DOORS=[[200,274,1],[80,604,2],[79,414,3],[326,414,4],[336,604,5]]
  const SEE=[null,[200,322,'Speak to Ao Guang'],[200,311,'Lift the trident','The bronze shaft rises easily. Three jade blades hum in the water. Too light, like everything else down here.'],
   [200,319,'Sound the chimes','Three pearls answer, one after the other. The turtle minister looks up from his scroll, sighs, and goes back to the top of the page.'],
   [200,279,'Taste the tea','Salt at first. Then, somehow, the peaches above the falls.'],[200,305,'Look over the wall','Carved dragon mouths point down into the deep. Whatever they are meant to stop, it is already inside the walls, asleep.']]
  const TOP=[245,310,292,296,260,286],SIDE=[79,76,98,101,117,90],BACK=[200,663]
- const HOUSES=[[30,278,138,368],[262,278,370,368],[30,454,132,552],[260,480,370,554]]   // the four small houses of the courtyard: he walks round them
+ const HOUSES=[[-9,240,166,400],[236,240,409,400],[-9,442,166,590],[266,474,409,592]]   // the four small houses of the courtyard: he walks round them
  const rooms=new Map()
  function room(r,id,from){
-  let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/room-'+id+'.webp';rooms.set(id,im)}
+  let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/palace-room-'+id+'.webp';rooms.set(id,im)}
   const door=DOORS.find(d=>d[2]===from)
   r.room={id,im,x:door?door[0]+(door[0]<150?26:door[0]>250?-26:0):200,y:door?door[1]+34:id?560:560,out:r.room?.out||{x:r.px,y:r.py+26},from:r.room&&id&&r.room.id===0?0:r.room?.from??-1}
   r.action='';r.travel.auto=false;r.travel.path=null;drag=null;keys.clear();fadeIn=performance.now()
