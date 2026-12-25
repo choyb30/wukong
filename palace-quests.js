@@ -32,15 +32,15 @@ const PalaceQuests=(()=>{
  const note=(small,h,p)=>card(small.toUpperCase(),h,p)
 
  // ---- What to do next ----
- const task=(r,point,label,detail)=>({type:'palace',title:Q[step(r)]||D.NAME,point,label,detail,via:[],route:null,number:[0,11,12,12,13,13,13,13][step(r)]?[0,11,12,12,13,13,13,13][step(r)]+'/13':' '})
+ const task=(r,point,label,detail,more)=>({type:'palace',title:Q[step(r)]||D.NAME,point,label,detail,via:[],route:null,number:[0,11,12,12,13,13,13,13][step(r)]?[0,11,12,12,13,13,13,13][step(r)]+'/13':' ',...more})
  function objective(r){
   const s=S(r),T=(...a)=>task(r,...a),yard=D.STANDS.findIndex((_,i)=>!s.tried?.includes(i))
   switch(s.step){
-  case STEP.gate:return T(spot('crab',D.RING.x,D.RING.y+34),'Get past the Crab General','He guards the Coral Gate. Walk up to him and tap Fight.')
+  case STEP.gate:return T(spot('crab',D.RING.x,D.RING.y+34),'Get past the Crab General','He guards the Coral Gate. Walk up to him and tap Fight.',{tall:166})
   case STEP.king:return T(D.DOOR,'Find the Dragon King','Go through the Coral Gate, over the bridge and up the stairs. Ao Guang sits in the throne hall behind the gold doors.')
   case STEP.weapons:{const w=D.STANDS[Math.max(0,yard)];return T(spot('w'+yard,w.x,w.y+34),'Try the king’s weapons · '+(s.tried?.length||0)+'/3','They stand in the weapons yard below the palace. Pick up each one.')}
   case STEP.pillar:return T(spot('pillar',D.PILLAR.x,D.PILLAR.y+44),'Follow the glow','Something in the treasury behind the palace lights up the water. Take the stairs behind the palace.')
-  case STEP.serpent:return T(spot('snake',D.TREASURE.x,D.TREASURE.y+110),'Beat the sea serpent','The pillar was holding it down. Now it is awake.')
+  case STEP.serpent:return T(spot('snake',D.TREASURE.x,D.TREASURE.y+110),'Beat the sea serpent','The pillar was holding it down. Now it is awake.',{tall:270})
   case STEP.armour:return T(spot('kings',D.TREASURE.x,D.TREASURE.y+110),'Talk to the dragon kings','They are waiting in the treasury.')
   case STEP.home:return T(spot('up',D.CURRENT.x-26,D.CURRENT.y+8),'Ride the current home','The rising water east of the treasury carries you back up to the waterfall.')
   }
@@ -211,6 +211,9 @@ const PalaceQuests=(()=>{
   menuWas.apply(this,arguments);const r=run;if(!r)return
   if(on(r)){
    const h=panel.querySelector('h2');if(h)h.textContent=D.NAME+' · Paused'
+   // The mountain's chapter and its ten stages say nothing about the palace.
+   const q=Q[step(r)],n=objective(r).number.trim();for(const e of panel.querySelectorAll('small'))if(/^Ch\. /.test(e.textContent))e.textContent=q&&n?'Quest '+n+' · '+q:D.NAME
+   for(const e of panel.querySelectorAll('p'))if(/^10 stages/.test(e.textContent))e.remove()
    if(mountainReplay?.home)for(const b of panel.querySelectorAll('button'))if(/exitMountainReplay/.test(b.getAttribute('onclick')||''))b.textContent='Leave the mountain'
    if(r.travel)panel.insertAdjacentHTML('beforeend','<button onclick="PalaceQuests.swimUp()">Swim back to the mountain</button>')
   }else if(upTop(r)&&r.travel&&!step(r))panel.insertAdjacentHTML('beforeend','<button onclick="PalaceQuests.begin()">Go to the Dragon Palace first</button>')

@@ -59,6 +59,17 @@ const gameHUD=(()=>{
   bannerTimer=setTimeout(()=>{campBanner.classList.add('fade');bannerTimer=setTimeout(()=>{campBanner.hidden=true},380)},2200)
  }
 
+ // The long bar of a boss, under Wukong's own bars, once the title of the fight has gone.
+ const bossBox=document.createElement('div');bossBox.id='bossBar';bossBox.hidden=true;bossBox.innerHTML='<strong></strong><div><i></i></div>';campBanner.after(bossBox)
+ function bossBar(r){
+  const f=!r.travel&&!r.hall&&r.foes?.find(f=>f.boss&&f.max>1),show=!!f&&campBanner.hidden
+  if(bossBox.hidden===show)bossBox.hidden=!show
+  if(!show)return
+  text(bossBox.firstChild,r.roam?.pack?.name||(r.wave===10?'Demon King of Havoc':r.zoneName||Fighter.target?.(r)?.name||'Boss'))
+  const w=Math.max(0,Math.min(100,100*f.hp/f.max)).toFixed(1)+'%',i=bossBox.lastChild.firstChild
+  if(i.style.width!==w)i.style.width=w
+ }
+
  function expand(open){
   if(open===!details.hidden)return
   details.hidden=!open
@@ -104,6 +115,7 @@ const gameHUD=(()=>{
  const qiSkill=k=>QI.find(q=>q.id===k)
  // Loadout storage keeps the 2 active skill diamonds (left/right, ids 5..13 and 15..17)
  // plus Basic(0) & Stone(14) in the 5-slot array so Fighter.normalize never rejects saved loadouts!
+ const QI_ABOUT={sunder:'Crack the ground ahead. Hits and stuns enemies in front of you.',pillar:'Raise a stone pillar that hurts and blocks enemies.',decoy:'Leave a stone copy that enemies attack instead of you.'}
  const CARD_GAP=16,CARD_MAX=1000 // start screen card: space left under it, tallest it may get
  const storage='wukong25_loadout_v1'
  let skillPair=[null,null],stamp='',lastAnimal,hold
@@ -117,7 +129,7 @@ const gameHUD=(()=>{
 
  const namesForSlots=()=>[...moves,...arts.map(a=>a[1]),...forms72.map(f=>f[0]),'Stone',...QI.map(q=>q.name)]
  function requirement(k){
-  if(k<5)return retiredMove(k)?'Retired':formStage>=2&&k?'Early forms only':stats.n<cost[k]?cost[k]+' habits':''
+  if(k<5)return retiredMove(k)?'Retired':formStage>=2&&k?'Early forms only':stats.n<cost[k]?many(cost[k],'habit'):''
   return k<11?lockReason(k-5):k<14?formLock(k-11):''   // Stone and Qi skills are always open
  }
  function current(){
@@ -147,6 +159,8 @@ const gameHUD=(()=>{
    const qi=qiSkill(k),stuck=other&&!!run.fighter?.locked
    b.disabled=stuck
    b.textContent=labels[k]+(cur?' ✓':stuck?' · In use':other?' ⇄':qi?' · '+qi.cost+' Qi':'')
+   const about=qi?QI_ABOUT[qi.key]:k<11?arts[k-5]?.[3]:'Take animal form for 10 seconds.'
+   if(about){const s=document.createElement('small');s.textContent=about;b.append(s)}
    b.onclick=()=>{
     if(lockedIn())return
     if(other)skillPair[1-slotIdx]=skillPair[slotIdx]
@@ -346,7 +360,7 @@ const gameHUD=(()=>{
    if(editor)combat(r)
    if(special)return
    const stage=r.wave+(r.travel?1:0)
-   showQi(r)
+   showQi(r);bossBar(r)
    text(staff.lastChild,r.hp+' / '+stats.hp)
    const pct=Math.min(100,Math.max(0,100*r.hp/stats.hp))+'%'
    if(staff.firstChild.style.width!==pct)staff.firstChild.style.width=pct
@@ -354,7 +368,7 @@ const gameHUD=(()=>{
    text(place.firstChild,location.replace('Flower-Fruit Mountain','Flower-Fruit Mtn'))
    if(!r.travel){
     const area=r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'
-    text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+(r.roam?.pack?.sea?'':stage+'/10 · ')+area)
+    text(place.lastChild,' · '+(r.roam?.pack?.sea?'':stage+'/10 · ')+area)
     if(place.title!==area)place.title=area
     const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
     text(el('damage'),(shaken()?'SHAKEN · ':'')+timer+'Damage  '+(r.damage||0))

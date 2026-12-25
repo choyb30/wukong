@@ -198,11 +198,11 @@ function cultivationView(){
  const fighting=!db.checkpoint||db.checkpoint.fighter,state=WukongHabitProgression.getCultivationState(fighting?Fighter.habitXP():xp,level,fighting?Math.max(4,cleared):cleared)
  const aura=WukongHabitProgression.getDailyAura(db.days,key),pct=n=>Math.round(Math.abs(n-1)*100);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
  const effects={rusty:'+'+pct(aura.dmgTakenMult)+'% damage taken',neutral:'Standard attack and defence',cultivated:'+'+pct(aura.atkMult)+'% attack · −'+pct(aura.dmgTakenMult)+'% damage taken'}
- box.innerHTML='<div class=row><small>CULTIVATION</small><b>'+aura.label+'</b></div>'+
+ box.innerHTML='<div class=row><small>TITLE</small><b>'+aura.label+'</b></div>'+
   '<h3>'+state.activeForm.name+'</h3><span>'+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'</span>'+
   '<p>Habit Qi · '+db.habitQi+' · Earn 10 per new daily check for the seal above Water Curtain Falls.</p>'+
   '<progress aria-label="Cultivation progress" value="'+state.progressPct+'" max="100"></progress>'+
-  '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next rank')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
+  '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next title')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
   '<p>'+esc((fighting&&state.bottlenecked&&cleared<8?'Clear the eighth stage to release banked Qi.':state.hint))+'</p>'
 }
 let habitStorageProblem=false
@@ -545,7 +545,7 @@ function habitPowerHTML(){
  pillarBonus.c=null;const pb=pillarBonus()
  const s={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+loadoutExtra().def+pb.hp,atk:12+n+formStage*2+equipped(0)[2]+loadoutExtra().atk}
  const milestones=['Swift hands · faster attacks','Heavy blows · double damage','Jade heart · heal on kills','Wind step · faster movement','Sun shield · halve damage']
- return '<div class="hpCard"><div class="hpHead"><small>HABIT POWER · '+n+' COMPLETED</small><div class="hpPills"><span>♥ '+s.hp+' HP</span><span>✦ '+s.atk+' ATK</span></div></div><p class="hpSub">Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+(pb.L.body+pb.L.mind+pb.L.spirit?'<div class="hpRow hpPillar"><span>Pillars · Body '+pb.L.body+' · Mind '+pb.L.mind+' · Spirit '+pb.L.spirit+'</span><b>+'+pb.hp+' HP · '+Math.round(pb.crit*100)+'% crit · +'+pb.brews+' brew</b></div>':'')+milestones.map((t,i)=>{const on=s.n>=[1,3,5,8,12][i];return '<div class="hpRow'+(on?' on':'')+'"><span>'+t+'</span><b>'+(on?'Active':[1,3,5,8,12][i]+' habits')+'</b></div>'}).join('')+'</div>'
+ return '<div class="hpCard"><div class="hpHead"><small>HABIT POWER · '+n+' COMPLETED</small><div class="hpPills"><span>♥ '+s.hp+' HP</span><span>✦ '+s.atk+' ATK</span></div></div><p class="hpSub">Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+(pb.L.body+pb.L.mind+pb.L.spirit?'<div class="hpRow hpPillar"><span>Pillars · Body '+pb.L.body+' · Mind '+pb.L.mind+' · Spirit '+pb.L.spirit+'</span><b>+'+pb.hp+' HP · '+Math.round(pb.crit*100)+'% crit · +'+pb.brews+' brew</b></div>':'')+milestones.map((t,i)=>{const on=s.n>=[1,3,5,8,12][i];return '<div class="hpRow'+(on?' on':'')+'"><span>'+t+'</span><b>'+(on?'Active':many([1,3,5,8,12][i],'habit'))+'</b></div>'}).join('')+'</div>'
 }
 function evolution(){
  const nextXp=levels[stage+1]
@@ -560,7 +560,7 @@ function evolution(){
  }).join('')
  popup('<div class="evoModal"><small class="dlgKicker">CULTIVATION PATH</small><h2>Evolution</h2><div class="evoStrip">'+strip+'</div>'+(nextXp?'<div class="evoProg"><div class="row"><small>'+names[stage]+' → '+names[stage+1]+'</small><b>'+xp+' / '+nextXp+' XP</b></div><progress value="'+pct+'" max="100"></progress></div>':'<div class="evoProg"><small>Peak Enlightenment Reached · '+xp+' XP</small></div>')+'<div class="evoList">'+rows+'</div></div>')
 }
-function historyView(){popup('<small class="dlgKicker">CHRONICLE</small><h2>Journey history</h2><p>'+db.wins+' victories · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class=track>'+esc(k)+'<span>'+db.days[k].done.length+' habits · '+db.days[k].log[0]+'h · '+db.days[k].log[1]+' kcal</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
+function historyView(){popup('<small class="dlgKicker">CHRONICLE</small><h2>Journey history</h2><p>'+many(db.wins,'victory','victories')+' · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class=track>'+esc(k)+'<span>'+many(db.days[k].done.length,'habit')+' · '+db.days[k].log[0]+'h · '+db.days[k].log[1]+' kcal</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
 function edit(mode){
 let prefs=mode===2,ids=prefs?[0,1,2,3,4]:mode?[1,2,3,4]:[0]
 popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition','Daily goals'][mode]+'</h2><p>'+(mode?'Enter daily totals. Earn 5 XP per nutrition target within 10%. Goals are editable examples.':'Earn 20 XP for reaching your sleep goal.')+'</p><form>'+ids.map(i=>'<label>'+units[i]+'<input required type=number step=0.1 min="'+(prefs?.1:0)+'" max="'+(i?99999:24)+'" value="'+(prefs?db.goals:day.log)[i]+'"></label>').join('')+(prefs?'<p>One habit per line. Renaming removes today’s checkmark.</p><textarea required>'+esc(db.tasks.join('\n'))+'</textarea>':'')+'<button>Save</button></form>')
@@ -656,6 +656,7 @@ function acceptStory(){
  if(!pendingOffer(r)||r.offered!==r.wave||!inReach(r,r.land.route.offers[r.wave]))return
  r.offered=null;r.action='';r.nearNpc=null
  r.collected.push(100+r.wave)
+ if(STAYS.includes(r.wave)&&!r.subzone)r.giver={...r.land.route.offers[r.wave],wave:r.wave}
  // Talking to the giver also counts as meeting the escort, teacher or scout.
  const contact=({2:83,5:85,8:86})[r.wave]
  if(contact&&!r.collected.includes(contact))r.collected.push(contact)
@@ -667,6 +668,20 @@ function acceptStory(){
 }
 // Who stands at each quest offer (same order as storySpeakers): a villager's painting, or one of the troop and whether in the special pose.
 const ROLE_FOLK={elder:1,fisher:1},OFFER_BODY={0:['elder'],1:['fisher'],2:['pale',true],3:['elder'],4:['scout',true],8:['scout'],9:['elder']}
+// Whoever gave the quest stays where he is until Wukong has walked off, instead of vanishing.
+const STAYS=[0,1,3,9]                   // the quests whose giver is a villager with nowhere to be
+function drawGiver(r,cy){
+ const g=r.giver;if(!g)return
+ if(r.subzone||r.wave!==g.wave||Math.hypot(r.px-g.x,r.py-g.y)>900){r.giver=null;return}
+ const x=g.x-r.px+200,y=g.y-r.py+cy
+ c.save();giverBody(r,x,y,r.px<g.x);c.restore()
+}
+function giverBody(r,x,y,left){
+ const [who,special]=OFFER_BODY[r.wave]||[]
+ if(ROLE_FOLK[who]){c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+5,25,8,0,0,7);c.fill();folkBody(who,x,y+4,r.time||0,false,left)}
+ else if(who)Troop.draw(c,who,x,y+4,{face:left?-1:1,special,time:r.time})
+ return !!who
+}
 function drawOffer(r,q,x,y){
  if(x< -40||x>440||y<70||y>gameHUD.height+42)return
  c.save()
@@ -675,13 +690,12 @@ function drawOffer(r,q,x,y){
   const portrait=castPortrait(0,0)
   if(portrait)c.drawImage(portrait,x-30,y-60,60,60)
  }else{
-  const [who,special]=OFFER_BODY[r.wave]||[],left=r.px<q.point.x
-  if(ROLE_FOLK[who]){c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+5,25,8,0,0,7);c.fill();folkBody(who,x,y+4,r.time||0,false,left)}
-  else if(who)Troop.draw(c,who,x,y+4,{face:left?-1:1,special,time:r.time})
-  else{   // the Senior Disciple has no painting yet
+  const left=r.px<q.point.x
+  if(!giverBody(r,x,y,left)){   // the Senior Disciple has no painting yet
    c.translate(x,y);c.scale(.78,.78);babySprite({...r,x:0,y:-18,face:left?-1:1,walk:0});c.restore();c.save()
   }
  }
+ if(r.offered===r.wave){c.restore();return}   // his card is open: his name is on it already
  const by=y-(ROLE_FOLK[OFFER_BODY[r.wave]?.[0]]?116:71)+Math.sin(r.time*3)*3
  circle(x,by,15,'#422815');c.lineWidth=2;circle(x,by,15,'#ffd166',true)
  c.textAlign='center';c.font='bold 20px system-ui';c.fillStyle='#ffe294';c.fillText('!',x,by+7)
@@ -726,7 +740,7 @@ function refreshStats(inBag=false){
  $('sandbox').hidden=!freeMode||!!mountainReplay
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
  const old=stats
- $('gearSummary').innerHTML='<div><small>'+n+' HABITS · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
+ $('gearSummary').innerHTML='<div><small>'+many(n,'HABIT','HABITS')+' · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
  pillarBonus.c=null;const pb=pillarBonus()
  stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+loadoutExtra().def+pb.hp,atk:12+n+formStage*2+equipped(0)[2]+loadoutExtra().atk}
  if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1);if(run?.fighter&&run.combat)Object.assign(run.combat,Fighter.rank())
@@ -858,7 +872,7 @@ function route(){
 function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();drag=null;keys.clear();menu()}
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
- panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
+ panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
   // The place name is already the page heading, so the card only names the next goal.
   '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
@@ -1457,13 +1471,17 @@ function paintedBody(f,r,size){
 // a monkey charm worth +2% power (saved as collected ids 50-52). Losing or running
 // just sends Wukong back to the trail, so the quest itself is never reset.
 const roamSegments=[0,3,6]
+const GIVER_ROOM=480               // patrols on the first stretch of road keep this far from Old Fisher (map steps)
 function roamPack(r,k){
  const nodes=r.land.nodes,i=roamSegments[k],a=nodes[i],b=nodes[i+1]
  const len=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/len,uy=(b.y-a.y)/len
  const s=Math.min(stages,r.wave+1),l=arenaWins()
+ const reach=Math.min(320,len*.3),giver=k===0&&r.land.route?.fisher
+ // Down the road from Old Fisher, not on top of him.
+ const mid=giver?Math.min(len/2,(giver.x-a.x)*ux+(giver.y-a.y)*uy-GIVER_ROOM-reach):len/2
  const hp=onFirstMap()?28:Math.ceil((40+8*l)*(1+.18*(s-1)+.016*(s-1)**2)*.6)
  const foes=enlist(r,roamFoes(2,hp),k)
- return {k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ux,uy,reach:Math.min(320,len*.3),phase:k*2.1,foes,gone:false}
+ return {k,cx:a.x+ux*mid,cy:a.y+uy*mid,ux,uy,reach,phase:k*2.1,foes,gone:false}
 }
 function roamFoes(count,hp){
  return Array.from({length:count},(_,j)=>({
@@ -1490,7 +1508,7 @@ function openingPacks(m,r){
  return [
   [hill,-127,-267,0,1,'Hill patrol'],
   [court,-360,-10,0,1,'Courtyard patrol'],   // on the grass west of the hamlet, clear of the river
-  [fisher,-163,-79,.64,-.77,'Fisher’s trail']
+  [fisher,-430,0,0,1,'Fisher’s trail']   // in the grass west of him, out of sight while you talk
  ].map(([o,x,y,ux,uy,name],i)=>({
   name,cx:o.x+x,cy:o.y+y,ux,uy,phase:i*2.1,foes:enlist(r,roamFoes(4,24),i,name),step:patrolStep(r),gone:false
  }))
@@ -1739,6 +1757,7 @@ function quest(r){
 }
 // Slot 0 is the weapon, slot 1 the chest. Numbers live in LOADOUT (habit-progression-addon.js).
 const gearSlots=['weapon','chest'],gear=gearSlots.map(WukongHabitProgression.gearRows)
+function many(n,word,more=word+'s'){return n+' '+(n===1?word:more)}
 function habitsDone(){return Object.values(db.days).reduce((a,d)=>a+d.done.length,0)}
 function gearLimit(story=!freeMode){
  return story&&db.wins===0?WukongHabitProgression.getMaxGearIndex(db.wins):gear[0].length-1
@@ -4898,7 +4917,7 @@ function mission(r){
   return {type:'rescue',title,via:[],point,route:k.openingPaths[+found],
    label:found?'Peach court · 1/2':'Flower-Fruit Hill · 0/2',
    detail:found?(local?'Search under the peach tree on the left. Tap Lift branch when you reach her.':'“My sister ran to the peach tree!” Return to camp, then follow the northeast trail to the courtyard.'):
-    (local?'Look for pink flowers east of the shrine. Walk over and tap Reassure.':'Take the west path from camp. Follow its bend south to Flower-Fruit Hill shrine.')}
+    (local?'Look for pink flowers east of the shrine. Walk over and tap Reassure.':'Take the west path from camp. It bends north and climbs to Flower-Fruit Hill shrine.')}
  }
  switch(type){
  case 'gather':{
@@ -5507,7 +5526,7 @@ function objectiveView(r,q,cy){
   }
   if(q.type==='rescue'&&!inReach(r,q.point,68)&&!r.travel.auto){c.restore();return}
   c.lineWidth=2;circle(x,y,22+3*Math.sin(r.time*4),'#ffe787',true)
-  c.fillStyle='#ffe787';c.font='bold 19px system-ui';c.textAlign='center';c.fillText('◆',x,y-(q.type==='cave'?84:47))
+  c.fillStyle='#ffe787';c.font='bold 19px system-ui';c.textAlign='center';c.fillText('◆',x,y-(q.tall||(q.type==='cave'?84:47)))
  }
  c.restore()
 }
@@ -6553,19 +6572,20 @@ function travelHUD(r,m,n,h,cy,q){
  if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
  if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
  if(r.subzone&&r.travel.full)return zoneMap(r).atlasView(r,q,h)
- if(!gameHUD.live&&r.localGoal)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
+ if(!r.travel.full)drawGiver(r,cy)
+ if(!gameHUD.live&&r.localGoal&&!r.travel.full)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
  else if(q){
   objectiveView(r,q,cy)
-  if(!gameHUD.live)mapLabel(200,65,q.label)
+  if(!gameHUD.live&&!r.travel.full)mapLabel(200,65,q.label)
  }
  const target=r.localGoal||q?.point||n,dx=target.x-r.px,dy=target.y-r.py,len=Math.hypot(dx,dy)
  // No arrow to the quest: the Guiding wind shows the way when asked (Hayden, 2026-12-23).
- if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(r.wave+1)+' / 10',234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
+ if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(q?.type==='palace'?q.number:(r.wave+1)+' / 10'),234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
  if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)
  if(r.zoneUntil>r.time&&!(r.notice>r.time))placeLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
- if(r.notice>r.time&&!(r.subzone&&r.trial)){
+ if(active&&r.notice>r.time&&!(r.subzone&&r.trial)){   // never over the pause screen or a card
   const byStone=m.wild&&Math.hypot(r.px-m.wild.stone.x,r.py-m.wild.stone.y)<245
   mapLabel(200,gameHUD.live?cy+58:byStone?Math.min(430,h-200):310,r.message)
  }
@@ -6884,7 +6904,7 @@ const forms72=[
 const clampX=x=>Math.max(0,Math.min(edge,x)),clampY=y=>Math.max(0,Math.min(edge,y))
 function formLock(i){
  const [,stage,count]=forms72[i]
- return formStage<stage?names[stage]:stats.n<count?count+' habits':''
+ return formStage<stage?names[stage]:stats.n<count?many(count,'habit'):''
 }
 function formBar(){
  const r=run
@@ -6988,11 +7008,12 @@ function captainMark(top){
  c.fillStyle='#ffd873';c.beginPath();c.arc(-1,-8,2.6,0,7);c.fill();c.restore()
 }
 function foeInfo(f,size){
+ const big=f.boss&&run&&!run.travel&&!run.hall   // a boss has the long bar at the top of the screen (bossBar in game-hud.js)
  const plan=f.plan||HavocBoss.tell(f),wind=!!plan
  const top=MobAnim.top(f,size)??-size*.61-6-(f.dash?.type==="leap"?size*.55*Math.sin(f.dash.t/.32*Math.PI):0)
  if(f.captain&&!f.plan&&!f.returning)captainMark(top)
- c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
- c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)
+ if(!big){c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
+ c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)}
  if(f.returning){c.fillStyle='#b7ffe2';c.font='bold 14px system-ui';c.fillText('↩',-6,top-3)}
  if(wind){c.fillStyle='#ffe28e';c.scale(1,1);c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#4c1414';const wide=Math.max(56,plan.label.length*7.6+8);c.fillRect(-wide/2,top-15,wide,15);c.fillStyle='#ffe998';c.fillText(plan.label.toUpperCase(),0,top-3)}
 }
@@ -7096,7 +7117,7 @@ const requiredStage=[1,2,2,3,4,4]
 function lockReason(i){
  const min=requiredStage[i]
  if(formStage<min)return names[min]
- return stats.n<arts[i][4]?arts[i][4]+' habits':''
+ return stats.n<arts[i][4]?many(arts[i][4],'habit'):''
 }
 function skillbar(){
  stoneButton()
@@ -8066,16 +8087,16 @@ const HabitQi=(()=>{
     ctx.lineCap='round';ctx.lineJoin='round'
     for(const pts of cr.branches){
      const segs=Math.max(1,Math.floor((pts.length-1)*grow))
-     // Dark earth trench
-     ctx.strokeStyle='rgba(36,22,10,'+(fade*.82).toFixed(3)+')';ctx.lineWidth=6.5
-     ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y)
-     for(let i=1;i<=segs;i++)ctx.lineTo(pts[i].x,pts[i].y)
-     ctx.stroke()
-     // Luminous jade-gold core crack
-     ctx.strokeStyle='rgba(110,255,204,'+(fade*.9).toFixed(3)+')';ctx.lineWidth=3.0
-     ctx.stroke()
-     ctx.strokeStyle='rgba(255,244,174,'+(fade*.85).toFixed(3)+')';ctx.lineWidth=1.4
-     ctx.stroke()
+     // Washes of loose earth and jade light, wide at his fists and thin at the tip. No dark outline (Hayden's rule).
+     for(const [wide,col,a] of [[15,'150,112,66',.2],[9,'112,196,160',.3],[4.6,'150,226,190',.62],[1.8,'255,246,206',.8]]){
+      const half=[],back=[]
+      for(let i=0;i<=segs;i++){
+       const p=pts[i],q=pts[Math.min(segs,i+1)],o=pts[Math.max(0,i-1)],len=Math.hypot(q.x-o.x,q.y-o.y)||1
+       const w=wide/2*(1-i/segs)**.8*(i?1:.7),nx=-(q.y-o.y)/len*w,ny=(q.x-o.x)/len*w
+       half.push([p.x+nx,p.y+ny]);back.unshift([p.x-nx,p.y-ny])
+      }
+      ctx.fillStyle='rgba('+col+','+(fade*a).toFixed(3)+')';ctx.beginPath();for(const [x,y] of half.concat(back))ctx.lineTo(x,y);ctx.closePath();ctx.fill()
+     }
     }
     // Impact glow core
     const rg=ctx.createRadialGradient(cr.x,cr.y,2,cr.x,cr.y,36)
@@ -9812,7 +9833,7 @@ const southCamp=(()=>{
   if(o.patch!=null)return (o.patch%2?'Cut a blade of silvergrass.':'Gather ripe jujube berries.')+(freeMode?' Fresh plants return tomorrow.':' Log a habit on a later day to regrow it.')
   return ({
    lin:'Learn Lin’s recipe for a tonic that heals 35 HP.',
-   pot:'Brew one berry with one blade of silvergrass. You have '+b.berries+' berries and '+b.grass+' grass.',
+   pot:'Brew one berry with one blade of silvergrass. You have '+many(b.berries,'berry','berries')+' and '+many(b.grass,'blade')+' of silvergrass.',
    mei:r.localJob===1?'Return the stolen pack for 15 copper and a ginseng root.':r.localJob===2?'Ask Mei about the singing chest.':'Trade berries and silvergrass with Mei.',
    board:'Read the bounty beside the caravan. Mei needs her pack back.',
    track1:'Search west of the caravan for a scrap of red silk.',
@@ -10073,9 +10094,9 @@ const satchel=(()=>{
   if(wallet().tonic)out.push({key:'tonic',name:'Lin’s Tonic',icon:24,rank:'jade',category:'Herbs',count:wallet().tonic,heal:35,desc:'Brewed with silvergrass and berries.'})
   const n=habitsDone()
   gear.forEach((list,slot)=>list.forEach(([name,need,value],index)=>{
-   if(need>n||index>gearLimit(true))return
+   if(need>n||index>gearLimit(true)||!slot&&!index)return   // bare fists are not a thing in a bag
    out.push({key:'gear'+slot+index,name,icon:slot?11:index<2?9:10,rank:index>=4?'celestial':index>=2?'jade':'',
-    slot,index,category:'Gear',count:1,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack')+'. '+(need?'Unlocked at '+need+' habit checks.':'Available from the start.')})
+    slot,index,category:'Gear',count:1,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack')+'. '+(need?'Unlocked at '+many(need,'habit check')+'.':'Available from the start.')})
   }))
   return out
  }

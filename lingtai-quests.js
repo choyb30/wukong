@@ -28,7 +28,7 @@ const LingtaiQuests=(()=>{
  function objective(r){
   if(!on(r)||r.wave<5||r.wave>7)return null
   const g=mind(r),title=mountainStages[r.wave][1]
-  if(r.wave===5)return task(title,RING,'Beat the top pupil','He waits in the ring in the middle of the training yard. Walk up to him and tap Fight.')
+  if(r.wave===5)return task(title,RING,'Beat the top pupil','He waits in the ring in the middle of the training yard. Walk up to him and tap Fight.',{tall:112})
   if(r.wave===6){
    if(g.leaves?.length){const [x,y]=g.leaves[0];return task(title,g.leafSpot?.x===x?g.leafSpot:(g.leafSpot={x,y}),'Sweep the yard · '+(LEAVES.length-g.leaves.length)+'/'+LEAVES.length,'Wrong answer, so you get the broom. Walk over the piles of leaves in the training yard. Then think again.')}
    if(id(132))return task(title,TABLE,'Answer in the sand','The paper under the gate says: “A slanting moon holds three stars. Name what every student must master first.” Lay your answer on the sand table in front of the teaching hall.')
@@ -254,7 +254,7 @@ const LingtaiQuests=(()=>{
   if(w===5){
    if(scene!=='name')list.push(someone('master',lingtai.offers[0].x,lingtai.offers[0].y))
    if(!ring&&scene!=='duel'&&scene!=='beaten'&&!id(116))list.push(top(RING.x+(id(105)?0:28),RING.y+18,'STAND',r.px<RING.x))
-   list.push(someone(fighting?'cheer':'clap',688,1690),someone(fighting?'clap':'stand',1130,1682,true),someone(fighting?'cheer':'sweep',1206,2020,true),someone('stand',1570,1410))
+   list.push(someone(fighting?'cheer':'clap',688,1690),someone(fighting?'clap':'stand',1086,1672,true),someone(fighting?'cheer':'sweep',1206,2020,true),someone('stand',1570,1410))
   }else if(w===6){
    if(!id(106)&&scene!=='taps')list.push(someone('master',lingtai.offers[1].x,lingtai.offers[1].y))
    if(id(106)||scene==='taps')for(const t of talkers(r))list.push(t.top?top(t.x,t.y,'LOW',true):someone(t.name==='The cook'?'stand':'sweep',t.x,t.y,t.x<800))
