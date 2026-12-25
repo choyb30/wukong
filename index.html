@@ -146,6 +146,31 @@ main{margin:30px auto 10px}
  .actions{margin-top:auto;gap:6px}
  .actions button,.actions:has(#buy:not([hidden])) button{font-size:clamp(11px,1.65cqw,15px);height:41px}
 }
+/* Lines instead of pictures: what a quest needs, and what is not in the bag */
+#grid{grid-auto-rows:max-content!important;align-content:start;scroll-snap-type:none!important}
+#grid h3,#grid .row,#grid .calm{grid-column:1/-1}
+#grid h3{margin:1.4cqw 0 0;font:700 max(12px,3.5cqw) Georgia,serif;color:#7a3a1c;display:flex;align-items:center;gap:2cqw}
+#grid h3:after{content:'';flex:1;height:1px;background:#9f662e70}
+#grid h3:first-child{margin-top:0}
+.row{display:flex;align-items:center;gap:2cqw;text-align:left;padding:1.7cqw 2.2cqw;min-height:44px;border-radius:1.6cqw;background:#fff9e58c;box-shadow:inset 0 0 0 1px #b38952a0}
+.row.now{background:linear-gradient(#fffbe6,#f7e3b4);box-shadow:inset 0 0 0 .4cqw #d39a45}
+.row[aria-pressed=true]{box-shadow:inset 0 0 0 .55cqw #c98a26,0 0 2cqw #ffb00088}
+.row .tile{width:10cqw;flex:none}
+.row .say{flex:1;min-width:0}
+.row b{display:block;font-size:max(12.5px,3.5cqw);line-height:1.15}
+.row small{display:block;font-size:max(11.5px,3.1cqw);line-height:1.2;color:#5b3d22;margin-top:.4cqw}
+.row .count{flex:none;font-weight:700;font-size:max(12px,3.5cqw);color:#7a3a1c;white-space:nowrap}
+.row.now .count{background:#22594d;color:#fff5d2;border-radius:2cqw;padding:.8cqw 1.8cqw}
+.calm{font-size:max(12px,3.3cqw);color:#5b3d22;padding:.4cqw 0 .6cqw}
+.none{display:grid;place-items:center;background:#e9d5ab;box-shadow:inset 0 0 0 .36cqw #a87a4b80}
+.none b{font:700 5cqw Georgia,serif;color:#8a5a30}
+.actions{min-height:43px}
+.actions:has(#use[hidden]),.actions:has(#pin[hidden]){grid-template-columns:1fr!important}
+.actions:has(#use[hidden]):has(#buy:not([hidden])):has(#pin:not([hidden])){grid-template-columns:1fr 1fr!important}
+@media (orientation:landscape) and (max-height:640px){
+ .row{padding:5px 8px;gap:8px;border-radius:7px}.row .tile{width:36px}.row b,.row .count,#grid h3{font-size:13px}.row small,.calm{font-size:11.5px}
+ .row.now .count{padding:3px 7px;border-radius:8px}#grid h3{gap:8px;margin-top:4px}.none b{font-size:17px}
+}
 @media(orientation:landscape) and (max-width:690px){
  nav .art,.all,.summary #picture{display:none}
  .summary{grid-template-columns:1fr}

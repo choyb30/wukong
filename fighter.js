@@ -228,6 +228,7 @@ const Fighter=(()=>{
    r.message='Next wave · Stage '+(r.wave+1);r.notice=r.time+1.9
   }
   prepare(r);checkpoint(r);deck()
+  if(r.wave===o.last&&satchel.got('fort'+o.id))r.notice=0
  }
  // Nutrition, sleep and earlier region rewards do not count as completed habits.
  function habitXP(){

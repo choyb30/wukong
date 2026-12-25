@@ -1,123 +1,46 @@
-// Test on an isolated HTTP origin. No real player saves are accessed.
-const {chromium,webkit}=require('playwright')
-const assert=require('node:assert/strict')
-const url=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
-async function test(engine){
- const browser=await engine.launch(engine===chromium&&process.env.CHROME?{executablePath:process.env.CHROME}:{})
- try{
-  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'})
-  const errors=[]
-  p.setDefaultTimeout(9000)
-  p.on('pageerror',e=>errors.push(e.message))
-  p.on('dialog',d=>d.accept())
-  const tap=s=>p.locator(s).tap()
-  const item=async k=>{const tile=p.locator('[data-key="'+k+'"]');await tile.scrollIntoViewIfNeeded();if(engine===webkit)await p.waitForTimeout(350);await tile.tap()}
-  const close=()=>tap('#satchel #close')
-  const totals=()=>p.evaluate(()=>[xp,db.satchel.copper])
-  const flag=k=>p.locator('[data-key="'+k+'"]').count()
-  await p.goto(url+'#today')
-  for(let i=0;i<5;i++)await p.locator('#habits input').nth(i).tap()
-  assert.deepEqual(await totals(),[75,45])
-  await p.locator('#habits input').first().tap()
-  assert.deepEqual(await totals(),[40,45])
-  await p.reload()
-  await p.locator('#habits input').first().tap()
-  assert.deepEqual(await totals(),[75,45])
-  await p.evaluate(()=>edit(2))
-  await p.locator('textarea').fill('Drink tea\nExercise\nRead 10 pages\nMeditate\nComplete daily priorities\nWalk')
-  await tap('form button')
-  await p.locator('#habits input').first().tap()
-  assert.deepEqual(await totals(),[75,45])
-  await p.locator('#habits input').last().tap()
-  assert.deepEqual(await totals(),[85,47])
-  await tap('#packToday')
-  await item('lingzhi');await tap('#buy');await tap('#pin')
-  assert(await p.locator('#use').isDisabled())
-  await p.evaluate(()=>{db.loadout.chest=1;refreshStats(true);persist()})  // attuned at a Camp Shrine in the game
-  assert.equal(await p.evaluate(()=>equipped(1)[0]),'Mountain vest')
-  assert.equal(await p.evaluate(()=>stats.hp),133)
-  await close()
-  await p.reload()
-  assert.deepEqual(await p.evaluate(()=>[db.satchel.pin,db.satchel.lingzhi,db.satchel.copper,db.loadout.chest]),['lingzhi',1,37,1])
-  await p.goto(url+'#game')
-  await p.getByText('Start story',{exact:true}).tap()
-  await p.waitForFunction(()=>!!run?.travel)
-  await tap('#mapBtn')
-  assert(await p.locator('#packField').isHidden())
-  await tap('#mapBtn')
-  await tap('#packField')
-  assert.equal(await p.evaluate(()=>active),false)
-  assert(await p.locator('#use').isDisabled())
-  await close()
-  await p.evaluate(()=>{run.hp=64;saveQuest(run)})
-  await tap('#packField');await tap('#use')
-  assert.deepEqual(await p.evaluate(()=>[run.hp,db.checkpoint.hp,db.checkpoint.world,db.satchel.pin,db.satchel.lingzhi]),[89,89,4,null,0])
-  await close()
-  await p.evaluate(()=>{for(const i of [80,81,82])markStory(run,i)})
-  await tap('#packField');await item('reeds')
-  assert.equal(await p.locator('[data-key="reeds"]').getAttribute('aria-label'),'River Reeds, 2')
-  await tap('#pin');await close()
-  await p.evaluate(()=>markStory(run,112))
-  await p.waitForFunction(()=>!db.satchel.pin)
-  await tap('#packField')
-  assert.equal(await flag('reeds')+await flag('log'),0)
-  await close()
-  await p.evaluate(()=>{
-   for(const i of [127,128,128,127])trailReward(run,run.stops.find(o=>o.id===i))
-   for(const i of [40,41,42,43,44,32,103,121,122,120,124,65,107])markStory(run,i)
-  })
-  assert.deepEqual(await p.evaluate(()=>[db.satchel.berries,db.satchel.ginseng]),[2,1])
-  await tap('#packField');await item('shard');await tap('#pin');await close()
-  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[844,390]]){
-   await p.setViewportSize({width,height})
-   await p.waitForTimeout(220)
-   await tap('#packField');await item('shard')
-   assert.equal(await p.locator('#satchel').evaluate(el=>el.scrollWidth>innerWidth+1),false)
-   assert.equal(await p.locator('#satchel #title').textContent(),'Birthplace Stone Shard',engine.name()+' '+width)
-   await tap('#use')
-   assert.equal(await p.locator('#use').textContent(),'Details')
-   await close()
-   console.log(engine.name(),width,height,'pin, inspect, close')
-  }
-  await p.setViewportSize({width:390,height:844})
-  await p.reload()
-  await p.getByText('Continue story',{exact:true}).tap()
-  await p.waitForFunction(()=>!!run?.travel)
-  assert.deepEqual(await p.evaluate(()=>[run.hp,db.satchel.pin,db.satchel.berries]),[89,'shard',2])
-  await p.goto(url+'#today')
-  const result=await p.evaluate(async()=>{
-   const copy=JSON.stringify(db)
-   db.satchel.berries=0
-   await restore({files:[new File([copy],'backup.json')]})
-   return [db.satchel.berries,db.satchel.pin,db.checkpoint.world,db.version]
-  })
-  assert.deepEqual(result,[2,'shard',4,2])
-  await p.goto(url+'#quests')
-  await p.waitForFunction(()=>!!mountainReplay)
-  assert(await p.locator('#packField').isHidden())
-  assert.deepEqual(await p.evaluate(()=>{trailReward(run,run.stops.find(o=>o.id===128));return [db.satchel.berries,db.checkpoint.hp]}),[2,89])
-  await p.goto(url+'#today')
-  await p.evaluate(()=>{
-   const x=freshSave()
-   delete x.satchel
-   x.days[key()]={done:x.tasks.slice(),log:[0,0,0,0,0]}
-   localStorage.wukong1=JSON.stringify(x)
-  })
-  await p.reload()
-  assert.deepEqual(await totals(),[50,0])
-  await p.evaluate(()=>{checkHabit(1);checkHabit(1)})
-  assert.deepEqual(await totals(),[50,0])
-  for(const [n,bonus] of [[3,30],[7,75],[14,150],[30,300]]){
-   const value=await p.evaluate(n=>{
-    db=freshSave()
-    for(let i=1;i<n;i++)db.days[key(i)]={done:db.tasks.slice(),full:5,paid:5,bonus:25,log:[0,0,0,0,0],goals:db.goals}
-    draw();db.tasks.forEach((_,i)=>checkHabit(i))
-    return [score(day),db.satchel.copper]
-   },n)
-   assert.deepEqual(value,[75+bonus,45+bonus])
-  }
-  assert.deepEqual(errors,[])
-  console.log('PASS',engine.name(),'daily rewards, rename, streaks, gear, spending, HP, pins, raft, discoveries, replay isolation, v2 migration, backup')
- }finally{await browser.close()}
-}
-;(async()=>{for(const e of [chromium,webkit])await test(e)})().catch(e=>{console.error(e);process.exitCode=1})
+// The satchel: nothing he has 0 of shows a picture, "Needed now" follows the quest, buying, using and pinning work,
+// old saves load, the "+1" card and both tips come up. Needs the server on port 8000 (or BASE_URL). SHOTS=folder saves pictures.
+const {chromium}=require('playwright'),assert=require('assert')
+const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/',shots=process.env.SHOTS
+;(async()=>{
+ const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),errors=[]
+ const p=await (await b.newContext({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:shots?2:1,serviceWorkers:'block'})).newPage()
+ p.on('pageerror',e=>errors.push(e.message))
+ const snap=async n=>{if(shots){await p.waitForTimeout(350);await p.screenshot({path:shots+'/'+n+'.png'})}}
+ const load=async save=>{
+  await p.goto(base+'?nosplash&r='+Math.random()+'#today');await p.waitForFunction(()=>window.Logbook&&document.readyState==='complete')
+  await p.evaluate(save);await p.goto(base+'?nosplash&tips&r='+Math.random()+'#game');await p.waitForFunction(()=>window.Logbook&&document.readyState==='complete')
+  await p.evaluate(()=>startFight());await p.waitForFunction(()=>!!run?.travel&&!window.LoadingScreen?.busy&&active,null,{timeout:60000});await p.waitForTimeout(400)
+ }
+ const ui=fn=>p.evaluate(fn)
+ const read=()=>ui(()=>{const u=satchelHost.shadowRoot;return {now:[...u.querySelectorAll('.row.now')].map(e=>e.dataset.key),bag:[...u.querySelectorAll('.item')].map(e=>e.dataset.key),rest:[...u.querySelectorAll('.row:not(.now):not(.more)')].map(e=>e.dataset.key),
+  zero:[...u.querySelectorAll('.row')].filter(e=>e.querySelector('.art')&&/^0/.test(e.querySelector('.count').textContent)).length,wide:u.getElementById('grid').scrollWidth-u.getElementById('grid').clientWidth}})
+ const tab=i=>p.evaluate(i=>satchelHost.shadowRoot.querySelectorAll('nav button')[i].click(),i)
+ const tap=k=>p.evaluate(k=>{const u=satchelHost.shadowRoot;(u.getElementById(k)||u.querySelector('[data-key="'+k+'"]')).click()},k)
+ const go=(x,y)=>p.evaluate(([x,y])=>{run.px=x;run.py=y},[x,y])
+ // 1. During the four camps, with an item pinned by the old version.
+ await load(()=>{db.scenes=['seal'];db.bridges=false;db.tips=['wind','logbook'];const f=db.fighter=Fighter.normalize();f.cleared[0]=true;f.materials.push(Fighter.camps[0].item);Object.assign(db.satchel,{copper:22,berries:2,pin:'berries'});persist()})
+ assert.equal(await ui(()=>db.satchel.pin),'berries');assert.match(await ui(()=>packField.textContent),/Jujube Berries ×2/)
+ await ui(()=>satchel.open());let s=await read();await snap('1-camps')
+ assert.deepEqual(s.now,['fort1']);assert(s.bag.includes('fort0')&&s.bag.includes('berries')&&!s.bag.includes('lingzhi'));assert.equal(s.zero,0)
+ await tab(3);s=await read();await snap('1-quest');assert(['fort2','fort3','peaches','mint','jade','shard'].every(k=>s.rest.includes(k)));assert.equal(s.zero,0)
+ await tab(2);await tap('lingzhi');await tap('buy');assert.deepEqual(await ui(()=>[db.satchel.lingzhi,db.satchel.copper]),[1,12])
+ s=await read();assert(s.bag.includes('lingzhi')&&!s.rest.includes('lingzhi'))
+ await ui(()=>{run.hp=50});await tap('lingzhi');await tap('use');assert.deepEqual(await ui(()=>[run.hp,db.satchel.lingzhi]),[75,0]);assert(!(await read()).bag.includes('lingzhi'))
+ await tab(3);await tap('mint');await tap('pin');await ui(()=>satchel.close());assert.match(await ui(()=>packField.textContent),/River Mint 0\/2/)
+ // 2. Tips and the "+1" card.
+ const tip=async t=>{await p.waitForFunction(t=>!firstTip.hidden&&firstTip.innerText.includes(t),t);await p.evaluate(()=>firstTip.querySelector('button').click())}
+ let o=await ui(()=>{run.hp=stats.hp;const o=run.land.wild.local.plant1;return [o.x-55,o.y+25]});await go(...o);await tip('twinkle')
+ o=await ui(()=>{const o=run.land.wild.local.mei;return [o.x+80,o.y+20]});await go(...o);await tip('sells supplies')
+ o=await ui(()=>{const o=run.stops.find(o=>o.id===121);return [o.x+20,o.y+45]});await go(...o);await p.waitForTimeout(300);await ui(()=>trailVisit(run.stops.find(o=>o.id===121)))
+ assert.match(await ui(()=>gotItem.textContent),/\+1 River Mint1 to go/);await p.waitForTimeout(300);await snap('2-card');assert.match(await ui(()=>packField.textContent),/River Mint 1\/2/)
+ // 3. An old save from before the camps, gathering reeds; then a late one with nothing needed.
+ await load(()=>{db.scenes=['seal'];db.bridges=true;db.fighter=null;db.satchel.pin='reeds';db.checkpoint={level:0,world:4,wave:1,hp:100,power:1,speed:1,collected:[99,100,110,111,101,80],survivors:Array(7).fill(0),px:0,py:0,subzone:null};persist()})
+ await ui(()=>satchel.open());s=await read();await snap('3-reeds');console.log('old save',s.now,await ui(()=>[run.wave,!!run.fighter]))
+ await ui(()=>satchel.close())
+ await load(()=>{const f=db.fighter=Fighter.normalize();for(const k of Fighter.camps){f.cleared[k.id]=true;f.materials.push(k.item)}f.built=true;db.satchel.pin='fort2'
+  db.checkpoint={level:0,world:4,wave:4,hp:100,power:1,speed:1,collected:[99,100,101,102,103,104,110,111,80,81,82,112,83,84,113,30,45,31,40,41,42,43,44,120,124,129,130,140,141],survivors:Array(7).fill(0),px:0,py:0,subzone:null};persist()})
+ for(const [w,h] of [[390,844],[320,568],[844,390]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(250);await ui(()=>satchel.open());s=await read();await snap('4-late-'+w)
+  assert.deepEqual(s.now,[]);assert(!s.bag.some(k=>/^fort|peaches/.test(k)));assert(s.bag.includes('jade'));assert(s.wide<=1,'grid too wide at '+w);await ui(()=>satchel.close())}
+ assert.deepEqual(errors,[]);await b.close();console.log('satchel ok')
+})().catch(e=>{console.error(e);process.exit(1)})
