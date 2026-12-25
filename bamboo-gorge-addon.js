@@ -295,7 +295,8 @@ function bambooVariant(o){
  }
  // Route only the display copy through the foliage renderer. FortArt keeps
  // the original piece, angle, footprint and breakable spike neighbours.
- return {...o,kind:'bg_grove'+n,flip,fort:false}
+ // Drop the look settled before the paintings loaded, or the old pale bamboo stays for good.
+ return {...o,kind:'bg_grove'+n,look:undefined,flip,fort:false}
 }
 function mountainBamboo(m){
  const tall=m.tall,variants=new WeakMap()

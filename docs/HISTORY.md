@@ -1039,3 +1039,4 @@ After Hayden's marks on the smallest form: running away on the slant the staff g
 
 ## Wild animals on Map 1 (2026-12-24, after v106)
 Hayden: "what if we add small life in the empty forest areas?", then the bamboo area too. Six painted animals (Google Flow, one sheet of twelve poses each) that react to Wukong, in wildlife.js. They look up when he comes near, let him walk close and bolt when he runs; deer jump streams, the panda rolls away, some monkeys drop a peach (+10 HP). They replace the old code-drawn birds and the single-picture animals that slid off beside the roads (`trailBird`, the `fauna` sites); butterflies, fish and the three story peaches stayed.
+- Fixed on the way (older bug): bamboo first drawn before the gorge paintings had loaded kept the old pale look (`o.look`) for good. `bambooVariant` now drops it.
