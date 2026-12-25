@@ -30,9 +30,9 @@ const save={version:2,tasks:['Drink water','Read'],goals:[8,2200,140,250,70],win
   check('looking changes nothing',before===await p.evaluate(()=>JSON.stringify(db.days)))
   // Start screen
   await p.goto(URL+'?nosplash#game');await p.reload();await p.waitForTimeout(1500)
-  t=await p.innerText('#panel');check('start screen names the place once',!t.includes('Flower-Fruit Mountain')&&!/HABITS/.test(t),t)
-  check('start screen text is below Wukong',await p.evaluate(()=>{const f=$('field').getBoundingClientRect(),h=document.querySelector('#panel h2').getBoundingClientRect();return h.top-f.top>=f.width*.3}))
-  check('card fills the screen, no text under it',await p.evaluate(()=>{const b=$('field').getBoundingClientRect();return $('hint').hidden&&(innerHeight<700||Math.abs(innerHeight-b.bottom-16)<4&&document.documentElement.scrollHeight<=innerHeight+1)}),await p.evaluate(()=>[$('field').getBoundingClientRect().bottom,innerHeight,document.documentElement.scrollHeight].join()))
+  t=await p.innerText('#panel');check('start screen names the place once',t.split('Flower-Fruit Mountain').length===2&&!/HABITS/.test(t),t)
+  check('one main button, clear of Wukong and the title',await p.evaluate(()=>{const r=q=>document.querySelector('#panel '+q).getBoundingClientRect(),g=r('.gold'),t=r('.homeTitle'),h=r('.homeHim');return document.querySelectorAll('#panel .gold').length===1&&g.bottom<=innerHeight&&t.bottom<g.top&&(innerWidth>innerHeight||h.bottom<=g.top&&h.top>=t.bottom-12)}))
+  check('scene fills the screen, page does not scroll',await p.evaluate(()=>{const b=$('panel').getBoundingClientRect();return $('hint').hidden&&b.top===0&&Math.abs(innerHeight-b.bottom)<1&&document.documentElement.scrollHeight<=innerHeight+1}),await p.evaluate(()=>[$('panel').getBoundingClientRect().bottom,document.documentElement.scrollHeight,innerHeight]+''))
   // Wukong stands on the card: his fur colour is there in most of ten looks.
   const seen=await p.evaluate(async()=>{let n=0;for(let i=0;i<10;i++){await new Promise(r=>setTimeout(r,120));const k=gameHUD.scale,d=c.getImageData(185*k,60*k,30*k,50*k).data;let fur=0
    for(let j=0;j<d.length;j+=4)if(d[j]>150&&d[j]-d[j+2]>70&&d[j+1]>90)fur++;if(fur>150)n++}return n})

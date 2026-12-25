@@ -1,0 +1,54 @@
+// The Home Screen (look A): puts the Game tab's start screen in one painted scene with a single big button.
+// The other ways to play wait under "More ways to play". The Today tab is drawn by draw() in app.js and
+// renderInto in habits-first-w25-addon.js; all of the look is in home-screen.css (tuning at its top).
+const HomeScreen=(()=>{
+ // WORDS · what a button on the start screen says here: [part of its old text, name, short note]
+ const WAYS=[
+  ['Story · Save','Continue the story','Saves your progress and XP'],
+  ['Challenge','Challenge','Limited health'],
+  ['Play Flower-Fruit quests','Replay the quests','Your story stays as it is'],
+  ['Misty Ravine','Misty Ravine','The tutorial'],
+  ['Walk the Underworld','Walk the Underworld','Map 2 so far, nothing is saved']
+ ]
+ let open=false
+ const el=(tag,cls,html='')=>{const n=document.createElement(tag);n.className=cls;n.innerHTML=html;return n}
+
+ function dress(){
+  if(run||!panel.querySelector('#idleSpace')||panel.querySelector('.homeGo'))return
+  const main=panel.querySelector('button.gold'),title=panel.querySelector('h2'),lines=[...panel.querySelectorAll('p')]
+  if(!main||!title)return
+  const others=[...panel.querySelectorAll('button')].filter(b=>b!==main)
+  const head=el('div','homeTitle'),him=el('div','homeHim'+(formStage===0?' first':'')),go=el('div','homeGo'),more=el('div','homeMore'),mat=el('div','vowMat')
+  // The big name is the place he is in. The old text here was the next camp or quest ("Smoldering Foothill"),
+  // which read as a wrong place name; the Logbook has the next goal.
+  title.textContent=$('arenaTitle').textContent
+  head.append(title)
+  him.innerHTML='<img src="'+(formStage===0?'art/home-wukong.webp':WukongForms.portrait(formStage))+'" alt="'+names[formStage]+'">'
+  const first=lines.find(p=>/^Demons/.test(p.textContent)),stat=lines[0]
+  if(first)go.append(first)
+  else if(!freeMode)go.append(el('p','',stat.textContent.replace('♥ ',', ').replace(' max HP',' health').replace('✦ ',', ').replace(/\s+,/g,',').trim()))
+  if(freeMode&&/camp fights/.test(main.textContent))main.textContent='Start practice'
+  go.append(main)
+  for(const b of others){
+   const w=WAYS.find(w=>b.textContent.startsWith(w[0]))
+   if(w)b.innerHTML=w[1]+'<small>'+w[2]+'</small>'
+   mat.append(b)
+  }
+  if(!freeMode&&!mountainReplay&&(db.wins>0||db.checkpoint)){
+   const b=el('button','','Unlimited practice<small>Any form and level, no XP</small>')
+   b.onclick=()=>{open=false;setFree(true)}
+   mat.prepend(b)
+  }
+  panel.replaceChildren(panel.querySelector('#idleSpace'),him,head,go)
+  if(!mat.children.length)return
+  const flip=el('button','')
+  const show=()=>{more.classList.toggle('open',open);flip.textContent=open?'Close':'More ways to play';flip.setAttribute('aria-expanded',open)}
+  flip.onclick=()=>{open=!open;show()}
+  more.append(mat,flip);show();panel.append(more)
+ }
+ const was=menu
+ menu=function(){was.apply(this,arguments);dress()}
+ addEventListener('hashchange',()=>{open=false})
+ dress()
+ return {dress}
+})()

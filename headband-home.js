@@ -42,7 +42,7 @@ const HeadbandHome=(()=>{
   if(!/loose|easing/.test(h.band))relief=0
   was=band=h.band
   hero.dataset.band=band
-  hero.querySelector('h1').insertAdjacentHTML('afterend','<div id=headband role=status><img src="icons/crown-mark.png" alt="" style="width:'+ICON[band]+'px"><div><b>'+text[0]+'</b><span>'+text[1]+'</span></div></div>')
+  hero.insertAdjacentHTML('beforeend','<div id=headband role=status><img src="icons/crown-mark.png" alt="" style="width:'+ICON[band]+'px"><div><b>'+text[0]+'</b><span>'+text[1]+'</span></div></div>')
   if(stage===0){canvas.setAttribute('aria-label','Awakening Wukong. '+text.join('. '));load();mount()}
  }
  function mount(){

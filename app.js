@@ -200,7 +200,7 @@ function cultivationView(){
  const fighting=!db.checkpoint||db.checkpoint.fighter,state=WukongHabitProgression.getCultivationState(fighting?Fighter.habitXP():xp,level,fighting?Math.max(4,cleared):cleared)
  const aura=WukongHabitProgression.getDailyAura(db.days,key),pct=n=>Math.round(Math.abs(n-1)*100);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
  const effects={rusty:'+'+pct(aura.dmgTakenMult)+'% damage taken',neutral:'Standard attack and defence',cultivated:'+'+pct(aura.atkMult)+'% attack · −'+pct(aura.dmgTakenMult)+'% damage taken'}
- box.innerHTML='<div class=row><small>TITLE</small><b>'+aura.label+'</b></div>'+
+ box.innerHTML='<div class=row><small>Title</small><b>'+aura.label+'</b></div>'+
   '<h3>'+state.activeForm.name+'</h3><span>'+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'</span>'+
   '<p>Habit Qi · '+db.habitQi+' · Earn 10 per new daily check for the seal above Water Curtain Falls.</p>'+
   '<progress aria-label="Cultivation progress" value="'+state.progressPct+'" max="100"></progress>'+
@@ -220,10 +220,10 @@ xp=Object.values(db.days).reduce((s,d)=>s+score(d),db.wins*25)
 stage=levels.filter(x=>x<=xp).length-1
 let next=levels[stage+1],s=activeStreak()
 earnGrace(s)
-$('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div><small>STAGE 0'+(stage+1)+'　 /　 05</small><h1>'+names[stage]+'</h1><div class=row><b>'+xp+' XP</b><span>'+(next?(next-xp)+' XP to '+names[stage+1]:'Fully evolved')+'</span></div><progress value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><div class=row><button class=gold style="margin:0" onclick="adventure()">⚔　Adventure · Lv '+(db.wins+1)+'</button><button onclick="evolution()">Evolution</button></div></div>'
+$('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div class=homeTitle><h1>'+names[stage]+'</h1><p>'+(next?xp+' of '+next+' XP to '+names[stage+1]:xp+' XP, fully evolved')+'</p><progress aria-label="XP to the next form" value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><button onclick="evolution()">Evolution</button></div>'
 HeadbandHome.show()
 $('date').textContent='Today · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
-$('streak').textContent='✦ '+s+' day streak'
+$('streak').textContent=s+' day streak'
 habitAdapter.renderInto($('habits'))
 $('health').innerHTML=[0,1].map(i=>'<article><div class=row><h3>'+(i?'Nutrition':'Sleep')+'</h3><button onclick="edit('+i+')">Log '+(i?'nutrition':'sleep')+'</button></div><div class=row><div>'+day.log[i]+' <span>/ '+db.goals[i]+(i?' kcal':' hours')+'</span></div><b>+'+rewards(day)[i+1]+' XP</b></div><progress value="'+day.log[i]+'" max="'+db.goals[i]+'"></progress>'+(i?'<p>Protein '+day.log[2]+'g　 Carbs '+day.log[3]+'g　 Fat '+day.log[4]+'g</p>':'')+'</article>').join('')
 cultivationView()
@@ -744,7 +744,7 @@ function refreshStats(inBag=false){
  $('sandbox').hidden=!freeMode||!!mountainReplay
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
  const old=stats
- $('gearSummary').innerHTML='<div><small>'+many(n,'HABIT','HABITS')+' · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
+ $('gearSummary').innerHTML='<div><small>'+many(n,'habit','habits')+' kept · Equipped now</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
  pillarBonus.c=null;const pb=pillarBonus()
  stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+loadoutExtra().def+pb.hp,atk:12+n+formStage*2+equipped(0)[2]+loadoutExtra().atk}
  if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1);if(run?.fighter&&run.combat)Object.assign(run.combat,Fighter.rank())
