@@ -16,7 +16,7 @@ body dialog:not(#satchel):not(#_),#vowSheet#vowSheet .vowPanel,#vowScrollOverlay
 body dialog:not(#satchel):not(#_){width:min(100% - 12px,500px);max-width:none;max-height:min(92dvh,860px);margin:auto;padding:var(--mn-peaks) 16px 92px;filter:drop-shadow(0 8px 14px #0a140a99)}
 body dialog:not(#satchel):not(#_)::backdrop,#vowSheet.open,#vowScrollOverlay{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
 #vowScrollOverlay#vowScrollOverlay{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
-#vowSheet#vowSheet .vowPanel{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 18px);background-position:0 -46px,0 100%}
+#vowSheet#vowSheet .vowPanel{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 62px);background-position:0 -46px,0 100%}
 #vowScrollOverlay #vowScrollSheet{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 64px);background-position:0 -46px,0 100%}
 #vowSheet .vowGrab,#vowScrollSheet .vsHandle{width:44px;height:4px;margin:0 auto 26px;border-radius:2px;background:#33200f66}
 /* A phone's own colour behind the clock and under the home bar stays the page's */
@@ -150,7 +150,7 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 
 /* The map screen (bird-map.js draws the map itself, PAPER and SLIP there) */
 #birdAtlas#birdAtlas{color:var(--mn-ink);font-family:var(--hs-text)}
-#birdAtlas::before{content:"";position:absolute;z-index:0;left:calc(-1*var(--safe,12px));right:calc(-1*var(--safe,12px));top:calc(-1*var(--top,12px));height:150px;background:url(art/menu-peaks.webp) center 0/max(100%,430px) auto no-repeat;pointer-events:none}
+#birdAtlas::before{content:"";position:absolute;z-index:0;left:calc(-1*var(--safe,12px));right:calc(-1*var(--safe,12px));top:calc(-1*var(--top,12px));height:150px;background:linear-gradient(#e9d5a6a6,#e9d5a6a6),url(art/menu-peaks.webp) center 0/max(100%,430px) auto no-repeat;pointer-events:none}
 #birdAtlas>*{position:relative}
 #birdAtlas .surveyHead strong{white-space:nowrap;font:400 clamp(17px,5.3vw,27px)/1.05 var(--hs-title);color:var(--mn-ink)}
 #birdAtlas .surveyHead span{font:700 15px/1.2 var(--hs-text);margin-top:2px;color:var(--mn-ink)}
@@ -178,7 +178,7 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 .playing #field#field.special #hud.editKit #choices button{border:1.6px solid var(--mn-ink);border-radius:5px 7px 4px 8px;background:#f6e9c6;box-shadow:none;color:var(--mn-ink);font-family:var(--hs-text)}
 
 /* The Logbook (logbook.js) */
-#logbook#logbook{background:url(art/menu-peaks.webp) center 0/max(100%,470px) auto no-repeat,url(art/menu-hills.webp) center 100%/max(100%,470px) auto no-repeat,var(--mn-paper);color:var(--mn-ink);font:500 18px/1.38 var(--hs-text)}
+#logbook#logbook{background:linear-gradient(#e9d5a6a6,#e9d5a6a6) 0 0/100% 170px no-repeat,url(art/menu-peaks.webp) center 0/max(100%,470px) auto no-repeat,url(art/menu-hills.webp) center 100%/max(100%,470px) auto no-repeat,var(--mn-paper);color:var(--mn-ink);font:500 18px/1.38 var(--hs-text)}
 #logbook#logbook p{font-size:18px}#logbook#logbook .lbHead{padding-top:6px}
 #logbook#logbook :is(h2,h3,p,b,.lbGoal){color:var(--mn-ink)}#logbook#logbook h2{font-size:32px}
 #logbook#logbook :is(h4,small){font:700 16px/1.3 var(--hs-text);color:var(--mn-soft)}#logbook#logbook .lbFar,#logbook#logbook .lbFinds small{color:#86460f}

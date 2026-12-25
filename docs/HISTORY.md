@@ -16,6 +16,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Edit now shows Edit and Remove on every vow, with an are-you-sure step. XP and history stay, also for a vow kept today. The last vow can't be removed. A new vow with a removed vow's name brings the old one back.
 - The Journey atlas is removed. Replaying quests is under More ways to play. Get it back from commit 8369e07 if needed.
 - The title on Today was 18 px too wide, which made the whole page slightly wider than the phone and pushed the bottom of sheets off the screen.
+## Dragon Palace rooms repainted (v123)
+The six rooms are now flat, front-on and made of the palace's own matched pieces plus walls, furniture and floors painted in Google Flow (room-walls, room-furniture and room-floors.jpg in the project files, tools/palace-rooms/). Pictures are art/room-0 to 5; the old art/inside-* stay for the old East Sea page. In the courtyard every door is a small house (`HOUSES` in dragon-sea.js), so the door spots moved a little.
+
 ## All the other art matched, new camp shrine (for v121)
 Hayden's ask (2026-12-25): all the art follows Wukong's style and the palette. `tools/ink-match.py` now also does enemies (fire and sword trails keep their paint), cliffs, banks, bridges, the snow camp, ice cave and tutorial; Lingtai and the Underworld already had the line, so colours only. The Dragon Palace exists two ways (`palace-colours`, `palace-full`). The camp shrine was grey, soft and corner-on with painted mist: it is now a small front-on stone shrine with a red-brown roof and a flame (tools/make-camp-shrine.py).
 
