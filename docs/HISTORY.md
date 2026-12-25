@@ -10,11 +10,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
-## All the other art matched, new camp shrine (not released yet)
+## All the other art matched, new camp shrine (for v121)
 Hayden's ask (2026-12-25): all the art follows Wukong's style and the palette. `tools/ink-match.py` now also does enemies (fire and sword trails keep their paint), cliffs, banks, bridges, the snow camp, ice cave and tutorial; Lingtai and the Underworld already had the line, so colours only. The Dragon Palace exists two ways (`palace-colours`, `palace-full`). The camp shrine was grey, soft and corner-on with painted mist: it is now a small front-on stone shrine with a red-brown roof and a flame (tools/make-camp-shrine.py).
 
 ## The bamboo unrolls (for v119)
-Hayden's idea (2026-12-25): the rolled-up end of the vow scroll stays at the bottom of the screen and turns while you scroll, and the scroll unrolls once when the app opens and each time More ways to play opens. `HomeScreen.turn` and `unroll` in home-screen.js, `.vowMat::after` in home-screen.css.
+Hayden's idea (2026-12-25): the rolled-up end of the vow scroll stays at the bottom of the screen and turns while you scroll, and the scroll unrolls once when the app opens and each time More ways to play opens. `HomeScreen.turn` and `unroll` in home-screen.js, `.vowMat::after` in home-screen.css. v120: the four-picture roll got its own file name, because in v119 phones showed the old single picture four times too tall. Also v120: words look cut into the bamboo (`.cut`), vows without a pillar line up with the others, the painting runs up behind the phone's clock.
 
 ## Home Screen look A (for v118)
 Hayden asked how to make the Home Screen "less AI" and picked look A (2026-12-25). Today and Game are now one painted foothills scene with Wukong standing in it: no cards, no gold pills. Vows are written on one bamboo scroll tied with a cord and a kept vow gets a red seal. The Adventure button on Today went (the Game tab does the same), and one Edit link replaces an Edit on every vow. Looks only: habits, rewards and saves work as before. Files: home-screen.css, home-screen.js, tools/make-home-screen.py. Still in the old look: Settings, History and the menus inside the game.

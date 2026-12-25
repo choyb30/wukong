@@ -1,4 +1,4 @@
-# The Camp Shrine (art/shrine-shrine.webp) and the jade ring under Wukong's feet (art/shrine-floor.webp), in the style of the start camp.
+# The Camp Shrine (art/camp-shrine.webp) and the jade ring under Wukong's feet (art/shrine-floor.webp), in the style of the start camp.
 # The shrine is the small front-on shrine of the Underworld sheet in warm colours: sand stone, a red-brown roof, a warm flame. Run from the game folder.
 import io,re,subprocess,cv2,numpy as np
 from PIL import Image
@@ -26,7 +26,7 @@ def shrine():
     x=x*(1-q)+np.dstack([20+glow*42,12+glow*16,16+glow*36])*q                                   # the niche, warm round the flame
     ink=ab('#2b1d14');x=x*(1-line)+ink*line
     al=np.clip((a[...,3].astype(np.float32)-90)/110,0,1)*255;out=np.dstack([rgb(x),al]).astype(np.uint8)
-    Image.fromarray(out).resize((W//2,H//2),3).save('art/shrine-shrine.webp',quality=92,method=6)
+    Image.fromarray(out).resize((W//2,H//2),3).save('art/camp-shrine.webp',quality=92,method=6)
 def floor():
     a=np.asarray(src('shrine-floor'));L=lab(a)                                                # only the swirls of wind, no painted slabs
     m=np.clip((L[...,0]-58)/12,0,1)*np.clip((-L[...,1]-7)/7,0,1)*(a[...,3]/255.)
