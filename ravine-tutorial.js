@@ -47,7 +47,9 @@ const Ravine=(()=>{
   }
  }
  const pt=(x,y)=>({x:x+lean(y),y}),BX=lean(1620)
- const bridge={x0:490+BX,x1:785+BX,left:423+BX,top:1503,w:406,h:238}
+ const bridge={x0:490+BX,x1:785+BX,left:423+BX,top:1529,w:406,h:238}
+ // The near railing in the painting (steps from its top left corner): drawn again over Wukong while he crosses.
+ const RAIL=[[110,238],[110,200],[125,175],[138,145],[155,145],[158,122],[200,97],[213,86],[228,86],[230,86],[282,67],[283,50],[299,50],[300,61],[352,61],[355,45],[371,45],[371,80],[406,88],[406,238]]
  const onBridge=p=>p.x>bridge.x0&&p.x<bridge.x1&&p.y>1545&&p.y<1715
  function nearest(x,y){
   let best=0,d=1e9
@@ -576,7 +578,8 @@ const Ravine=(()=>{
    }
   }
   c.restore()
-  if(sheet.naturalWidth){const [a,b,p,q]=R.bridge;cutImage(c,sheet,a,b,p,q,bridge.left+ox,bridge.top+oy,bridge.w,bridge.h)}
+  const span=()=>{if(sheet.naturalWidth){const [a,b,p,q]=R.bridge;cutImage(c,sheet,a,b,p,q,bridge.left+ox,bridge.top+oy,bridge.w,bridge.h)}}
+  span()
   function layer(front){
    for(const o of props){
     if((o.y>r.py)!==front)continue
@@ -613,6 +616,7 @@ const Ravine=(()=>{
    }
    effects(r,cy)
    heroSprite({...r,x:200,y:cy})
+   if(onBridge({x:r.px,y:r.py})&&r.py<1690){c.save();c.beginPath();for(const [x,y] of RAIL)c.lineTo(bridge.left+ox+x,bridge.top+oy+y);c.clip();span();c.restore()}
    layer(true)
   }
   for(const p of z.chips||[])if(p.t>0){c.save();c.translate(p.x+ox,p.y+oy);c.rotate(p.a+p.t*9);c.fillStyle='#7c5a3a';c.fillRect(-p.s,-1.6,p.s*2,3.2);c.restore()}
@@ -627,9 +631,9 @@ const Ravine=(()=>{
   }
   c.globalAlpha=.2;c.drawImage(goldLight,200-110,cy-110,220,220)
   c.globalCompositeOperation='source-over'
-  const span=400+wing*2+500
+  const reach=400+wing*2+500
   for(let i=0;i<5;i++){
-   const x=((i*233+t*(9+i*2)-r.px*.9)%span+span)%span-250-wing,y=((i*317-r.py*.95)%(h+300)+h+300)%(h+300)-150,s=170+i%3*60
+   const x=((i*233+t*(9+i*2)-r.px*.9)%reach+reach)%reach-250-wing,y=((i*317-r.py*.95)%(h+300)+h+300)%(h+300)-150,s=170+i%3*60
    c.globalAlpha=.13;c.drawImage(mist,x-s,y-s*.42,s*2,s*.84)
   }
   c.strokeStyle='#cfe3e8';c.lineWidth=1;c.globalAlpha=.26;c.beginPath()

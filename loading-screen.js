@@ -72,6 +72,11 @@ const LoadingScreen=(()=>{
   // Fill the height, but never crop the progress bar off the sides.
   const s=Math.min(H/ih,W/(b.right-b.left+40)),ox=W/2-(b.left+b.right)/2*s,oy=(H-ih*s)/2
   g.save();g.translate(ox,oy);g.scale(s,s)
+  // Taller phones: the painting's own edge, mirrored, fills what is left above and below.
+  const gap=Math.min(ih,Math.ceil(oy/s)+1)
+  if(oy>0){
+   g.save();g.scale(1,-1);g.drawImage(a.base,0,0,iw,gap,0,0,iw,gap);g.drawImage(a.base,0,ih-gap,iw,gap,0,-ih-gap,iw,gap);g.restore()
+  }
   g.drawImage(a.base,0,0)
   if(a.bar.complete&&a.bar.naturalWidth){
    const [fx,fy,fw,fh]=b.fill,[rx,ry,rw,rh]=b.orn
