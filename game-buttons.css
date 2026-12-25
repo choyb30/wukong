@@ -39,9 +39,9 @@
 .playing #field#field:not(.special) #taskToggle i{font:700 11px/1 system-ui;color:#7a4f26}
 
 /* The menu: a short bamboo scroll under its stamp. The pinned Satchel item stays in sight. */
-.pillHud.playing #field#field:not(.special) #quickPause{top:4px;height:38px!important;align-items:end!important}   /* the finger's target reaches further than the stamp: up here, down for the menu */
+.pillHud.playing #field#field:not(.special) #quickPause{top:8px;height:38px!important;align-items:end!important}   /* the finger's target reaches further than the stamp: up here, down for the menu */
 .playing #field#field:not(.special) #pillBar #pillToggle{height:38px!important;align-items:start!important}
-.playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:45px;gap:0}
+.playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:49px;gap:0}
 #pillBar #pillList{position:relative;width:var(--gb-wide);gap:0;margin:-6px 0 4px;filter:drop-shadow(0 2px 3px #0009)}
 #pillList::after{content:"";width:calc(100% + 4px);height:13px;margin:-1px -2px 0 0;background:url(art/home-roll4.webp) 0 0/230% 400%}
 .playing #field#field #pillBar #pillList button{position:relative;width:100%;max-width:none;height:var(--gb-slip);min-height:0;padding:0 5px 0 23px;border:0;border-radius:5px;box-shadow:inset 0 0 0 1.6px #2b1d14;background:url(art/home-mat0.webp) 12% 0/220px 100%;justify-content:flex-start;font:400 var(--gb-slip-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8}
@@ -54,8 +54,8 @@
 #field#field #pillBar #packField span{font-size:0}
 #field#field #pillBar #packField em{position:absolute;right:3px;bottom:6px;font:800 11px/1 'Loadout Sans',system-ui,sans-serif;color:#fff3d3;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 1px #000}
 @media(orientation:landscape) and (max-height:500px){
- .pillHud.playing #field#field:not(.special) #quickPause{right:44px;top:13px;align-items:start!important}
- .playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:13px}
+ .pillHud.playing #field#field:not(.special) #quickPause{right:44px;top:17px;align-items:start!important}
+ .playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:17px}
  #pillBar #pillList{flex-direction:column}
  .playing #field#field:not(.special) .crossing #taskCard{left:50px;bottom:4px;max-width:min(48vw,100% - 194px)}
  .playing #field#field:not(.special) #hud.crossing:not(.follow)>#attack{bottom:4px;left:auto;right:0}
