@@ -6,6 +6,7 @@ body{
  --hs-brown:#b8743a;--hs-slip:#2b1d14;--hs-slipsoft:#5b3f1f;--hs-cord:#b8743a;
  --hs-scene:384px;        /* height of the painting on Today */
  --hs-him:206px;          /* Wukong on Today */
+ --hs-name:22px;          /* names on the bamboo slips, in the title font */
  --hs-wide:560px;         /* widest the vows get on a big screen */
  --hs-title:'Wukong Wei',Georgia,serif;--hs-text:'Loadout Sans',system-ui,sans-serif}
 
@@ -77,7 +78,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowPic{flex:none;width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 1px 1px #0006)}
 #habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
 #habits .vowMat label::before{content:"";position:absolute;inset:0}
-#today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:500 20px/1.05 var(--hs-text);text-decoration:none}
+#today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:400 var(--hs-name)/1.05 var(--hs-title);text-decoration:none}
 #habits .vowName small{display:block;margin:3px 0 0;font:500 15px/1.1 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--hs-slipsoft)}
 #today #habits .vowMat .vowXP{flex:none;width:46px;margin:0;font:500 16px/1 var(--hs-text);color:var(--hs-slipsoft);white-space:nowrap;text-align:center}
 /* The tick box is the seal */
@@ -159,7 +160,7 @@ body:has(#idleSpace) #game{position:static}
 #panel .homeMore.open .vowMat{display:block}
 #panel .homeMore .vowMat::before,#panel .homeMore .vowMat::after{content:"";position:absolute;z-index:3;top:-7px;bottom:-9px;left:28px;width:8px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(152deg,#6b3d18 0 2px,var(--hs-cord) 3px 5px,#d49a5e 6px 7px);box-shadow:1px 2px 3px #0007}
 #panel .homeMore .vowMat::after{left:auto;right:28px}
-#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;min-height:60px;margin:0 0 -1px;padding:6px 48px 6px 52px;border:0;border-radius:0;background:url(art/home-slip0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:500 20px/1.05 var(--hs-text)}
+#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;min-height:60px;margin:0 0 -1px;padding:6px 48px 6px 52px;border:0;border-radius:0;background:url(art/home-slip0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
 #game #panel .homeMore .vowMat button:nth-child(5n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip1.webp)}
 #game #panel .homeMore .vowMat button:nth-child(5n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip2.webp)}
 #game #panel .homeMore .vowMat button:nth-child(5n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip3.webp)}
