@@ -75,7 +75,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .graceChip img{width:24px;height:24px}
 #habits .vowMat{position:relative;padding:0 7px}
 /* One bamboo scroll: slats tied by a cord (a piece per slat, so it follows every height), the rolled-up end below */
-:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:sticky;bottom:-3px;z-index:4;height:0;padding-bottom:min(11.6%,64px);margin-top:-2px;background:url(art/home-roll.webp) 0 calc(var(--turn,0)*100%/3)/100% 400% no-repeat;transform-origin:50% 100%;transform:scaleY(var(--thick,1));pointer-events:none}
+:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:sticky;bottom:-3px;z-index:4;height:0;padding-bottom:min(11.6%,64px);margin-top:-2px;background:url(art/home-roll4.webp) 0 calc(var(--turn,0)*100%/3)/100% 400% no-repeat;transform-origin:50% 100%;transform:scaleY(var(--thick,1));pointer-events:none}
 /* it unrolls: while you scroll the roll stays at the bottom of the screen (sticky) and turns, see HomeScreen.turn; once when the page opens, .unroll */
 :is(#habits,#panel .homeMore).unroll .vowMat{animation:matOpen var(--hs-unroll) cubic-bezier(.3,.1,.3,1) both}
 :is(#habits,#panel .homeMore).unroll .vowMat::after{animation:rollDown var(--hs-unroll) cubic-bezier(.3,.1,.3,1) both,rollTurn .16s steps(4,jump-none) 5}

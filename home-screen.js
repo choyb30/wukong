@@ -54,7 +54,7 @@ const HomeScreen=(()=>{
   due=0
   const box=$('habits'),mat=box.querySelector('.vowMat');if(!mat||$('today').hidden)return
   const left=Math.max(0,mat.getBoundingClientRect().bottom-innerHeight)
-  box.style.setProperty('--turn',Math.floor(scrollY/TURN)%4)
+  box.style.setProperty('--turn',(4-Math.ceil(left/TURN)%4)%4)   // stands still once everything is open
   box.style.setProperty('--thick',(1+THICK*Math.min(1,left/300)).toFixed(3))
  }
  const later=()=>{if(!due)due=requestAnimationFrame(turn)}
