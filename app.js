@@ -612,7 +612,7 @@ function exitMountainReplay(){
 const storySpeakers=[
  ['Elder Gibbon','The imps scattered our little ones. Clear the camp, then take the west path to Flower-Fruit Hill shrine. Look for pink flowers.'],
  ['Old Fisher','A raft needs sturdy timber and river reeds. Gather two bundles of reeds along the south bank and a fallen log by the woods, then lash them together at my landing.'],
- ['Young Monkey','I’m afraid of the water, and imps were lurking near the north bank. Stay close until we reach camp three!'],
+ ['Young Monkey','I’m afraid of the water, and imps were lurking near the north bank. Stay close until we reach the camp on the other side!'],
  ['Monkey Elder','The water hides our old home, and the Jade Lion who threw us out of it. None of us can beat him. Light the sun, the moon and the star, then go in behind the curtain.'],
  ['Wounded Monkey','They waited in the trees—and more are hiding along the ridge! Break both waves so the troop can pass.'],
  ['Subhuti','I name you Sun Wukong. Report to the training yard and strike three wooden dummies to prove your discipline.'],
@@ -851,7 +851,7 @@ function route(){
    run.wave=1;run.land.nodes[0].pack=[]
    run.collected.push(100,110,111)
    run.px=o.x-46;run.py=o.y+49
-   run.message='Mint diamonds · Map opens the trail journal';run.notice=3
+   run.message='Mint diamonds · Map opens the logbook';run.notice=3
    deck();paint()
   }
   if(falls){
@@ -4604,17 +4604,17 @@ function trailStops(m){
  function add(id,base,dx,dy,kind,name,action,hint){
   spots.push({id,x:base.x+dx,y:base.y+dy,kind,name,action,hint})
  }
- add(120,peach,196,-46,'chest','Peach Court','Open chest','At the River Hamlet, west of the main bridge. Search beside the hall.')
+ add(120,peach,196,-46,'chest','Peach Court','Open chest','At the River Hamlet, over the river and west of the main bridge. Search beside the hall.')
  add(121,w.bridge,-132,153,'herb','South bank mint','Gather mint','Look for blue flowers on the southwest bank of the bridge.')
  add(122,w.bridge,-207,-108,'herb','North bank mint','Gather mint','Cross the bridge and follow the north bank west, below the cherry tree.')
- add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests just beyond the lantern on the south bank.')
- add(124,bamboo,-138,-66,'chest','Bamboo Court','Open chest','At the hall between camps four and five, check the west wall.')
- add(125,altar,0,73,'bells','Three echoes','Ring chimes','Visit the small lantern shrine east of camp three.')
- add(126,w.stone,94,-29,'spirit','The moon’s guest','Visit spirit','Follow the west path from Flower-Fruit Hill to the birthplace stone. Visit after dusk.')
- add(127,sign,-54,26,'bundle','The rustling pack','Inspect pack','A traveller dropped a pack by the ford sign west of camp five.')
- add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','Find the keeper walking the southern edge of the training yard.')
- add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside the hall between camps seven and eight.')
- add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','Explore the snowy courtyard on the final road to the Demon King.')
+ add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests on the south bank, just east of the main bridge.')
+ add(124,bamboo,-138,-66,'chest','Bamboo Court','Open chest','At the bamboo hall south-east of Jade Falls. Look by its west wall.')
+ add(125,altar,0,73,'bells','Three echoes','Ring chimes','At the small lantern shrine beside the road, north of the main bridge.')
+ add(126,w.stone,94,-29,'spirit','The moon’s guest','Visit spirit','At the stone you were born from, west of Smoldering Foothill. Visit after dusk.')
+ add(127,sign,-54,26,'bundle','The rustling pack','Inspect pack','A traveller dropped a pack by a signpost, south-west of Jade Falls.')
+ add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','He walks along the south side of the Bamboo Dojo.')
+ add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside a hall among the pines, in the north-west.')
+ add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','In a snowy courtyard in the far north, beside the east road.')
  add(131,w.village,-160,-190,'fruit','Village orchard','Pick peach','Look below the peach tree beside the big hall in the monkey village.')
  return spots
 }
@@ -4645,25 +4645,7 @@ function trailCard(kicker,title,line,buttons){
  }
 }
 function trailResume(){startFight()}
-function trailJournal(index){
- const r=run,list=r.stops
- if(r.travel.full)toggleMap()
- trailPause()
- if(index==null){
-  let best=Infinity
-  index=0
-  list.forEach((p,i)=>{
-   const d=Math.hypot(r.px-p.x,r.py-p.y)
-   if(!has(p.id)&&d<best){best=d;index=i}
-  })
- }
- const o=list[index],done=has(o.id),count=list.filter(p=>has(p.id)).length
- const buttons=[['‹ Prev',()=>trailJournal((index+list.length-1)%list.length)],['Next ›',()=>trailJournal((index+1)%list.length)]]
- if(!done)buttons.push([r.pin===o?'Unpin':'Pin on compass',()=>{southCamp.stop(r);r.pin=r.pin===o?null: o;trailResume()},true])
- buttons.push(['Close',trailResume])
- trailCard('TRAIL JOURNAL · '+count+'/'+list.length+' · JADE '+jadeIds.filter(has).length+'/4',o.name,
-  (done?'✓ Complete':Math.round(Math.hypot(r.px-o.x,r.py-o.y)/unitsPerMetre)+' m away')+' · '+o.hint,buttons)
-}
+function trailJournal(){window.Logbook?.open('finds')}
 function trailReward(r,o){
  if(r.collected.includes(o.id))return
  r.collected.push(o.id);r.pin=r.pin===o?null:r.pin
@@ -6597,7 +6579,7 @@ function travelHUD(r,m,n,h,cy,q){
  }
  if(r.travel.full){
   c.fillStyle='#0a1514c9';c.fillRect(0,46,400,h)
-  mapLabel(200,76,r.stops?'Open trail journal  ·  '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length+'  ›':atlas[m.id][0]+'   ·   5 km²',r.stops?'#a8ffe3':'#ffe69d')
+  mapLabel(200,76,r.stops?'Open logbook  ·  '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length+'  ›':atlas[m.id][0]+'   ·   5 km²',r.stops?'#a8ffe3':'#ffe69d')
   drawAtlas(m,r)
   mapLabel(200,457,r.localGoal?'✦ '+r.localGoal.name:q?'◆ '+q.label:'Blue · You     Gold · Quest     ◇ Shrine')
   mapLabel(200,486,'Visit shrines for +10% power each. Tap ✦ to travel.','#85ffdb')

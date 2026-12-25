@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## The Logbook (v109, 2026-12-25)
+Hayden: "we need a quest logbook ... if players forgets a detail that brings them to the next area instead of just spamming the wind". logbook.js: Now, So far, Finds. It swallowed the Trail journal, so there is one book. Directions were checked against the real roads; three old hints of the finds were wrong or used camp numbers. The yellow road line on the Foothill camps map is gone (Hayden: "i wanna remove this yellow line").
+
 ## Start camp repainted (on v106)
 Hayden: the herbalist and the cart need new art, then "fix all" for the seven other things found in a scan. New painted Lin (now an old lady, as her text says) and Mei, who breathe, blink and talk when he is near; a real two-wheeled cart; plain iron pot on a tripod with a live fire; notice board; two seats round the fire; a herb garden with a bamboo edge and a drying rack instead of the loose fence; lanterns mirrored; names only show close by; the floating yellow dots are gone. The yard is a little wider. Props can carry their own `feet` for collision. Then grounded, Hayden: "how can we make these look like they are on the ground?": soft shadows to the lower right, worn earth, darker feet, grass over the garden edge (`CAST`, `STANDS`, `WORN`, `stamp`).
 
