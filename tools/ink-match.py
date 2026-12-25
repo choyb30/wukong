@@ -1,13 +1,21 @@
-# Mock-up tool: redraws art sheets with the outline and flat shading of the small Wukong. Run from the game folder;
-# writes to /tmp/ink-match/, never into art/. Needs numpy, scipy, opencv, Pillow. python3 tools/ink-match.py abcdefg
-import cv2,numpy as np
+# Redraws art sheets with the outline and flat shading of the small Wukong. Run from the game folder;
+# writes to /tmp/ink-match/, never into art/. Needs numpy, scipy, opencv, Pillow. python3 tools/ink-match.py animal-deer woods (none = all)
+import io,subprocess,cv2,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-R='art/'
-def style(name,px,big=2,cut=None,sat=1.15,lift=1.06,inner=.75,keep=None,flat=16,thick=1.0):
+FROM='9ab9c20'   # v116, the last build with the art as first painted; never run it over its own result
+def source(name):return Image.open(io.BytesIO(subprocess.run(['git','show',FROM+':art/'+name+'.webp'],capture_output=True,check=True).stdout))
+def style(name,px,big=2,haze=0,sat=1.15,lift=1.06,inner=.75,flat=16,thick=1.0):
     """px = source pixels per map unit (outline is ~1.1 map units, as on the small Wukong)"""
-    im=Image.open(R+name+'.webp').convert('RGBA');a=np.asarray(im).astype(np.float32)
-    A=a[...,3]/255
+    im=source(name).convert('RGBA');a=np.asarray(im).astype(np.float32)
+    A=np.clip((a[...,3]/255-haze)/(1-haze),0,1)   # haze: glow round the painting that is to go
+    if name=='biome-env-clean':   # the white paper left between the rails of the two rope fences goes
+        import re
+        for q in re.findall(r'"(env|snow)_barricade":\[(\d+),(\d+),(\d+),(\d+)\]',open('app.js').read()):
+            x,y,w,h=map(int,q[1:]);c=a[y:y+h,x:x+w];lab,n=nd.label((c[...,:3].min(2)>205)&(c[...,3]>0))
+            for i in range(1,n+1):
+                ys,xs=np.where(lab==i)
+                if len(ys)>250 and (q[0]=='env' or ys.max()<h*.8):A[y:y+h,x:x+w][nd.binary_dilation(lab==i,iterations=1)]=0
     solid=A>.6
     # bleed colours outward so edges do not pick up the background
     _,(iy,ix)=nd.distance_transform_edt(~nd.binary_erosion(solid,iterations=1),return_indices=True)
@@ -30,6 +38,7 @@ def style(name,px,big=2,cut=None,sat=1.15,lift=1.06,inner=.75,keep=None,flat=16,
     d=cv2.GaussianBlur(g,(0,0),u*.42)-.985*cv2.GaussianBlur(g,(0,0),u*.42*1.8)
     line=np.clip((-d-.006)/.035,0,1)*inner
     ink=np.array([52,30,20],np.float32)/255
+    ink=(ink+c*.3)/2   # brown, tinted with the colour it runs through
     c=c*(1-line[...,None])+ink*line[...,None]
     # 4 outer outline, thicker underneath
     dist=nd.distance_transform_edt(Au>.5)-nd.distance_transform_edt(Au<=.5)   # + inside
@@ -42,6 +51,28 @@ def style(name,px,big=2,cut=None,sat=1.15,lift=1.06,inner=.75,keep=None,flat=16,
     res=pm.clip(0,255).astype(np.uint8)
     # soft bits (white leftovers, water) stay as they were
     Image.fromarray(res).save('/tmp/ink-match/'+name+'.webp',quality=92,method=2)
-JOB=dict(a=('animal-deer',2.32),b=('start-camp',3.25),c=('woods',2.0),d=('biome-env-clean',1.4),e=('rocks',2.0),f=('foothill-camp',2.6),g=('grove',4.5))
-import sys
-for k in sys.argv[1]:style(*JOB[k],**(dict(thick=1.0,inner=.55,flat=20,sat=1.18,lift=1.2) if k=='b' else dict(flat=7,inner=.6) if k=='a' else {}))
+# sheet: source pixels per map unit, then what differs from the usual look
+PEOPLE=dict(inner=.55,flat=20,sat=1.18,lift=1.2);FUR=dict(flat=7,inner=.6);LEAF=dict(thick=.6,inner=.5,haze=.62);SNOW=dict(sat=1.05,lift=1.02,thick=.9)
+JOB={
+ 'animal-deer':(2.32,FUR),'animal-panda':(2.9,FUR),'animal-hare':(4.1,FUR),'animal-monkey':(3.8,FUR),'animal-pheasant':(3,FUR),'animal-bird':(4,FUR),
+ 'start-camp':(3.25,PEOPLE),'village-folk':(3.2,PEOPLE),'bamboo-gorge-cast':(3,{}),'peach-valley-cast':(3,{}),
+ 'woods':(2.6,{}),'biome-env-clean':(1.6,{}),'biome-flora':(3,{}),'rocks':(2.8,{}),'rocks-snow':(2.8,SNOW),'grove':(4.5,{}),'props2':(2,{}),
+ 'foothill-camp':(2.6,{}),'bamboo-gorge-groves':(3.6,LEAF),'bamboo-gorge-trail':(3.4,{}),'bamboo-gorge-landmarks':(2.4,{}),'bamboo-gorge-camps':(2.8,{}),
+ 'peach-valley-camps':(3,{}),'peach-valley-landmarks':(2.4,{}),'forts':(2.8,{}),'fort-details':(4,{}),'village':(2,{}),'homes':(2.2,{}),
+ 'homes-snow':(1.9,SNOW),'snow-camp':(2.6,SNOW),'trail-signs':(2.6,{})}
+def lawn():
+    """The grass: ticks, dots and pebbles only in a few patches, the rest calm."""
+    a=np.asarray(source('tex-lawn').convert('RGB'));H,W=a.shape[:2];p=60
+    m=np.pad(a,((p,p),(p,p),(0,0)),'wrap')
+    for _ in range(2):m=cv2.medianBlur(m,31)
+    m=cv2.GaussianBlur(m,(0,0),2)[p:-p,p:-p]
+    y,x=np.mgrid[0:H,0:W];r=np.random.default_rng(4);n=0
+    for _ in range(14):
+        i,j=r.integers(-3,4),r.integers(-2,3);n=n+np.cos(2*np.pi*(i*x/W+j*y/H)+r.random()*6.28)
+    k=np.clip(((n-n.mean())/n.std()-.55)/.35,0,1)[...,None]
+    o=a*k+(m+np.random.default_rng(1).normal(0,1.6,(H,W,1)))*(1-k)
+    Image.fromarray(o.clip(0,255).astype(np.uint8)).save('/tmp/ink-match/tex-lawn.webp',quality=92,method=2)
+if __name__=='__main__':
+    import os,sys
+    os.makedirs('/tmp/ink-match',exist_ok=True)
+    for n in sys.argv[1:] or [*JOB,'tex-lawn']:lawn() if n=='tex-lawn' else style(n,JOB[n][0],**JOB[n][1])

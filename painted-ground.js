@@ -12,6 +12,7 @@ window.PaintedGround=(()=>{
  const MOSS=.34                 // share of the edge that has lit moss on it
  const TUFTS=.42                // how often grass blades stand over the edge
  const FLECKS=9                 // extra blades, flowers and pebbles in each 128 square of grass
+ const CLUMPS=[190,.22]         // how wide their clumps are, and how rare (-1 everywhere, 1 nowhere); the rest of the grass stays calm
  // =========================
  // Pictures that arrive late: the ground is painted again, in steps.
  const load=src=>{const i=SeaMemory.image();i.onload=()=>{if(ready()&&run?.land?.wild&&!run.ravine)repaintGround(run.land,()=>true)};i.src=src;return i}
@@ -164,6 +165,7 @@ window.PaintedGround=(()=>{
   for(let a=Math.floor(X/128)-1;a<X/128+5;a++)for(let b=Math.floor(Y/128)-1;b<Y/128+5;b++)for(let k=0;k<(L.snow?2:L.cold?4:FLECKS);k++){
    const x=(a+hash(a,b,k*4+10))*128,y=(b+hash(a,b,k*4+11))*128,t=hash(a,b,k*4+12),q=hash(a,b,k*4+13)
    if(x<X-14||x>X+526||y<Y-14||y>Y+526)continue
+   if(!L.cold&&drift(x/CLUMPS[0],y/CLUMPS[0],55)<CLUMPS[1])continue
    if(t<.62)blades(g,x,y,q,L.snow?'#8f6c3caa':L.cold?'#3f5c4caa':q<.7?'#22381acc':L.dark?'#a9c46a99':'#dfe48a99')
    else if(t<.9){
     if(L.cold)continue
