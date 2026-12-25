@@ -4,6 +4,7 @@
 const BirdMap=(()=>{
  // Other maps add their places here: functions that take the run and return [{x,y,name,camp,done}].
  const places=[],at=p=>({x:p.x,y:p.y})
+ const PRAYER_NAMES={10:'Hill Shrine',11:'Falls Shrine',12:'Moon Shrine'}   // the three shrines he can travel to once lit
  const SITE_NAMES={eastTemple:'Cliff Temple',westShrine:'Pine Hermitage',ridgePagoda:'Ridge Pagoda',snowTemple:'Summit Shrine'}
  const NAME_SIZE=8.2   // smallest text size of the place names on the whole-mountain map
  const CLOSE=9600,MARGIN=.11   // Zoom in: width of the close view in world units (smaller = closer), room kept around you and the goal
@@ -163,7 +164,7 @@ const BirdMap=(()=>{
   const hint=el('.surveyHint')
   hint.textContent=!onMap?'Your goal is further away. Tap Whole mountain to see it.':
    r.localGoal?'◆ '+r.localGoal.name:!r.fighter?'◆ '+q.label:ready?'◆ '+q.title+' · South bank':r.fighter.locked?'Camp in progress · Travel locked':
-   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine to travel. Red dots are enemy camps.':'The gold mark is your goal. Lost? Your Logbook has the way.'
+   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine ✦ to travel there. ◇ is not lit yet. Red dots are enemy camps.':'The gold mark is your goal. Lost? Your Logbook has the way.'
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
@@ -224,6 +225,7 @@ const BirdMap=(()=>{
   for(const t of r.land.shrines)if(inside(t,scope)&&(isSeen(t)||r.collected.includes(t.id))){
    const [x,y]=project(t)
    shrines.push({x,y,t});keep(x,y,11)
+   if(PRAYER_NAMES[t.id])names.push({x,y,name:PRAYER_NAMES[t.id],col:r.collected.includes(t.id)?mint:'#fff4da'})
    circle(x,y,9,ink);c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
    c.fillStyle=mint;c.fillText(r.collected.includes(t.id)?'✦':'◇',x,y)
   }

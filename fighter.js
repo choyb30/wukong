@@ -203,6 +203,22 @@ const Fighter=(()=>{
   if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
   checkpoint(r);deck()
  }
+ // Red Ridge is meant for a player who has kept some habits. Say so, instead of letting him wonder why he loses.
+ function tooEarly(r){
+  const n=habitsDone()
+  return r?.fighter&&!r.roam&&onFirstMap()&&index(r.fighter)===3&&n<HAVOC_HABITS?'You have kept '+many(n,'habit','habits')+'. About '+HAVOC_HABITS+' makes it a fair fight.':''
+ }
+ const quiet=navigator.webdriver&&!/[?&]tips\b/.test(location.search)   // tests walk straight in
+ function warn(r){
+  const why=tooEarly(r)
+  if(!why||quiet||r.fighter.locked||r.wave!==camps[3].first-1||db.havocTold===key())return false
+  if(r.travel)r.travel.auto=false
+  active=false;dropTouches();deck();paint()
+  panel.innerHTML='<div class="journeyCard"><small>RED RIDGE</small><h2>Havoc is too strong for now</h2><p>'+why+' Every habit you keep makes Wukong stronger.</p><button class="gold" onclick="Fighter.later()">Come back stronger</button><button onclick="Fighter.anyway()">Fight anyway</button></div>'
+  return true
+ }
+ function later(){const r=run;panel.innerHTML='';leave(r);r.message='Red Ridge can wait · Keep a habit today';startFight()}
+ function anyway(){db.havocTold=key();persist();startFight()}   // not again today
  // The nearest open spot back along the road that leads to the camp.
  function outside(r,o){
   const path=r.fortPath,open=p=>dist(p,o)>=LEAVE_AT&&!r.land.solid(p.x,p.y)
@@ -375,5 +391,5 @@ const Fighter=(()=>{
    c.strokeStyle='#ffdc88';c.lineWidth=4;c.beginPath();c.arc(0,0,34,f.faceAngle-1.39,f.faceAngle+1.39);c.stroke()
   }
  }
- return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,install,prepare,target,objective,launch,checkpoint,reset,leave,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
+ return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,tooEarly,warn,later,anyway,install,prepare,target,objective,launch,checkpoint,reset,leave,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
 })()

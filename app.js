@@ -43,6 +43,7 @@ const HEAVY_COOLDOWN=2.4          // seconds before Heavy can be used again
 const WAKE_HEALTH=.5              // share of full health Wukong wakes with at the shrine
 const SHAKEN_TIME=120             // seconds of play he stays Shaken after a defeat; a new habit ends it at once
 const SHAKEN_ATTACK=.85           // his damage while Shaken; the missing health comes back over the same time
+const HAVOC_HABITS=12              // with fewer habits kept than this, the game warns him before Red Ridge (camp 4)
 // ===== WANDERING PATROLS (first map) =====
 const PATROL_FIRST=.45            // seconds before the first mob of a patrol strikes
 const PATROL_REST=.6              // their rests between blows, compared with ordinary mobs
@@ -155,6 +156,8 @@ function migrate(x){
  // First-time tips already shown (first-tips.js, 2026-12-23). Older saves know everything but the Guiding wind, which is new.
  x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,20):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
+ // The day he was told that Red Ridge is too hard for now (2026-12-25). Older saves have none.
+ if(typeof x.havocTold!=='string')delete x.havocTold
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
  // The Frost Wolf King (2026-12-24): since when he walks with Wukong, and how many full days he has seen. Older saves have none.
@@ -875,7 +878,12 @@ function route(){
   }
  }
 }
-function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();drag=null;keys.clear();menu()}
+function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();dropTouches();menu()}
+// A finger still held on the game would swallow the first tap on Resume.
+function dropTouches(){
+ for(const id of [combatTouch?.id,travelTouch?.id,drag?.id])if(id!=null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)
+ combatTouch=travelTouch=drag=null;keys.clear()
+}
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
  panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
@@ -1673,6 +1681,7 @@ function roamDone(r,won){
  saveQuest(r);deck()
 }
 function engage(r,n,follow){
+ if(Fighter.warn(r))return
  saveQuest(r)
  r.wave++
  Object.assign(r,{site:n.region,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:follow,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:n.pack,fallen:null,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
@@ -1932,7 +1941,8 @@ function castPortrait(id,slot){
 function guidePoint(r){
  // On the first map Subhuti lives on Mount Lingtai only. Old saves that reached his
  // quest before Lingtai existed still find him on the mountain.
- if(r.subzone||r.land.id===0&&r.wave!==5)return {x:-500,y:-500}
+ // While he hunts the camps, r.wave counts their fights and not the quests.
+ if(r.subzone||r.fighter||r.land.id===0&&r.wave!==5)return {x:-500,y:-500}
  const n=goal(r)
  return {x:n.x-113-r.px+200,y:n.y+184-r.py+260}
 }
@@ -5590,6 +5600,8 @@ function routeAim(r){
 // out of a pocket instead of jittering in place.
 const WALK_TURNS=[0,.5,1,1.5],AUTO_TURNS=[...WALK_TURNS,2,2.5,3.1]
 function slideStep(r,base,step,angles){
+ // A guard stands his ground: walking into him stops Wukong instead of steering him round.
+ if(!r.travel?.auto&&r.subzone==='palace'&&DragonSea.guarded(r.px+Math.cos(base)*step,r.py+Math.sin(base)*step))return
  const solid=r.land.solid,side=r.slideSide||1,turns=angles.flatMap(t=>t?[t*side,-t*side]:[0])
  for(const turn of turns){
   const nx=Math.max(0,Math.min(edge,r.px+Math.cos(base+turn)*step)),ny=Math.max(0,Math.min(edge,r.py+Math.sin(base+turn)*step))
@@ -8311,7 +8323,7 @@ function showDefeatCard(r){
    '<div class="defeatBox">'+
     '<span class="defeatCorner tl" aria-hidden="true"></span><span class="defeatCorner tr" aria-hidden="true"></span><span class="defeatCorner bl" aria-hidden="true"></span><span class="defeatCorner br" aria-hidden="true"></span>'+
     '<h2>DEFEATED</h2>'+
-    '<p>'+sub+'</p>'+
+    '<p>'+sub+'</p>'+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+
    '</div>'+
    '<svg class="defeatCrest bot" viewBox="0 0 220 34" aria-hidden="true"><path d="M12 6 C44 6 52 20 78 20 C92 20 96 12 110 28 C124 12 128 20 142 20 C168 20 176 6 208 6" fill="none" stroke="#d9ae54" stroke-width="3.2" stroke-linecap="round"/><path d="M74 12 C84 16 96 12 110 20 C124 12 136 16 146 12" fill="none" stroke="#f7df92" stroke-width="1.8" stroke-linecap="round"/></svg>'+
   '</div>'+
@@ -8396,6 +8408,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
  }
  if(roamPack){
   roamDone(r,false)
+  r.healsUsed=0;r.brewWait=0;HabitQi.refill(r)   // a new try starts with everything back, in test links too
   r.hp=stats.hp;roamPack.gone=false;roamPack.back=0
   for(const foe of roamPack.foes)foe.hp=foe.max
   engageRoam(r,roamPack);active=true;deck();paint();return

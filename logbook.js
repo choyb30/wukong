@@ -50,7 +50,7 @@ const Logbook=(()=>{
  const PAST=[
   [s=>s.camps,'The sealed bridges','The Demon King of Havoc came down on the start camp. He took two little monkeys, sealed every bridge on the river and told you to come to Red Ridge.'],
   ...['Smoldering Foothill','The Hollow Grove','The Timber Quarry','Red Ridge'].map((name,i)=>[s=>s.camps?.cleared[i],name,CAMPS[i].past]),
-  [s=>!s.camps&&s.wave>0,'Two lost little ones','You drove the imps out of camp and found two young monkeys. One was at Flower-Fruit Hill, the other under a peach tree.'],
+  [s=>s.camps?has(112):s.wave>0,'Two lost little ones','You drove the imps out of camp and found two young monkeys. One was at Flower-Fruit Hill, the other under a peach tree.'],
   [s=>s.wave>1,'The raft',s=>s.camps?'Old Fisher helped you push the raft into the river. The running water broke Havoc’s spell, and the bridges opened.':'You gathered reeds and a log, and built a raft with Old Fisher on the south bank.'],
   [s=>s.seen('village')||s.wave>3,'The monkey village','The troop lives in a village east of the start camp. The Jade Lion drove them out of their real home, the cave behind the waterfall.'],
   [s=>s.wave>2,'The crossing','You walked a frightened young monkey over the bridge and beat the imps on the north bank.'],
@@ -87,7 +87,7 @@ const Logbook=(()=>{
   const q=mission(r)
   if(r.fighter){
    if(Fighter.ready(r.fighter))return {...RAFT,point:q.point,parts:r.fighter}
-   const i=Fighter.index(r.fighter);return {title:Fighter.camps[i].name,...CAMPS[i],point:q.point,parts:r.fighter}
+   const i=Fighter.index(r.fighter),early=Fighter.tooEarly(r);return {title:Fighter.camps[i].name,...CAMPS[i],goal:CAMPS[i].goal+(early?' He is too strong for now. '+early:''),point:q.point,parts:r.fighter}
   }
   if(!q){const [title,goal]=quest(r);return {title,goal,point:goalOf(r)}}
   const out={title:q.title,goal:q.label,way:q.detail,point:q.quiet?null:q.point},offer=q.type==='offer'
@@ -96,7 +96,7 @@ const Logbook=(()=>{
   // On Mount Lingtai the quests explain themselves, and the riddle must stay one.
   const own=!r.subzone&&!r.legacyFight&&QUESTS[r.wave],words=own&&(offer?own.find:own.go(r,q))
   if(words){out.goal=words[0]||out.goal;out.way=words[1]}
-  if(r.wave===1&&!offer&&r.land.wild.forts&&/camps/.test(q.label)){out.goal='Get the raft parts from Havoc’s four camps.';out.way='The camps are in the west of the foothills. Open the Map and tap Track camps.'}
+  if(r.wave===1&&!offer&&r.land.wild.forts&&/camps/.test(q.label)){out.goal='Get the raft parts from Havoc’s four camps.';out.way='The camps are in the west of the foothills. Open the Map and tap Track camps.';out.point=r.land.wild.forts[Math.min(3,Fighter.index(db.fighter||Fighter.normalize()))]}
   return out
  }
  const goalOf=r=>r.land.nodes[r.wave]

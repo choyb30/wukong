@@ -1117,3 +1117,9 @@ The old floor was Map 1's lawn turned grey, with blurred road edges. Now: cracke
 Hayden: "right now its kinda random, it doesnt really give you guidance with what you can pick up", and items at 0 should lose their icon. The satchel now has Needed now (what the quest or an accepted job wants and where), In your bag, and text lists for Still to find, Get more (buying) and Next gear. Quest things can be pinned before they are found. Raft parts leave the bag once the raft is built. Inspect is gone, its words show straight away.
 - On the map: a twinkle on pickups close by, a "+1" card, and two one-time tips (`pickup`, `shop` in first-tips.js). The golden peach hidden behind a village house moved in front of it.
 - Reeds and timber are only for saves from before the camps; new players get the raft parts from the four camps.
+
+## Third playtest report (v127, 2026-12-25)
+- Hayden kept camp 4 hard but wants the player told: under `HAVOC_HABITS` (12) habits a card stops him at Red Ridge (`Fighter.warn`, once a day after "Fight anyway", `db.havocTold`); the defeat card and the Logbook say it too. 12 comes from a simulated player: at 3 habits he never won, at 9 only with near-perfect dodging, at 12 mostly.
+- Subhuti stood at the Timber Quarry gate because `guidePoint` read the camp stage as the quest number.
+- The Crab General was only solid in a flat strip and `slideStep` steered round him: `DragonSea.guarded` now stops Wukong dead from every side. Test him from all four sides.
+- `dropTouches` lets go of held fingers on pause (Resume ignored the first tap). Retrying a fight resets brews and Qi in the test links too. Logbook: quest 1 in So far, distance to the camps. Map: names for the three shrines he can travel to.
