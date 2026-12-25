@@ -37,7 +37,7 @@ const PalaceQuests=(()=>{
   const s=S(r),T=(...a)=>task(r,...a),yard=D.STANDS.findIndex((_,i)=>!s.tried?.includes(i))
   switch(s.step){
   case STEP.gate:return T(spot('crab',D.RING.x,D.RING.y+34),'Get past the Crab General','He guards the Coral Gate. Walk up to him and tap Fight.',{tall:166})
-  case STEP.king:return T(D.DOOR,'Find the Dragon King','Go through the Coral Gate, over the bridge and up the stairs. Ao Guang sits in the throne hall behind the gold doors.')
+  case STEP.king:return T(D.DOOR,'Find the Dragon King','Go through the Coral Gate, over the bridge and up the stairs. Ao Guang sits in the throne hall, behind the gold doors at the far end of the courtyard.')
   case STEP.weapons:{const w=D.STANDS[Math.max(0,yard)];return T(spot('w'+yard,w.x,w.y+34),'Try the king’s weapons · '+(s.tried?.length||0)+'/3','They stand in the weapons yard below the palace. Pick up each one.')}
   case STEP.pillar:return T(spot('pillar',D.PILLAR.x,D.PILLAR.y+44),'Follow the glow','Something in the treasury behind the palace lights up the water. Take the stairs behind the palace.')
   case STEP.serpent:return T(spot('snake',D.TREASURE.x,D.TREASURE.y+110),'Beat the sea serpent','The pillar was holding it down. Now it is awake.',{tall:270})
@@ -84,7 +84,7 @@ const PalaceQuests=(()=>{
   if(n===STEP.serpent&&at(D.TREASURE,'Fight',165))return
   if(n===STEP.armour&&at(D.TREASURE,'Talk',165))return
   if(n>=STEP.serpent&&at(D.CURRENT,'Ride the current home',62))return
-  if(at(D.POOL,'Swim home',50)||at(D.DOOR,'Enter the palace',50)||at(D.LIBRARY,'Enter the library',46))return
+  if(at(D.POOL,'Swim home',50)||at(D.DOOR,'Enter the palace',50))return
   const t=talkers(r).find(t=>near(r,t,62));if(t){r.who=t;return void at(t,'Talk',62)}
   g.clam=D.clams.find(o=>o.key==='shut'&&!g.clams.includes(o)&&near(r,o,58));if(g.clam)at(g.clam,'Open the clam',58)
  }
@@ -102,7 +102,6 @@ const PalaceQuests=(()=>{
   if(what==='Fight')fight(r,n===STEP.gate?'crab':'serpent')
   else if(what==='Swim home'||what==='Ride the current home')surface(r)
   else if(what==='Enter the palace')D.room(r,0)
-  else if(what==='Enter the library')D.room(r,3)
   else if(what.startsWith('Lift ')){g.lift={i:g.i,t:0};r.travel.path=null}
   else if(what==='Touch the pillar')scene('pillar',()=>{if(run!==r)return;g.size=1;r.travel.path=null;startFight();say(r,'“I wish it were a little smaller.”',4)})
   else if(what==='Smaller!'){
@@ -153,7 +152,7 @@ const PalaceQuests=(()=>{
   if(!won){Object.assign(r,{px:o.x,py:o.y+(kind==='crab'?170:200),x:o.x,y:o.y+(kind==='crab'?170:200)});say(r,kind==='crab'?'“Ha! Go and dry off, monkey.”':'The current pulls you clear. Catch your breath and go again.',4);save(r);deck();return}
   if(kind==='crab'){
    go(r,STEP.king)
-   scene('crabdone',()=>{if(run===r)card('THE GATE · COMPLETE','The Coral Gate is open','He steps aside, one leg at a time. Over the bridge, up the stairs, through the gold doors: that is where the Dragon King sits.',again('Go in'))})
+   scene('crabdone',()=>{if(run===r)card('THE GATE · COMPLETE','The Coral Gate is open','He steps aside, one leg at a time. Over the bridge, up the stairs, through the big gate and the gold doors behind it: that is where the Dragon King sits.',again('Go in'))})
   }else{go(r,STEP.armour);armour(r)}
  }
  function armour(r){
@@ -229,7 +228,7 @@ const PalaceQuests=(()=>{
    if(p.crab){if(scene!=='crabdone')list.push({x:p.x,y:p.y,w:130,h:112,draw:(c,x,y)=>SeaFights.stand(c,x,y,'crab',[0,Math.floor(t*1.4)%2],true,.86)})}
    else if(!(p.who==='queen'&&['light','pillar'].includes(scene)))list.push(folk(p.who,p.x,p.y,p.flip))
   }
-  list.push(folk('guard',D.GUARDS.x+84,D.GUARDS.y+40,true),folk('servants',D.DOOR.x+168,D.DOOR.y+54),folk('eel',1180,3180,true),folk('fish',640,3150))
+  list.push(folk('guard',D.GUARDS.x-176,D.GUARDS.y+34),folk('servants',D.DOOR.x+168,D.DOOR.y+54),folk('eel',1180,3180,true),folk('fish',640,3150))
   if(n===STEP.gate&&r.travel&&scene!=='crab')list.push({x:D.RING.x,y:D.RING.y+4,w:140,h:120,draw:(c,x,y)=>SeaFights.stand(c,x,y,'crab',[0,Math.floor(t*1.4)%2],r.px>D.RING.x)})
   D.STANDS.forEach((w,i)=>list.push({x:w.x,y:w.y,w:80,h:130,draw(c,x,y){D.thing(c,'stand',x,y);if(g?.lift?.i!==i)D.thing(c,weapon[i],x,y-22)}}))
   if(n<STEP.serpent){const k=SIZES[Math.max(0,(g?.size||1)-1)];list.push({x:D.PILLAR.x,y:D.PILLAR.y,w:170,h:330,draw:(c,x,y)=>D.pillar(c,x,y,k,n>=STEP.pillar?1:.25,t)})}
@@ -272,7 +271,7 @@ const PalaceQuests=(()=>{
    ['say','crab','crab','My shell. You cracked my shell.'],
    ['say','hero','hero','You’ll grow another one. Where is your king?'],
    ['act',.6,(k,s)=>{if(k>.5)s.actors.crab.cell=[0,0]}],
-   ['say','crab','crab','Over the bridge, up the stairs, gold doors. Wipe your feet.']]},
+   ['say','crab','crab','Over the bridge, up the stairs, big gate, gold doors. Wipe your feet.']]},
   throne:{title:'The Dragon King',zone:D.ID,stage:here,steps:[
    ['act',.4,()=>{}],
    ['say','king','king','My general is cracked, my gate is open, and there is a monkey on my carpet. Well?'],

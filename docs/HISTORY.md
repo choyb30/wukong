@@ -22,6 +22,8 @@ The six rooms are now flat, front-on and made of the palace's own matched pieces
 
 Courtyard reworked after Hayden's "why did it do this" (for v124): the four houses are bigger and stand against the side walls, a stone path leads to every door, the Ramparts gate is a real gate in a wall. Coral and kelp instead of the purple plants, food on the banquet tables (room-extras.jpg in the project files). The pictures are now art/palace-room-0 to 5. If a house moves in build.js, move `DOORS` and `HOUSES` in dragon-sea.js too.
 
+Outside (Hayden: "The palace art befor you enter courtyard has to change then no?"): the palace and three houses stood there twice, outside and in the courtyard. Outside is now a wall with a gate and the roofs behind it (art/palace-front.webp, tools/palace-rooms/front.py, `front` in dragon-sea.js). The turtle and the queen stand by pearl clams, the guards by a tent; the library is entered from the courtyard only.
+
 ## All the other art matched, new camp shrine (for v121)
 Hayden's ask (2026-12-25): all the art follows Wukong's style and the palette. `tools/ink-match.py` now also does enemies (fire and sword trails keep their paint), cliffs, banks, bridges, the snow camp, ice cave and tutorial; Lingtai and the Underworld already had the line, so colours only. The Dragon Palace exists two ways (`palace-colours`, `palace-full`). The camp shrine was grey, soft and corner-on with painted mist: it is now a small front-on stone shrine with a red-brown roof and a flame (tools/make-camp-shrine.py).
 

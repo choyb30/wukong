@@ -81,7 +81,7 @@ sheet('room-walls.jpg',dict(dragonpillar=(105,240),pillar=(245,240),curtain=(400
 sheet('room-furniture.jpg',dict(tall=(145,220),low=(400,330),chimes=(625,380),cabinet=(810,230),burner=(985,320),banquet=(270,500),desk=(180,700),cushion=(455,715),vase=(620,700),armour=(975,620)))
 sheet('room-extras.jpg',dict(ramparts=(100,250),planter=(780,430),kelppot=(975,430),fish=(185,700),buns=(460,720),peaches=(755,720),pot=(965,670)))
 # one battlement less on the left, so the wall stops clear of the dragon medallion
-q=np.asarray(Image.open('ramparts.png'));Image.fromarray(np.concatenate([q[:,:124],q[:,284:]],1)).save('ramparts.png')
+q=np.asarray(Image.open('ramparts.png'));Image.fromarray(q).save('ramparts-full.png');Image.fromarray(np.concatenate([q[:,:124],q[:,284:]],1)).save('ramparts.png')
 # magenta left on the edges of the older buildings and props
 for k in ('palace','library','queen','guards','gate','lamp','banner','fork','rack','halberd','chest','dragon','clam'):
     q=np.asarray(Image.open(k+'.png').convert('RGBA')).astype(np.float32);near=cv2.dilate(np.float32(np.pad(q[...,3],1)<150),np.ones((9,9)))[1:-1,1:-1]
