@@ -1,17 +1,13 @@
-// The four enemies of Yellow Springs: ghost soldier, White Summoner, Black Summoner, Ox-Head. So far only how they move:
-// they walk, notice Wukong, go through their moves and fall, but nobody is hurt and nothing is saved. Seen only with the
-// link #underworld-mobs. A fight can use the same clips later: play(mob,'thrust') and draw(g,mob,x,y,t).
+// The four enemies of Yellow Springs: ghost soldier, White Summoner, Black Summoner, Ox-Head: their pictures, how those flow
+// into moves, and their walk up and down the road. The fights are in underworld-fights.js, which plays the same clips.
 // Art: tools/cut-underworld-mobs.py (its rows are explained there), loaded with the link and freed on leaving, so keep it out of sw.js.
 const UnderworldMobs=(()=>{
  // ===== YELLOW SPRINGS ENEMY TUNING =====
  const KINDS={
-  ghost:{tall:66,body:284,speed:46,near:92,moves:['thrust','slam'],float:5,trail:.13},   // tall: height in map steps; near: how close he comes before he strikes
-  white:{tall:78,body:290,speed:40,near:128,moves:['throw','reach'],stride:184,trail:.07},  // stride: sheet dots walked in one whole round of steps
-  black:{tall:75,body:290,speed:40,near:128,moves:['throw','reach'],stride:184,trail:.07},
-  ox:{tall:136,body:300,speed:44,near:150,moves:['stab','slam','charge'],stride:248,trail:.08}}
- const SEE=190,LOSE=420                    // map steps at which they notice Wukong and give up on him
- const REST=[.7,1.3],ROUNDS=4              // seconds between two moves; after how many moves he is hit, and one round later beaten
- const GONE=2.6                            // seconds before a beaten one comes back
+  ghost:{tall:66,body:284,speed:46,float:5,trail:.13},   // tall: height in map steps
+  white:{tall:78,body:290,speed:40,stride:184,trail:.07},  // stride: sheet dots walked in one whole round of steps
+  black:{tall:75,body:290,speed:40,stride:184,trail:.07},
+  ox:{tall:136,body:300,speed:44,stride:248,trail:.08}}
  const LIGHT={ghost:.62,white:.3,black:.55,ox:.6}   // how much each stands out from the dark, 0 to 1
  const GHOST_LIGHT=[95,'#78ffb0']          // the pale light round a ghost: size and colour
  // Every clip: [picture, seconds, dots forward]. Pictures are numbered along the rows of the sheet, four to a row.
@@ -31,57 +27,29 @@ const UnderworldMobs=(()=>{
  const HAND={1:[178,64],10:[334,131],2:[326,124],11:[288,128]},LOOP=[300,60,106,130],HAT=[78,72,84,96]
  const ROPE={white:['#2a201b','#8c7058'],black:['#17120f','#7c524a']}
  // =======================================
- const DRIFT=[0,1,2,3,2,1],CW=440,CH=330,FX=205,FY=306,M=unitsPerMetre,art={}
+ const DRIFT=[0,1,2,3,2,1],CW=440,CH=330,FX=205,FY=306,art={}
  let crew=null,last=0,puff=null
  const ready=k=>{const i=art[k];return !!i&&i.complete&&i.naturalWidth>0}
- function load(){for(const k in KINDS)if(!art[k]){const i=art[k]=SeaMemory.image();i.src='art/mob-'+k+'.webp'}}
+ function load(k){if(!art[k]){const i=art[k]=SeaMemory.image();i.src='art/mob-'+k+'.webp'}}
  function free(){for(const k in art){art[k].removeAttribute('src');delete art[k]}crew=null}
  const ease=u=>u*u*(3-2*u),mix=(a,b,u)=>a+(b-a)*u
- const length=(k,n)=>CLIPS[k][n].reduce((s,f)=>s+f[1],0)
 
- function mob(kind,x,y,way){return {kind,x,y,home:{x,y},way,to:0,face:1,clip:null,at:0,gait:Math.random(),rest:1,turn:0,rounds:0,seen:false,see:SEE,seed:Math.random()*9,alpha:1,hero:null}}
- function play(m,name){m.clip=name;m.at=0}
+ function mob(kind,x,y,way){return {kind,x,y,home:{x,y},way,to:0,face:1,clip:null,at:0,gait:Math.random(),rest:1,seed:Math.random()*9,alpha:1,hero:null}}
+ function play(m,name){m.clip=name;m.list=null;m.at=0}
  // Which picture, how long it has been up, and the one before it.
  function frame(m){
-  const list=CLIPS[m.kind][m.clip];let t=m.at,i=0
+  const list=m.list||CLIPS[m.kind][m.clip];let t=m.at,i=0
   while(i<list.length-1&&t>=list[i][1]){t-=list[i][1];i++}
   return {f:list[i],before:list[i-1],t,u:Math.min(1,t/list[i][1]),i}
  }
  const pic=(k,n)=>[n%4*CW,Math.floor(n/4)*CH]
- // ---------- One step of time ----------
- function step(m,r,dt){
-  const K=KINDS[m.kind],dx=r.px-m.x,dy=r.py-m.y,far=Math.hypot(dx,dy)
-  m.moving=0
-  if(m.clip){
-   m.at+=dt
-   if(m.at>=length(m.kind,m.clip)){
-    const was=m.clip,end=CLIPS[m.kind][was].at(-1)
-    if(was==='fall'){m.clip='fall';m.at=length(m.kind,was)-.001;m.out=(m.out||0)+dt;m.alpha=Math.max(0,1-Math.max(0,m.out-.2)*1.4);if(m.out>GONE){Object.assign(m,{clip:null,out:0,x:m.home.x,y:m.home.y,rounds:0,seen:false,rest:.6,alpha:0})}return}
-    if(was==='charge')m.x+=m.face*end[2]*K.tall/K.body
-    m.clip=null;m.rest=mix(...REST,Math.random())
-   }
-   return
-  }
-  m.alpha=Math.min(1,m.alpha+dt*1.6);m.rest-=dt
-  if(m.seen?far>LOSE:false)m.seen=false
-  if(!m.seen&&far<m.see&&m.alpha===1){m.seen=true;m.face=Math.sign(dx)||1;play(m,'notice');return}
-  let goal,stop=4
-  if(m.seen){
-   // He strikes from the side, so he lines up with Wukong first.
-   const side=Math.sign(m.x-r.px)||1;goal={x:r.px+side*K.near,y:r.py+(m.lane||0)};stop=7
-   if(Math.hypot(goal.x-m.x,goal.y-m.y)<stop||m.rest<-3.5&&far<K.near*1.5){
-    m.face=Math.sign(dx)||1
-    if(m.rest<=0){
-     if(m.rounds>ROUNDS){play(m,'fall');return}
-     if(m.rounds===ROUNDS){m.rounds++;play(m,'hit');return}
-     m.hero={x:r.px,y:r.py};play(m,K.moves[m.rounds++%K.moves.length]);return
-    }
-    return
-   }
-  }else{goal=m.way[m.to];if(Math.hypot(goal.x-m.x,goal.y-m.y)<stop){m.to=(m.to+1)%m.way.length;m.rest=1.2+Math.random()}if(m.rest>0)return}
+ // ---------- One step of time, on the map: they only walk up and down ----------
+ function step(m,dt){
+  const K=KINDS[m.kind];m.moving=0;m.rest-=dt;if(m.way.length<2)return
+  const goal=m.way[m.to];if(Math.hypot(goal.x-m.x,goal.y-m.y)<4){m.to=(m.to+1)%m.way.length;m.rest=1.2+Math.random()*1.6}if(m.rest>0)return
   const a=Math.atan2(goal.y-m.y,goal.x-m.x),go=K.speed*dt,nx=m.x+Math.cos(a)*go,ny=m.y+Math.sin(a)*go
-  if(Underworld.solid(nx,ny)){if(!Underworld.solid(nx,m.y))m.x=nx;else if(!Underworld.solid(m.x,ny))m.y=ny;else if(!m.seen)m.to=(m.to+1)%m.way.length}else{m.x=nx;m.y=ny}
-  if(m.seen)m.face=Math.sign(dx)||m.face;else if(Math.abs(Math.cos(a))>.15)m.face=Math.sign(Math.cos(a))
+  if(Underworld.solid(nx,ny)){if(!Underworld.solid(nx,m.y))m.x=nx;else if(!Underworld.solid(m.x,ny))m.y=ny;else m.to=(m.to+1)%m.way.length}else{m.x=nx;m.y=ny}
+  if(Math.abs(Math.cos(a))>.15)m.face=Math.sign(Math.cos(a))
   m.moving=1
   // His feet keep pace with the ground; walking backwards turns the steps round.
   if(K.stride)m.gait=(m.gait+(Math.cos(a)*m.face<-.3?-1:1)*go/(K.stride*K.tall/K.body)+1)%1;else m.gait=(m.gait+dt*1.1)%1
@@ -112,7 +80,7 @@ const UnderworldMobs=(()=>{
   if(back)return
   const aim=m.hero?Math.min(560,Math.max(190,Math.hypot(m.hero.x-m.x,0)/scale)):260,end=[aim-72,-104]
   let tip,sag,wave=0
-  if(what==='fly'){const list=CLIPS[m.kind].throw,k=list.findIndex(f=>f[3]==='fly'),t0=list.slice(0,k).reduce((q,f)=>q+f[1],0),u=Math.min(1,(m.at-t0)/.24);tip=[mix(hand[0]+10,end[0],1-(1-u)**2),mix(hand[1],end[1],u)-Math.sin(u*Math.PI)*34];sag=-14*Math.sin(u*Math.PI);wave=1-u}
+  if(what==='fly'){const list=m.list||CLIPS[m.kind].throw,k=list.findIndex(f=>f[3]==='fly'),t0=list.slice(0,k).reduce((q,f)=>q+f[1],0),u=Math.min(1,(m.at-t0)/.24);tip=[mix(hand[0]+10,end[0],1-(1-u)**2),mix(hand[1],end[1],u)-Math.sin(u*Math.PI)*34];sag=-14*Math.sin(u*Math.PI);wave=1-u}
   else{const u=o.u,pull=ease(Math.max(0,(u-.5)/.5));tip=[mix(end[0],hand[0]+46,pull),mix(end[1],hand[1]+10,pull)];sag=pull*36;wave=u<.5?.25*Math.abs(Math.sin(m.at*46)):0}
   rope(g,m.kind,hung(hand,tip,sag,wave),7)
   const [sx,sy]=pic(m.kind,14);g.save();g.translate(tip[0],tip[1]);g.rotate(what==='fly'?.1:.32);g.drawImage(art[m.kind],sx+LOOP[0],sy+LOOP[1],LOOP[2],LOOP[3],-10,-LOOP[3]*.52,LOOP[2],LOOP[3]);g.restore()
@@ -151,22 +119,13 @@ const UnderworldMobs=(()=>{
   g.restore()
  }
  // ---------- In the Underworld ----------
- const at=(x,y)=>({x:x*M,y:y*M})
- function enter(){
-  load();const go=(k,...p)=>{const w=p.map(q=>at(...q));return mob(k,w[0].x,w[0].y,w)}
-  crew=[go('ghost',[1658,1452],[1652,1436]),go('ghost',[1648,1444],[1654,1428]),go('white',[1634,1399],[1642,1402]),go('black',[1657,1400],[1650,1404]),go('ox',[1628,1382],[1614,1370])]
-  crew.forEach((m,i)=>{m.lane=[-10,14,-12,12,2][i]});last=0
- }
- function tick(r){
-  if(!crew)return []
-  const t=r.fxTime||r.time||0,dt=last?Math.min(.05,Math.max(0,t-last)):0;last=t
-  // Only one at a time strikes; the others wait their turn, so every move can be seen.
-  const busy=crew.find(m=>m.clip&&m.clip!=='notice');for(const m of crew){if(busy&&busy!==m&&m.seen&&!m.clip)m.rest=Math.max(m.rest,.25);step(m,r,dt)}
-  return crew
- }
+ // underworld-fights.js says who is about (post) and whose pictures are needed (keep).
+ function post(list){crew=list}
+ function keep(need){for(const k in KINDS)if(need.has(k))load(k);else if(art[k]){art[k].removeAttribute('src');delete art[k]}}
+ function tick(r){const t=r.fxTime||r.time||0,dt=last?Math.min(.05,Math.max(0,t-last)):0;last=t;for(const m of crew||[])step(m,dt);return crew||[]}
  // Drawn a second time over the dark, faintly, or their dark armour is lost in the night.
  const glow=(g,m,x,y,t)=>{g.save();g.globalAlpha=LIGHT[m.kind];draw(g,m,x,y,t);g.restore()}
  const lights=()=>(crew||[]).filter(m=>m.kind==='ghost'&&m.alpha>.3).map(m=>({x:m.x,y:m.y-34,size:GHOST_LIGHT[0]*m.alpha,col:GHOST_LIGHT[1]}))
- return {KINDS,CLIPS,enter,free,tick,draw,glow,lights,play,mob,frame,ready,load,get crew(){return crew}}
+ return {KINDS,CLIPS,post,keep,free,tick,draw,glow,lights,play,mob,frame,ready,load,get crew(){return crew}}
 })()
 window.UnderworldMobs=UnderworldMobs

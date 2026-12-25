@@ -394,6 +394,8 @@ const Underworld=(()=>{
   o=SeaMemory.canvas();o.width=Math.ceil(b[2]*s);o.height=Math.ceil(b[3]*s);const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,b[0],b[1],b[2],b[3],0,0,o.width,o.height);cuts.set(id,o);return o
  }
  const NOSHADE=['lily','gate','terrace','railL','railR','rope','spring','home','hand','hands','claw','arm','skull','ribs','bones','chain','charms']
+ // One grim thing for a fight: `up` = how much of it has come out of the ground.
+ function piece(g,k,x,y,h,flip,alpha=1,up=1){const p=cutOut(k,h);if(!p)return;const w=BOX[k][2]/BOX[k][3]*h;g.save();g.globalAlpha*=alpha;g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(p,0,0,p.width,Math.max(1,p.height*up),-w/2,-h*up,w,h*up);g.restore()}
  function thing(g,o,x,y,h=o.h){
   const p=cutOut(o.k,h);if(!p)return
   const w=BOX[o.k][2]/BOX[o.k][3]*h
@@ -423,20 +425,25 @@ const Underworld=(()=>{
   let k=glows[col];if(k)return k
   k=glows[col]=SeaMemory.canvas();k.width=k.height=64;const g=k.getContext('2d'),l=g.createRadialGradient(32,32,1,32,32,32);l.addColorStop(0,col+'ff');l.addColorStop(.35,col+'88');l.addColorStop(1,col+'00');g.fillStyle=l;g.fillRect(0,0,64,64);return k
  }
- function night(r,ox,oy,h,lights,t){
-  const S=6,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);dark??=SeaMemory.canvas();if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh}
+ // What the screen shows, in the numbers everything here is drawn with. A fight looks from further away (r.cam), so it sees more.
+ function frame(r,cy,h){
+  const z=r.cam?Math.max(.45,r.cam.zoom):1;if(z>.999)return {left:-gameHUD.wing,top:0,w:gameHUD.width,h}
+  const w=gameHUD.width/z+12,x=r.cam.x-r.px+200,y=r.cam.y-r.py+cy;return {left:x-w/2,top:y-r.cam.cy/z-6,w,h:h/z+12}
+ }
+ function night(r,ox,oy,box,lights,t){
+  const S=6,{left,top,w,h}=box,dw=Math.ceil(w/S),dh=Math.ceil(h/S);dark??=SeaMemory.canvas();if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh}
   const g=dark.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+NIGHT+')';g.fillRect(0,0,dw,dh);g.globalCompositeOperation='lighter'
-  const spot=(x,y,s,col,a)=>{g.globalAlpha=a;g.drawImage(glow(col),(x-left-s)/S,(y-s*.86)/S,s*2/S,s*1.72/S)}
+  const spot=(x,y,s,col,a)=>{g.globalAlpha=a;g.drawImage(glow(col),(x-left-s)/S,(y-top-s*.86)/S,s*2/S,s*1.72/S)}
   for(const o of lights){const x=o.x+ox,y=o.y+oy;const k=1-FLICKER*Math.max(0,Math.sin(t*2.3+o.x*.7)*Math.sin(t*7.1+o.y))**2;spot(x,y+20,o.size*(o.col===LAMP_LIGHT?LAMP_SIZE:1)*k,o.col===LAMP_LIGHT?LAMP_POOL:o.col,.72*k)}
   spot(200,r.py+oy-10,HERO_LIGHT,'#fff0d8',.55);g.globalAlpha=1
-  c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.drawImage(dark,left,0,dw*S,dh*S);c.globalCompositeOperation='screen'
+  c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.drawImage(dark,left,top,dw*S,dh*S);c.globalCompositeOperation='screen'
   for(const o of lights){const x=o.x+ox,y=o.y+oy,s=Math.min(o.size*.3,70);c.globalAlpha=.42+.06*Math.sin(t*4+o.x);c.drawImage(glow(o.col),x-s,y-s,s*2,s*2)}
   c.restore()
  }
  let shown=null
  // Everything standing in the cells round the screen, from north to south. Made again when he crosses into another cell.
- function around(ox,oy,h){
-  const i0=Math.floor((-gameHUD.wing-ox-360)/512),i1=Math.floor((400+gameHUD.wing-ox+360)/512),j0=Math.floor((-oy-60)/512),j1=Math.floor((h-oy+620)/512),id=[i0,i1,j0,j1].join()
+ function around(ox,oy,{left,top,w,h}){
+  const i0=Math.floor((left-ox-360)/512),i1=Math.floor((left+w-ox+360)/512),j0=Math.floor((top-oy-60)/512),j1=Math.floor((top+h-oy+620)/512),id=[i0,i1,j0,j1].join()
   if(shown?.id===id)return shown
   const list=[],lamps=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=cell(i,j);list.push(...k.list);lamps.push(...k.lamps)}
   list.sort((a,b)=>a.y-b.y);return shown={id,list,lamps}
@@ -450,15 +457,15 @@ const Underworld=(()=>{
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=noise(x,y,3,201)*.5+noise(x,y,7,202)*.27+noise(x,y,15,203)*.15+noise(x,y,31,204)*.08,k=(y*n+x)*4;d.data[k]=172;d.data[k+1]=188;d.data[k+2]=204;d.data[k+3]=255*e(Math.max(0,Math.min(1,(v-.4)/.26)))}
   g.putImageData(d,0,0);return cloud
  }
- function fog(r,cy,h,t,much,high){
-  const S=7,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);veil??=SeaMemory.canvas();if(veil.width!==dw||veil.height!==dh){veil.width=dw;veil.height=dh}
+ function fog(r,cy,box,t,much,high){
+  const S=7,{left,top,w,h}=box,dw=Math.ceil(w/S),dh=Math.ceil(h/S);veil??=SeaMemory.canvas();if(veil.width!==dw||veil.height!==dh){veil.width=dw;veil.height=dh}
   const g=veil.getContext('2d'),p=g.createPattern(billows(),'repeat');g.globalCompositeOperation='source-over';g.clearRect(0,0,dw,dh)
   for(const [k,v,a] of high?[[1.35,-1.2,1]]:[[1,1,.8],[1.6,-.6,.6]]){
-   const z=FOG.size*k/S;p.setTransform(new DOMMatrix([z,0,0,z*.42,(t*FOG.drift[0]*v-r.px+200-left)/S,(t*FOG.drift[1]*v-r.py+cy)/S]));g.globalAlpha=a;g.fillStyle=p;g.fillRect(0,0,dw,dh)
+   const z=FOG.size*k/S;p.setTransform(new DOMMatrix([z,0,0,z*.42,(t*FOG.drift[0]*v-r.px+200-left)/S,(t*FOG.drift[1]*v-r.py+cy-top)/S]));g.globalAlpha=a;g.fillStyle=p;g.fillRect(0,0,dw,dh)
   }
   // It parts round him, a little behind him as he runs.
-  g.globalAlpha=1;g.globalCompositeOperation='destination-out';const R=FOG.hole*(high?1.1:1)/S;g.save();g.translate((200-left)/S,(cy+8)/S);g.scale(1,.62);const l=g.createRadialGradient(0,0,R*.25,0,0,R);l.addColorStop(0,'#000');l.addColorStop(.55,'#000a');l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(-R,-R,R*2,R*2);g.restore()
-  c.save();c.globalAlpha=Math.min(1,much);c.imageSmoothingEnabled=true;c.drawImage(veil,left,0,dw*S,dh*S);c.restore()
+  g.globalAlpha=1;g.globalCompositeOperation='destination-out';const R=FOG.hole*(high?1.1:1)/S;g.save();g.translate((200-left)/S,(cy+8-top)/S);g.scale(1,.62);const l=g.createRadialGradient(0,0,R*.25,0,0,R);l.addColorStop(0,'#000');l.addColorStop(.55,'#000a');l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(-R,-R,R*2,R*2);g.restore()
+  c.save();c.globalAlpha=Math.min(1,much);c.imageSmoothingEnabled=true;c.drawImage(veil,left,top,dw*S,dh*S);c.restore()
  }
  // A soul's hand sways, and leans towards Wukong when he comes near. Its patch of earth stays where it is.
  function reach(g,o,x,y,r,t){
@@ -483,28 +490,29 @@ const Underworld=(()=>{
  let dense=1
  const hero=(r,cy)=>heroSprite({...r,x:200,y:cy})
  function view(r,q,cy,h){
-  const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
+  const m=r.land,ox=200-r.px,oy=cy-r.py,box=frame(r,cy,h),{left,top}=box,right=left+box.w,low=top+box.h,t=r.fxTime||r.time||0
   terrain(m,-ox,-oy,h)
-  const {list,lamps}=around(ox,oy,h),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
+  const {list,lamps}=around(ox,oy,box),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
   const troop=y=>{while(mobs.length&&mobs[0].y<=y){const m=mobs.shift();UnderworldMobs.draw(c,m,m.x+ox,m.y+oy,t);shut.push(m)}}   // enemies stand among the props
-  for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>-8&&y-o.h<h)thing(c,o,x,y)}
-  const thick=landAt(r.px,r.py).mist?FOGGY:1;dense+=(thick-dense)*.03;fog(r,cy,h,t,FOG.low*dense,false)
+  for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>top-8&&y-o.h<low)thing(c,o,x,y)}
+  const thick=landAt(r.px,r.py).mist?FOGGY:1;dense+=(thick-dense)*.03;fog(r,cy,box,t,FOG.low*dense,false)
   for(const o of list){
    if(FLAT.includes(o.k))continue
    troop(o.y)
    if(!done&&o.y>line){hero(r,cy);done=true}
-   const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<-8||y-o.h>h+8)continue
+   const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<top-8||y-o.h>low+8)continue
    if(o.wall){const veil=o.y>line&&o.y-r.py<WALL.tall+30&&Math.abs(o.x-r.px)<o.w/2+10;if(veil)c.globalAlpha=FADE;rampart(c,o,ox,oy);c.globalAlpha=1;continue}
    if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&!NOSHADE.slice(3,7).includes(o.k)&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
+   if(o.h>70&&UnderworldFights.inRing(r,o.x,o.y))c.globalAlpha=Math.min(c.globalAlpha,FADE)   // nothing hides a fight
    if(o.k==='hand'||o.k==='hands')reach(c,o,x,y,r,t);else thing(c,o,x,y)
    c.globalAlpha=1
    if(o.k==='spring')smoke(x,y-o.h*.5,o.w*.3,4,30,t+o.x,.2);else if(o.k==='burner')smoke(x,y-o.h*.95,4,5,13,t+o.x,.26)
   }
   troop(done?1e9:line);if(!done)hero(r,cy);troop(1e9)
-  night(r,ox,oy,h,[...lamps,...UnderworldMobs.lights()].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
-  fog(r,cy,h,t,FOG.high*dense,true)
+  night(r,ox,oy,box,[...lamps,...UnderworldMobs.lights(),...UnderworldFights.lights(r)].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>top-o.size&&o.y+oy<low+o.size),t)
+  if(r.travel)fog(r,cy,box,t,FOG.high*dense,true)   // not in a fight: he must see the blows, and it saves drawing
   for(const m of shut)UnderworldMobs.glow(c,m,m.x+ox,m.y+oy,t)
-  if(!r.travel)hero(r,cy)
+  if(!r.travel)UnderworldFights.paint(r,ox,oy,t,()=>hero(r,cy))
   if(landAt(r.px,r.py).money)money(r,h,t)
  }
 
@@ -609,7 +617,7 @@ const Underworld=(()=>{
   r.stops=r.pin=r.roamers=r.fighter=null;r.subzone=ID;r.wave=0
   const far=n=>({...n,x:-9000,y:-9000,pack:[]})
   Object.assign(m,{nodes:m.nodes.map(far),shrines:[],peaches:[],tiles:new Map(),render,solid,paintTile,warm:null,layout:null,wild:null,folk:null,ready})
-  UnderworldMobs.free();loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
+  UnderworldMobs.free();UnderworldFights.enter();loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
  }
  function curtain(){
   if(navigator.webdriver&&!/[?&]loading\b/.test(location.search))return
@@ -622,13 +630,13 @@ const Underworld=(()=>{
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route$();startMountainReplay()
   const r=run;r.collected=[...new Set([...r.collected,...Array.from({length:10},(_,i)=>100+i),45,110,190,191,192])];r.message=''
-  enter(r,id==='mobs'?[1645,1418]:o.at);if(id==='mobs')UnderworldMobs.enter();active=true;return r
+  StaffMoves.test();enter(r,o.at);active=true;if(UnderworldFights.POSTS.some(q=>q.id===id))UnderworldFights.preview(r,id);return r
  }
  // What his feet stand on, for footsteps.js: the paved courts are stone, all the rest is dust.
  const underfoot=(x,y)=>P?.layers.paved.some(o=>((x-o.x)/o.a)**2+((y-o.y)/o.b)**2<1)?'stone':'dirt'
  const route$=()=>window.route()
  const hash$=()=>{const m=location.hash.match(/^#underworld(?:-([a-z0-9]+))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
  addEventListener('hashchange',hash$);setTimeout(hash$,50)
- return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,underfoot,get art(){return art}}
+ return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,piece,underfoot,get art(){return art}}
 })()
 window.Underworld=Underworld
