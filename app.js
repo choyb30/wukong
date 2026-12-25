@@ -200,13 +200,16 @@ function cultivationView(){
  const fighting=!db.checkpoint||db.checkpoint.fighter,state=WukongHabitProgression.getCultivationState(fighting?Fighter.habitXP():xp,level,fighting?Math.max(4,cleared):cleared)
  const aura=WukongHabitProgression.getDailyAura(db.days,key),pct=n=>Math.round(Math.abs(n-1)*100);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
  const effects={rusty:'+'+pct(aura.dmgTakenMult)+'% damage taken',neutral:'Standard attack and defence',cultivated:'+'+pct(aura.atkMult)+'% attack · −'+pct(aura.dmgTakenMult)+'% damage taken'}
- box.innerHTML='<div class=row><small>Title</small><b>'+aura.label+'</b></div>'+
-  '<h3>'+state.activeForm.name+'</h3><span>'+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'</span>'+
-  '<p>Habit Qi · '+db.habitQi+' · Earn 10 per new daily check for the seal above Water Curtain Falls.</p>'+
-  '<progress aria-label="Cultivation progress" value="'+state.progressPct+'" max="100"></progress>'+
-  '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next title')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
-  '<p>'+esc((fighting&&state.bottlenecked&&cleared<8?'Clear the eighth stage to release banked Qi.':state.hint))+'</p>'
+ const hint=fighting&&state.bottlenecked&&cleared<8?'Clear the eighth stage to release banked Qi.':state.hint
+ // The scroll shows the title, one bar and what comes next. The numbers behind it open with Details.
+ box.innerHTML='<h3>'+state.activeForm.name+'</h3><button class=tag onclick="cultivationHelp()">Details</button>'+
+  '<progress aria-label="Progress to the next title" value="'+state.progressPct+'" max="100"></progress>'+
+  '<p>'+esc(hint.replace(/^Earn (\d+) more Habit XP for the title (.+)\.$/,'$1 XP to $2'))+'</p>'
+ cultivationHelp=()=>popup('<h2>'+state.activeForm.name+'</h2><p>'+aura.label+': '+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'.</p>'+
+  '<h3>Habit Qi · '+db.habitQi+'</h3><p>Earn 10 for each new daily check. It opens the seal above Water Curtain Falls.</p>'+
+  '<h3>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</h3><p>'+(state.bottlenecked?esc(hint):'XP you earn while a title waits for the story is kept here.')+'</p>')
 }
+let cultivationHelp=()=>{}
 let habitStorageProblem=false
 const habitAdapter=WukongHabitsFirstW25.createW25Adapter({
  getTasks:()=>db.tasks,setTasks:tasks=>db.tasks=tasks,getDay:()=>day,
@@ -225,7 +228,9 @@ HeadbandHome.show()
 $('date').textContent='Today · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
 $('streak').textContent=s+' day streak'
 habitAdapter.renderInto($('habits'))
-$('health').innerHTML=[0,1].map(i=>'<article><div class=row><h3>'+(i?'Nutrition':'Sleep')+'</h3><button onclick="edit('+i+')">Log '+(i?'nutrition':'sleep')+'</button></div><div class=row><div>'+day.log[i]+' <span>/ '+db.goals[i]+(i?' kcal':' hours')+'</span></div><b>+'+rewards(day)[i+1]+' XP</b></div><progress value="'+day.log[i]+'" max="'+db.goals[i]+'"></progress>'+(i?'<p>Protein '+day.log[2]+'g　 Carbs '+day.log[3]+'g　 Fat '+day.log[4]+'g</p>':'')+'</article>').join('')
+// Sleep is one row, tap it to log. Nutrition was taken off on Hayden's wish (2026-12-25): old entries stay in the save and keep their XP.
+const slept=day.log[0],rested=rewards(day)[1]
+$('health').innerHTML='<button onclick="edit(0)"><i class=moon></i><b>Sleep</b><span>'+(slept?slept+' of '+db.goals[0]+' hours'+(rested?' · +'+rested+' XP':''):'Goal '+db.goals[0]+' hours')+'</span><em class=tag>'+(slept?'Change':'Log')+'</em>'+(slept?'<progress aria-label="Sleep" value="'+slept+'" max="'+db.goals[0]+'"></progress>':'')+'</button>'
 cultivationView()
 refreshStats()
 walletView()
@@ -540,7 +545,7 @@ function walletView(){
 function copperHelp(){
  popup('<h2>Habit rewards</h2><p>Each habit earns 10 XP. The first five checks each day earn 5 copper each. Extra checks earn 2 each.</p><p>Finish the full list for an extra 25 XP and 20 copper. Your first completed list sets today’s target.</p><h3>Perfect-day milestones</h3>'+
  [[3,30],[7,75],[14,150],[30,300]].map(([n,v])=>'<div class="track">'+n+' days <b>+'+v+' XP · +'+v+' copper</b></div>').join('')+
- '<p>Perfect days require all habits. The regular streak also counts health XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Satchel.</p>')
+ '<p>Perfect days require all habits. The regular streak also counts sleep XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Satchel.</p>')
 }
 function habitPowerHTML(){
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
@@ -562,10 +567,10 @@ function evolution(){
  }).join('')
  popup('<div class="evoModal"><small class="dlgKicker">CULTIVATION PATH</small><h2>Evolution</h2><div class="evoStrip">'+strip+'</div>'+(nextXp?'<div class="evoProg"><div class="row"><small>'+names[stage]+' → '+names[stage+1]+'</small><b>'+xp+' / '+nextXp+' XP</b></div><progress value="'+pct+'" max="100"></progress></div>':'<div class="evoProg"><small>Peak Enlightenment Reached · '+xp+' XP</small></div>')+'<div class="evoList">'+rows+'</div></div>')
 }
-function historyView(){popup('<small class="dlgKicker">CHRONICLE</small><h2>Journey history</h2><p>'+many(db.wins,'victory','victories')+' · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class=track>'+esc(k)+'<span>'+many(db.days[k].done.length,'habit')+' · '+db.days[k].log[0]+'h · '+db.days[k].log[1]+' kcal</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
+function historyView(){popup('<small class="dlgKicker">CHRONICLE</small><h2>Journey history</h2><p>'+many(db.wins,'victory','victories')+' · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class=track>'+esc(k)+'<span>'+many(db.days[k].done.length,'habit')+' · '+db.days[k].log[0]+'h sleep'+(db.days[k].log[1]?' · '+db.days[k].log[1]+' kcal':'')+'</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
 function edit(mode){
-let prefs=mode===2,ids=prefs?[0,1,2,3,4]:mode?[1,2,3,4]:[0]
-popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition','Daily goals'][mode]+'</h2><p>'+(mode?'Enter daily totals. Earn 5 XP per nutrition target within 10%. Goals are editable examples.':'Earn 20 XP for reaching your sleep goal.')+'</p><form>'+ids.map(i=>'<label>'+units[i]+'<input required type=number step=0.1 min="'+(prefs?.1:0)+'" max="'+(i?99999:24)+'" value="'+(prefs?db.goals:day.log)[i]+'"></label>').join('')+(prefs?'<p>One habit per line. Renaming removes today’s checkmark.</p><textarea required>'+esc(db.tasks.join('\n'))+'</textarea>':'')+'<button>Save</button></form>')
+let prefs=mode===2,ids=[0]
+popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+(prefs?'Daily goals':'Sleep')+'</h2><p>'+'Earn 20 XP for reaching your sleep goal.'+'</p><form>'+ids.map(i=>'<label>'+units[i]+'<input required type=number step=0.1 min="'+(prefs?.1:0)+'" max="'+(i?99999:24)+'" value="'+(prefs?db.goals:day.log)[i]+'"></label>').join('')+(prefs?'<p>One habit per line. Renaming removes today’s checkmark.</p><textarea required>'+esc(db.tasks.join('\n'))+'</textarea>':'')+'<button>Save</button></form>')
 document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
@@ -744,7 +749,7 @@ function refreshStats(inBag=false){
  $('sandbox').hidden=!freeMode||!!mountainReplay
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
  const old=stats
- $('gearSummary').innerHTML='<div><small>'+many(n,'habit','habits')+' kept · Equipped now</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
+ $('gearSummary').innerHTML='<button onclick="armory()"><i class=vest></i><em class=tag>Equipment</em><small>'+equipped(0)[0]+' · '+equipped(1)[0]+'</small></button>'
  pillarBonus.c=null;const pb=pillarBonus()
  stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+loadoutExtra().def+pb.hp,atk:12+n+formStage*2+equipped(0)[2]+loadoutExtra().atk}
  if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1);if(run?.fighter&&run.combat)Object.assign(run.combat,Fighter.rank())
@@ -10203,7 +10208,7 @@ const satchel=(()=>{
   const pick=wallet().pin&&inventory().find(q=>q.key===wallet().pin&&(q.count||q.now||q.find))
   if(wallet().pin&&!pick&&!/^gear[01][34]$/.test(wallet().pin)){wallet().pin=null;persist()}
   const many=!pick?'':pick.now||pick.find?' '+pick.count+'/'+pick.need:pick.count>1?' ×'+pick.count:''
-  button.innerHTML=pick?(pick.count?art(pick.icon):'<i class=pack21></i>')+'<span>'+pick.name+many+'</span>':'<i class=pack21></i>Satchel'
+  button.innerHTML=pick?(pick.count?art(pick.icon):'<i class=pack21></i>')+'<span>'+pick.name+(many&&'<em>'+many+'</em>')+'</span>':'<i class=pack21></i>Satchel'
   button.setAttribute('aria-label','Satchel'+(pick?' · '+pick.name+many:''))
  }
  function changed(){if(wallet().pin&&lastCount!==run.collected.length&&!freeMode)sync()}

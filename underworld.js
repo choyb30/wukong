@@ -597,7 +597,7 @@ const Underworld=(()=>{
  const TOUR=['gate','town','dead','emerald','shade','hells','kings','wheel']
  const missionWas=mission;mission=function(r){
   if(!on(r))return missionWas.apply(this,arguments)
-  return r.travel&&r.under?.point?{type:'go',title:'Next',number:r.under.name,label:r.under.name,point:r.under.point,detail:'No quests down here yet. Tap Map, pick a place, and the wind shows the way.',via:[]}:null
+  return r.travel&&r.under?.point?{type:'go',title:r.under.name,number:'Next',label:r.under.name,point:r.under.point,detail:'No quests down here yet. Tap Map, pick a place, and the wind shows the way.',via:[]}:null
  }
  const tickWas=missionTick;missionTick=function(r){
   if(!on(r))return tickWas.apply(this,arguments)

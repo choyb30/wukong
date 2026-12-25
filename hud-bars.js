@@ -1,6 +1,6 @@
-// Painted HP staff, jade Qi bar, portrait medallion and the slim pills at the top right.
+// Painted HP staff, jade Qi bar, portrait medallion and the menu at the top right.
 // Display only: game-hud.js still owns the numbers. If the art doesn't load, the old CSS
-// bars stay. The styles are at the end of style.css; the art is cut by tools/cut-hud.py.
+// bars stay. The styles are at the end of style.css, the look of the buttons in game-buttons.css; the art is cut by tools/cut-hud.py.
 ;(()=>{
  const LOW_HP=.25             // the HP bar pulses below this share of health
  const GHOST_DELAY=350        // ms before the pale damage trail follows
@@ -25,16 +25,20 @@
  const atlasPill=make('button','atlasPill','Atlas'),habitsPill=make('button','habitsPill','Habits')
  atlasPill.onclick=()=>{releaseInput();AtlasMap.open()}
  habitsPill.onclick=()=>{releaseInput();location.hash='today'}
- list.append(atlasPill,$('packField'),habitsPill)   // the Satchel button keeps its pinned item
+ list.append(atlasPill,habitsPill)
+ pills.append($('packField'))   // the Satchel button keeps its pinned item and never folds away
  function expand(on){
   pills.classList.toggle('shut',!on)
   toggle.setAttribute('aria-expanded',String(on))
   toggle.setAttribute('aria-label',on?'Hide menu':'Show menu')
-  toggle.textContent=on?'›':'☰'
+  toggle.textContent=on?'›':'☰'   // game-buttons.css shows a stamp instead
  }
  toggle.onclick=()=>{releaseInput();expand(pills.classList.contains('shut'))}
+ list.addEventListener('click',()=>expand(false))
  for(const n of [medal,pills])n.addEventListener('pointerdown',e=>e.stopPropagation())
- crown.append(medal,pills);document.body.classList.add('pillHud');expand(true)
+ crown.append(medal,pills);document.body.classList.add('pillHud');expand(false)
+ const mapBtn=$('mapBtn')
+ let mapWord=''
 
  const sheets=['medal','hp-full','hp-empty','qi-full','qi-empty','qi-ready']
  Promise.all(sheets.map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src='art/hud/'+n+'.webp'})))
@@ -60,7 +64,8 @@
   let can=false
   if(!r.travel&&!r.qiCast)for(const q of gameHUD.qiSkills)if(gameHUD.loadout().includes(q.id)&&(r.qi??cap)>=q.cost&&!(r.qiCd?.[q.key]>0))can=true
   if(can!==ready)qiBar.classList.toggle('ready',ready=can)
-  if(!!r.travel!==travel){travel=!!r.travel;expand(travel)}   // folded away during fights
+  if(!!r.travel!==travel){travel=!!r.travel;expand(false)}
+  if(mapBtn.textContent!==mapWord){mapWord=mapBtn.textContent;mapBtn.classList.toggle('stamp',mapWord==='Map')}   // 'Leave cave' stays in words
   if(form!==formStage){form=formStage;medal.firstChild.src=WukongForms.face(formStage)}
  }
 })()

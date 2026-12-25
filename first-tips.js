@@ -22,8 +22,8 @@ const FirstTips=(()=>{
   {id:'pickup',text:'Things that <b>twinkle</b> can be picked up. Your <b>Satchel</b> says what they are for and what else is out there.',when:r=>walking(r)&&r.time-r.pickupAt<.5},
   {id:'shop',text:'Mei <b>sells supplies</b>. Habits earn you copper. Buy food here or in your <b>Satchel</b> to heal on the road.',when:r=>{const m=walking(r)&&r.land.wild?.local?.mei;return !!m&&inReach(r,m,SHOP_NEAR)}},
   {id:'loadout',text:'New gear is ready. Tap <b>his portrait</b> to put it on.',when:r=>walking(r)&&LoadoutSheet.canUpgrade()&&LoadoutSheet.atShrine(),used:()=>LoadoutSheet.shown},
-  {id:'wind',text:'Lost the way? Tap <b>Guiding wind</b> and it blows again.',when:r=>walking(r)&&!r.firstWind&&!r.wind&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
-  {id:'logbook',text:'Forgot what you were doing? Your <b>Logbook</b> has what was said and the way there.',when:r=>walking(r)&&!r.wind&&Logbook.can(r)&&(!r.fighter||Fighter.index(r.fighter)>0),used:()=>Logbook.used},
+  {id:'wind',text:'Lost the way? Tap the <b>red wind stamp</b> and it blows again.',when:r=>walking(r)&&!r.firstWind&&!r.wind&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
+  {id:'logbook',text:'Forgot what you were doing? Tap the <b>red menu stamp</b>. Your <b>Logbook</b> has what was said and the way there.',when:r=>walking(r)&&!r.wind&&Logbook.can(r)&&(!r.fighter||Fighter.index(r.fighter)>0),used:()=>Logbook.used},
   {id:'grace',today:true,text:'You earned a <b>Grace Scroll</b>. Use it on a day you need to rest, and your streak is safe.',when:()=>!$('today').hidden&&db.grace.scrolls>0}
  ]
  // Automated tests drive the game directly, so tips only start there with ?tips.

@@ -36,7 +36,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     const box=s=>elem(s).getBoundingClientRect()
     const size=s=>parseFloat(getComputedStyle(elem(s)).fontSize)
     const check=(ok,why)=>{if(!ok)throw Error(why)}
-    const top=['#hudMedal','#staff','#qiBar','#location','#quickPause','#pillToggle','#atlasPill','#packField','#habitsPill'],bottom=['#taskToggle','#mapBtn']
+    const top=['#hudMedal','#staff','#qiBar','#location','#quickPause','#pillToggle','#packField'],bottom=['#taskToggle','#mapBtn','#attack']
     for(const [i,s] of [...top,...bottom].entries()){
      const r=box(s)
      check(r.height>=14&&r.width>=26,s+' size '+r.width+'x'+r.height)
@@ -46,8 +46,8 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
      else check(elem(s).contains(hit),s+' covered by '+hit.id)
     }
     for(const s of ['#location strong','#location span'])check(size(s)===11,s+' size '+size(s))
-    for(const s of ['#taskToggle strong','#taskToggle span'])check(size(s)===11.5,s+' text size '+size(s))
-    check(size('#mapBtn')===12&&box('#mapBtn').width>=80&&box('#mapBtn').width<150,'map button')
+    for(const s of ['#taskToggle strong','#taskToggle span'])check(size(s)===15.5,s+' text size '+size(s))
+    for(const s of ['#mapBtn','#attack','#quickPause','#pillToggle','#packField'])check(box(s).width===44&&box(s).height>=38,s+' stamp')
     const staff=box('#staff'),a=box('#taskToggle'),m=box('#mapBtn'),medal=box('#hudMedal'),pause=box('#quickPause')
     const qi=box('#qiBar')
     for(const r of [staff,qi])check(r.left<medal.right&&r.left>medal.left+medal.width/2&&r.right<pause.left&&r.right-medal.right>=100,'bars join the portrait '+JSON.stringify(r))
@@ -55,7 +55,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     check(box('#location').bottom-medal.top<=76,'health, Qi and place fit beside the portrait')
     check(elem('#taskToggle>span').scrollWidth<=elem('#taskToggle>span').clientWidth+1,'clipped')
     if(innerWidth>innerHeight){
-     check(a.left===12&&a.width<=.48*innerWidth&&a.bottom===innerHeight-10,'objective docking '+JSON.stringify(a))
+     check(a.left===62&&a.width<=.48*innerWidth&&a.bottom===innerHeight-14,'objective docking '+JSON.stringify(a))
      // WebKit quantizes 100dvw to fractional CSS pixels. Check the specified
      // inset exactly and compare edges against the actual game container.
      const dock=getComputedStyle(elem('#hud')),field=box('#field')
@@ -63,18 +63,18 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
      check(Math.abs(field.right-box('#attack').right-12)<.032&&m.bottom===innerHeight-10,'map docking '+JSON.stringify({field,m}))
      check(document.elementFromPoint(innerWidth/2,innerHeight-24)===canvas,'bottom center')
     }else{
-     check(Math.abs(a.left+a.right-innerWidth)<1&&m.top-a.bottom===6,'stack')
-     const wind=box('#attack');check(Math.abs(m.left+wind.right-innerWidth)<1&&wind.left-m.right===6&&wind.top===m.top,'Map and Guiding wind side by side')
+     check(Math.abs(a.left+a.right-innerWidth)<1&&a.left>=m.right,'quest between the stamps')
+     const wind=box('#attack');check(Math.abs(m.left+wind.right-innerWidth)<1&&wind.left>=a.right&&wind.top===m.top,'Map and wind in the corners')
     }
     const first=Math.max(...top.map(s=>box(s).bottom)),last=Math.min(...bottom.map(s=>box(s).top))
-    // The open pills fold away in fights; below them the canvas must be clear.
+    // Below the stamps the canvas must be clear.
     check(first<=innerHeight*(innerWidth>innerHeight?.4:.28)&&last>=innerHeight*.85,'center band '+[first,last])
     for(let y=first+1;y<=innerHeight*.85;y+=15)
      for(let x=5;x<innerWidth;x+=17)check(document.elementFromPoint(x,y)===canvas,'blocked '+[x,y])
     return {first,last,free:((last-first)/innerHeight*100).toFixed(1)}
    })
    assert.match(await p.locator('#location').textContent(),/^Flower-Fruit Mtn · Lv 1 · \d+ m$/)
-   assert.equal(await toggle.textContent(),'◆ Hollow Grove 4/10 · 2 heals · Raft 1/4▾')
+   assert.equal(await toggle.textContent(),'Hollow Grove 4/10 · 2 heals · Raft 1/4▾')
    await shot(name)
    await toggle.tap()
    assert.equal(await toggle.getAttribute('aria-expanded'),'true')
