@@ -1,0 +1,200 @@
+/* The Home Screen: the Today and Game tabs, look A (home-screen.js).
+   One painted scene with Wukong in it. Vows are bamboo slips tied with cord; a kept vow gets a red seal.
+   HOME SCREEN TUNING */
+body{
+ --hs-ground:#1f2a1c;--hs-ink:#2a1a0d;--hs-on:#f1e6cb;--hs-soft:#c9bd9b;--hs-red:#a92a1c;
+ --hs-slip:#2b1a0b;--hs-slipsoft:#5b3f1f;--hs-cord:#7d1f18;
+ --hs-scene:384px;        /* height of the painting on Today */
+ --hs-him:206px;          /* Wukong on Today */
+ --hs-wide:560px;         /* widest the vows get on a big screen */
+ --hs-title:'Wukong Wei',Georgia,serif;--hs-text:'Loadout Sans',system-ui,sans-serif}
+
+/* Header and tabs: words, no boxes */
+body:not(.playing),body:not(.playing):has(#today:not([hidden])){background:var(--hs-ground);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body:not(.playing)::before,body:not(.playing):has(#today:not([hidden]))::before{background:var(--hs-ground)}
+body:not(.playing)>header{position:absolute;z-index:6;top:env(safe-area-inset-top,0px);left:0;right:0;width:min(100%,1040px);margin:auto;padding:14px 16px;height:72px;box-sizing:border-box;align-items:center;margin:0 auto;pointer-events:none;text-shadow:none;color:var(--hs-on)}
+body:not(.playing)>header>*{pointer-events:auto}
+body:not(.playing)>header nav{gap:2px}
+body:not(.playing)>header nav button{background:none;border:0;box-shadow:none;border-radius:0;color:inherit;padding:0 7px;min-height:44px;margin:0;font:500 16px/1 var(--hs-text)}
+body:not(.playing)>header #profileBtn{background:none;border:0;box-shadow:none;padding:0;color:inherit}
+body:not(.playing) #profileBtn .pfMeta{display:none}
+body:not(.playing) #profileBtn .pfAv{width:44px;height:44px;position:relative;border:2px solid var(--hs-head,var(--hs-on));background:#e9d3a0}
+body:not(.playing) #profileBtn .pfAv img{--z:2.9;--x:.585;--y:.16;position:absolute;max-width:none;width:calc(40px*var(--z));height:calc(40px*var(--z))!important;left:calc(20px - 40px*var(--z)*var(--x));top:calc(20px - 40px*var(--z)*var(--y))}
+body:not(.playing) #profileBtn .pfAv img[src*=awakening]{--z:1.95;--x:.46;--y:.24}
+body:not(.playing) main{width:100%;max-width:none}
+body:not(.playing) main>.tabs{position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + 14px);left:max(72px,calc(50% - 448px));display:flex;gap:14px;margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;color:var(--hs-on)}
+body:not(.playing) .tabs a{flex:none;padding:0 3px;font:400 25px/44px var(--hs-title);color:inherit;opacity:.66;position:relative;border-radius:0;background:none;box-shadow:none}
+body:not(.playing) .tabs a.active{opacity:1;color:inherit;background:none;box-shadow:none}
+body:not(.playing) .tabs a.active::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:4px;background:var(--hs-red);border-radius:60% 30% 70% 20%/90% 60% 80% 50%;transform:rotate(-1.2deg)}
+body:not(.playing):is(:has(#today:not([hidden])),:has(#idleSpace)) :is(header,main>.tabs){color:var(--hs-ink);--hs-head:var(--hs-ink)}
+
+/* Today */
+body #today:not([hidden]){display:flex;flex-direction:column;color:var(--hs-on);font:500 17px/1.3 var(--hs-text);padding-bottom:36px}
+#today>*{width:min(100%,var(--hs-wide));margin-inline:auto}
+#today :is(#hero,#cultivation,#wallet,#gearSummary,#habits,#health article){background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#today :is(#hero,#wallet,#cultivation)::before,#today :is(#hero,#wallet,#cultivation)::after{display:none}
+#today button{font-family:var(--hs-text)}
+#today #hero{position:relative;display:block;width:100%;padding:var(--hs-scene) 0 0;text-align:left}
+#today #hero::before{display:block;content:"";position:absolute;inset:0 0 auto;width:auto;height:var(--hs-scene);opacity:1;background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),radial-gradient(ellipse 250px 200px at calc(max(0px,50% - 280px) + 70px) 130px,#f7e3b8e0,#f7e3b8a0 45%,transparent),linear-gradient(#f7e3b8e6,transparent 62%),url(art/home-scene.webp) 50% 0/cover}
+#today #hero[data-band=tight]{border:0;box-shadow:none}
+#today #hero[data-band=tight]::before{background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),linear-gradient(#f7d3a8e6,#7a1c1470 70%),url(art/home-scene.webp) 50% 0/cover}
+#today .homeTitle{position:absolute;z-index:2;top:74px;left:max(18px,calc(50% - 262px));color:var(--hs-ink)}
+#today .homeTitle h1{font:400 43px/1.02 var(--hs-title);margin:0;color:inherit}
+#today #hero .homeTitle p{margin:6px 0 0;color:inherit;font:500 17px/1.3 var(--hs-text)}
+#today .homeTitle progress{display:block;-webkit-appearance:none;appearance:none;width:150px;height:5px;margin:8px 0 0;border:0;border-radius:3px;overflow:hidden;background:#2a1a0d3d}
+#today .homeTitle progress::-webkit-progress-bar{background:#2a1a0d3d}
+#today .homeTitle progress::-webkit-progress-value{background:var(--hs-red);border-radius:0}
+#today .homeTitle progress::-moz-progress-bar{background:var(--hs-red)}
+#today .homeTitle button{display:block;margin:0;padding:0;min-height:44px;background:none;border:0;box-shadow:none;color:inherit;font-weight:700;font-size:17px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#today #hero .orbit{position:absolute;z-index:1;display:block;top:calc(var(--hs-scene) - var(--hs-him) - 4px);left:calc(50% - 86px);width:var(--hs-him);height:var(--hs-him);margin:0;border:0;border-radius:0;background:none;box-shadow:none}
+#today #hero .orbit::before,.homeHim::before{content:"";position:absolute;z-index:0;left:22%;top:auto;right:auto;inset-block-start:auto;margin:0;transform:none;animation:none;border:0;box-shadow:none;width:58%;bottom:-1%;height:11%;border-radius:50%;background:radial-gradient(#070a03e0,#070a0380 45%,transparent 72%)}
+#today #hero .orbit::after{display:none}
+#today #hero .orbit>img{position:relative;z-index:1;display:block;width:100%;height:100%;max-width:none;object-fit:contain;filter:sepia(.14) brightness(.96)}
+#today #hero .orbit .homeWukong{position:absolute;left:0;bottom:0;margin:0;width:var(--hs-him);height:calc(var(--hs-him)*220/180)}
+#today #hero .orbit .bandRing{border-color:#fff3c9}
+#today #headband{position:relative;z-index:2;width:min(100%,var(--hs-wide));margin:-8px auto 0;padding:0 18px 10px;gap:11px;border:0;border-radius:0;background:none}
+#today #headband img{max-width:42px}
+#today #headband b{font:700 17px/1.25 var(--hs-text);color:var(--hs-on)}
+#today #headband span{font:500 16px/1.3 var(--hs-text);color:var(--hs-soft)}
+#today [data-band=snug] #headband b{color:#f2b266}#today [data-band=tight] #headband b{color:#ff9f83}
+
+/* Vows */
+body #today #habits{margin:0 auto;padding:0}
+body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inline:auto}
+#habits .vowTop{display:flex;align-items:center;gap:13px;min-height:44px;padding:0 18px 2px}
+#habits .vowTop h3{margin:0 auto 0 0;font:400 25px/1.1 var(--hs-title)}
+#habits .vowTop b{font:500 17px/1 var(--hs-text);color:var(--hs-soft);white-space:nowrap}
+#habits .vowTop .graceChip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;background:none;border:0;box-shadow:none;color:var(--hs-soft);font:500 17px/1 var(--hs-text)}
+#habits .graceChip img{width:24px;height:24px}
+#habits .vowMat{position:relative;padding:0 7px}
+#habits .vowMat::before,#habits .vowMat::after{content:"";position:absolute;z-index:3;top:-7px;bottom:-9px;left:35px;width:8px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(152deg,#450f0c 0 2px,var(--hs-cord) 3px 5px,#9d4a41 6px 7px);box-shadow:1px 2px 3px #0007}
+#habits .vowMat::after{left:auto;right:34px}
+#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0 0 -1px;padding:5px 47px 5px 50px;overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-slip0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
+#habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-slip1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
+#habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-slip2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
+#habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-slip3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
+#habits .vowMat>.row:nth-child(5n+5){background-image:url(art/home-slip4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
+#habits .vowPic{flex:none;width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 1px 1px #0006)}
+#habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
+#habits .vowMat label::before{content:"";position:absolute;inset:0}
+#today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:500 20px/1.05 var(--hs-text);text-decoration:none}
+#habits .vowName small{display:block;margin:3px 0 0;font:500 15px/1.1 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--hs-slipsoft)}
+#today #habits .vowMat .vowXP{flex:none;width:46px;margin:0;font:500 16px/1 var(--hs-text);color:var(--hs-slipsoft);white-space:nowrap;text-align:center}
+/* The tick box is the seal */
+#habits .vowMat input[type=checkbox]{-webkit-appearance:none;appearance:none;position:absolute;right:43px;top:50%;width:51px;height:51px;margin:-26px 0 0;border:0;background:var(--seal) center/contain no-repeat;opacity:0;transform:rotate(var(--turn));cursor:pointer}
+#habits .vowMat input[type=checkbox]:checked{opacity:1}
+#habits .vowMat label:focus-within:has(:focus-visible)::before{outline:2px solid var(--hs-red);outline-offset:-5px}
+#habits .kept .vowXP{visibility:hidden}
+#habits .kept .vowName{opacity:.74}
+#habits .vowSet.kept .vowXP{visibility:visible;height:51px;font-size:0;background:var(--seal) center/contain no-repeat;transform:rotate(var(--turn))}
+#habits .vowSet.kept .vowName{opacity:1}
+#habits .vowSet{padding:7px 0 8px!important}
+#habits .vowTools{display:flex;gap:7px;margin-top:4px}
+#habits .vowTools button{min-width:48px;min-height:40px;margin:0;padding:0 12px;border:0;border-radius:4px 6px 3px 5px;background:#4a2a1029;box-shadow:none;color:var(--hs-slip);font:700 17px/1 var(--hs-text)}
+#habits .vowOff{opacity:1}#habits .vowOff .vowName{opacity:.6}
+#habits .vowEdit{position:relative;z-index:4;flex:none;display:none;min-height:44px;margin:0;padding:0 8px;border:0;background:none;box-shadow:none;color:var(--hs-red);font:700 18px/1 var(--hs-text);text-decoration:underline;text-underline-offset:4px}
+#habits.editing .vowEdit{display:block}
+#habits.editing :is(.vowXP,.vowTools,input){display:none!important}
+#habits.editing label{pointer-events:none}
+#today #habits .vow-juiced{animation:none}
+#today #habits .vow-juiced label::after{display:none}
+#habits .vow-juiced input:checked{animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
+@keyframes sealDown{from{transform:scale(1.8) rotate(-22deg);opacity:0}60%{opacity:1}}
+#habits .vowLinks{display:flex;flex-wrap:wrap;gap:0 24px;padding:13px 18px 0}
+#habits .vowLinks button,#today #vowScrollTrigger{min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text)}
+#habits .track{padding:4px 18px;border-top:1px solid #f1e6cb2b;color:var(--hs-soft)}
+#habits .track button{min-height:44px;margin:0;border:0;background:none;box-shadow:none;color:var(--hs-on)}
+
+/* Below the vows: plain ruled lines */
+#today>.row:not(#gearSummary){padding:0 18px;margin-block:0 10px;min-height:44px}
+#today #date{display:none}
+#today>.row>span{width:100%;justify-content:space-between}
+#today #streak{text-shadow:none;color:var(--hs-soft);font:500 17px/1 var(--hs-text)}
+#today #vowScrollTrigger span{font:inherit;color:inherit}
+#today .vsSealMini{display:none!important}
+body #today #wallet{overflow:visible;padding:0 18px;background:none}
+body #today :is(#wallet,#cultivation,#gearSummary,#health article){margin-block:0;box-sizing:border-box}
+#today #wallet button{padding:10px 0;min-height:44px;border:0;box-shadow:none;background:none;color:inherit;font-size:17px}
+#today #walletText{font:500 16px/1.3 var(--hs-text);color:var(--hs-soft)}
+#today #wallet b{color:inherit;font-weight:700}
+#today :is(#cultivation,#gearSummary){padding:12px 0;width:min(calc(100% - 36px),calc(var(--hs-wide) - 36px));border-top:1px solid #f1e6cb2b}
+#today #wallet{position:relative}#today #wallet::before{display:block;content:"";position:absolute;inset:0 18px auto;width:auto;height:1px;background:#f1e6cb2b}
+#today #cultivation small,#today #gearSummary small{letter-spacing:0;text-transform:none;font:500 16px/1.3 var(--hs-text);color:var(--hs-soft)}
+#today #cultivation h3{margin:2px 0;font:400 25px/1.1 var(--hs-title);color:var(--hs-on)}
+#today #cultivation :is(b,span,p){font:500 16px/1.35 var(--hs-text);color:var(--hs-soft)}
+#today #cultivation progress,#today #health progress{-webkit-appearance:none;appearance:none;width:100%;height:5px;border:0;border-radius:3px;overflow:hidden;background:#f1e6cb2b}
+#today :is(#cultivation,#health) progress::-webkit-progress-bar{background:#f1e6cb2b}
+#today :is(#cultivation,#health) progress::-webkit-progress-value{background:#c9442f;border-radius:0}
+#today :is(#cultivation,#health) progress::-moz-progress-bar{background:#c9442f}
+#today #grid{display:block;padding:0 18px;box-sizing:border-box}
+#today #health{display:block}
+#today #health article{padding:12px 0;border-top:1px solid #f1e6cb2b}
+#today #health h3{margin:0;font:700 17px/1.3 var(--hs-text)}
+#today #health :is(b,span,p){color:var(--hs-soft);font-weight:500}
+#today :is(#gearSummary,#health) button{min-height:44px;margin:0;padding:0 0 0 14px;border:0;background:none;box-shadow:none;color:var(--hs-on);font:500 17px/1 var(--hs-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#today #notice{order:-1;position:relative;z-index:2;box-sizing:border-box;margin:0;width:100%;padding:72px max(18px,calc(50% - 262px)) 14px;border:0;border-radius:0;background:#ead7a8;color:var(--hs-ink)}
+#today #notice[hidden]{display:none}
+#today #notice p{margin:0 0 8px;color:inherit}
+#today #notice button{min-height:44px;margin:0;border:0;border-radius:4px;background:none;box-shadow:none;color:var(--hs-ink);font:500 17px/1 var(--hs-text)}
+#today #notice .gold{background:var(--hs-red);color:#ffe9b6;font-weight:700}
+
+/* Game: the same painting, full screen */
+#panel:has(#idleSpace){position:fixed;z-index:3;inset:0;display:block;padding:0;overflow:hidden;text-align:left;text-shadow:none;border-radius:0;
+ background:linear-gradient(#f7e3b8e6,transparent 36%,transparent 58%,var(--hs-ground) 92%),url(art/home-scene.webp) 56% 0/cover;
+ color:var(--hs-on);font:500 17px/1.3 var(--hs-text)}
+body:has(#idleSpace) #game{position:static}
+#panel #idleSpace{display:none}
+#panel:has(#idleSpace) .homeTitle{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 80px);left:max(18px,calc(50% - 262px));right:18px;color:var(--hs-ink)}
+#panel:has(#idleSpace) .homeTitle h2{margin:0;font:400 clamp(38px,12.6vw,52px)/.98 var(--hs-title);color:inherit;max-width:9em;text-wrap:balance}
+#panel:has(#idleSpace) .homeTitle p{margin:5px 0 0;font:500 17px/1.3 var(--hs-text);color:inherit}
+.homeHim{position:absolute;z-index:1;--s:min(270px,31dvh);width:var(--s);height:var(--s);left:calc(50% - var(--s)*.47);bottom:calc(env(safe-area-inset-bottom,0px) + 196px)}
+.homeHim img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;filter:sepia(.14) brightness(.96)}
+.homeHim.first img{filter:none}
+#panel .homeGo{position:absolute;z-index:2;left:max(18px,calc(50% - 220px));right:max(18px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+#panel:has(#idleSpace) .homeGo p{margin:0 0 8px;text-align:center;font:500 17px/1.3 var(--hs-text);color:var(--hs-on);text-shadow:0 1px 4px #000c}
+#panel .homeGo .gold{display:block;width:100%;max-width:none;height:78px;margin:0;padding:3px 8px 0;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;font:400 30px/1 var(--hs-title);color:#ffe9b6;text-shadow:none}
+#panel .homeMore{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 7px calc(env(safe-area-inset-bottom,0px) + 8px);max-height:100%;overflow:auto}
+#panel .homeMore .vowMat{display:none;position:relative;max-width:var(--hs-wide);margin:0 auto}
+#panel .homeMore.open{padding-top:50px;background:linear-gradient(transparent,var(--hs-ground) 50px)}
+#panel .homeMore.open .vowMat{display:block}
+#panel .homeMore .vowMat::before,#panel .homeMore .vowMat::after{content:"";position:absolute;z-index:3;top:-7px;bottom:-9px;left:28px;width:8px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(152deg,#450f0c 0 2px,var(--hs-cord) 3px 5px,#9d4a41 6px 7px);box-shadow:1px 2px 3px #0007}
+#panel .homeMore .vowMat::after{left:auto;right:28px}
+#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;min-height:60px;margin:0 0 -1px;padding:6px 48px 6px 52px;border:0;border-radius:0;background:url(art/home-slip0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:500 20px/1.05 var(--hs-text)}
+#game #panel .homeMore .vowMat button:nth-child(5n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip1.webp)}
+#game #panel .homeMore .vowMat button:nth-child(5n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip2.webp)}
+#game #panel .homeMore .vowMat button:nth-child(5n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip3.webp)}
+#game #panel .homeMore .vowMat button:nth-child(5n+5):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip4.webp)}
+#panel .homeMore .vowMat small{display:block;margin-top:3px;font:500 15px/1.1 var(--hs-text);letter-spacing:0!important;text-transform:none;color:var(--hs-slipsoft)}
+#game #panel .homeMore>button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;margin:12px auto 0;padding:0 20px;min-height:44px;border:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text);text-shadow:0 1px 4px #000a}
+/* Unlimited mode: form and level, just above the button */
+body:has(#idleSpace) #sandbox:not([hidden]){position:fixed;z-index:4;left:max(18px,calc(50% - 220px));right:max(18px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom,0px) + 182px);margin:0}
+body:has(#idleSpace):has(.homeMore.open) #sandbox{visibility:hidden}
+body:has(#idleSpace) #sandbox small{display:none}
+body:has(#idleSpace) #sandbox .row{margin:0}
+body:has(#idleSpace) #sandbox :is(select,input){min-height:44px;border:0;border-radius:4px 6px 3px 5px;background:#1a2215d9;color:var(--hs-on);font:500 17px/1 var(--hs-text);padding:0 12px}
+body:has(#idleSpace) #sandbox label{gap:9px;color:var(--hs-on);font:500 17px/1 var(--hs-text);text-shadow:0 1px 4px #000c}
+body:has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{bottom:calc(env(safe-area-inset-bottom,0px) + 238px);--s:min(250px,29dvh)}
+@media(max-width:374px){
+ body:not(.playing)>header{padding:14px 10px}body:not(.playing) #profileBtn .pfAv{width:40px;height:40px}
+ body:not(.playing) main>.tabs{left:57px;gap:5px}body:not(.playing) .tabs a{font-size:20px}
+ body:not(.playing)>header nav button{padding:0 4px;font-size:14px}
+}
+/* Phone on its side */
+@media(orientation:landscape) and (max-height:500px){
+ body{--hs-scene:270px;--hs-him:170px}
+ .homeHim,body:has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{--s:min(240px,62dvh);left:12%;bottom:12px}
+ #panel .homeGo{left:auto;right:24px;width:min(46%,360px)}
+ body:has(#idleSpace) #sandbox:not([hidden]){left:auto;right:24px;width:min(46%,360px)}
+ #panel .homeMore:not(.open){left:auto;right:24px;width:min(46%,360px)}
+}
+@media(prefers-reduced-motion:reduce){#habits .vow-juiced input:checked{animation:none}}
+
+#today #payout{position:fixed;z-index:20;box-sizing:border-box;border:0!important;border-radius:3px 5px 4px 6px;background:#a92a1c!important;color:#ffe9b6!important;box-shadow:0 3px 10px #0008;font:700 17px/1.3 var(--hs-text)}
+#vowFxLayer .vowFloatTag{border:0;border-radius:3px 5px 4px 6px;background:#a92a1c;color:#ffe9b6;font:700 16px/1.2 var(--hs-text)}
+
+/* A paused fight keeps its picture; only the frame around it changes */
+body:not(.playing):not(:has(#idleSpace)) #game:not([hidden]){padding-top:76px;width:94%}
+body:not(.playing) #game .row h2#arenaTitle{font:400 25px/1.1 var(--hs-title);color:var(--hs-on);text-shadow:none}
+body:not(.playing) #panel:not(:has(#idleSpace,.campCard,.journeyCard,.vgCard))>h2{font:400 34px/1.05 var(--hs-title)}
+body:not(.playing) #panel:not(:has(#idleSpace,.campCard,.journeyCard,.vgCard))>.gold{min-width:220px;min-height:62px;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;color:#ffe9b6;font:400 25px/1 var(--hs-title);text-shadow:none}
+#today #notice b{color:inherit}

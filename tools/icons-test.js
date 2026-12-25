@@ -6,7 +6,7 @@ const url=process.env.BASE_URL||'http://127.0.0.1:8000/'
  p.setDefaultTimeout(8000)
  const bad=[];p.on('pageerror',e=>bad.push(e.message));p.on('response',r=>r.status()>399&&bad.push(r.url()))
  await p.goto(url+'?nosplash');await p.waitForTimeout(1200)
- const icons=sel=>p.evaluate(async s=>{const l=[...document.querySelectorAll(s+' .vowIcon')];await Promise.all(l.map(i=>i.decode()));return l.length},sel)
+ const icons=sel=>p.evaluate(async s=>{const l=[...document.querySelectorAll(s+' .vowIcon,'+s+' .vowPic')];await Promise.all(l.map(i=>i.decode()));return l.length},sel)
  const clean=async sel=>assert(!/🛡|🪄|🍶|📜/u.test(await p.evaluate(s=>document.querySelector(s).innerHTML,sel)),sel+' has an emoji')
  await p.evaluate(()=>{db.grace={scrolls:2,earned:[]};vowRecords().slice(0,3).forEach((r,i)=>r.pillar=['body','mind','spirit'][i]);draw()})
  assert.equal(await icons('#habits'),4);await clean('#habits')

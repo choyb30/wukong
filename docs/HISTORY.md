@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## Home Screen look A (for v117)
+Hayden asked how to make the Home Screen "less AI" and picked look A (2026-12-25). Today and Game are now one painted foothills scene with Wukong standing in it: no cards, no gold pills. Vows are bamboo slips and a kept vow gets a red seal. The Adventure button on Today went (the Game tab does the same), and one Edit link replaces an Edit on every vow. Looks only: habits, rewards and saves work as before. Files: home-screen.css, home-screen.js, tools/make-home-screen.py. Still in the old look: Settings, History and the menus inside the game.
+
 ## Level 2 in Unlimited mode is the Underworld (for v116)
 `underLevel` in app.js: level 2 there, and chapter 2 of the atlas scroll, open the new map 2 (free walk and its fights, nothing saved). The story after Map 1 still opens the old map 2 until the Underworld has quests.
 

@@ -615,7 +615,7 @@
     btn.id = 'vowScrollTrigger';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Open 30-Day Vow Scroll calendar');
-    btn.innerHTML = '<span class="vsSealMini" aria-hidden="true">印</span><span>30-Day</span>';
+    btn.innerHTML = '<span class="vsSealMini" aria-hidden="true">印</span><span>Last 30 days</span>';
     btn.addEventListener('click', openScroll);
 
     // Group streak + button neatly on the right side of the date row

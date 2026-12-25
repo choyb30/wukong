@@ -98,7 +98,7 @@ const WukongHabitsFirstW25 = (() => {
     return out;
   }
   function createW25Adapter(ctx) {
-    let records = loadRecords(ctx.getTasks()), expanded = false, timer;
+    let records = loadRecords(ctx.getTasks()), expanded = false, editing = false, timer;
     const day = () => ctx.getDay();
     const safe = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
     const running = p => Number.isFinite(p?.started) && p.started > 0;
@@ -249,28 +249,35 @@ const WukongHabitsFirstW25 = (() => {
       const schedText=r=>{const sc=r.sched;if(!sc||sc.type==='daily')return 'Daily';
         if(sc.type==='week'){const left=typeof weekLeft==='function'?weekLeft(r):0;return sc.times+'× / week · '+(left?left+' left this week':'week done ✓')}
         const ds=(sc.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));return String(ds)==='1,2,3,4,5'?'Weekdays':ds.map(i=>DN[i]).join(' ')};
-      const meta=r=>{const p=P[r.pillar],on=due(r)||r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0;
-        return '<div class=vowMeta>'+(p?'<span class="vowTag '+r.pillar+'">'+p.icon+p.name.toUpperCase()+'</span>':'')+'<small>'+schedText(r)+(on||d.done.includes(r.title)?'':' · rest day')+'</small></div>'};
+      const pic=r=>P[r.pillar]?'<img class=vowPic src="art/vow-'+r.pillar+'.webp" alt="'+P[r.pillar].name+'">':'';
+      // "Daily" goes without saying; other schedules and rest days are written under the name.
+      const meta=(r,extra='')=>{const on=due(r)||r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0;
+        const text=[schedText(r)==='Daily'?'':schedText(r),on||d.done.includes(r.title)?'':'rest day'].filter(Boolean).join(' · ');
+        return extra+(text?'<small>'+text+'</small>':'')};
       const counted=live.filter(r=>due(r)||d.done.includes(r.title)||(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0));
       const G=typeof db!=='undefined'?db.grace:null, scrolls=G?.scrolls??0, rested=!!d.grace;
-      box.innerHTML='<div class=row><h3>Daily vows</h3><span class=vowHead>'+(G?'<button type="button" data-hf="grace" class="graceChip'+(rested?' rested':'')+'" aria-label="Grace Scrolls: '+scrolls+'">'+vowIcon('scroll')+' '+(rested?'Rested':scrolls)+'</button>':'')+'<b>'+counted.filter(r=>d.done.includes(r.title)).length+' / '+counted.length+'</b></span></div>'+
+      box.innerHTML='<div class=vowTop><h3>'+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</h3><b>'+counted.filter(r=>d.done.includes(r.title)).length+' of '+counted.length+' vows</b>'+(G?'<button type="button" data-hf="grace" class="graceChip'+(rested?' rested':'')+'" aria-label="Grace Scrolls: '+scrolls+'">'+vowIcon('scroll')+' '+(rested?'Rested':scrolls)+'</button>':'')+'</div><div class=vowMat>'+
         live.map(r=>{
           const p=progress(r),done=d.done.includes(r.title);
           const name=safe(r.title), off=!due(r)&&!done&&!(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0);
-          const control=r.type==='check'?'<label><input type="checkbox" '+(done?'checked':'')+'>'+name+'<span>+10 XP</span>'+meta(r)+'</label>':
-            '<div style="flex:1;min-width:0"><b>'+name+'</b><p style="margin:5px 0" data-time>'+ (r.type==='timer'?clock(p.value)+' / '+clock(r.target):p.value+' / '+r.target)+' · +10 XP</p>'+
-            (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+meta(r)+'</div>';
-          return '<div class="row'+(off?' vowOff':'')+'" data-record="'+safe(r.id)+'" style="border-top:var(--line);padding:6px 0;overflow-wrap:anywhere">'+control+btn('edit','Edit')+'</div>';
-        }).join('')+'<div class=row style="margin-top:12px">'+btn('new','+ New Vow')+(typeof pillarHelp==='function'?btn('pillars','Pillars'):'')+(archived.length?btn('list','Archived · '+archived.length):'')+'</div>'+
+          const label='<span class=vowName>'+name;
+          const control=r.type==='check'?'<label'+(done?' class=kept':'')+'><input type="checkbox" '+(done?'checked':'')+'>'+pic(r)+label+meta(r)+'</span><span class=vowXP>10 XP</span></label>':
+            '<div class="vowSet'+(done?' kept':'')+'">'+pic(r)+label+meta(r,'<small data-time>'+(r.type==='timer'?clock(p.value)+' / '+clock(r.target):p.value+' / '+r.target)+'</small>')+'<span class=vowTools>'+
+            (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+'</span></span><span class=vowXP>10 XP</span></div>';
+          return '<div class="row'+(off?' vowOff':'')+'" data-record="'+safe(r.id)+'">'+control+'<button type="button" class=vowEdit data-hf="edit" aria-label="Edit '+name+'">Edit</button></div>';
+        }).join('')+'</div><div class=vowLinks>'+btn('new','New vow')+btn('editing',editing?'Done':'Edit')+(typeof pillarHelp==='function'?btn('pillars','Pillars'):'')+(archived.length?btn('list','Archived · '+archived.length):'')+'</div>'+
         (expanded?archived.map(r=>'<div class=track data-record="'+safe(r.id)+'">'+safe(r.title)+btn('restore','Restore')+'</div>').join(''):'');
+      box.classList.toggle('editing',editing);
       const record=el=>records.find(r=>r.id===el.closest('[data-record]')?.dataset.record);
       box.onchange=e=>{const r=record(e.target);if(r)change(r,e.target.checked?1:0)};
       box.onclick=e=>{
-        const action=e.target.dataset.hf;
+        const action=e.target.closest('[data-hf]')?.dataset.hf;
         if(!action)return;
         if(!ctx.current())return ctx.draw();
         const r=record(e.target);
-        if(action==='new'||action==='edit')return editor(r);
+        if(action==='edit'){editing=false;renderInto(box);return editor(r)}   // back to ticking once a vow is picked
+        if(action==='new')return editor(r);
+        if(action==='editing'){editing=!editing;return renderInto(box)}
         if(action==='grace')return graceSheet();
         if(action==='pillars')return pillarHelp();
         if(action==='list'){expanded=!expanded;return renderInto(box)}
@@ -288,7 +295,7 @@ const WukongHabitsFirstW25 = (() => {
         for(const el of timers){
           const r=record(el),n=elapsed(progress(r));
           if(n>=r.target)return change(r,r.target);
-          el.textContent=clock(n)+' / '+clock(r.target)+' · +10 XP';
+          el.textContent=clock(n)+' / '+clock(r.target);
         }
       },500);
     }
