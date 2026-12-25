@@ -116,10 +116,9 @@ function ringBlocks(dx,dy){
  return Math.abs(Math.hypot(dx,dy-ringY)-radius)<12||
   (dy< -100&&dy> -235&&Math.abs(dx)<132)
 }
-async function loadCavern(listing){
+async function loadCavern(){
  const pair=await Promise.all(['cave_back','cave_fangs_overlay'].map(async key=>{
   const name=key+'.webp',url='art/'+name
-  if(listing&&!listing.includes(name))return
   if(!navigator.onLine&&(!window.caches||!await caches.match(url)))return
   const img=SeaMemory.image()
   img.src=url;await img.decode()
@@ -172,19 +171,12 @@ function baseSprite(g,id,...args){
 const baseFeatures=firstMapFeatures,baseMap=mapBuild
 const stems={l:'landmarks',b:'camps',c:'cast',t:'trail'},sheets={},cells=new Map()
 // Directory-aware discovery avoids missing-resource warnings on first visit.
-// Static hosts without listings can also serve the optional images directly.
 let loading,attacks,enemies
 function ensureArt(){return loading??=loadArt()}
 async function loadArt(){
- let listing=''
- try{
-  const dir=await fetch('art/',{cache:'no-store'})
-  if(dir.ok){const html=await dir.text();if(html.includes('Directory listing')&&/href=["'][^"']+\.(webp|png)["']/i.test(html))listing=html}
- }catch{}
- const depths=loadCavern(listing).catch(()=>{})
+ const depths=loadCavern().catch(()=>{})
  await Promise.all(Object.entries({...stems,a:"attacks",e:"enemies",f:"floor",g:"groves"}).map(async ([k,s])=>{
   const name='bamboo-gorge-'+s+'.webp',url='art/'+name
-  if(listing&&!listing.includes(name))return
   try{
    if(!navigator.onLine&&(!window.caches||!await caches.match(url)))return
    const img=SeaMemory.image()
@@ -295,7 +287,8 @@ function bambooVariant(o){
  }
  // Route only the display copy through the foliage renderer. FortArt keeps
  // the original piece, angle, footprint and breakable spike neighbours.
- return {...o,kind:'bg_grove'+n,flip,fort:false}
+ // Drop the look settled before the paintings loaded, or the old pale bamboo stays for good.
+ return {...o,kind:'bg_grove'+n,look:undefined,flip,fort:false}
 }
 function mountainBamboo(m){
  const tall=m.tall,variants=new WeakMap()
@@ -1070,8 +1063,7 @@ function pins(r,x,y,size){
   const offset=Math.abs(dx)<17&&Math.abs(dy)<14?(dy<0?-15:15):0
   const b=y+o.y/edge*size+offset
   c.fillStyle=!o.pay?'#14695b':completed(r,o)?'#8fe4be':'#a43331'
-  c.beginPath();c.roundRect(a-9,b-6,18,12,4);c.fill()
-  c.fillStyle=completed(r,o)?'#16372c':'#fff8d6';c.fillText(o.code,a,b+3)
+  c.beginPath();c.arc(a,b,4.5,0,7);c.fill();c.lineWidth=1.2;c.strokeStyle='#fff8d6';c.stroke()   // no codes on the map (Hayden's rule)
  }
  c.restore()
 }

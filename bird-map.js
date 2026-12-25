@@ -1,12 +1,14 @@
 // Level 1 Fighter route only. One north-up painting covers the whole mountain and lines up
-// with the world (u,v = x/edge, y/edge). The camps tab shows a crop of the same painting.
+// with the world (u,v = x/edge, y/edge). Zoom in shows a crop of the same painting (closeView).
 // Keep text, navigation and all changing state out of the background images.
 const BirdMap=(()=>{
  // Other maps add their places here: functions that take the run and return [{x,y,name,camp,done}].
  const places=[],at=p=>({x:p.x,y:p.y})
  const SITE_NAMES={eastTemple:'Cliff Temple',westShrine:'Pine Hermitage',ridgePagoda:'Ridge Pagoda',snowTemple:'Summit Shrine'}
  const NAME_SIZE=8.2   // smallest text size of the place names on the whole-mountain map
- const area={x:1536,y:19456,w:11776,h:6656}
+ const CLOSE=9600,MARGIN=.11   // Zoom in: width of the close view in world units (smaller = closer), room kept around you and the goal
+ const area={x:1536,y:19456,w:11776,h:6656}   // the close view while you and your goal are both among the four camps
+ const near={x:0,y:0,w:CLOSE,h:CLOSE}   // the close view everywhere else, moved by closeView
  const mountain={x:0,y:0}
  // 2048 px square, so iPhone Safari can draw it in one piece. Loaded on first open only.
  const PAINTING='art/foothills-map.webp?v=56'
@@ -64,8 +66,8 @@ const BirdMap=(()=>{
  const root=document.createElement('div')
  root.id='birdAtlas';root.hidden=true
  root.innerHTML=`<div class="surveyHead"><div><strong>Flower-Fruit Mountain</strong><span></span></div>
- <button id="birdJournal">Trail journal</button></div>
- <div class="surveyTabs"><button id="birdCamps">Foothill camps</button><button id="birdMountain">Whole mountain</button><button id="birdJourney">Journey atlas</button><button id="birdTrack"></button></div>
+ <button id="birdJournal">Logbook</button></div>
+ <div class="surveyTabs"><button id="birdMountain"></button><button id="birdTrack"></button></div>
  <div class="surveyBody"><div id="birdView" role="img" aria-label="North-up map of Flower-Fruit Mountain"></div>
  <div class="surveyKey"><div class="surveyLegend"><span>● You</span><span>◆ Goal</span><span>◇ Shrine</span></div>
  <div class="surveyList"></div><div class="surveyHint"></div></div></div>`
@@ -87,17 +89,26 @@ const BirdMap=(()=>{
  function inside(o,b){
   return o.x>=b.x&&o.x<=b.x+b.w&&o.y>=b.y&&o.y<=b.y+b.h
  }
+ // The close view is centred on Wukong, moved just enough to show the goal too when it is near enough.
+ function closeView(r){
+  const hero={x:r.px,y:r.py},goal=r.localGoal||mission(r).point
+  if(r.fighter&&inside(hero,area)&&inside(goal,area))return area
+  const room=CLOSE*(1-2*MARGIN),fits=Math.abs(goal.x-hero.x)<=room&&Math.abs(goal.y-hero.y)<=room
+  for(const k of ['x','y']){
+   let mid=hero[k]
+   if(fits)mid=Math.max(goal[k]-room/2,Math.min(goal[k]+room/2,mid))
+   near[k]=Math.max(0,Math.min(edge-CLOSE,mid-CLOSE/2))
+  }
+  return near
+ }
  function select(map){
   scope=map;dirty=true;load(map)
-  root.classList.toggle('entire',map===mountain)
-  el('#birdCamps').setAttribute('aria-pressed',map===area)
-  el('#birdMountain').setAttribute('aria-pressed',map===mountain)
+  root.classList.toggle('entire',map!==area)   // the list of camps only goes with the camps
+  el('#birdMountain').textContent=map===mountain?'Zoom in':'Whole mountain'   // one button for both views; the Atlas has its own pill
  }
  el('#birdTrack').onclick=()=>Fighter.track(current)
- el('#birdJourney').onclick=()=>window.AtlasMap?.open()
- el('#birdJournal').onclick=()=>trailJournal()
- el('#birdCamps').onclick=()=>select(area)
- el('#birdMountain').onclick=()=>select(mountain)
+ el('#birdJournal').onclick=()=>window.Logbook?.open()
+ el('#birdMountain').onclick=()=>select(scope===mountain?closeView(current):mountain)
  function open(r){
   current=r;root.hidden=false;save()
   mountain.w=mountain.h=edge
@@ -105,10 +116,10 @@ const BirdMap=(()=>{
   const switcher=el('#birdTrack')
   switcher.hidden=!Fighter.canTrack(r)||(!r.fighter&&db.fighter?.built)
   switcher.textContent=r.fighter?'Track quests':'Track camps'
-  select([goal,{x:r.px,y:r.py}].every(o=>inside(o,area))?area:mountain)
+  const box=closeView(r)
+  select(inside(goal,box)?box:mountain)   // opens close up when the goal is in it
   el('.surveyHead span').textContent='♥ '+r.hp+' / '+stats.hp+'   ·   Stage '+(r.wave+1)+'/10   ·   '+Math.round(Math.hypot(goal.x-r.px,goal.y-r.py)/unitsPerMetre)+' m'
   el('#birdJournal').hidden=!r.stops
-  if(r.stops)el('#birdJournal').textContent='Journal '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length
   const f=r.fighter||db.fighter||Fighter.normalize()
   const list=el('.surveyList')
   list.replaceChildren()
@@ -147,9 +158,9 @@ const BirdMap=(()=>{
   const f=r.fighter||db.fighter||Fighter.normalize()
   const ready=r.fighter&&Fighter.ready(f),here=inside(hero,scope),onMap=inside(goal,scope)
   const hint=el('.surveyHint')
-  hint.textContent=!here||!onMap?'Open Whole mountain to see '+(!here?'your position.':'your goal.'):
+  hint.textContent=!onMap?'Your goal is further away. Tap Whole mountain to see it.':
    r.localGoal?'◆ '+r.localGoal.name:!r.fighter?'◆ '+q.label:ready?'◆ '+q.title+' · South bank':r.fighter.locked?'Camp in progress · Travel locked':
-   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine to travel. Red dots are enemy camps.':'Follow the gold arrows from the blue dot.'
+   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine to travel. Red dots are enemy camps.':'The gold mark is your goal. Lost? Your Logbook has the way.'
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
@@ -180,37 +191,28 @@ const BirdMap=(()=>{
   c.drawImage(img,scope.x*k,scope.y*k,scope.w*k,scope.h*k,left,top,side,height)
   drawClouds(left,top,side,height)
   c.lineCap='round';c.lineJoin='round'
-  const road=ready?[...w.fortRoad,...r.fortPath.slice(1)]:w.fortRoad
-  const route=road.map(project)
-  // The gold camp road is only for the Foothill camps map: Hayden wants it off the whole mountain.
-  if(!whole){path(route,5,'#402607c9');path(route,2.6,gold)}
+  // No line along the way to the camps (Hayden, 2026-12-25). The Logbook tells the way in words.
   if(!r.fighter&&q.route?.length)path(q.route.map(project),2.5,mint)
-  if(!whole)for(let j=1;j<route.length;j++){
-   const [x,y]=route[j-1],[u,v]=route[j]
-   if(Math.hypot(u-x,v-y)<33)continue
-   c.save();c.translate((x+u)/2,(y+v)/2);c.rotate(Math.atan2(v-y,u-x))
-   const tip=[[-3,-4],[3,0],[-3,4]]
-   path(tip,5,'#392816');path(tip,2.5,'#fff1b7');c.restore()
-  }
   // Every place gets a dot now and its name at the end, once all the dots are known.
   const names=[],busy=[]
   const keep=(x,y,q)=>busy.push([x-q,y-q,x+q,y+q])
-  if(whole){
+  if(scope!==area){
    const sites=[{...at(w.falls),name:'Jade Falls',big:true},{...at(w.village),name:'Monkey Village',big:true},
     ...(w.mapSites||[]).filter(t=>SITE_NAMES[t.id]).map(t=>({...at(t.pos),name:SITE_NAMES[t.id]})),...places.flatMap(f=>f(r))]
     for(const o of sites){
-    if(!isSeen(o)&&!o.done)continue
+    if(!isSeen(o)&&!o.done||!inside(o,scope))continue
     const [x,y]=project(o)
     circle(x,y,5,ink);circle(x,y,3.4,o.done?mint:o.camp?'#ff7f6b':gold)
     keep(x,y,5);names.push({...o,x,y,col:o.done?mint:o.camp?'#ffc2b5':'#fff4da'})
    }
-  }else{
-   label(left+side-17,top+17,'↑ N',11,gold)
+  }
+  if(!whole)label(left+side-17,top+17,'↑ N',11,gold)
+  if(!whole&&inside(w.safeFire,scope)){
    const [x,y]=project(w.safeFire)
-   label(x,y+19,'Campfire',side>490?13:11)
+   if(y+30<top+height)label(x,y+19,'Campfire',side>490?13:11)
    circle(x,y,4,ink);circle(x,y,2.5,'#ff9b43')
   }
-  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
+  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)&&!(scope===near&&SITE_NAMES[t.id])){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
   for(const o of r.stops||[])if(!has(o.id)&&inside(o,scope)&&(isSeen(o)||o===r.pin)){
    const [x,y]=project(o)
    circle(x,y,4,ink);circle(x,y,2.5,mint)
@@ -228,7 +230,7 @@ const BirdMap=(()=>{
   const offset=o=>(o.id>1?-1:1)*Math.min(height*(o.id===1?.075:.087),rad+height*.062)
   for(const o of w.forts){
    const [x,fy]=project(o),next=!!r.fighter&&o.id===Fighter.index(f)
-   if(!next&&!f.cleared[o.id]&&!isSeen(o))continue
+   if(!inside(o,scope)||!next&&!f.cleared[o.id]&&!isSeen(o))continue
    const y=fy+(whole?0:offset(o))
    if(!whole)path([[x,fy],[x,y]],1.6,ink)
    const color=f.cleared[o.id]?mint:gold
@@ -251,7 +253,7 @@ const BirdMap=(()=>{
    circle(x,y,8,ink);circle(x,y,6.5,'#fff');circle(x,y,5,'#1689ff');keep(x,y,8)
   }
   if(onMap)keep(...project(goal),rad+6)
-  if(!whole){const [x,y]=project(w.safeFire);keep(x,y+10,18);busy.push([left+side-36,top,left+side,top+28])}
+  if(!whole){if(inside(w.safeFire,scope)){const [x,y]=project(w.safeFire);keep(x,y+10,18)}busy.push([left+side-36,top,left+side,top+28])}
   // A small map (small phone, or held sideways) only has room for the main names.
   const small=whole&&side<320
   if(small)for(const [name,u,v] of [['Bamboo Gorge',.25,.53],['Peach Valley',.76,.78]]){const [x,y]=project({x:u*edge,y:v*edge});if(isSeen({x:u*edge,y:v*edge}))names.push({x,y,name,big:true,area:true,col:'#fff4da'})}

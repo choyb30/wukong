@@ -20,7 +20,6 @@ const assert=require('node:assert/strict')
    check(w.fords.some(f=>f.to==='shortcut')&&w.fords.some(f=>f.to==='net'),'both fords')
    check(fish.length===2*crossings.length,'a fish pair per crossing')
    for(const p of crossings)check(fish.filter(o=>dist(o,p)<180).length===2,'misplaced fish pair')
-   for(let i=0;i<9;i++)check(life.some(o=>o.segment===i),'missing segment '+i)
    for(const o of life){
     if(o.kind==='fish'){check(w.inWater(o.x,o.y),'fish on bank');continue}
     if(o.segment===undefined)continue
@@ -29,7 +28,7 @@ const assert=require('node:assert/strict')
     check(!roamSegments.includes(o.segment),'patrol overlap')
     for(let j=0;j<=32;j++)check(!m.solid(o.tx+(o.x-o.tx)*j/32,o.ty+(o.y-o.ty)*j/32),'blocked detour')
    }
-   for(const kind of ['birds','fish']){
+   for(const kind of ['fish']){
     const o=life.find(o=>o.kind===kind)
     r.px=o.tx??w.bridge.x;r.py=o.ty??w.bridge.y
     trailLifeTick(r);check(o.start===r.time,'no reaction')

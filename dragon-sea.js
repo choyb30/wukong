@@ -46,15 +46,16 @@ const DragonSea=(()=>{
   return o
  }
  for(const t of THINGS)put(...t)
- // The coral wall, from the gate out to both sides, and the feet of the gate itself.
+ // The coral wall, from the gate out to both sides, and the feet of the gate itself. It starts behind the gate's outer pillars.
  const PIECE_W=span(BOX.wall)-1
- for(const side of [-1,1])for(let k=0;k<5;k++)put('wall',GATE.x+side*(178+PIECE_W*(k+.5)),GATE.y-4)
+ for(const side of [-1,1])for(let k=0;k<5;k++)put('wall',GATE.x+side*(144+PIECE_W*(k+.5)),GATE.y-4).end=k===4?side:0   // the last piece on each side fades into the dark water
  for(const s of STANDS)feet.push([s.x-20,s.y-16,s.x+20,s.y+2])
  const clams=props.filter(o=>o.key==='shut'||o.key==='clam')
  props.sort((a,b)=>a.y-b.y)
  const quests=()=>window.PalaceQuests
 
  // ---- What Wukong can't walk through (x, y is the middle of him) ----
+ const crab=(x,y)=>Math.abs(x-RING.x)<76&&y>RING.y-40&&y<RING.y+24   // as wide as his claws and blade
  function solid(x,y){
   if(x<46||x>W-46||y<70||y>H-90)return true
   if(y<760){   // the treasury: the round floor, the way to the current, and the way down to the stairs
@@ -66,6 +67,8 @@ const DragonSea=(()=>{
   for(const [top,foot,half] of LEDGES)if(y>top-20&&y<foot-8&&Math.abs(x-PATH)>half)return true
   if(y>TRENCH[0]-14&&y<TRENCH[1]-10&&Math.abs(x-PATH)>BRIDGE)return true
   if(y>GATE.y-34&&y<GATE.y+2&&(Math.abs(x-GATE.x)>48||quests()?.barred(run)))return true
+  // The Crab General stands in his ring until he is beaten. Nobody walks through him, but whoever is already there can step out.
+  if(run?.travel&&quests()?.barred(run)&&crab(x,y)&&!crab(run.px,run.py))return true
   for(const f of feet)if(x>f[0]&&x<f[2]&&y>f[1]-16&&y<f[3]-12)return true
   return false
  }
@@ -214,10 +217,10 @@ const DragonSea=(()=>{
   for(const o of props)thing(g,o.key,o.x,o.y,o.size,o.flip)
   return small=cv
  }
- const NAMES=[['Dragon Palace',900,1500],['Coral Gate',900,2700],['Treasury',900,690],['Weapons yard',900,2150],['Current home',1424,520],['Library',250,1500],['Queen’s house',1572,1500],['Pearl garden',230,2090],['Guards’ house',1612,1950],['The deep',400,2460],['Guard camp',900,3240],['Sunken ship',390,3590],['Way up',900,3680]]
+ const NAMES=[['Dragon Palace',900,1500],['Coral Gate',900,2700],['Treasury',900,690],['Weapons yard',900,2150],['The way home',1424,520],['Library',250,1500],['Queen’s house',1572,1500],['Pearl garden',230,2090],['Guards’ house',1612,1950],['The deep',400,2460],['Guard camp',900,3240],['Sunken ship',390,3590],['Way up',900,3680]]
  function atlasView(r,q,h){
   const top=104,room=h-top-170,k=Math.min((gameHUD.wing>60?380:304)/W,room/H),x=200-W*k/2
-  c.save();c.fillStyle='#0b2430f2';c.fillRect(-gameHUD.wing,46,gameHUD.width,h)
+  c.save();c.fillStyle='#0b2430f2';c.fillRect(-gameHUD.wing,0,gameHUD.width,h+46)
   c.save();c.beginPath();c.roundRect(x,top,W*k,H*k,12);c.clip();c.drawImage(picture(),x,top,W*k,H*k);c.restore()
   const ax=u=>x+u*k,ay=v=>top+v*k
   c.font='600 10px system-ui';c.textAlign='center';c.lineJoin='round'
@@ -233,6 +236,20 @@ const DragonSea=(()=>{
  }
 
  // ---- The map while walking and fighting ----
+ // The outer end of the coral wall, painted once with its far side fading away.
+ const ends={}
+ function wallEnd(o,x,y){
+  const w=Math.ceil(o.w)+4,h=Math.ceil(o.h)+8,k=3
+  let e=ends[o.end]
+  if(!e){
+   if(!cutOut('props','wall',BOX.wall))return
+   e=SeaMemory.canvas();e.width=w*k;e.height=h*k
+   const g=e.getContext('2d');g.scale(k,k);thing(g,'wall',w/2,h-4,o.size,o.flip)
+   const l=g.createLinearGradient(o.end>0?w*.4:w*.6,0,o.end>0?w:0,0);l.addColorStop(0,'#000');l.addColorStop(1,'#0000')
+   g.globalCompositeOperation='destination-in';g.fillStyle=l;g.fillRect(0,0,w,h);ends[o.end]=e
+  }
+  c.drawImage(e,x-w/2,y-h+4,w,h)
+ }
  function view(r,q,cy,h){
   if(r.room)return roomView(r,h)
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
@@ -248,6 +265,7 @@ const DragonSea=(()=>{
     if((o.y>line)!==front||x+w/2<left-10||x-w/2>right+10||y<-10||y-tall>h+10)continue
     if(o.draw){o.draw(c,x,y);continue}
     if(o.who){person(c,o.who,x,y,o.flip);continue}
+    if(o.end){wallEnd(o,x,y);continue}
     c.save()
     if(front&&o.y-r.py<tall+18&&Math.abs(o.x-r.px)<w*.5)c.globalAlpha=FADE
     if(o.key==='bubbles'){current(x,y,t);c.restore();continue}

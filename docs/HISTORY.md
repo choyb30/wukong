@@ -10,6 +10,16 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## Map zoom follows Wukong (v110, 2026-12-25)
+Hayden asked if Zoom in only worked on the foothills. It did. `closeView` in bird-map.js now centres it on Wukong anywhere on Map 1 and moves it to show the goal when that is near (`CLOSE`, `MARGIN` at the top). While he and the goal are among the four camps it stays the old foothills box with the camp list. Goal too far: the map opens on the whole mountain.
+
+## The Logbook (v109, 2026-12-25)
+- The Map screen lost its "Foothill camps" and "Journey atlas" buttons (Hayden: they appear twice). One button now switches between the close view and the whole mountain; the Atlas has its own pill at the top right.
+Hayden: "we need a quest logbook ... if players forgets a detail that brings them to the next area instead of just spamming the wind". logbook.js: Now, So far, Finds. It swallowed the Trail journal, so there is one book. Directions were checked against the real roads; three old hints of the finds were wrong or used camp numbers. The yellow road line on the Foothill camps map is gone (Hayden: "i wanna remove this yellow line").
+
+## Start camp repainted (on v106)
+Hayden: the herbalist and the cart need new art, then "fix all" for the seven other things found in a scan. New painted Lin (now an old lady, as her text says) and Mei, who breathe, blink and talk when he is near; a real two-wheeled cart; plain iron pot on a tripod with a live fire; notice board; two seats round the fire; a herb garden with a bamboo edge and a drying rack instead of the loose fence; lanterns mirrored; names only show close by; the floating yellow dots are gone. The yard is a little wider. Props can carry their own `feet` for collision. Then grounded, Hayden: "how can we make these look like they are on the ground?": soft shadows to the lower right, worn earth, darker feet, grass over the garden edge (`CAST`, `STANDS`, `WORN`, `stamp`).
+
 ## Yellow Springs, first area of the Underworld (v104, 2026-12-24)
 Its own art sheet (art/underworld-springs.webp): lookout terrace, stone-ringed springs, the mirror that shows home, inn yard things, the broken rope. Hard road outlines replaced by brushed edges on the whole map. Steam, incense and drifting spirit money are drawn in code. No quests yet.
 Props now stand square to their path: lanterns and shrines beside a slanting road use a turned drawing (`TURNED`, underworld.js); table, well, wood and cart redrawn straight-on (Hayden's comments on the first picture).
@@ -1026,3 +1036,31 @@ Hayden played the #lingtai link: the scenes after it never came and he stood on 
 - The old East Sea page (dragon_palace.html) is no longer linked. Its six painted rooms are used again. `db.palace` is new; saves without it work.
 - Agreed order of the later maps: 2 the Underworld, 3 Heaven. Not built. Map 2 in the game is still the old one, which tells the palace story a second time.
 - Fixed on the way: with the wolf beaten, the Guiding wind went round in circles east of the snow camp.
+
+## v105 (2026-12-24): the staff out of his ear
+Hayden: "animate all wukongs now withe staff coming out of his ear and gettig big". All five forms draw the iron staff at the start of a fight (1.1 s, a tap skips it) and fight with it: four different basic hits (thrust, sweep, whirl, smash), heavy, hurt, Qi casts, tired, beaten. It is the palace pillar (black iron, gold ends), so he owns it from quest 13 on (`db.palace.step` 5) and punches before that and in replays. On the map he walks bare-handed ("Staff in fights only"). While he runs in a fight it hangs across his back, drawn over the older running pictures. Damage, reach and timing are unchanged.
+The growing staff is a loose picture stretched in code; every other pose is painted whole (Flow, two sheets of twelve per form). tools/cut-staff.py sizes each form to its older frames and matches light and colour; the Warrior's second tail is cut away there.
+Hayden on the first version: "smooter". The hits now have twelve in-between pictures per form, painted with EMPTY fists (`sw1` to `sw4`, `sm1` to `sm4`; `coil` and `half` hold the staff level). The game draws the staff itself, so it turns in one unbroken arc and the picture follows the angle (`SLASH`, `SMASH`, `WHIRL`, `THRUST` in staff-moves.js). The two youngest forms play the end of a hit after the punch itself is over (`YOUNG`); a new hit, a step or a dodge cuts it short.
+
+## v106 (2026-12-24): carrying the staff on the map
+Hayden asked whether the player could run around with the staff outside fights. Settings has a "Carry the staff" switch, off by default and only there once he owns the staff (quest 13). Walking and standing he holds it in his right hand; running, his hand is low at his hip and the staff slants across his back from his left shoulder to his right knee, as in Hayden's own drawing on a screenshot. (A first version with his fist up at the shoulder was dropped.) A fight then starts with the staff already in his hand. No new art: where the running hand swings up in front of him, the low arm of a neighbouring picture is laid over it while drawing. The first form has its own slant from the side, over his front leg, also from Hayden's drawing.
+After Hayden's marks on the smallest form: running away on the slant the staff goes past his elbow, through his fist and across his hip (`RUN_SLANT`), and `grasp` lays his hand from the painted fighting pictures over the staff for every form seen from the front or behind, because the running fists are painted empty. (Fingers drawn in code looked wrong to Hayden.)
+- Which side of the hand shows while he runs: palm side toward the viewer, the back of his hand from behind. The ten hands were painted in Google Flow (tools/art-src/staff-hands.webp) and are cut and colour matched by tools/cut-staff-hands.py (`GUARD`, `SKIN`). All five forms. From behind, the row of knuckles follows the staff on all five (`GRASP.behind`, `slide`), and his wrist is drawn over the hand's top edge (`WRIST`, `lean`). Hayden approved the front view as it is. The gap between thumb and finger is painted over in the cutter (`GAP`), so the staff sits in the middle of the closed hand.
+
+## Wild animals on Map 1 (v107, 2026-12-25, with the new start camp)
+Hayden: "what if we add small life in the empty forest areas?", then the bamboo area too. Six painted animals (Google Flow, one sheet of twelve poses each) that react to Wukong, in wildlife.js. They look up when he comes near, let him walk close and bolt when he runs; deer jump streams, the panda rolls away, some monkeys drop a peach (+10 HP). They replace the old code-drawn birds and the single-picture animals that slid off beside the roads (`trailBird`, the `fauna` sites); butterflies, fish and the three story peaches stayed.
+- Fixed on the way (older bug): bamboo first drawn before the gorge paintings had loaded kept the old pale look (`o.look`) for good. `bambooVariant` now drops it.
+
+## Playtest fixes (v108, 2026-12-25)
+Hayden had Antigravity playtest v106 (25 points) and chose "Fix all the real ones". Early fights were left as hard as they are.
+- Quest 1 directions now say west, then north. Old Fisher has no patrol within reach (`GIVER_ROOM`) and stays after the quest is taken (`STAYS`, `drawGiver` in app.js).
+- Bosses have a long health bar at the top (`bossBar` in game-hud.js). Sunder Slam cracks have no dark outline. The skill picker says what each skill does.
+- The Crab General is solid. Dragon Palace pause and map show the right quest and home label. The palace path runs out under sand and the snow loading picture lost its patch (tools/soften-edges.py, run once on the v107 files, not again).
+- Smaller: plurals (`many`), one name for the next form, the headband ribbon fits, the top pupil no longer stands in the tree, no codes on the old replay map, no Pause button while paused, bare fists left out of the satchel, bell fight guards start clear of racks and tents.
+
+## Second playtest report (v111, 2026-12-25)
+Antigravity tested v108; seven of its eight bugs were real and Hayden chose "Fix all the real ones".
+- The Crab General is now solid as wide as his claws (`crab` in dragon-sea.js) and stops Wukong in front of him; the v108 shape was too small. The Coral Gate wall starts behind the pillars and its outer ends fade into the water (`wallEnd`).
+- Quest 2: the log and the first reeds moved onto the grass south-east of the side stream. Old Fisher stays after a reload (`checkpoint.giver`, optional; old saves work).
+- Misty Ravine footbridge: the painting sits 26 lower so he walks on the deck, and the near railing is drawn over him (`RAIL`).
+- Long pinned names fit. Loading pictures continue mirrored above and below on tall phones. While he can walk, `explore` keeps the Guiding wind button switched on (the report saw it off; never reproduced).

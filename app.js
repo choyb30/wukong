@@ -198,11 +198,11 @@ function cultivationView(){
  const fighting=!db.checkpoint||db.checkpoint.fighter,state=WukongHabitProgression.getCultivationState(fighting?Fighter.habitXP():xp,level,fighting?Math.max(4,cleared):cleared)
  const aura=WukongHabitProgression.getDailyAura(db.days,key),pct=n=>Math.round(Math.abs(n-1)*100);box.title='Strengthen your habits to pierce yaoguai armor in the late foothills.'
  const effects={rusty:'+'+pct(aura.dmgTakenMult)+'% damage taken',neutral:'Standard attack and defence',cultivated:'+'+pct(aura.atkMult)+'% attack · −'+pct(aura.dmgTakenMult)+'% damage taken'}
- box.innerHTML='<div class=row><small>CULTIVATION</small><b>'+aura.label+'</b></div>'+
+ box.innerHTML='<div class=row><small>TITLE</small><b>'+aura.label+'</b></div>'+
   '<h3>'+state.activeForm.name+'</h3><span>'+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'</span>'+
   '<p>Habit Qi · '+db.habitQi+' · Earn 10 per new daily check for the seal above Water Curtain Falls.</p>'+
   '<progress aria-label="Cultivation progress" value="'+state.progressPct+'" max="100"></progress>'+
-  '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next rank')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
+  '<div class=row><b>'+(state.bottlenecked?'Bottleneck':state.progressPct+'% to next title')+'</b><span>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</span></div>'+
   '<p>'+esc((fighting&&state.bottlenecked&&cleared<8?'Clear the eighth stage to release banked Qi.':state.hint))+'</p>'
 }
 let habitStorageProblem=false
@@ -545,7 +545,7 @@ function habitPowerHTML(){
  pillarBonus.c=null;const pb=pillarBonus()
  const s={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+loadoutExtra().def+pb.hp,atk:12+n+formStage*2+equipped(0)[2]+loadoutExtra().atk}
  const milestones=['Swift hands · faster attacks','Heavy blows · double damage','Jade heart · heal on kills','Wind step · faster movement','Sun shield · halve damage']
- return '<div class="hpCard"><div class="hpHead"><small>HABIT POWER · '+n+' COMPLETED</small><div class="hpPills"><span>♥ '+s.hp+' HP</span><span>✦ '+s.atk+' ATK</span></div></div><p class="hpSub">Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+(pb.L.body+pb.L.mind+pb.L.spirit?'<div class="hpRow hpPillar"><span>Pillars · Body '+pb.L.body+' · Mind '+pb.L.mind+' · Spirit '+pb.L.spirit+'</span><b>+'+pb.hp+' HP · '+Math.round(pb.crit*100)+'% crit · +'+pb.brews+' brew</b></div>':'')+milestones.map((t,i)=>{const on=s.n>=[1,3,5,8,12][i];return '<div class="hpRow'+(on?' on':'')+'"><span>'+t+'</span><b>'+(on?'Active':[1,3,5,8,12][i]+' habits')+'</b></div>'}).join('')+'</div>'
+ return '<div class="hpCard"><div class="hpHead"><small>HABIT POWER · '+n+' COMPLETED</small><div class="hpPills"><span>♥ '+s.hp+' HP</span><span>✦ '+s.atk+' ATK</span></div></div><p class="hpSub">Each checked habit adds 3 HP and 1 attack across all days. Unchecking reverses the bonus. Each evolution adds 2 attack.</p>'+(pb.L.body+pb.L.mind+pb.L.spirit?'<div class="hpRow hpPillar"><span>Pillars · Body '+pb.L.body+' · Mind '+pb.L.mind+' · Spirit '+pb.L.spirit+'</span><b>+'+pb.hp+' HP · '+Math.round(pb.crit*100)+'% crit · +'+pb.brews+' brew</b></div>':'')+milestones.map((t,i)=>{const on=s.n>=[1,3,5,8,12][i];return '<div class="hpRow'+(on?' on':'')+'"><span>'+t+'</span><b>'+(on?'Active':many([1,3,5,8,12][i],'habit'))+'</b></div>'}).join('')+'</div>'
 }
 function evolution(){
  const nextXp=levels[stage+1]
@@ -560,14 +560,14 @@ function evolution(){
  }).join('')
  popup('<div class="evoModal"><small class="dlgKicker">CULTIVATION PATH</small><h2>Evolution</h2><div class="evoStrip">'+strip+'</div>'+(nextXp?'<div class="evoProg"><div class="row"><small>'+names[stage]+' → '+names[stage+1]+'</small><b>'+xp+' / '+nextXp+' XP</b></div><progress value="'+pct+'" max="100"></progress></div>':'<div class="evoProg"><small>Peak Enlightenment Reached · '+xp+' XP</small></div>')+'<div class="evoList">'+rows+'</div></div>')
 }
-function historyView(){popup('<small class="dlgKicker">CHRONICLE</small><h2>Journey history</h2><p>'+db.wins+' victories · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class=track>'+esc(k)+'<span>'+db.days[k].done.length+' habits · '+db.days[k].log[0]+'h · '+db.days[k].log[1]+' kcal</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
+function historyView(){popup('<small class="dlgKicker">CHRONICLE</small><h2>Journey history</h2><p>'+many(db.wins,'victory','victories')+' · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class=track>'+esc(k)+'<span>'+many(db.days[k].done.length,'habit')+' · '+db.days[k].log[0]+'h · '+db.days[k].log[1]+' kcal</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
 function edit(mode){
 let prefs=mode===2,ids=prefs?[0,1,2,3,4]:mode?[1,2,3,4]:[0]
 popup('<small class="dlgKicker">DAILY TARGETS</small><h2>'+['Sleep','Nutrition','Daily goals'][mode]+'</h2><p>'+(mode?'Enter daily totals. Earn 5 XP per nutrition target within 10%. Goals are editable examples.':'Earn 20 XP for reaching your sleep goal.')+'</p><form>'+ids.map(i=>'<label>'+units[i]+'<input required type=number step=0.1 min="'+(prefs?.1:0)+'" max="'+(i?99999:24)+'" value="'+(prefs?db.goals:day.log)[i]+'"></label>').join('')+(prefs?'<p>One habit per line. Renaming removes today’s checkmark.</p><textarea required>'+esc(db.tasks.join('\n'))+'</textarea>':'')+'<button>Save</button></form>')
 document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target;if(prefs){let tasks=[...new Set(f.querySelector('textarea').value.split('\n').map(t=>t.trim()).filter(Boolean))];if(!tasks.length)return alert('Add a habit');habitAdapter.editTasks(tasks)}
 ids.forEach((i,j)=>(prefs?db.goals:day.log)[i]=+f.elements[j].value);day.goals=db.goals.slice();modal.close();draw()}
 }
-function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Quiet pieces with rests while you explore Flower-Fruit Mountain, and drums in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=steps type=checkbox '+(window.Footsteps?.on()?'checked':'')+' onchange="Footsteps.set(this.checked)">Footsteps</label><p>Grass, snow, dirt, wood and stone each sound different.</p></div><div class="setGroup"><label class=setSwitch><input id=fightSounds type=checkbox '+(window.FightSounds?.on()?'checked':'')+' onchange="FightSounds.set(this.checked)">Fight sounds and vow bell</label><p>Wukong and his enemies in fights. A blade scrape means a blow is coming. Also the soft bell when you keep a vow. Sounds made with elevenlabs.io.</p></div><div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
+function settings(){popup('<div class="settingsModal"><small class="dlgKicker">SANCTUARY</small><h2>Settings</h2>'+habitPowerHTML()+'<button type="button" class="setGuideBtn" onclick="codex()">📖 Ability Guide &amp; Road to the Boss</button><div class="setGroup"><label><input id=free type=checkbox '+(freeMode?'checked':'')+' onchange="setFree(this.checked)">Unlimited arena</label><p>Practice with unlimited health and no ability cooldowns. Switching modes ends the current fight. Practice awards no XP.</p></div><button class=gold onclick="edit(2)">Edit habits & goals</button><div class="setGroup"><label class=setSwitch><input id=music type=checkbox '+(window.GameMusic?.on()?'checked':'')+' onchange="GameMusic.set(this.checked)">Music and wind</label><p>Quiet pieces with rests while you explore Flower-Fruit Mountain, and drums in fights.</p></div><div class="setGroup"><label class=setSwitch><input id=steps type=checkbox '+(window.Footsteps?.on()?'checked':'')+' onchange="Footsteps.set(this.checked)">Footsteps</label><p>Grass, snow, dirt, wood and stone each sound different.</p></div><div class="setGroup"><label class=setSwitch><input id=fightSounds type=checkbox '+(window.FightSounds?.on()?'checked':'')+' onchange="FightSounds.set(this.checked)">Fight sounds and vow bell</label><p>Wukong and his enemies in fights. A blade scrape means a blow is coming. Also the soft bell when you keep a vow. Sounds made with elevenlabs.io.</p></div>'+(window.StaffMoves?.has()?'<div class="setGroup"><label class=setSwitch><input id=carryStaff type=checkbox '+(StaffMoves.wants()?'checked':'')+' onchange="StaffMoves.setCarry(this.checked)">Carry the staff</label><p>He holds it while he walks and runs, and fights start with it in his hand. Off: he keeps it in his ear.</p></div>':'')+'<div class="setGroup"><label class=setSwitch><input id=showFps type=checkbox '+(speedMeter.on?'checked':'')+' onchange="speedMeter.set(this.checked)">Show frame rate</label><p>Small numbers in the corner while you play, for finding stutter.</p></div><div class="setGroup"><p>Progress stays in this browser. Back up before switching devices or opening another copy.</p><div class="setBtns"><button onclick="backup()">Export progress</button><button onclick="document.querySelector(\'input[type=file]\').click()">Import progress</button></div><input hidden type=file accept=".json" onchange="restore(this)"></div></div>')}
 function backup(){db.lastBackup=Date.now();persist();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(habitAdapter.attachToBackup(db))],{type:'application/json'}));a.download='Wukong-progress-'+key()+'.json';a.click();showNotice()}
 // Reminds players to export progress, since browser storage can be cleared.
 function showNotice(){
@@ -612,7 +612,7 @@ function exitMountainReplay(){
 const storySpeakers=[
  ['Elder Gibbon','The imps scattered our little ones. Clear the camp, then take the west path to Flower-Fruit Hill shrine. Look for pink flowers.'],
  ['Old Fisher','A raft needs sturdy timber and river reeds. Gather two bundles of reeds along the south bank and a fallen log by the woods, then lash them together at my landing.'],
- ['Young Monkey','I’m afraid of the water, and imps were lurking near the north bank. Stay close until we reach camp three!'],
+ ['Young Monkey','I’m afraid of the water, and imps were lurking near the north bank. Stay close until we reach the camp on the other side!'],
  ['Monkey Elder','The water hides our old home, and the Jade Lion who threw us out of it. None of us can beat him. Light the sun, the moon and the star, then go in behind the curtain.'],
  ['Wounded Monkey','They waited in the trees—and more are hiding along the ridge! Break both waves so the troop can pass.'],
  ['Subhuti','I name you Sun Wukong. Report to the training yard and strike three wooden dummies to prove your discipline.'],
@@ -656,6 +656,7 @@ function acceptStory(){
  if(!pendingOffer(r)||r.offered!==r.wave||!inReach(r,r.land.route.offers[r.wave]))return
  r.offered=null;r.action='';r.nearNpc=null
  r.collected.push(100+r.wave)
+ if(STAYS.includes(r.wave)&&!r.subzone)r.giver={...r.land.route.offers[r.wave],wave:r.wave}
  // Talking to the giver also counts as meeting the escort, teacher or scout.
  const contact=({2:83,5:85,8:86})[r.wave]
  if(contact&&!r.collected.includes(contact))r.collected.push(contact)
@@ -667,6 +668,20 @@ function acceptStory(){
 }
 // Who stands at each quest offer (same order as storySpeakers): a villager's painting, or one of the troop and whether in the special pose.
 const ROLE_FOLK={elder:1,fisher:1},OFFER_BODY={0:['elder'],1:['fisher'],2:['pale',true],3:['elder'],4:['scout',true],8:['scout'],9:['elder']}
+// Whoever gave the quest stays where he is until Wukong has walked off, instead of vanishing.
+const STAYS=[0,1,3,9]                   // the quests whose giver is a villager with nowhere to be
+function drawGiver(r,cy){
+ const g=r.giver;if(!g)return
+ if(r.subzone||r.wave!==g.wave||Math.hypot(r.px-g.x,r.py-g.y)>900){r.giver=null;return}
+ const x=g.x-r.px+200,y=g.y-r.py+cy
+ c.save();giverBody(r,x,y,r.px<g.x);c.restore()
+}
+function giverBody(r,x,y,left){
+ const [who,special]=OFFER_BODY[r.wave]||[]
+ if(ROLE_FOLK[who]){c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+5,25,8,0,0,7);c.fill();folkBody(who,x,y+4,r.time||0,false,left)}
+ else if(who)Troop.draw(c,who,x,y+4,{face:left?-1:1,special,time:r.time})
+ return !!who
+}
 function drawOffer(r,q,x,y){
  if(x< -40||x>440||y<70||y>gameHUD.height+42)return
  c.save()
@@ -675,13 +690,12 @@ function drawOffer(r,q,x,y){
   const portrait=castPortrait(0,0)
   if(portrait)c.drawImage(portrait,x-30,y-60,60,60)
  }else{
-  const [who,special]=OFFER_BODY[r.wave]||[],left=r.px<q.point.x
-  if(ROLE_FOLK[who]){c.fillStyle='#00000038';c.beginPath();c.ellipse(x,y+5,25,8,0,0,7);c.fill();folkBody(who,x,y+4,r.time||0,false,left)}
-  else if(who)Troop.draw(c,who,x,y+4,{face:left?-1:1,special,time:r.time})
-  else{   // the Senior Disciple has no painting yet
+  const left=r.px<q.point.x
+  if(!giverBody(r,x,y,left)){   // the Senior Disciple has no painting yet
    c.translate(x,y);c.scale(.78,.78);babySprite({...r,x:0,y:-18,face:left?-1:1,walk:0});c.restore();c.save()
   }
  }
+ if(r.offered===r.wave){c.restore();return}   // his card is open: his name is on it already
  const by=y-(ROLE_FOLK[OFFER_BODY[r.wave]?.[0]]?116:71)+Math.sin(r.time*3)*3
  circle(x,by,15,'#422815');c.lineWidth=2;circle(x,by,15,'#ffd166',true)
  c.textAlign='center';c.font='bold 20px system-ui';c.fillStyle='#ffe294';c.fillText('!',x,by+7)
@@ -726,7 +740,7 @@ function refreshStats(inBag=false){
  $('sandbox').hidden=!freeMode||!!mountainReplay
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
  const old=stats
- $('gearSummary').innerHTML='<div><small>'+n+' HABITS · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
+ $('gearSummary').innerHTML='<div><small>'+many(n,'HABIT','HABITS')+' · EQUIPPED</small><br>'+equipped(0)[0]+' · '+equipped(1)[0]+'</div><button onclick="armory()">Equipment</button>'
  pillarBonus.c=null;const pb=pillarBonus()
  stats={n:freeMode?Math.max(15,n):n,hp:100+n*3+equipped(1)[2]+loadoutExtra().def+pb.hp,atk:12+n+formStage*2+equipped(0)[2]+loadoutExtra().atk}
  if(run?.combat&&!run.travel)run.combat=combatModifiers(run.wave-1);if(run?.fighter&&run.combat)Object.assign(run.combat,Fighter.rank())
@@ -745,8 +759,9 @@ function route(){
  const lessons=location.hash==='#lingtai'
  const valleyMatch=location.hash.match(/^#valley(?:-(fight-)?([LC][1-5]))?$/i),valley=!!valleyMatch
  const foothillMatch=location.hash.match(/^#foothills-fight-([1-4])$/i)
- const combatDemo=location.hash.match(/^#combat(?:-(tap|charge|dodge|hit|death|defeated|ignite|dissolve|sunder|pillar|decoy))?$/i)
- const sneak=location.hash==='#stealth',launch=lessons||falls||trails||sneak||valley||!!foothillMatch||!!combatDemo||location.hash==='#quests'
+ const combatDemo=location.hash.match(/^#combat(?:-(tap|charge|dodge|hit|death|defeated|ignite|dissolve|sunder|pillar|decoy))?$|^#(staff)(?:-([1-5]))?$/i)   // #staff-1 to -5: his five forms fighting with the staff
+ const carryMatch=location.hash.match(/^#carry(?:-([1-5]))?$/i);   // #carry-1 to -5: walking the map with the staff in his hand
+ const sneak=location.hash==='#stealth',launch=lessons||!!carryMatch||falls||trails||sneak||valley||!!foothillMatch||!!combatDemo||location.hash==='#quests'
  if(launch)history.replaceState(null,'','#game')
  let play=location.hash==='#game'
  $('today').hidden=play;$('game').hidden=!play
@@ -775,7 +790,8 @@ function route(){
   if(!run)startMountainReplay()
   if(run){
    active=true;panel.innerHTML='';run.pvPreview=true
-   const mode=(combatDemo[1]||'').toLowerCase()
+   const mode=(combatDemo[1]||combatDemo[2]||'').toLowerCase()
+   if(mode==='staff'){StaffMoves.test();if(combatDemo[3])formStage=combatDemo[3]-1}
    const camp=run.land.wild?.peachValley?.byId?.C1
    if(camp&&window.PeachValley){
     PeachValley.warp('C1')
@@ -821,6 +837,7 @@ function route(){
   }
   return
  }
+ if(carryMatch){if(!run)startMountainReplay();StaffMoves.test(true);if(carryMatch[1])formStage=carryMatch[1]-1}
  if(launch&&!run){
   startMountainReplay(false,!(falls||trails||sneak))
   if(lessons){
@@ -834,7 +851,7 @@ function route(){
    run.wave=1;run.land.nodes[0].pack=[]
    run.collected.push(100,110,111)
    run.px=o.x-46;run.py=o.y+49
-   run.message='Mint diamonds · Map opens the trail journal';run.notice=3
+   run.message='Mint diamonds · Map opens the logbook';run.notice=3
    deck();paint()
   }
   if(falls){
@@ -855,7 +872,7 @@ function route(){
 function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();drag=null;keys.clear();menu()}
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
- panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):stats.n+' HABITS')+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
+ panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
   // The place name is already the page heading, so the card only names the next goal.
   '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
@@ -905,6 +922,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
    }
   }
   meetScout(run)
+  if(cp.giver&&!run.fighter&&!run.subzone&&STAYS.includes(run.wave)&&has(100+run.wave))run.giver={...run.land.route.offers[run.wave],wave:run.wave}
   if(cp.blessing){
    if(run.subzone&&run.wave===5)run.journeyCard=LingtaiInterlude.TRANSITIONS.departToLingtai
    run.blessing=true;deck();paint();blessings();return}
@@ -1454,13 +1472,17 @@ function paintedBody(f,r,size){
 // a monkey charm worth +2% power (saved as collected ids 50-52). Losing or running
 // just sends Wukong back to the trail, so the quest itself is never reset.
 const roamSegments=[0,3,6]
+const GIVER_ROOM=480               // patrols on the first stretch of road keep this far from Old Fisher (map steps)
 function roamPack(r,k){
  const nodes=r.land.nodes,i=roamSegments[k],a=nodes[i],b=nodes[i+1]
  const len=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/len,uy=(b.y-a.y)/len
  const s=Math.min(stages,r.wave+1),l=arenaWins()
+ const reach=Math.min(320,len*.3),giver=k===0&&r.land.route?.fisher
+ // Down the road from Old Fisher, not on top of him.
+ const mid=giver?Math.min(len/2,(giver.x-a.x)*ux+(giver.y-a.y)*uy-GIVER_ROOM-reach):len/2
  const hp=onFirstMap()?28:Math.ceil((40+8*l)*(1+.18*(s-1)+.016*(s-1)**2)*.6)
  const foes=enlist(r,roamFoes(2,hp),k)
- return {k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ux,uy,reach:Math.min(320,len*.3),phase:k*2.1,foes,gone:false}
+ return {k,cx:a.x+ux*mid,cy:a.y+uy*mid,ux,uy,reach,phase:k*2.1,foes,gone:false}
 }
 function roamFoes(count,hp){
  return Array.from({length:count},(_,j)=>({
@@ -1487,7 +1509,7 @@ function openingPacks(m,r){
  return [
   [hill,-127,-267,0,1,'Hill patrol'],
   [court,-360,-10,0,1,'Courtyard patrol'],   // on the grass west of the hamlet, clear of the river
-  [fisher,-163,-79,.64,-.77,'Fisher’s trail']
+  [fisher,-430,0,0,1,'Fisher’s trail']   // in the grass west of him, out of sight while you talk
  ].map(([o,x,y,ux,uy,name],i)=>({
   name,cx:o.x+x,cy:o.y+y,ux,uy,phase:i*2.1,foes:enlist(r,roamFoes(4,24),i,name),step:patrolStep(r),gone:false
  }))
@@ -1556,6 +1578,7 @@ function adaptedHealth(r,f,max){
  return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)*(f.tough||1)
 }
 function beginCombat(r){
+ Wildlife.scare(r)
  r.combat=combatModifiers(r.wave-1,r)
  if(!r.combat)return
  r.healsUsed=0
@@ -1735,6 +1758,7 @@ function quest(r){
 }
 // Slot 0 is the weapon, slot 1 the chest. Numbers live in LOADOUT (habit-progression-addon.js).
 const gearSlots=['weapon','chest'],gear=gearSlots.map(WukongHabitProgression.gearRows)
+function many(n,word,more=word+'s'){return n+' '+(n===1?word:more)}
 function habitsDone(){return Object.values(db.days).reduce((a,d)=>a+d.done.length,0)}
 function gearLimit(story=!freeMode){
  return story&&db.wins===0?WukongHabitProgression.getMaxGearIndex(db.wins):gear[0].length-1
@@ -1759,6 +1783,7 @@ function saveQuest(r){
  for(const f of pack)survivors[f.seed/2]=baseHP(f)
  db.checkpoint={world:4,summoned:r.summoned,survivors,level:db.wins,wave,power:r.power,speed:r.speed,hp:r.hp,px:r.px,py:r.py,collected:r.collected,blessing:r.blessing}
  if(r.land.route)db.checkpoint.subzone=r.subzone||null
+ if(r.giver&&r.giver.wave===wave)db.checkpoint.giver=true   // whoever gave the quest still stands beside him
  if(r.subzone)db.checkpoint.ground=LingtaiInterlude.MAP_LAYOUT.ground   // which Lingtai map px and py belong to
  persist()
 }
@@ -2148,7 +2173,7 @@ function cutImage(g,img,sx,sy,sw,sh,x,y,w,h){
 }
 function sprite(g,i,x,y,size,flip){
  const mountain=run?.land?.wild&&!run.subzone
- if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
+ if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,i.slice(4),x,y,size,flip)
  // A length of village fence, tilted to follow the edge of the square: villagerail_0.35
  if(typeof i==='string'&&i.startsWith('villagerail_')){g.save();g.transform(1,+i.slice(12),0,1,x,y);sprite(g,'villagerail',0,0,size);g.restore();return}
  if(typeof i==='string'){
@@ -2171,7 +2196,7 @@ function sprite(g,i,x,y,size,flip){
  }
  if(!grove.naturalWidth)return
  const rect=props[i],w=size*rect[2]/rect[3]
- if(mountain&&i!==8)return MountainRender.prop(g,grove,i,rect[0],rect[1],rect[2],rect[3],x,y,w,size,false)
+ if(mountain&&i!==8)return MountainRender.prop(g,grove,i,rect[0],rect[1],rect[2],rect[3],x,y,w,size,i===7&&flip)
  cutImage(g,grove,...rect,x-w/2,y-size,w,size)
 }
 const unitsPerMetre=12,edge=Math.sqrt(5000000)*unitsPerMetre
@@ -2342,16 +2367,13 @@ function grass(g,u,v,R){
 }
 function setup(w,n,a){
  const A=a[0],S=w.stone,L=w.spurs.find(o=>o.to==='shrine').pts[26],N=n[0],V=w.village
- const zones=[],hares=[]
+ const zones=[]
  function zone(ref,rad,items,low=[]){
   const scene={ref,rad,items:[],low}
   for(const [was,dx,dy,size,flip] of items){
    const kind=was==='env_terracewall'?'rock_trio':was==='env_bamboofence'?'wood_bush':was   // no loose bits of wall or fence
    const x=ref.x+dx,y=ref.y+dy
-   if(kind==='hare'){
-    hares.push({x,y,kind:'fauna',species:kind,seed:seed(x,y)()*6})
-    continue
-   }
+   if(kind==='hare')continue   // the living ones are in wildlife.js
    const prop={kind,x,y,size,flip,south:true}
    scene.items.push(prop)
    w.features.push(prop)
@@ -2416,7 +2438,7 @@ function setup(w,n,a){
  ['env_peach',125,233,105],['env_petals',-54,-109,26],['env_petals',57,-136,30],
  ['env_wisteriarock',-174,-268,60],['env_redpine',-100,-310,126],['env_cherry',26,-322,131]
  ],[[-123,-187,138,92],[214,-186,92,72],[-171,156,104,49],[133,85,98,60]])
- w.south={zones,hares}
+ w.south={zones}
 }
 // Paints in steps like the others, and skips planted patches that don't reach this tile.
 function* slope(g,X,Y,w,a){
@@ -3513,7 +3535,7 @@ function* paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild,ma
  }
  pen.lineWidth=125
 }
-const propSolid={home_farm:.46,home_cabin:.46,home_lodge:.42,home_inn:.36,home_temple:.4,home_shelter:.42,snow_farm:.46,snow_cabin:.46,snow_lodge:.42,snow_inn:.36,snow_temple:.4,snow_shelter:.42,snow_hall:.42,snow_pavilion:.3,snow_pagoda:.26,snow_shrine:.3,snow_tent:.42,snow_lean:.4,pine_twist:.12,pine_tall:.08,pine_wide:.16,snow_pine_twist:.12,snow_pine_tall:.08,snow_pine_wide:.16,willow_old:.12,willow_slim:.09,willow_lean:.12,wood_log:.5,wood_stump:.45,rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
+const propSolid={home_farm:.46,home_cabin:.46,home_lodge:.42,home_inn:.36,home_temple:.4,home_shelter:.42,snow_farm:.46,snow_cabin:.46,snow_lodge:.42,snow_inn:.36,snow_temple:.4,snow_shelter:.42,snow_hall:.42,snow_pavilion:.3,snow_pagoda:.26,snow_shrine:.3,snow_tent:.42,snow_lean:.4,pine_twist:.12,pine_tall:.08,pine_wide:.16,snow_pine_twist:.12,snow_pine_tall:.08,snow_pine_wide:.16,willow_old:.12,willow_slim:.09,willow_lean:.12,wood_log:.5,wood_stump:.45,rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
 const solidSize={0:.16,1:.16,2:.16,3:.14,4:.32,6:.36,7:.1}
 function mapBuild(level,forts=false){
  let seed=(level+941)*48611
@@ -3903,6 +3925,7 @@ function mapBuild(level,forts=false){
    if(o.pv&&window.PeachValley){PeachValley.blocks(o,list);continue}
    if(o.mv){MonkeyVillage.blocks(o,list);continue}
    if(o.fort){FortArt.blocks(o,list);continue}if(o.walkable)continue
+   if(o.feet){for(const [dx,dy,R] of o.feet)list.push({x:o.x+dx,y:o.y+dy,r:R});continue}
    const k=typeof o.kind==='string'?propSolid[o.kind]:o.kind>=9&&o.kind!==24?.28:solidSize[o.kind]
    if(o.kind==='snow_yardwall'){for(let n=-3;n<=3;n++)list.push({x:o.x+n*22,y:o.y-6,r:11})
    }else if(o.kind==='snow_yardside'){for(let n=0;n<4;n++)list.push({x:o.x,y:o.y-6-n*20,r:11})
@@ -4418,7 +4441,7 @@ const waysideStories=[
  {segment:7,id:72,line:'A voice in the leaves calls you King.'}
 ]
 function planTrailLife(nodes,w,cellAt,groups,noise,biomeOf){
- const sites=w.south.hares.slice(),props=[...w.features,...Array.from(groups.values()).flat()]
+ const sites=[],props=[...w.features,...Array.from(groups.values()).flat()]
  function clear(x,y){
   return cellAt(x,y)==='verge'&&!w.inWater(x,y,240)&&
    !w.keep.some(p=>Math.hypot(x-p.x,y-p.y)<p.r+65)&&
@@ -4438,9 +4461,7 @@ function planTrailLife(nodes,w,cellAt,groups,noise,biomeOf){
      const x=tx-uy*offset,y=ty+ux*offset
      if(!clear(x,y)||sites.some(o=>Math.hypot(o.x-x,o.y-y)<740))continue
      if(story&&[.4,.6,.8].some(f=>cellAt(tx-uy*offset*f,ty+ux*offset*f)==='water'))continue
-     const bFlora=biomeOf(x,y),spName=bFlora?.fauna?.[Math.floor(noise(i,key,199)*bFlora.fauna.length)]
-     const siteKind=story?'fruit':key%3===0?'wings':(key%2===1&&spName)?'fauna':'birds'
-     sites.push({x,y,tx,ty,segment:i,kind:siteKind,species:spName,story,seed:noise(i,key,196)*6})
+     if(story||key%3===0)sites.push({x,y,tx,ty,segment:i,kind:story?'fruit':'wings',story,seed:noise(i,key,196)*6})   // the other animals are in wildlife.js
      return
     }
    }
@@ -4484,25 +4505,10 @@ function trailLifeTick(r){
    if(gain){r.hp+=gain;r.collected.push(o.story.id);saveQuest(r)}
    r.message=o.story.line+(gain?'  +'+gain+' HP':'')
    r.notice=r.time+3.6
-  }else if(o.start==null&&d<(o.kind==='fish'?144:151)){
+  }else if(o.start==null&&d<144){
    o.start=r.time;o.dir=dx>=0?1:-1
   }
  }
-}
-function trailBird(x,y,t,dir,flight){
- const hop=flight?0:Math.max(0,Math.sin(t*4))**6
- c.save();c.translate(x,y);c.scale(dir,1)
- if(!flight)circle(0,0,5,'#34462d42')
- c.translate(0,-6-hop*4)
- c.rotate(flight?-.33:Math.sin(t*3)*.08)
- c.fillStyle='#334358';c.beginPath();c.moveTo(-4,0);c.lineTo(-14,-4);c.lineTo(-8,2);c.fill()
- c.fillStyle='#ffe6b4';c.beginPath();c.ellipse(0,0,7,5,0,0,7);c.fill()
- circle(4,-4,4.7,'#283e50');circle(5,-4,1,'#fff8de')
- c.fillStyle='#da8c30';c.beginPath();c.moveTo(8,-5);c.lineTo(12,-3);c.lineTo(8,-2);c.fill()
- c.rotate(flight?Math.sin(t*29)*1.1:.25)
- c.fillStyle='#386b80';c.beginPath();c.ellipse(-3,-2,flight?10:6,3.6,.15,0,7);c.fill()
- c.strokeStyle='#93d0c6';c.lineWidth=1.3;c.beginPath();c.moveTo(-7,-3);c.lineTo(-2,-1);c.stroke()
- c.restore()
 }
 function trailFish(x,y,t,side,age){
  const u=Math.min(1,age/1.1)
@@ -4585,23 +4591,6 @@ function trailLifeView(r,cy,h){
    trailWings(x,y,t,Math.hypot(o.x-r.px,o.y-r.py))
   }else if(o.kind==='fish'){
    if(age<1.5)trailFish(x,y,t,o.side,age)
-  }else if(o.kind==='fauna'&&o.species&&age<1.4){
-   const u=Math.max(0,age),fly=o.species==='pheasant'||o.species==='heron'||o.species==='kingfisher'||o.species==='owl'||o.species==='duck'
-   c.save()
-   c.globalAlpha=age<0?1:Math.min(1,Math.max(0,(1.25-u)*2.8))
-   const fx=x+(age<0?Math.sin(t*.9)*4:(o.dir||1)*u*82)
-   const fy=y+(age<0?Math.sin(t*2.4)*1.5:fly?-u*92:-Math.abs(Math.sin(u*14))*10)
-   const sz=o.species==='deer'?54:o.species==='heron'||o.species==='civet'?42:34
-   sprite(c,o.species,fx,fy,sz,(o.dir||1)<0)
-   c.restore()
-  }else if(age<1.4){
-   c.save()
-   for(let i=0;i<2;i++){
-    const u=Math.max(0,age-i*.11)
-    c.globalAlpha=Math.min(1,Math.max(0,(1.25-u)*3))
-    trailBird(x+i*19-9+(o.dir||1)*u*94,y+i*10-u*(104+i*21),t+i,u?o.dir:i?1:-1,u)
-   }
-   c.restore()
   }
  }
 }
@@ -4617,17 +4606,17 @@ function trailStops(m){
  function add(id,base,dx,dy,kind,name,action,hint){
   spots.push({id,x:base.x+dx,y:base.y+dy,kind,name,action,hint})
  }
- add(120,peach,196,-46,'chest','Peach Court','Open chest','At the River Hamlet, west of the main bridge. Search beside the hall.')
+ add(120,peach,196,-46,'chest','Peach Court','Open chest','At the River Hamlet, over the river and west of the main bridge. Search beside the hall.')
  add(121,w.bridge,-132,153,'herb','South bank mint','Gather mint','Look for blue flowers on the southwest bank of the bridge.')
  add(122,w.bridge,-207,-108,'herb','North bank mint','Gather mint','Cross the bridge and follow the north bank west, below the cherry tree.')
- add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests just beyond the lantern on the south bank.')
- add(124,bamboo,-138,-66,'chest','Bamboo Court','Open chest','At the hall between camps four and five, check the west wall.')
- add(125,altar,0,73,'bells','Three echoes','Ring chimes','Visit the small lantern shrine east of camp three.')
- add(126,w.stone,94,-29,'spirit','The moon’s guest','Visit spirit','Follow the west path from Flower-Fruit Hill to the birthplace stone. Visit after dusk.')
- add(127,sign,-54,26,'bundle','The rustling pack','Inspect pack','A traveller dropped a pack by the ford sign west of camp five.')
- add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','Find the keeper walking the southern edge of the training yard.')
- add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside the hall between camps seven and eight.')
- add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','Explore the snowy courtyard on the final road to the Demon King.')
+ add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests on the south bank, just east of the main bridge.')
+ add(124,bamboo,-138,-66,'chest','Bamboo Court','Open chest','At the bamboo hall south-east of Jade Falls. Look by its west wall.')
+ add(125,altar,0,73,'bells','Three echoes','Ring chimes','At the small lantern shrine beside the road, north of the main bridge.')
+ add(126,w.stone,94,-29,'spirit','The moon’s guest','Visit spirit','At the stone you were born from, west of Smoldering Foothill. Visit after dusk.')
+ add(127,sign,-54,26,'bundle','The rustling pack','Inspect pack','A traveller dropped a pack by a signpost, south-west of Jade Falls.')
+ add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','He walks along the south side of the Bamboo Dojo.')
+ add(129,pine,136,-69,'guardian','Pine Court','Inspect seal','A guardian keeps watch beside a hall among the pines, in the north-west.')
+ add(130,cherry,-135,-68,'chest','Blossom Court','Open chest','In a snowy courtyard in the far north, beside the east road.')
  add(131,w.village,-160,-190,'fruit','Village orchard','Pick peach','Look below the peach tree beside the big hall in the monkey village.')
  return spots
 }
@@ -4658,25 +4647,7 @@ function trailCard(kicker,title,line,buttons){
  }
 }
 function trailResume(){startFight()}
-function trailJournal(index){
- const r=run,list=r.stops
- if(r.travel.full)toggleMap()
- trailPause()
- if(index==null){
-  let best=Infinity
-  index=0
-  list.forEach((p,i)=>{
-   const d=Math.hypot(r.px-p.x,r.py-p.y)
-   if(!has(p.id)&&d<best){best=d;index=i}
-  })
- }
- const o=list[index],done=has(o.id),count=list.filter(p=>has(p.id)).length
- const buttons=[['‹ Prev',()=>trailJournal((index+list.length-1)%list.length)],['Next ›',()=>trailJournal((index+1)%list.length)]]
- if(!done)buttons.push([r.pin===o?'Unpin':'Pin on compass',()=>{southCamp.stop(r);r.pin=r.pin===o?null: o;trailResume()},true])
- buttons.push(['Close',trailResume])
- trailCard('TRAIL JOURNAL · '+count+'/'+list.length+' · JADE '+jadeIds.filter(has).length+'/4',o.name,
-  (done?'✓ Complete':Math.round(Math.hypot(r.px-o.x,r.py-o.y)/unitsPerMetre)+' m away')+' · '+o.hint,buttons)
-}
+function trailJournal(){window.Logbook?.open('finds')}
 function trailReward(r,o){
  if(r.collected.includes(o.id))return
  r.collected.push(o.id);r.pin=r.pin===o?null:r.pin
@@ -4887,9 +4858,9 @@ function mountainRoute(m){
  const raftLanding={x:b.x-165,y:bankY(b.x-165)+106}
  const raftDock={x:b.x-165,y:bankY(b.x-165)+48}
  const materials=[
-  {id:80,kind:'reeds',name:'west bank reeds',x:b.x-340,y:bankY(b.x-340)+112},
+  {id:80,kind:'reeds',name:'west bank reeds',x:b.x-248,y:bankY(b.x-248)+112},
   {id:81,kind:'reeds',name:'east bank reeds',x:b.x+240,y:bankY(b.x+240)+112},
-  {id:82,kind:'timber',name:'fallen timber',x:b.x-290,y:b.y+390}
+  {id:82,kind:'timber',name:'fallen timber',x:b.x-185,y:b.y+505}
  ]
  const bankApproach={x:b.x-35,y:b.y+155}
  const raftPaths=[
@@ -4930,7 +4901,7 @@ function mission(r){
   return {type:'rescue',title,via:[],point,route:k.openingPaths[+found],
    label:found?'Peach court · 1/2':'Flower-Fruit Hill · 0/2',
    detail:found?(local?'Search under the peach tree on the left. Tap Lift branch when you reach her.':'“My sister ran to the peach tree!” Return to camp, then follow the northeast trail to the courtyard.'):
-    (local?'Look for pink flowers east of the shrine. Walk over and tap Reassure.':'Take the west path from camp. Follow its bend south to Flower-Fruit Hill shrine.')}
+    (local?'Look for pink flowers east of the shrine. Walk over and tap Reassure.':'Take the west path from camp. It bends north and climbs to Flower-Fruit Hill shrine.')}
  }
  switch(type){
  case 'gather':{
@@ -5539,7 +5510,7 @@ function objectiveView(r,q,cy){
   }
   if(q.type==='rescue'&&!inReach(r,q.point,68)&&!r.travel.auto){c.restore();return}
   c.lineWidth=2;circle(x,y,22+3*Math.sin(r.time*4),'#ffe787',true)
-  c.fillStyle='#ffe787';c.font='bold 19px system-ui';c.textAlign='center';c.fillText('◆',x,y-(q.type==='cave'?84:47))
+  c.fillStyle='#ffe787';c.font='bold 19px system-ui';c.textAlign='center';c.fillText('◆',x,y-(q.tall||(q.type==='cave'?84:47)))
  }
  c.restore()
 }
@@ -5706,7 +5677,7 @@ function explore(r,dt,x,y){
   missionTick(r,dt)
   if(a!==r.travel)return
  }
- if(r.land.wild)trailLifeTick(r)
+ if(r.land.wild){trailLifeTick(r);Wildlife.tick(r,dt)}
  if(r.land.route)satchel.changed()
  if(r.stops)trailTick(r)
  const f=r.land.folk
@@ -5715,6 +5686,7 @@ function explore(r,dt,x,y){
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
  const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
+ if(active&&$('attack').disabled&&!r.stone)$('attack').disabled=false   // walking: the button (Guiding wind) always answers
 }
 // World signs are collected during painting and composited above the weather.
 let signCount=0,collectSigns=false
@@ -6325,8 +6297,10 @@ function propsView(m,r,cy,h,front){
  const cam=r.cam,cz=cam&&cam.zoom<.999?Math.max(.45,cam.zoom):1
  const padX=cz<1?Math.ceil((gameHUD.width/cz-gameHUD.width)/2)+Math.ceil(Math.abs((cam?.x??r.px)-r.px))+80:0
  const padY=cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??r.py)-r.py))+80:0
+ const herd=m.wild?Wildlife.row(r,front):[];let next=0   // the wild animals, drawn in between the scenery (wildlife.js)
  const reach=gameHUD.width/2+180+padX;for(const o of m.tall(r.px-reach,r.py-cy-40-padY,r.px+reach,r.py-cy+h+300+padY)){
   if(front!==undefined&&(o.y>r.py)!==front)continue
+  while(next<herd.length&&herd[next].y<o.y)Wildlife.draw(c,r,herd[next++],cy)
   const x=o.x-r.px+200,y=o.y-r.py+cy,extent=o.size*1.25+16
   if(x< -gameHUD.wing-extent-padX||x>400+gameHUD.wing+extent+padX||y< -extent-padY||y>h+2*extent+padY)continue
   // Scenery fades while it covers Wukong. The fade is kept on the prop, so it eases in and out.
@@ -6337,6 +6311,7 @@ function propsView(m,r,cy,h,front){
   if(o.pv&&window.PeachValley)PeachValley.drawProp(o,x,y,r);else if(o.mv)MonkeyVillage.drawProp(o,x,y,r);else if(o.fort)FortArt.draw(o,x,y,r);else sprite(c,o.look??(snowRockArt.naturalWidth?o.look=rockLook(o):rockLook(o)),x,y,o.size,o.flip)   // settle on a rock only once the snowy ones have loaded
   if(faded)c.restore()
  }
+ while(next<herd.length)Wildlife.draw(c,r,herd[next++],cy)
   if(front===false)window.BridgeSeal?.draw(c,r,cy)
  if(front!==undefined)window.OpeningTrail?.draw(c,r,cy,h,front)
  window.SnowCamp?.draw(c,r,cy,h,front)
@@ -6582,19 +6557,20 @@ function travelHUD(r,m,n,h,cy,q){
  if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
  if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
  if(r.subzone&&r.travel.full)return zoneMap(r).atlasView(r,q,h)
- if(!gameHUD.live&&r.localGoal)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
+ if(!r.travel.full)drawGiver(r,cy)
+ if(!gameHUD.live&&r.localGoal&&!r.travel.full)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
  else if(q){
   objectiveView(r,q,cy)
-  if(!gameHUD.live)mapLabel(200,65,q.label)
+  if(!gameHUD.live&&!r.travel.full)mapLabel(200,65,q.label)
  }
  const target=r.localGoal||q?.point||n,dx=target.x-r.px,dy=target.y-r.py,len=Math.hypot(dx,dy)
  // No arrow to the quest: the Guiding wind shows the way when asked (Hayden, 2026-12-23).
- if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(r.wave+1)+' / 10',234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
+ if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(q?.type==='palace'?q.number:(r.wave+1)+' / 10'),234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
  if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)
  if(r.zoneUntil>r.time&&!(r.notice>r.time))placeLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
- if(r.notice>r.time&&!(r.subzone&&r.trial)){
+ if(active&&r.notice>r.time&&!(r.subzone&&r.trial)){   // never over the pause screen or a card
   const byStone=m.wild&&Math.hypot(r.px-m.wild.stone.x,r.py-m.wild.stone.y)<245
   mapLabel(200,gameHUD.live?cy+58:byStone?Math.min(430,h-200):310,r.message)
  }
@@ -6606,7 +6582,7 @@ function travelHUD(r,m,n,h,cy,q){
  }
  if(r.travel.full){
   c.fillStyle='#0a1514c9';c.fillRect(0,46,400,h)
-  mapLabel(200,76,r.stops?'Open trail journal  ·  '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length+'  ›':atlas[m.id][0]+'   ·   5 km²',r.stops?'#a8ffe3':'#ffe69d')
+  mapLabel(200,76,r.stops?'Open logbook  ·  '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length+'  ›':atlas[m.id][0]+'   ·   5 km²',r.stops?'#a8ffe3':'#ffe69d')
   drawAtlas(m,r)
   mapLabel(200,457,r.localGoal?'✦ '+r.localGoal.name:q?'◆ '+q.label:'Blue · You     Gold · Quest     ◇ Shrine')
   mapLabel(200,486,'Visit shrines for +10% power each. Tap ✦ to travel.','#85ffdb')
@@ -6913,7 +6889,7 @@ const forms72=[
 const clampX=x=>Math.max(0,Math.min(edge,x)),clampY=y=>Math.max(0,Math.min(edge,y))
 function formLock(i){
  const [,stage,count]=forms72[i]
- return formStage<stage?names[stage]:stats.n<count?count+' habits':''
+ return formStage<stage?names[stage]:stats.n<count?many(count,'habit'):''
 }
 function formBar(){
  const r=run
@@ -7017,11 +6993,12 @@ function captainMark(top){
  c.fillStyle='#ffd873';c.beginPath();c.arc(-1,-8,2.6,0,7);c.fill();c.restore()
 }
 function foeInfo(f,size){
+ const big=f.boss&&run&&!run.travel&&!run.hall   // a boss has the long bar at the top of the screen (bossBar in game-hud.js)
  const plan=f.plan||HavocBoss.tell(f),wind=!!plan
  const top=MobAnim.top(f,size)??-size*.61-6-(f.dash?.type==="leap"?size*.55*Math.sin(f.dash.t/.32*Math.PI):0)
  if(f.captain&&!f.plan&&!f.returning)captainMark(top)
- c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
- c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)
+ if(!big){c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
+ c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)}
  if(f.returning){c.fillStyle='#b7ffe2';c.font='bold 14px system-ui';c.fillText('↩',-6,top-3)}
  if(wind){c.fillStyle='#ffe28e';c.scale(1,1);c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#4c1414';const wide=Math.max(56,plan.label.length*7.6+8);c.fillRect(-wide/2,top-15,wide,15);c.fillStyle='#ffe998';c.fillText(plan.label.toUpperCase(),0,top-3)}
 }
@@ -7125,7 +7102,7 @@ const requiredStage=[1,2,2,3,4,4]
 function lockReason(i){
  const min=requiredStage[i]
  if(formStage<min)return names[min]
- return stats.n<arts[i][4]?arts[i][4]+' habits':''
+ return stats.n<arts[i][4]?many(arts[i][4],'habit'):''
 }
 function skillbar(){
  stoneButton()
@@ -8095,16 +8072,16 @@ const HabitQi=(()=>{
     ctx.lineCap='round';ctx.lineJoin='round'
     for(const pts of cr.branches){
      const segs=Math.max(1,Math.floor((pts.length-1)*grow))
-     // Dark earth trench
-     ctx.strokeStyle='rgba(36,22,10,'+(fade*.82).toFixed(3)+')';ctx.lineWidth=6.5
-     ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y)
-     for(let i=1;i<=segs;i++)ctx.lineTo(pts[i].x,pts[i].y)
-     ctx.stroke()
-     // Luminous jade-gold core crack
-     ctx.strokeStyle='rgba(110,255,204,'+(fade*.9).toFixed(3)+')';ctx.lineWidth=3.0
-     ctx.stroke()
-     ctx.strokeStyle='rgba(255,244,174,'+(fade*.85).toFixed(3)+')';ctx.lineWidth=1.4
-     ctx.stroke()
+     // Washes of loose earth and jade light, wide at his fists and thin at the tip. No dark outline (Hayden's rule).
+     for(const [wide,col,a] of [[15,'150,112,66',.2],[9,'112,196,160',.3],[4.6,'150,226,190',.62],[1.8,'255,246,206',.8]]){
+      const half=[],back=[]
+      for(let i=0;i<=segs;i++){
+       const p=pts[i],q=pts[Math.min(segs,i+1)],o=pts[Math.max(0,i-1)],len=Math.hypot(q.x-o.x,q.y-o.y)||1
+       const w=wide/2*(1-i/segs)**.8*(i?1:.7),nx=-(q.y-o.y)/len*w,ny=(q.x-o.x)/len*w
+       half.push([p.x+nx,p.y+ny]);back.unshift([p.x-nx,p.y-ny])
+      }
+      ctx.fillStyle='rgba('+col+','+(fade*a).toFixed(3)+')';ctx.beginPath();for(const [x,y] of half.concat(back))ctx.lineTo(x,y);ctx.closePath();ctx.fill()
+     }
     }
     // Impact glow core
     const rg=ctx.createRadialGradient(cr.x,cr.y,2,cr.x,cr.y,36)
@@ -8443,6 +8420,7 @@ function step(dt){
  if((r.land?.wild||r.subzone)&&!r.travel?.full)mountainTime.advance(dt)
  let x=drag?drag.x-drag.a:+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=drag?drag.y-drag.b:+keys.has('ArrowDown')-keys.has('ArrowUp'),m=Math.hypot(x,y)
  if(r.vista){r.time+=dt;return}
+ if(StaffMoves.tick(r,dt))return   // he is pulling the staff out of his ear
  if(r.hall&&r.travel)return hallWalk(r,dt,x,y)
  if(r.travel)return r.travel.full?undefined:explore(r,dt,x,y)
  tickArts(r,dt)
@@ -9585,7 +9563,33 @@ grove.onload=()=>{if(run?.land)run.land.tiles.clear();paint()};valleys.onload=()
 // Southern Foothills. Fixed sites share the map's layout cache. Temporary quest
 // state lives on the run. Only story inventory and the checkpoint are written.
 const southCamp=(()=>{
- const sheet=asset('art/foothill-camp.webp')
+ const sheet=asset('art/foothill-camp.webp'),things=asset('art/start-camp.webp')   // plants and menu icons; people and camp things (tools/cut-start-camp.py)
+ // START CAMP TUNING (map units, from the spot where the game starts; Wukong is about 70 tall)
+ const YARD={x:-160,y:672,rx:196,ry:162}     // the trodden yard
+ const PEOPLE=91                             // height of Lin and Mei
+ const NEAR=150                              // how close Wukong is when they look up and talk
+ // What stands there: [what, across, down, height, mirrored]. A foot is a spot he cannot walk through: [across, down, size].
+ const THINGS=[
+  ['garden',-398,528,62],['rack',-306,512,74],                       // Lin's herb garden and her drying rack, behind her
+  ['cart',-306,742,122],                                             // Mei's cart, Mei beside it
+  ['bench',8,726,36],['bench',10,640,36,true]                        // two seats turned to the fire
+ ]
+ const FEET={garden:[[-34,-14,17],[0,-14,17],[34,-14,17],[-24,-42,17],[24,-42,17]],rack:[[-24,-6,9],[0,-6,9],[24,-6,9]],
+  cart:[[-42,-12,17],[-14,-12,17],[14,-12,17],[42,-12,17]],bench:[[-16,-8,9],[0,-10,9],[16,-14,9]],
+  pot:[[0,-10,22]],board:[[-22,-5,8],[0,-5,8],[22,-5,8]],lin:[[0,-4,11]],mei:[[0,-4,11]]}
+ // ========================
+ const CUT={cart:[0,624,452,366],pot:[456,624,202,252],board:[662,624,226,252],bench:[0,994,197,108],rack:[201,994,229,222],garden:[434,994,320,186]}
+ const ROW={lin:0,mei:1}
+ // What makes things sit on the ground: a shadow thrown to the lower right, a dark spot under every foot, a darker
+ // base, worn ground around it, and grass or loose earth over the feet.
+ const CAST={right:.4,down:.2,dark:.46},BASE_DARK=.5
+ // Where each thing touches the ground: [across, up, half width], in parts of its width and height.
+ const STANDS={cart:[[-.185,0,.09],[.225,0,.09]],pot:[[-.46,.07,.05],[.46,.07,.05],[0,.02,.27]],board:[[-.32,0,.05],[.34,0,.05]],
+  bench:[[-.25,0,.13],[.31,.3,.13]],rack:[[-.45,0,.04],[.43,0,.04]],garden:[[0,0,.5]]}
+ // Worn ground under it: [half width, half depth, how far up, colour, how strong]
+ const WORN={cart:[88,26,6,'#6f4720',.3],pot:[62,30,10,'#2b1c12',.4],board:[52,18,2,'#6f4720',.3],bench:[50,20,6,'#6f4720',.3],
+  rack:[56,22,6,'#7d5a31',.6],garden:[84,48,30,'#5f4527',.55],wood:[44,18,6,'#6a4a28',.6]}
+ const ON_GRASS={garden:1,rack:1}
  const names=['A Cure for the Climb','The Red Sash Bandits','The Cicada’s Secret']
  const flags=[141,146,148]
  const button=document.createElement('button')
@@ -9597,12 +9601,12 @@ const southCamp=(()=>{
   function place(id,dx,dy,name,action,art,size){
    const o=spots[id]={id,x:n.x+dx,y:n.y+dy,name,action,art,size}
    w.keep.push({x:o.x,y:o.y,r:id==='den'?175:70})
-   if(['lin','pot','mei','board'].includes(id))w.features.push({...o,kind:'camp'+art})
+   if(FEET[id])w.features.push({...o,kind:'camp'+id,feet:FEET[id]})
   }
-  place('lin',-285,562,'Herbalist Lin','Talk to Lin',4,72)
-  place('pot',-14,672,'Campfire','Brew tonic',3,56)
-  place('mei',-292,752,'Mei’s caravan','Trade · Mei',0,107)
-  place('board',-50,796,'Bounty board','Read bounty',5,77)
+  place('lin',-244,584,'Herbalist Lin','Talk to Lin',4,PEOPLE)
+  place('pot',-46,684,'Campfire','Brew tonic',3,84)
+  place('mei',-216,752,'Mei’s caravan','Trade · Mei',0,PEOPLE)
+  place('board',-82,790,'Bounty board','Read bounty',5,84)
   place('track1',-546,664,'Torn red sash','Read tracks')
   place('track2',-824,332,'Muddy prints','Read tracks')
   place('den',-1150,160,'Bandit camp','Confront')
@@ -9611,39 +9615,122 @@ const southCamp=(()=>{
    place('plant'+i,x,y,i%2?'Silvergrass':'Jujube bush',i%2?'Cut grass':'Pick berries',i%2?2:1,52)
    spots['plant'+i].patch=i
   })
-  for(const [kind,dx,dy,size] of [
-   // Lin's herb patch, with a low fence behind it.
-   ['villagerail',-352,474,37],['villagerail',-291,474,37],['villagerail',-230,474,37],
-   ['pinkflowers',-352,500,22],['wood_fern',-328,494,22],['wood_gold',-236,498,24],['wood_fern',-214,508,20],
-   ['env_cherry',-392,440,133],['env_dwarfpine',-416,685,143],['env_peach',74,500,110],
-   // A seat and firewood by the pot.
-   ['wood_log',38,700,34],['firewood',34,650,30],
-   // Two lanterns where the road leaves the camp.
-   [7,-236,874,61],[7,-104,874,61],
-   ['env_jujube',52,780,51],['env_silvergrass',6,846,46],['pinkflowers',-368,790,30],['wood_bush',-352,846,34],['env_cherry',-1396,-470,123],
+  for(const [id,dx,dy,size,flip] of THINGS)w.features.push({kind:'camp'+id,x:n.x+dx,y:n.y+dy,size,flip,localProp:true,feet:flip?FEET[id].map(([x,y,r])=>[-x,y,r]):FEET[id]})
+  for(const [kind,dx,dy,size,flip] of [
+   ['env_cherry',-470,450,133],['env_dwarfpine',-446,685,143],['env_peach',84,500,110],
+   ['pinkflowers',-464,540,22],['wood_fern',-352,540,20],
+   // Firewood within reach of the fire.
+   ['firewood',62,690,34],
+   // Two lanterns where the road leaves the camp, both hanging over the road.
+   [7,-240,878,61],[7,-92,878,61,true],
+   ['env_jujube',58,790,51],['env_silvergrass',12,862,46],['pinkflowers',-368,816,30],['wood_bush',-352,862,34],['env_cherry',-1396,-470,123],
    ['env_petals',-1446,-393,58],['firewood',-1270,105,58],['wood_log',-1070,57,44]
-  ])w.features.push({kind,x:n.x+dx,y:n.y+dy,size,localProp:true})
+  ])w.features.push({kind,x:n.x+dx,y:n.y+dy,size,flip,localProp:true})
  }
  // The camp has one road in and one road out, both through its yard. The road south used to run beside the
  // road in and straight under Lin and Mei.
  function roads(w){
   const n=w.localOrigin,sp=w.spurs.find(s=>s.to==='map-southroad');if(!n||!sp)return
-  w.campYard={x:n.x-165,y:n.y+672,rx:172,ry:160}
+  w.campYard={x:n.x+YARD.x,y:n.y+YARD.y,rx:YARD.rx,ry:YARD.ry}
   const from=sp.pts.findIndex(p=>p.y>n.y+950);if(from<0)return
   let pts=[[-170,650],[-170,700],[-170,750],[-170,800],[-168,850],[-158,900],[-120,945]].map(([x,y])=>({x:n.x+x,y:n.y+y})).concat(sp.pts.slice(from))
   for(let pass=0;pass<4;pass++)for(let i=1;i<12;i++)pts[i]={x:(pts[i-1].x+pts[i].x*2+pts[i+1].x)/4,y:(pts[i-1].y+pts[i].y*2+pts[i+1].y)/4}
   sp.pts=pts;sp.path=new Path2D();pts.forEach(p=>sp.path.lineTo(p.x,p.y))
  }
- function art(g,i,x,y,h){
+ function art(g,i,x,y,h,flip){
+  if(ROW[i]!==undefined)return person(g,i,x,y,h)
+  if(CUT[i])return thing(g,i,x,y,h,flip)
+  // Plants and the chest. The recovered sheet has uneven gutters around the central row.
   if(!sheet.naturalWidth)return
-  // The recovered sheet has uneven gutters around the central row.
   const row=Math.floor(i/3),top=[0,171,350][row],height=[169,174,190][row]
-  if(i!==0&&i!==4)return MountainRender.prop(g,sheet,'camp'+i,(i%3)*180,top,180,height,x,y,h,h*height/180,false)
-  if(i===0)MountainRender.shadow(g,x,y,h,h)
-  g.drawImage(sheet,(i%3)*180,top,180,height,x-h/2,y-h*height/180,h,h*height/180)
+  MountainRender.prop(g,sheet,'camp'+i,(i%3)*180,top,180,height,x,y,h,h*height/180,false)
+ }
+ const stamps={}
+ function dice(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
+ // Each thing is made ready once, three pixels to a map unit: its picture with the base worked into the ground, and its shadow.
+ function stamp(i,h){
+  if(stamps[i])return stamps[i]
+  const q=CUT[i],k=3,w=h*q[2]/q[3],pad=12,W=w+pad*2,H=h+pad*2,rand=dice(q[0]*7+q[1]+5)
+  const pic=SeaMemory.canvas();pic.width=W*k;pic.height=H*k
+  const g=pic.getContext('2d');g.scale(k,k);g.translate(W/2,H-pad);g.imageSmoothingQuality='high'
+  g.drawImage(things,...q,-w/2,-h,w,h)
+  g.globalCompositeOperation='source-atop'
+  for(const [u,v,r] of i==='garden'?[]:STANDS[i]){
+   const y=-v*h,up=Math.min(17,h*.24),l=g.createLinearGradient(0,y,0,y-up);l.addColorStop(0,'rgba(38,22,10,'+BASE_DARK+')');l.addColorStop(1,'rgba(38,22,10,0)')
+   g.fillStyle=l;g.fillRect((u-r)*w-3,y-up,2*r*w+6,up+3)
+  }
+  g.globalCompositeOperation='source-over'
+  if(ON_GRASS[i]){
+   // Grass grows up over the edge and round the legs.
+   const spots=[];if(i==='garden')for(let n=0;n<46;n++)spots.push([(-.5+rand())*w*1.02,3-rand()*2]);else for(const [u] of STANDS[i])for(let n=0;n<12;n++)spots.push([u*w+(rand()-.5)*17,3-rand()*3])
+   if(i==='garden')for(let n=0;n<26;n++){const v=rand(),m=n%2?1:-1;spots.push([m*(w*.5-v*w*.13+1),-v*h+2])}   // up both slanting sides
+   for(const [x,y] of spots)for(let n=0;n<3;n++){
+    const tall=3.5+rand()*5,lean=(n-1)*2.2+rand()*2-1
+    g.strokeStyle=['#2f4d20','#47692b','#6d8f3c'][Math.floor(rand()*3)];g.lineWidth=.9;g.lineCap='round'
+    g.beginPath();g.moveTo(x+n-1,y);g.quadraticCurveTo(x+n-1,y-tall*.6,x+n-1+lean,y-tall);g.stroke()
+   }
+  }else for(const [u,v,r] of STANDS[i])if(!(i==='pot'&&u===0)){
+   // Loose earth pushed up against the foot, with a few stones.
+   const x=u*w,y=-v*h+.8,R=r*w+1.5
+   g.fillStyle='#966c39';g.beginPath();g.moveTo(x-R,y);for(let n=1;n<8;n++)g.lineTo(x-R+2*R*n/8,y-.5-rand()*1.7);g.lineTo(x+R,y);g.quadraticCurveTo(x,y+1.5,x-R,y);g.fill()
+   for(let n=0;n<3;n++){g.fillStyle=n%2?'#8d8a80':'#a99a7c';g.beginPath();g.ellipse(x+(rand()-.5)*R*2.4,y+1.5+rand()*2,1+rand()*1.1,.8+rand()*.5,0,0,7);g.fill()}
+  }
+  // The shadow: its own outline laid on the ground, made small and drawn large so the edge is soft.
+  let cast=null
+  if(i!=='garden'){
+   cast=SeaMemory.canvas();const f=.5,sw=w+h*CAST.right+24,sh=h*CAST.down+h*.3+24;cast.width=sw*f;cast.height=sh*f
+   const s=cast.getContext('2d');s.scale(f,f);s.translate(12+w/2,12+h*.3)
+   for(const [u,v,r] of STANDS[i]){const x=u*w,y=-v*h;s.fillStyle='#24160a';s.globalAlpha=.55;s.beginPath();s.ellipse(x+2,y,r*w+4,3.4,0,0,7);s.fill()}
+   s.globalAlpha=1;s.save();s.transform(1,0,-CAST.right,-CAST.down,0,0);s.imageSmoothingQuality='high'
+   for(let n=0;n<12;n++){s.globalAlpha=.16;const a=n*.524,e=n%2?5:2.5;s.drawImage(pic,0,0,pic.width,(H-pad)*k,-W/2+Math.cos(a)*e,-h-pad+Math.sin(a)*e*3,W,H-pad)}s.restore();s.globalAlpha=1   // drawn a dozen times, a little apart: a soft edge
+   s.globalCompositeOperation='source-in';s.fillStyle='#24160a';s.fillRect(-w,-h,4*w,4*h);cast.at=[12+w/2,12+h*.3,sw,sh]
+  }
+  return stamps[i]={pic,cast,W,H,pad}
+ }
+ function wear(g,i,x,y){
+  const [rx,ry,up,col,dark]=WORN[i],rand=dice(rx*31+ry)
+  g.save();g.translate(x,y-up);g.scale(1,ry/rx)
+  for(let n=0;n<16;n++){
+   const a=rand()*7,d=rand()*rx*.75,R=rx*(.25+rand()*.4),X=Math.cos(a)*d,Y=Math.sin(a)*d,l=g.createRadialGradient(X,Y,0,X,Y,R)
+   l.addColorStop(0,col);l.addColorStop(.55,col+'99');l.addColorStop(1,col+'00');g.globalAlpha=dark*.8;g.fillStyle=l;g.fillRect(X-R,Y-R,2*R,2*R)
+  }
+  g.restore()
+ }
+ function thing(g,i,x,y,h,flip){
+  if(!things.naturalWidth)return
+  const t=run?.time||0,{pic,cast,W,H,pad}=stamp(i,h)
+  g.save();g.imageSmoothingQuality='high'
+  if(cast){const [ax,ay,sw,sh]=cast.at;g.globalAlpha*=CAST.dark;g.drawImage(cast,x-ax,y-ay,sw,sh);g.globalAlpha/=CAST.dark}
+  g.translate(x,y);if(flip)g.scale(-1,1)
+  g.drawImage(pic,-W/2,-H+pad,W,H);if(i==='pot')fire(g,h,t);g.restore()
+  if(i==='pot'){
+   const l=g.createRadialGradient(x,y-h*.16,0,x,y-h*.16,h*.5),k=.8+.1*Math.sin(t*7)
+   g.save();g.globalAlpha=k;l.addColorStop(0,'#ffb04c66');l.addColorStop(1,'#ff902900');g.fillStyle=l;g.fillRect(x-h/2,y-h*.66,h,h)
+   for(let j=0;j<5;j++){const q=(t*.28+j/5)%1;g.fillStyle='rgba(240,235,215,'+.26*Math.sin(Math.PI*q)+')';g.beginPath();g.ellipse(x+4*Math.sin(t*1.4+j*2)+q*7,y-h*(.5+q*.62),2.5+6*q,3.5+8*q,0,0,7);g.fill()}
+   g.restore()
+  }
+ }
+ // Low flames between the stones, under the pot.
+ function fire(g,h,t){
+  for(const [dx,tall,wide,col] of [[-6,.12,4,'#e8622ad8'],[6,.13,4,'#e8622ad8'],[0,.17,5.5,'#f58a34e0'],[.5,.1,3,'#ffd879ee']]){
+   const H=h*tall*(1+.14*Math.sin(t*9+dx*3)),b=-h*.12,lean=2*Math.sin(t*5+dx)
+   g.fillStyle=col;g.beginPath();g.moveTo(dx-wide,b);g.quadraticCurveTo(dx-wide,b-H*.5,dx+lean,b-H);g.quadraticCurveTo(dx+wide,b-H*.5,dx+wide,b);g.fill()
+  }
+ }
+ // Lin and Mei breathe, blink, and look up and talk when Wukong comes near. Poses across: still, blink, talk, offering.
+ function person(g,who,x,y,h){
+  if(!things.naturalWidth)return
+  const r=run,o=r?.land?.wild?.local?.[who],row=ROW[who],t=(r?.time||0)+row*2.3,close=o&&Math.hypot(r.px-o.x,r.py-o.y)<NEAR
+  const pose=t%4.4>4.24?1:close&&t%7<2.6?2:close&&t%7<4.6?3:0,w=h*260/310
+  MountainRender.shadow(g,x,y,w*.6,h)
+  g.fillStyle='#24160a52';g.beginPath();g.ellipse(x+1,y-2,w*.24,4.2,0,0,7);g.fill()
+  g.save();g.translate(x,y);if(close&&r.px<o.x-14)g.scale(-1,1);g.scale(1,1+Math.sin(t*1.8)*.007);g.imageSmoothingQuality='high'
+  g.drawImage(things,pose*260,row*310,260,310,-w/2,-h*304/298,w,h*310/298);g.restore()
  }
  function ground(g,m,X,Y){
   const n=m.localOrigin
+  if(Math.abs(X+256-n.x+160)<640&&Math.abs(Y+256-n.y-648)<610)
+   for(const [id,dx,dy] of [...THINGS,...['pot','board'].map(id=>[id,m.local[id].x-n.x,m.local[id].y-n.y]),['wood',62,690]])wear(g,id,n.x+dx,n.y+dy)
   if(window.PaintedGround?.ready())return
   if(Math.abs(X+256-n.x+160)>640||Math.abs(Y+256-n.y-648)>610)return
   function wash(dx,dy,w,h,color){
@@ -9686,9 +9773,6 @@ const southCamp=(()=>{
    if(o.patch!=null||o.id==='chest'){
     c.drawImage(goldLight,-54,-75,108,96)
     art(c,o.art,0,0,o.size)
-   }else if(o.id==='pot'){
-    c.globalAlpha=.7+.1*Math.sin(r.time*7);c.drawImage(goldLight,-75,-91,150,125)
-    for(let j=0;j<4;j++)circle(Math.sin(r.time*2+j)*9,-28-(r.time*14+j*12)%44,1.7,'#fff3c4')
    }else if(o.id==='den'){
     sprite(c,'rack',0,-10,55);sprite(c,'log',-51,3,38)
    }else if(o.id.startsWith('track')){
@@ -9699,10 +9783,8 @@ const southCamp=(()=>{
    }
    c.restore()
    const top=y-(o.size||57)-13
-   if(x>8&&x<392&&top>103&&top<h-92){
-    if((o.patch==null&&(PLACE_NAMES||o.id==='lin'||o.id==='mei'))||r.localGoal===o||inReach(r,o,98))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
-    else circle(x,top,4,'#ffdf89')
-   }
+   // A name shows only beside the thing itself, or when he has chosen to walk there.
+   if(x>8&&x<392&&top>103&&top<h-92&&(o.patch==null&&PLACE_NAMES||r.localGoal===o||inReach(r,o,98)))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
   }
  }
  function available(r){
@@ -9736,7 +9818,7 @@ const southCamp=(()=>{
   if(o.patch!=null)return (o.patch%2?'Cut a blade of silvergrass.':'Gather ripe jujube berries.')+(freeMode?' Fresh plants return tomorrow.':' Log a habit on a later day to regrow it.')
   return ({
    lin:'Learn Lin’s recipe for a tonic that heals 35 HP.',
-   pot:'Brew one berry with one blade of silvergrass. You have '+b.berries+' berries and '+b.grass+' grass.',
+   pot:'Brew one berry with one blade of silvergrass. You have '+many(b.berries,'berry','berries')+' and '+many(b.grass,'blade')+' of silvergrass.',
    mei:r.localJob===1?'Return the stolen pack for 15 copper and a ginseng root.':r.localJob===2?'Ask Mei about the singing chest.':'Trade berries and silvergrass with Mei.',
    board:'Read the bounty beside the caravan. Mei needs her pack back.',
    track1:'Search west of the caravan for a scrap of red silk.',
@@ -9997,9 +10079,9 @@ const satchel=(()=>{
   if(wallet().tonic)out.push({key:'tonic',name:'Lin’s Tonic',icon:24,rank:'jade',category:'Herbs',count:wallet().tonic,heal:35,desc:'Brewed with silvergrass and berries.'})
   const n=habitsDone()
   gear.forEach((list,slot)=>list.forEach(([name,need,value],index)=>{
-   if(need>n||index>gearLimit(true))return
+   if(need>n||index>gearLimit(true)||!slot&&!index)return   // bare fists are not a thing in a bag
    out.push({key:'gear'+slot+index,name,icon:slot?11:index<2?9:10,rank:index>=4?'celestial':index>=2?'jade':'',
-    slot,index,category:'Gear',count:1,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack')+'. '+(need?'Unlocked at '+need+' habit checks.':'Available from the start.')})
+    slot,index,category:'Gear',count:1,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack')+'. '+(need?'Unlocked at '+many(need,'habit check')+'.':'Available from the start.')})
   }))
   return out
  }

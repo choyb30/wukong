@@ -237,7 +237,7 @@ const WukongProfile = (() => {
    if (brand) brand.replaceWith(btn)
    else header.prepend(btn)
   }
-  btn.innerHTML = `<span class="pfAv"><img src="${s.avatarSrc}" alt=""></span><span class="pfMeta"><span class="pfName">${esc(p.name)}</span><span class="pfSub">${esc(s.rankName)} · ${s.xpVal} XP</span></span>`
+  btn.innerHTML = `<span class="pfAv"><img src="${s.avatarSrc}" alt=""></span><span class="pfMeta"><span class="pfName">${esc(p.name)}</span><span class="pfSub">${esc(s.formName)} · ${s.xpVal} XP</span></span>`
  }
 
  const _draw = draw
