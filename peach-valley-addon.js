@@ -1045,7 +1045,7 @@ const PeachValley = (() => {
   trailPause()
   const done = clearedCount()
   panel.innerHTML = `<section class="campCard" style="max-height:76vh;overflow-y:auto">
-   <header><span>🌸</span><div><small>PEACH BLOSSOM VALLEY · ${done}/4 CAMPS</small><h2>Valley Atlas & Camps</h2></div></header>
+   <header><span>🌸</span><div><small>PEACH BLOSSOM VALLEY · ${done}/4 CAMPS</small><h2>Valley camps</h2></div></header>
    <p>Explore five blossom landmarks and clear four escalating raider camps from the Petal-Gate Roadblock to Crimson Arbor Stronghold.</p>
    <div class="jobs" id="pvGuideList"></div>
   </section>`

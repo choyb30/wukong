@@ -817,36 +817,6 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 }
 @media(prefers-reduced-motion:reduce){.hudArt #staff.low i,.hudArt #qiBar.ready:after{animation:none}.hudArt #qiBar.ready:after{opacity:.7}}
 
-/* ===== Journey atlas (atlas-map.js) ===== */
-#journeyAtlas{position:fixed;inset:0;z-index:60;background:#1c1710;color:#f8ecd0;user-select:none;-webkit-user-select:none}
-#journeyAtlas[hidden],.jaCard[hidden]{display:none}
-.jaScroll{isolation:isolate;position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none;outline:none;cursor:grab}
-.jaScroll::-webkit-scrollbar{display:none}
-.jaStrip{position:relative;height:100%;background:linear-gradient(90deg,#c9b98f,#9fb3a4)}
-.jaStrip>img,.jaStrip>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.jaStrip>img{z-index:0}.jaStrip>svg{z-index:1}
-.jaStrip polyline{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;stroke:#3a2a1888;stroke-width:2.5;stroke-dasharray:2 8}
-.jaStrip polyline+polyline{stroke:#a8231c;stroke-width:3;stroke-dasharray:7 7}
-#journeyAtlas button{margin:0;touch-action:manipulation}
-#journeyAtlas .jaPin{z-index:2;touch-action:pan-x;position:absolute;transform:translate(-50%,-19px);width:104px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff5da}
-.jaPin b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font:800 16px/1 Georgia,serif;background:radial-gradient(circle at 35% 30%,#c93a2c,#7d150f);border:2px solid #f0cf83;box-shadow:0 2px 7px #1b0f0599}
-.jaPin span{font:700 12px/1.15 system-ui;padding:3px 8px;border-radius:10px;background:#17130ecc;letter-spacing:0;color:#fff5da}
-.jaPin.done b{background:radial-gradient(circle at 35% 30%,#4fa488,#14493b)}
-.jaPin.here b{box-shadow:0 0 0 4px #ffe39a88,0 2px 9px #1b0f05aa}
-.jaPin.locked b{background:#4a463ee6;border-color:#a39c89;color:#d8d2c0}
-.jaPin.locked span{background:#17130e99;color:#ded7c5}
-.jaTitle{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:7px 14px;border-radius:15px 12px 17px 11px;background:#17130ec9;pointer-events:none}
-.jaTitle strong{display:block;font:700 16px/1.2 Georgia,serif;letter-spacing:0;color:#ffe2a0}
-.jaTitle span{font:500 11.5px/1.3 system-ui;letter-spacing:0;color:#e6dcc3}
-#journeyAtlas .jaClose{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid #e2be70;background:#17130ee0;color:#ffe7a6;font-size:17px}
-.jaTip,.jaCard{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));background:#17130ef0;border-radius:16px 13px 17px 12px}
-.jaTip{width:max-content;max-width:calc(100% - 28px);padding:10px 16px;font:600 13px/1.35 system-ui;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
-.jaTip.on{opacity:1}
-.jaCard{width:min(340px,100% - 28px);box-sizing:border-box;padding:14px 16px;border:1px solid #c9a45f;text-align:left}
-.jaCard small{color:#e4c27a;font:700 11px/1.3 system-ui;letter-spacing:.06em}
-.jaCard strong{display:block;font:700 19px/1.25 Georgia,serif;letter-spacing:0;color:#fff0c8}
-.jaCard p{margin:6px 0 10px;font:500 13px/1.4 system-ui;color:#eee3ca}
-.jaCard .gold{width:100%;min-height:44px}
 /* Misty Ravine tutorial: lesson card */
 #ravineTip{position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);transform:translateX(-50%);width:max-content;max-width:min(74%,280px);display:flex;align-items:center;gap:7px;padding:1px 5px 1px 10px;background:linear-gradient(100deg,#e9dcbce8,#f3e8cdf0 45%,#dccba2e8);border:1px solid #5d4a2f99;border-radius:3px 9px 4px 8px;box-shadow:0 3px 12px #07100d66,inset 0 0 14px #9c7f4a55;color:#2a2019;pointer-events:none}
 #ravineTip[hidden]{display:none}

@@ -714,7 +714,7 @@
     const save = readSave();
     const st = getLiveStatus(save);
     const nextMile = MILESTONES.find(m => m.day > st.pStreak) || MILESTONES[MILESTONES.length - 1];
-    const buffShort = (st.aura.label + (st.aura.id === 'cultivated' ? ` · +${Math.round((st.aura.atkMult - 1) * 100)}% ATK` : st.aura.id === 'rusty' ? ' · KEEP 1 VOW TODAY' : '')).toUpperCase();
+    const buffShort = (st.aura.label + (st.aura.id === 'cultivated' ? ` · +${Math.round((st.aura.atkMult - 1) * 100)}% ATK` : st.aura.id === 'rusty' ? ' · keep 1 vow today' : ''));
 
     const overlay = document.createElement('div');
     overlay.id = 'vowScrollOverlay';
@@ -726,17 +726,15 @@
         <div class="vsHandle" aria-hidden="true"></div>
         <div class="vsFrame">
           <div class="vsHead">
-            <span class="vsHeadSeal" aria-hidden="true">印</span>
-            <h2>30-DAY VOW SCROLL</h2>
+            <h2>Last 30 days</h2>
           </div>
-          <div class="vsSub">${st.streak}-DAY STREAK · ${buffShort}</div>
-          <div class="vsRule" aria-hidden="true"><i></i><b>◆</b><i></i></div>
+          <div class="vsSub">${st.streak} day streak · ${buffShort}</div>
           <div class="vsNav"${pastScrolls(save) ? '' : ' hidden'}><button type="button" class="vsOlder">‹ Earlier</button><span></span><button type="button" class="vsNewer">Later ›</button></div>
           <div class="vsGrid"></div>
           <div class="vsDay" aria-live="polite" hidden></div>
           <div class="vsFooter">
-            <div class="vsMilePill">✦ Next Milestone: ${nextMile.full}</div>
-            <p class="vsHint">Tap a past day to see its record<br>Swipe down or tap outside to return to Today</p>
+            <div class="vsMilePill">Next milestone: ${nextMile.full}</div>
+            <p class="vsHint">Tap a past day to see its record</p>
           </div>
         </div>
       </div>
