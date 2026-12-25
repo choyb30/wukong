@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wukong&#39;s Vow</title>
 <link rel="preload" href="icons/crown-mark.png" as="image" fetchpriority="high">
 <link rel="preload" href="art/faces.webp" as="image" fetchpriority="high">
-<link rel=stylesheet href="style.css"><link rel=stylesheet href="home-screen.css"><link rel=stylesheet href="game-buttons.css">
+<link rel=stylesheet href="style.css"><link rel=stylesheet href="home-screen.css"><link rel=stylesheet href="game-buttons.css"><link rel=stylesheet href="menus.css">
 <script src="splash-screen.js"></script>
 <link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="icons/icon-180.png"><link rel=icon href="icons/icon-192.png"><meta name=theme-color content="#0b1611"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black><meta name=apple-mobile-web-app-title content="Wukong's Vow">
 <header><strong>☼　WUKONG'S VOW</strong><nav><button onclick="historyView()">History</button><button onclick="settings()">Settings</button></nav></header>
@@ -175,10 +175,37 @@ main{margin:30px auto 10px}
  nav .art,.all,.summary #picture{display:none}
  .summary{grid-template-columns:1fr}
 }
+
+/* The look of the other menus (menus.css, 2026-12-25): paper in the silk frame, bamboo and red plaque */
+:host{font-family:'Loadout Sans',Arial,sans-serif;color:#33200f}
+#bag#bag{padding:0;border:solid transparent;border-width:21px 20px;border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;border-radius:0;background:url(art/menu-peaks.webp) 0 0/100% auto no-repeat,url(art/menu-hills.webp) 0 100%/100% auto no-repeat,#e9d5a6;background-clip:padding-box;box-shadow:none}
+#bag header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 12px;height:auto;padding:22px 6px 4px 12px;border-radius:0;background:none;box-shadow:none;color:#33200f;text-align:left}
+#bag :is(.rail,.knot,.crest .art,nav .art,.all),#bag .crest:before{display:none}
+#bag .crest{position:static;grid-column:1;width:auto;height:auto;clip-path:none;background:none;color:#33200f;font:400 30px/1 'Wukong Wei',Georgia,serif;letter-spacing:0;text-shadow:none;text-transform:none}
+#bag .coin{position:static;grid-column:2;width:auto;justify-content:flex-start;font-size:18px;text-shadow:none}#bag #money{font-size:18px}#bag .coin .art{width:24px;height:24px}
+#bag .place{position:static;grid-column:1/-1;transform:none;padding:3px 0 0;border:0;background:none;box-shadow:none;color:#5f4526;font-size:16px}
+#bag #close{position:static;grid-column:3;width:44px;height:44px;min-height:0;border:0;border-radius:0;outline:0;background:url(art/menu-close.webp) center/34px no-repeat;box-shadow:none;font-size:0}
+#bag .paper{background:none;box-shadow:none}
+#bag nav{gap:4px;padding:6px 8px}
+#bag nav button,#bag .actions button{height:42px;min-height:0;padding:0 1px 0 3px;border:solid transparent;border-width:12px 12px 12px 14px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/12px 12px 12px 14px;border-radius:0;background:none;box-shadow:none;color:#33200f;font:400 17px/1 'Wukong Wei',Georgia,serif;text-shadow:0 1px 0 #fbe8b8;text-transform:none;white-space:nowrap}
+#bag nav button[aria-selected=true]{color:#a0231b;text-decoration:underline;text-underline-offset:4px}
+#bag .actions button:first-child:not([hidden]),#bag .actions #use:not([hidden]){height:54px;border:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;color:#fdf0cd;font-size:19px;text-shadow:none}
+#bag .actions{align-items:center}
+#grid#grid h3{font:400 21px/1.1 'Wukong Wei',Georgia,serif;color:#33200f}#grid#grid h3:after{background:#33200f33}
+#bag .row,#bag .row.now{border-radius:0;background:none;box-shadow:inset 0 -1px #33200f2b}#bag .row[aria-pressed=true]{background:#f6e9c6;box-shadow:inset 0 0 0 1.6px #33200f}
+#bag .row b{font-size:17px}#bag .row small,#bag .calm{font-size:15.5px;color:#5f4526}#bag .row .count{font-size:16px;color:#33200f}#bag .row.now .count{background:#7a4826;color:#fdf0cd;border-radius:3px 5px 4px 6px}
+#bag :is(.tile,.empty,.none){border-radius:5px 7px 4px 8px;background:#f6e9c6;box-shadow:inset 0 0 0 1.6px #33200f}#bag .empty{background:none}#bag .tile:after{display:none}
+#bag .item[aria-pressed=true] .tile{outline:0;box-shadow:inset 0 0 0 3px #7a4826}
+#bag .name{font-size:14.5px;letter-spacing:0;color:#33200f}#bag .qty{color:#33200f;text-shadow:0 0 3px #f6e9c6,0 0 3px #f6e9c6;font-size:16px}
+#bag .detail{border:0;border-top:1.6px solid #33200f66;border-radius:0;background:#e9d5a6cc;box-shadow:none}
+#bag h2{font:400 23px/1.05 'Wukong Wei',Georgia,serif;letter-spacing:0}
+#bag #rarity{margin:2px 0;padding:0;background:none;color:#5f4526;font-size:15px;letter-spacing:0;text-transform:none}
+#bag :is(#desc,#effect){font-size:16.5px;line-height:1.25}#bag #effect{border-color:#33200f33}#bag #effect:before{display:none}
+@media (orientation:landscape) and (max-height:640px){#bag{border-width:14px 14px;border-image-width:14px 14px}#bag header{padding-top:4px}#bag .place{grid-column:2;grid-row:1;justify-self:end}#bag .actions button:first-child:not([hidden]),#bag .actions #use:not([hidden]){height:44px}#bag .detail{border-top:0;border-left:1.6px solid #33200f55}#bag .paper{grid-template-rows:54px minmax(105px,calc(100dvh - 165px))}}
 </style>
 <main>
 <section id="bag" aria-label="Satchel">
-<header><div class="rail"></div><div class="knot left"></div><div class="knot right"></div><div class="crest"><i class="art" style="--x:0%;--y:100%"></i>SATCHEL</div>
+<header><div class="rail"></div><div class="knot left"></div><div class="knot right"></div><div class="crest"><i class="art" style="--x:0%;--y:100%"></i>Satchel</div>
 <button id="close" aria-label="Close satchel">×</button><div class="coin"><i class="art" style="--x:66.6667%;--y:100%"></i><span id="money"></span></div>
 <div class="place">Flower-Fruit Mountain　·　Level 1</div></header>
 <div class="paper"><nav aria-label="Category" role="tablist"></nav><div id="grid"></div>
@@ -191,4 +218,4 @@ main{margin:30px auto 10px}
 <script src="lingtai.js"></script>
 <script src="habits-first-w25-addon.js"></script>
 <script src="troop.js"></script><script src="wildlife.js"></script><script src="sunken-water.js"></script><script src="map-match.js"></script><script src="mountain-ledges.js"></script><script src="mountain-borders.js"></script><script src="bridge-seal.js"></script><script src="opening-trail.js"></script><script src="guiding-wind.js"></script><script src="bird-map.js"></script><script src="mountain-render.js"></script><script src="monkey-village.js"></script><script src="village-games.js"></script><script src="fort-art.js"></script><script src="mob-anim.js"></script><script src="havoc-boss.js"></script><script src="mob-animator.js"></script><script src="fighter.js"></script><script src="game-hud.js"></script><script src="peach-valley-addon.js"></script><script src="wukong-forms.js"></script>
-<script src="headband-home.js"></script><script src="staff-moves.js"></script><script src="app.js"></script><script src="painted-ground.js"></script><script src="music.js"></script><script src="footsteps.js"></script><script src="fight-sounds.js"></script><script src="bamboo-gorge-addon.js"></script><script src="ravine-tutorial.js"></script><script src="loading-screen.js"></script><script src="story-scenes.js"></script><script src="snow-guards.js"></script><script src="snow-camp.js"></script><script src="north-road.js"></script><script src="wolf-fight.js"></script><script src="wolf-cave.js"></script><script src="pupil-fight.js"></script><script src="lingtai-quests.js"></script><script src="atlas-map.js"></script><script src="hud-bars.js"></script><script src="logbook.js"></script><script src="loadout-sheet.js"></script><script src="first-tips.js"></script><script src="profile-button-addon.js"></script><script src="onboarding.js" defer></script><script src="today-feedback.js" defer></script><script src="dragon-sea.js"></script><script src="sea-fights.js"></script><script src="palace-quests.js"></script><script src="underworld-map.js"></script><script src="underworld-mobs.js"></script><script src="underworld-sound.js"></script><script src="underworld-fights.js"></script><script src="underworld.js"></script><script src="jade-seal.js"></script><script src="home-screen.js"></script></html>
+<script src="headband-home.js"></script><script src="staff-moves.js"></script><script src="app.js"></script><script src="painted-ground.js"></script><script src="music.js"></script><script src="footsteps.js"></script><script src="fight-sounds.js"></script><script src="bamboo-gorge-addon.js"></script><script src="ravine-tutorial.js"></script><script src="loading-screen.js"></script><script src="story-scenes.js"></script><script src="snow-guards.js"></script><script src="snow-camp.js"></script><script src="north-road.js"></script><script src="wolf-fight.js"></script><script src="wolf-cave.js"></script><script src="pupil-fight.js"></script><script src="lingtai-quests.js"></script><script src="hud-bars.js"></script><script src="logbook.js"></script><script src="loadout-sheet.js"></script><script src="first-tips.js"></script><script src="profile-button-addon.js"></script><script src="onboarding.js" defer></script><script src="today-feedback.js" defer></script><script src="dragon-sea.js"></script><script src="sea-fights.js"></script><script src="palace-quests.js"></script><script src="underworld-map.js"></script><script src="underworld-mobs.js"></script><script src="underworld-sound.js"></script><script src="underworld-fights.js"></script><script src="underworld.js"></script><script src="jade-seal.js"></script><script src="home-screen.js"></script></html>

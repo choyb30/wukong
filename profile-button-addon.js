@@ -145,15 +145,15 @@ const WukongProfile = (() => {
     <div class="pfStat"><small>Stages Cleared</small><b>Lv ${s.wins + 1}</b></div>
    </div>
    <form class="pfForm" id="pfNameForm">
-    <input type="text" maxlength="24" name="name" placeholder="Display name (e.g. Hayden)" value="${esc(p.name === 'Profile' ? '' : p.name)}">
+    <input type="text" maxlength="24" name="name" placeholder="Display name" value="${esc(p.name === 'Profile' ? '' : p.name)}">
     <button type="submit" class="gold">Save name</button>
    </form>
    <div class="pfActions">
-    <button type="button" id="pfHist">Journey History</button>
+    <button type="button" id="pfHist">Journey history</button>
     <button type="button" id="pfErase" class="pfDanger">Erase all progress</button>
    </div>
    <details class="pfLoreWrap" id="pfLore">
-    <summary><img class="vowIcon" src="art/vow-scroll.webp" alt=""> Mountain Lore &amp; Codex</summary>
+    <summary><img class="vowIcon" src="art/vow-scroll.webp" alt=""> Mountain lore</summary>
     <div class="pfLoreBody">${typeof window.buildLoreArchiveHTML === 'function' ? window.buildLoreArchiveHTML() : ''}</div>
    </details>
   `)

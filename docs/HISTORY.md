@@ -10,6 +10,12 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+
+## Menus, Remove button, no Atlas (v124, 2026-12-25)
+- Every menu from the Home Screen, the Map screen and the Logbook share the Home Screen's look (menus.css, tools/make-menu-scroll.py).
+- Edit now shows Edit and Remove on every vow, with an are-you-sure step. XP and history stay, also for a vow kept today. The last vow can't be removed. A new vow with a removed vow's name brings the old one back.
+- The Journey atlas is removed. Replaying quests is under More ways to play. Get it back from commit 8369e07 if needed.
+- The title on Today was 18 px too wide, which made the whole page slightly wider than the phone and pushed the bottom of sheets off the screen.
 ## All the other art matched, new camp shrine (for v121)
 Hayden's ask (2026-12-25): all the art follows Wukong's style and the palette. `tools/ink-match.py` now also does enemies (fire and sword trails keep their paint), cliffs, banks, bridges, the snow camp, ice cave and tutorial; Lingtai and the Underworld already had the line, so colours only. The Dragon Palace exists two ways (`palace-colours`, `palace-full`). The camp shrine was grey, soft and corner-on with painted mist: it is now a small front-on stone shrine with a red-brown roof and a flame (tools/make-camp-shrine.py).
 

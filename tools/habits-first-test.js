@@ -25,8 +25,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await btn('minus');await btn('plus')
  await btn('editing');await btn('edit');await p.fill('#hfEditor [name=title]','Drink tea');await tap('#hfEditor .vowSeal')
  assert.deepEqual(await p.evaluate(()=>[db.tasks[0],day.done[0],day.habitProgress.water.value]),['Drink tea','Drink tea',2])
- await btn('editing');await btn('edit');await tap('#hfArchive')
- assert.deepEqual(await totals(),[0,1,5])
+ await btn('editing');await btn('edit');await tap('#hfArchive');await tap('[data-r=no]')
+ assert.equal(await p.evaluate(()=>db.tasks.length),5)
+ await btn('drop');await tap('[data-r=yes]')   // the XP of a vow kept today stays
+ assert.equal(await p.evaluate(()=>db.tasks.length),4)
+ assert.deepEqual(await totals(),[1,1,5])
  await p.reload();await btn('list');await btn('restore')
  assert.deepEqual(await totals(),[1,1,5])
  await btn('new');await p.fill('#hfEditor [name=title]','Meditation break')

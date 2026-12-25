@@ -22,11 +22,10 @@
  }
  const pills=make('div','pillBar','<button type="button" id="pillToggle" aria-expanded="true" aria-controls="pillList"></button><div id="pillList"></div>')
  const list=pills.lastChild,toggle=pills.firstChild
- const atlasPill=make('button','atlasPill','Atlas'),habitsPill=make('button','habitsPill','Habits')
- atlasPill.onclick=()=>{releaseInput();AtlasMap.open()}
+ const habitsPill=make('button','habitsPill','Habits')
  habitsPill.onclick=()=>{releaseInput();location.hash='today'}
  $('packField').textContent='Satchel'
- list.append(atlasPill,$('packField'))
+ list.append($('packField'))
  list.append(habitsPill)
  function expand(on){
   pills.classList.toggle('shut',!on)

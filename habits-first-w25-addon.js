@@ -112,8 +112,8 @@ const WukongHabitsFirstW25 = (() => {
       const d = day();
       if (!d.habitProgress || typeof d.habitProgress !== 'object' || Array.isArray(d.habitProgress)) d.habitProgress = {};
       d.paid = Math.max(Number.isSafeInteger(d.paid)?d.paid:0,d.done.length);
-      const live = titles(records);
-      d.done = [...new Set(d.done.filter(t=>live.includes(t)))];
+      const known = new Set(records.map(r=>r.title));   // a vow kept today and then removed keeps its XP
+      d.done = [...new Set(d.done.filter(t=>known.has(t)))];
       for (const r of records) {
         const p = progress(r);
         if (d.done.includes(r.title)) {p.value=r.target;p.started=0}
@@ -170,18 +170,18 @@ const WukongHabitsFirstW25 = (() => {
       let mode=sc.type==='week'?'week':days.length===7?'daily':String(days)==='1,2,3,4,5'?'weekdays':'custom';
       let times=sc.type==='week'?Math.min(6,Math.max(1,sc.times||3)):3, type=current.type;
       const P=(typeof PILLARS!=='undefined'?PILLARS:{});
-      const html='<h3>'+(r?'EDIT VOW':'NEW VOW')+'</h3><div class=vsOrn>— ◈ —</div><form id="hfEditor">'+
-        '<label class=vowLbl for=vowName>VOW NAME</label><input id=vowName class=vowInput name="title" required maxlength="60" placeholder="e.g. 30m Strength Training" value="'+safe(current.title)+'">'+
-        '<div class=vowLbl>STAT PILLAR</div><div class=vowPillars>'+Object.keys(P).map(k=>'<button type=button data-p="'+k+'"><i>'+P[k].icon+'</i><b>'+P[k].name+'</b><small>'+P[k].gain+'</small></button>').join('')+'</div>'+
-        '<div class=vowLbl>SCHEDULE</div><div class=vowSeg data-seg=sched><button type=button data-s=daily>Daily</button><button type=button data-s=weekdays>Weekdays</button><button type=button data-s=week>3× / week</button></div>'+
+      const html='<h3>'+(r?'Edit vow':'New vow')+'</h3><form id="hfEditor">'+
+        '<label class=vowLbl for=vowName>Name</label><input id=vowName class=vowInput name="title" required maxlength="60" placeholder="e.g. 30m Strength Training" value="'+safe(current.title)+'">'+
+        '<div class=vowLbl>Pillar</div><div class=vowPillars>'+Object.keys(P).map(k=>'<button type=button data-p="'+k+'"><i>'+P[k].icon+'</i><b>'+P[k].name+'</b><small>'+P[k].gain+'</small></button>').join('')+'</div>'+
+        '<div class=vowLbl>Schedule</div><div class=vowSeg data-seg=sched><button type=button data-s=daily>Daily</button><button type=button data-s=weekdays>Weekdays</button><button type=button data-s=week>3× / week</button></div>'+
         '<div class=vowDays>'+ORDER.map(i=>'<button type=button data-d="'+i+'" aria-label="'+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]+'">'+DAYS[i]+'</button>').join('')+'</div>'+
         '<div class=vowTimes><span>Times per week</span><button type=button data-t=-1>−</button><b></b><button type=button data-t=1>+</button></div>'+
         '<details class=vowMore'+(type!=='check'?' open':'')+'><summary>Tracking · check off, counter or timer</summary><div class=vowSeg data-seg=type><button type=button data-k=check>Check off</button><button type=button data-k=counter>Counter</button><button type=button data-k=timer>Timer</button></div>'+
         '<label class=vowTarget><span></span><input class=vowInput type="number" min="1" step="1" name="target" value="'+current.target+'"></label></details>'+
         '<div class=vowGain></div><p class=vowErr role=alert></p>'+
-        '<button class="gold vowSeal">印 '+(r?'Save This Vow':'Seal This Vow')+'</button>'+
+        '<button class="gold vowSeal">'+(r?'Save this vow':'Seal this vow')+'</button>'+
         '<p class=vowNote>'+(r?'Changing tracking or the goal resets today’s progress.':'Vow will be added to your Today list')+'</p>'+
-        (r?'<button type=button id="hfArchive" class=vowLink '+(active(records).length===1?'disabled':'')+'>Archive this vow</button>':'')+
+        (r?'<button type=button id="hfArchive" class=vowLink>Remove this vow</button>':'')+
         '<button type=button id="hfCancel" class=vowLink>Cancel</button></form>';
       const open=globalThis.vowSheet||((h,w)=>{ctx.popup(h);w(document.getElementById('body'))});
       const shut=()=>globalThis.closeVowSheet?closeVowSheet():document.querySelector('dialog')?.close();
@@ -214,17 +214,13 @@ const WukongHabitsFirstW25 = (() => {
         };
         paint();
         box.querySelector('#hfCancel').onclick=shut;
-        if(r)box.querySelector('#hfArchive').onclick=()=>{
-          if(!ctx.current()){shut();ctx.draw();return}
-          const p=progress(r);
-          day().habitProgress[r.id]={value:Math.min(r.target,elapsed(p)),started:0};
-          shut();setRecords(records.map(o=>o===r?{...o,archived:true}:o));ctx.draw();
-        };
+        if(r)box.querySelector('#hfArchive').onclick=()=>askRemove(r);
         f.onsubmit=e=>{
           e.preventDefault();
           if(!ctx.current()){shut();ctx.draw();return}
           const title=f.elements.namedItem('title').value.trim(),goal=target.disabled?1:Number(target.value);
-          if(!title||records.some(o=>o!==r&&o.title===title)){err.textContent='Use a name that isn’t already on your list.';return}
+          const back=!r&&records.find(o=>o.archived&&o.title===title);   // a removed vow comes back with its history
+          if(!title||records.some(o=>o!==r&&o!==back&&o.title===title)){err.textContent='Use a name that isn’t already on your list.';return}
           if(!Number.isSafeInteger(goal)||goal<1){err.textContent='Use a whole-number goal of 1 or more.';return}
           const sched=mode==='week'?{type:'week',times}:days.length===7?{type:'daily'}:{type:'days',days:days.slice()};
           const next={...current,title,type,target:goal,pillar:pillar||undefined,sched};
@@ -234,10 +230,30 @@ const WukongHabitsFirstW25 = (() => {
             if(changed)delete day().habitProgress[r.id];
             day().done=day().done.flatMap(t=>t!==r.title?[t]:changed?[]:[title]);
           }
-          shut();setRecords(r?records.map(o=>o===r?next:o):records.concat(next));ctx.draw();
+          if(back){next.id=back.id;next.archived=false}
+          shut();setRecords(r?records.map(o=>o===r?next:o):back?records.filter(o=>o!==back).concat(next):records.concat(next));ctx.draw();
         };
         if(!r)setTimeout(()=>{try{f.elements.namedItem('title').focus({preventScroll:true})}catch{}},280);
       });
+    }
+    // Removing a vow only takes it off the list: its XP and history stay, and it waits under Removed.
+    function askRemove(r) {
+      const last=active(records).length===1, name='“'+safe(r.title)+'”';
+      vowSheet(last?
+        '<h3>Your last vow</h3><p class=graceText>Keep at least one vow. Add a new one first, then you can remove '+name+'.</p><button type=button class=gold data-r=new>New vow</button><button type=button class=vowLink data-r=no>Not now</button>':
+        '<h3>Remove this vow?</h3><p class=graceText>'+name+' leaves your list. The XP and history you earned with it stay, and you can bring it back later.</p><button type=button class=gold data-r=yes>Remove vow</button><button type=button class=vowLink data-r=no>Keep it</button>',
+        box=>{box.onclick=e=>{
+          const a=e.target.closest('[data-r]')?.dataset.r;
+          if(!a)return;
+          closeVowSheet();
+          if(a==='new'){editing=false;ctx.draw();return editor()}
+          if(a==='no')return;
+          if(ctx.current()&&records.includes(r)){
+            day().habitProgress[r.id]={value:Math.min(r.target,elapsed(progress(r))),started:0};
+            setRecords(records.map(o=>o===r?{...o,archived:true}:o));
+          }
+          ctx.draw();
+        }});
     }
     function renderInto(box) {
       clearInterval(timer);
@@ -264,9 +280,9 @@ const WukongHabitsFirstW25 = (() => {
           const control=r.type==='check'?'<label'+(done?' class=kept':'')+'><input type="checkbox" '+(done?'checked':'')+'>'+pic(r)+label+meta(r)+'</span><span class=vowXP>10 XP</span></label>':
             '<div class="vowSet'+(done?' kept':'')+'">'+pic(r)+label+meta(r,'<small data-time>'+(r.type==='timer'?clock(p.value)+' / '+clock(r.target):p.value+' / '+r.target)+'</small>')+'<span class=vowTools>'+
             (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+'</span></span><span class=vowXP>10 XP</span></div>';
-          return '<div class="row'+(off?' vowOff':'')+'" data-record="'+safe(r.id)+'">'+control+'<button type="button" class=vowEdit data-hf="edit" aria-label="Edit '+name+'">Edit</button></div>';
-        }).join('')+'</div><div class=vowLinks>'+btn('new','New vow')+btn('editing',editing?'Done':'Edit')+(typeof pillarHelp==='function'?btn('pillars','Pillars'):'')+(archived.length?btn('list','Archived · '+archived.length):'')+'</div>'+
-        (expanded?archived.map(r=>'<div class=track data-record="'+safe(r.id)+'">'+safe(r.title)+btn('restore','Restore')+'</div>').join(''):'');
+          return '<div class="row'+(off?' vowOff':'')+'" data-record="'+safe(r.id)+'">'+control+'<button type="button" class=vowEdit data-hf="edit" aria-label="Edit '+name+'">Edit</button><button type="button" class=vowEdit data-hf="drop" aria-label="Remove '+name+'">Remove</button></div>';
+        }).join('')+'</div><div class=vowLinks>'+btn('new','New vow')+btn('editing',editing?'Done':'Edit')+(typeof pillarHelp==='function'?btn('pillars','Pillars'):'')+(archived.length?btn('list','Removed · '+archived.length):'')+'</div>'+
+        (expanded?archived.map(r=>'<div class=track data-record="'+safe(r.id)+'">'+safe(r.title)+btn('restore','Bring back')+'</div>').join(''):'');
       box.classList.toggle('editing',editing);
       const record=el=>records.find(r=>r.id===el.closest('[data-record]')?.dataset.record);
       box.onchange=e=>{const r=record(e.target);if(r)change(r,e.target.checked?1:0)};
@@ -276,6 +292,7 @@ const WukongHabitsFirstW25 = (() => {
         if(!ctx.current())return ctx.draw();
         const r=record(e.target);
         if(action==='edit'){editing=false;renderInto(box);return editor(r)}   // back to ticking once a vow is picked
+        if(action==='drop')return askRemove(r);
         if(action==='new')return editor(r);
         if(action==='editing'){editing=!editing;return renderInto(box)}
         if(action==='grace')return graceSheet();
