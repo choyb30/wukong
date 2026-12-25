@@ -38,6 +38,18 @@ const LoadoutSheet=(()=>{
  const camps=r=>[...(r.land.wild?.safeFire?[{x:r.land.wild.safeFire.x+SHRINE_BY_FIRE[0],y:r.land.wild.safeFire.y+SHRINE_BY_FIRE[1]}]:[]),...(r.land.campShrines||[])]
  // Called from propsView, once behind the hero (front=false) and once in front.
  let glow=0,ringsLeft=0,ringsAt=0
+ // What makes it stand on the ground, as for the cart and the board: worn earth, a shadow thrown to the lower right, a dark line under the base. Drawn once.
+ let under=null
+ function shrineGround(w,h){
+  if(under)return under
+  under=SeaMemory.canvas();under.width=440;under.height=200;const g=under.getContext('2d');g.scale(2,2);g.translate(110,60)
+  const spot=(x,y,rx,ry,colour,a)=>{g.save();g.translate(x,y);g.scale(rx,ry);const t=g.createRadialGradient(0,0,.35,0,0,1);t.addColorStop(0,colour);t.addColorStop(1,colour+'00');g.globalAlpha=a;g.fillStyle=t;g.fillRect(-1,-1,2,2);g.restore()}
+  spot(4,2,68,25,'#5f3b18',.5)
+  const cut=SeaMemory.canvas();cut.width=Math.ceil(w*2);cut.height=Math.ceil(h*2);const k=cut.getContext('2d');k.drawImage(shrineArt,0,0,cut.width,cut.height);k.globalCompositeOperation='source-in';k.fillStyle='#24160a';k.fillRect(0,0,cut.width,cut.height)
+  for(let i=0;i<9;i++){g.save();g.transform(1,0,-.42,-.24,h*.42+(i%3-1)*2.2,h*.24-3+((i/3|0)-1)*1.8);g.globalAlpha=.07;g.drawImage(cut,-w/2,0,w,h);g.restore()}   // soft edge
+  spot(2,0,w*.62,8,'#24160a',.7)
+  cut.width=0;return under
+ }
  function drawWorld(r,cy,front){
   if(!r.land||r.subzone||r.hall)return
   for(const s of camps(r)){
@@ -45,7 +57,7 @@ const LoadoutSheet=(()=>{
    const x=s.x-r.px+200,y=s.y-r.py+cy
    if(x<-260||x>660||y<-80||y>1100)continue
    loadArt();if(!shrineArt.naturalWidth)continue
-   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;MountainRender.shadow(c,x+5,y+9,w*2,h*1.5);c.drawImage(shrineArt,x-w/2,y+6-h,w,h)
+   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;c.drawImage(shrineGround(w,h),x-110,y-54,220,100);c.drawImage(shrineArt,x-w/2,y+6-h,w,h)
   }
   if(front)return
   const near=r.travel&&atShrine();glow+=((near?1:0)-glow)*.08
