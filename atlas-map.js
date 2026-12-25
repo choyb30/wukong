@@ -19,6 +19,10 @@ const AtlasMap=(()=>{
   const n=reached()
   return i<n?'done':i===n||(i===PINS.length-1&&n>=PINS.length)?'here':'locked'
  }
+ // In Unlimited mode chapter 2 opens the Underworld (underLevel in app.js), so it carries that name there.
+ const under=i=>i===1&&freeMode&&!mountainReplay
+ const title=i=>under(i)?'The Underworld':atlas[i][0]
+ const about=i=>under(i)?'The dark road through Yellow Springs, up to the Ghost Gate':atlas[i][2].split('. ')[0].replace(/\.$/,'')
  function build(){
   root=document.createElement('div')
   root.id='journeyAtlas';root.hidden=true
@@ -76,8 +80,8 @@ const AtlasMap=(()=>{
    const s=state(i)
    b.className='jaPin '+s
    b.firstChild.textContent=s==='done'?'✓':String(i+1)
-   b.lastChild.textContent=atlas[i][0]
-   b.setAttribute('aria-label','Chapter '+(i+1)+', '+atlas[i][0]+', '+{done:'completed',here:'current',open:'open',locked:'locked'}[s])
+   b.lastChild.textContent=title(i)
+   b.setAttribute('aria-label','Chapter '+(i+1)+', '+title(i)+', '+{done:'completed',here:'current',open:'open',locked:'locked'}[s])
   })
  }
  function say(text){
@@ -94,7 +98,7 @@ const AtlasMap=(()=>{
   tip.classList.remove('on')
   const fighting=run&&!run.travel
   const label=s==='here'?(run?(fighting?'Back to the fight':'Keep exploring'):'Enter'):s==='open'?'Practise here':i===0&&!run?'Replay quests':''
-  card.innerHTML='<small>CHAPTER '+(i+1)+(s==='done'?' · COMPLETED':'')+'</small><strong>'+atlas[i][0]+'</strong><p>'+atlas[i][2].split('. ')[0].replace(/\.$/,'')+'.</p>'
+  card.innerHTML='<small>CHAPTER '+(i+1)+(s==='done'?' · COMPLETED':'')+'</small><strong>'+title(i)+'</strong><p>'+about(i)+'.</p>'
   if(label){
    const go=document.createElement('button')
    go.type='button';go.className='gold';go.textContent=label;go.onclick=()=>enter(i,s)

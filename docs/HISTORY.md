@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## Level 2 in Unlimited mode is the Underworld (for v116)
+`underLevel` in app.js: level 2 there, and chapter 2 of the atlas scroll, open the new map 2 (free walk and its fights, nothing saved). The story after Map 1 still opens the old map 2 until the Underworld has quests.
+
 ## Yellow Springs fights (Underworld, for v113)
 Two ghost patrols (2 and 3 soldiers), the White and Black Summoner as a pair with one shared bar, and Ox-Head in three phases (calls ghosts and the hands of the dead at 68%, triple charge at 35%). Health is counted in his plain hits and blows in shares of his health, so they follow his strength. A stand-in player that only mashes loses to Ox-Head; one that dodges six in ten wins most times. Beaten patrols come back after 150 s, bosses only after leaving. In a fight the dark and the fog cover the wider view (`frame` in underworld.js); the upper fog is off.
 

@@ -721,6 +721,8 @@ function pickGift(i){
  panel.innerHTML='<small>BLESSING EQUIPPED</small><h2>'+['Power','Speed','Protection'][i]+'</h2><button class=gold onclick="startFight('+limited+')">'+(arenaWins()===10?'Epilogue trials':'Next level')+'</button><button onclick="location.hash=&quot;today&quot;">Back to Today</button>'
 }
 function arenaWins(){return freeMode?practice:db.wins}
+// Level 2 in Unlimited mode is the new map 2, the Underworld. The story still has the old one until its quests exist.
+function underLevel(){return freeMode&&!mountainReplay&&practice===1}
 function setFree(value){
  if(mountainReplay)exitMountainReplay()
  freeMode=value
@@ -876,17 +878,17 @@ function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift(
  paint()
  panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
   // The place name is already the page heading, so the card only names the next goal.
-  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?'Unlimited practice · camp fights':db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button><button onclick="startFight(true)">Challenge · limited HP</button>':'')+'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory')+'</p>'
+  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?(underLevel()?'Walk the Underworld':'Unlimited practice · camp fights'):db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button>'+(underLevel()?'':'<button onclick="startFight(true)">Challenge · limited HP</button>'):'')+(!run&&underLevel()?'<p>Nothing saved here':'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory'))+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
    panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay(false,true)">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
-   if(freeMode)panel.insertAdjacentHTML('beforeend','<button onclick="location.hash=\'underworld\'">Walk the Underworld</button><p>Map 2 so far · Nothing saved</p>')
+   if(freeMode&&!underLevel())panel.insertAdjacentHTML('beforeend','<button onclick="location.hash=\'underworld\'">Walk the Underworld</button><p>Map 2 so far · Nothing saved</p>')
   }else panel.insertAdjacentHTML('beforeend','<p>Demons have camped on your mountain. Drive them out of all four camps.</p>')
  }
  if(mountainReplay)panel.insertAdjacentHTML('beforeend','<button onclick="exitMountainReplay()">Leave quest replay</button>')
 }
-function startFight(challenge=false){$('arenaTitle').textContent=locationName()
+function startFight(challenge=false){if(!run&&underLevel()){location.hash='underworld';return}$('arenaTitle').textContent=locationName()
  if(!run){const bonus=gift()?.index;run={subzone:null,challenge,guard:bonus===2,stone:0,rockWait:0,cd:Array(6).fill(0),buff:Array(6).fill(0),pulse:0,x:200,y:302,hp:stats.hp,wave:0,power:bonus===0?1.25:1,speed:bonus===1?1.25:1,foes:[],cool:0,inv:0}
  const cp=!freeMode&&db.checkpoint
  if(cp&&cp.level===db.wins&&Number.isInteger(cp.wave)&&cp.wave>=0&&cp.wave<=9)run.wave=cp.wave;if(!freeMode&&db.wins===0&&(!cp||cp.fighter))run.fighter=db.fighter=Fighter.normalize(db.fighter||{})
@@ -6993,7 +6995,7 @@ function drawAnimal(r,t){
 }
 const foesArt=[[73,88,450,499],[570,0,684,586],[0,631,609,619],[613,598,641,650]]
 const chapters=[['Flower-Fruit Mountain','Demon King of Havoc','Ch. 2 · Rescue the captured monkeys'],['Double-Fork Ridge','General Yin','Ch. 13 · Face the tiger spirit'],['The Bear’s Banquet','Mountain Lord','Ch. 13 · Challenge the bear spirit']]
-function chapter(){const [title,num,boss]=volume()
+function chapter(){if(underLevel())return ['The Underworld','Ox-Head','Yellow Springs · Map 2 so far'];const [title,num,boss]=volume()
  if((!freeMode||mountainReplay)&&arenaWins()===0){
   if(!freeMode&&(!db.checkpoint||db.checkpoint.fighter))return [title,boss,db.fighter&&Fighter.ready(db.fighter)?'Build the raft at the south bank':Fighter.camps[db.fighter?Fighter.index(db.fighter):0]?.name];const i=mountainReplay?(run?.wave||0):Math.min(9,Math.max(0,db.checkpoint?.wave|0))
   return [title,boss,'Ch. '+num+' · '+mountainStages[Math.min(i,9)][1]]
