@@ -34,7 +34,7 @@ const LoadoutSheet=(()=>{
  const canUpgrade=()=>!freeMode&&SLOTS.some(k=>cap(k)>worn(k))
  const fighting=()=>!!(run&&!run.travel&&!run.hall)
  // Shrines you can see on the map. Forts, villages and lit shrines have their own art.
- const SHRINE_SIZE=118,SHRINE_BY_FIRE=[74,-70]
+ const SHRINE_SIZE=88,SHRINE_BY_FIRE=[74,-62]
  const camps=r=>[...(r.land.wild?.safeFire?[{x:r.land.wild.safeFire.x+SHRINE_BY_FIRE[0],y:r.land.wild.safeFire.y+SHRINE_BY_FIRE[1]}]:[]),...(r.land.campShrines||[])]
  // Called from propsView, once behind the hero (front=false) and once in front.
  let glow=0,ringsLeft=0,ringsAt=0
@@ -45,14 +45,14 @@ const LoadoutSheet=(()=>{
    const x=s.x-r.px+200,y=s.y-r.py+cy
    if(x<-260||x>660||y<-80||y>1100)continue
    loadArt();if(!shrineArt.naturalWidth)continue
-   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;MountainRender.shadow(c,x+4,y+h*.2,w*1.12,h*1.5);c.drawImage(shrineArt,x-w/2,y-h*.72,w,h)
+   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;MountainRender.shadow(c,x+5,y+9,w*2,h*1.5);c.drawImage(shrineArt,x-w/2,y+6-h,w,h)
   }
   if(front)return
   const near=r.travel&&atShrine();glow+=((near?1:0)-glow)*.08
   if(glow<.02&&!ringsLeft)return
   loadArt();c.save()
   if(floorArt.naturalWidth&&glow>=.02){   // jade floor lights up under his feet
-   const w=104,h=w*floorArt.height/floorArt.width;c.globalAlpha=glow*(.7+.2*Math.sin((r.time||0)*2.4));c.drawImage(floorArt,200-w/2,cy+FEET-h*.5,w,h)
+   const w=104,h=w*floorArt.height/floorArt.width;c.globalAlpha=glow*(.6+.15*Math.sin((r.time||0)*2.4));c.drawImage(floorArt,200-w/2,cy+FEET-h*.5,w,h)
   }
   if(ringsLeft&&ringArt.naturalWidth){    // golden rings once the sheet closes on a new tier
    const now=performance.now();ringsAt||=now;const q=(now-ringsAt)/1300
