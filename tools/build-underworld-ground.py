@@ -1,7 +1,7 @@
 """Makes the Underworld's floor from the Google Flow paintings: ash ground and road dust that repeat without a seam,
-and a sheet with the round court of the Ghost Gate and twelve small things that lie on the ground.
+a sheet with the round court of the Ghost Gate and twelve small things that lie on the ground, and one with the grim things.
 Usage: python3 -I tools/build-underworld-ground.py folder-with-ground-*.jpg   (Hayden's copy: wukong/underworld/art-src)
-Writes art/underworld-ground.webp, underworld-road.webp and underworld-floor.webp, and prints FLOOR for underworld.js."""
+Writes art/underworld-ground.webp, underworld-road.webp, underworld-floor.webp and underworld-grim.webp, and prints FLOOR and GRIM for underworld.js."""
 import os, sys
 import numpy as np
 from scipy import ndimage
@@ -72,16 +72,48 @@ r = np.where(s < AT, s / AT * RING, RING + (s - AT) / (1 - AT) * (far - RING))
 out = np.dstack([ndimage.map_coordinates(a[..., c], [cy + np.sin(t) * r, cx + np.cos(t) * r], order=1) for c in range(3)] + [np.clip((1.004 - s) * h / 2, 0, 1) * 255])
 out[..., :3] = np.clip(out[..., :3] * 1.22, 0, 250); cuts['court'] = picture(out)   # pale, it lies in the dark
 
-a = key(read('bits')); a[780:, 990:, 3] = 0; H, W = a.shape[:2]   # a label of the web page lies over the corner
-lab, n = ndimage.label(ndimage.binary_dilation(a[..., 3] > 70, iterations=3)); pieces = {}
-for i, box in enumerate(ndimage.find_objects(lab), 1):
-    m = (lab[box] == i) & (a[box][..., 3] > 70)
-    if m.sum() < 12: continue
-    y, x = (box[0].start + box[0].stop) / 2, (box[1].start + box[1].stop) / 2
-    pieces.setdefault(NAMES[min(2, int(y / H * 3)) * 4 + min(3, int(x / W * 4))], []).append(i)
-for k, ids in pieces.items():
-    m = np.isin(lab, ids); ys, xs = np.where(m); q = a.copy(); q[..., 3] *= m
-    im = picture(q[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); im.thumbnail((WIDE, WIDE), Image.LANCZOS); cuts[k] = im
+
+
+def things(name, names, wide=None, before=lambda a: a):
+    """Cuts a sheet of four columns and three rows into its twelve things."""
+    a = key(before(read(name))); a[780:, 990:, 3] = 0; H, W = a.shape[:2]      # a label of the web page lies over the corner
+    lab, n = ndimage.label(ndimage.binary_dilation(a[..., 3] > 70, iterations=3)); pieces = {}
+    for i, box in enumerate(ndimage.find_objects(lab), 1):
+        if ((lab[box] == i) & (a[box][..., 3] > 70)).sum() < 12: continue
+        y, x = (box[0].start + box[0].stop) / 2, (box[1].start + box[1].stop) / 2
+        pieces.setdefault(names[min(2, int(y / H * 3)) * 4 + min(3, int(x / W * 4))], []).append(i)
+    for k, ids in pieces.items():
+        m = np.isin(lab, ids); ys, xs = np.where(m); q = a.copy(); q[..., 3] *= m
+        im = picture(q[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+        if wide: im.thumbnail((wide, wide), Image.LANCZOS)
+        cuts[k] = im
+
+
+def blank(a):
+    """The painted grave tablet had made-up characters on it: they are worn away."""
+    y, x = slice(575, 740), slice(938, 988); p = a[y, x]; wood = ndimage.median_filter(p, (61, 41, 1), mode='nearest')
+    dark = ndimage.gaussian_filter((ndimage.minimum_filter(p.mean(-1), 5) < wood.mean(-1) - 14).astype(np.float32), 1.2)[..., None]
+    grain = ndimage.gaussian_filter(np.random.default_rng(4).normal(0, 1, p.shape[:2]), (9, .8))[..., None]
+    a[y, x] = p * (1 - np.clip(dark * 1.6, 0, 1)) + (wood + grain / grain.std() * 4) * np.clip(dark * 1.6, 0, 1); return a
+
+
+things('bits', NAMES, WIDE)
+# Grim things: souls' hands, bones, chains and paper charms.
+GRIM = ['hand', 'hands', 'claw', 'arm', 'skull', 'ribs', 'bones', 'chain', 'post', 'charms', 'stake', 'tablet']
+things('grim', GRIM, before=blank)
+
+
+def level(im):
+    """The rope of charms was painted at a slant. Its posts are made to stand on one line, facing us."""
+    a = np.asarray(im).astype(np.float32); a[..., :3] *= a[..., 3:] / 255; H, W = a.shape[:2]; left, right = W // 4, W - W // 4
+    ends = [np.where((a[:, s, 3] > 120).any(1))[0][[0, -1]] for s in (slice(0, left), slice(right, W))]
+    k = np.clip((np.arange(W) - W * .1) / (W * .8), 0, 1); top, foot = (ends[0][j] * (1 - k) + ends[1][j] * k for j in (0, 1))
+    y = np.arange(H)[:, None] / (H - 1) * (foot - top) + top
+    a = np.stack([ndimage.map_coordinates(a[..., c], [y, np.broadcast_to(np.arange(W), (H, W))], order=1) for c in range(4)], -1)
+    a[..., :3] /= np.maximum(a[..., 3:], 1) / 255; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+cuts['charms'] = level(cuts['charms'])
 
 x = y = row = 0; box = {}; spots = []; width = COURT[0] + 4 + WIDE * 2 + 4
 box['court'] = [0, 0, *COURT]; x0, y = COURT[0] + 4, 0; row = 0; x = x0
@@ -93,3 +125,13 @@ sheet = Image.new('RGBA', (width, max(COURT[1], y + row)))
 for k, b in box.items(): sheet.paste(cuts[k], (b[0], b[1]))
 sheet.save(os.path.join(ART, 'underworld-floor.webp'), quality=86, method=6)
 print('FLOOR=' + str(box).replace("'", '').replace(' ', ''), sheet.size)
+
+x = y = row = 0; box = {}; W = 960
+for k in sorted(GRIM, key=lambda k: -cuts[k].height):
+    im = cuts[k]
+    if x + im.width > W: x, y, row = 0, y + row + 4, 0
+    box[k] = [x, y, *im.size]; x += im.width + 4; row = max(row, im.height)
+sheet = Image.new('RGBA', (W, y + row))
+for k, b in box.items(): sheet.paste(cuts[k], (b[0], b[1]))
+sheet.save(os.path.join(ART, 'underworld-grim.webp'), quality=86, method=6)
+print('GRIM=' + str(box).replace("'", '').replace(' ', ''), sheet.size)

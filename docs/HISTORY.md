@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## The Underworld made scarier (2026-12-25)
+Hayden picked four of six ideas: sound, less light, low fog, grim details (not lost souls, not lanterns that react). No blood, no jump scares. Night is much darker, lanterns make small pools and flicker a little, two fog layers drift and part round Wukong (`fog` in underworld.js), hands, bones and chains lie by the roads of Yellow Springs, hands lean to him within `GRIM.reach`. Charms, chained stakes and grave tablets are placed by hand. Sound: underworld-sound.js. The whispers are an ElevenLabs free-plan clip, not for commercial use; everything else in that file is made in code. Footsteps down there are now dirt on ash and roads, stone only in paved courts.
+
 ## Map zoom follows Wukong (v110, 2026-12-25)
 Hayden asked if Zoom in only worked on the foothills. It did. `closeView` in bird-map.js now centres it on Wukong anywhere on Map 1 and moves it to show the goal when that is near (`CLOSE`, `MARGIN` at the top). While he and the goal are among the four camps it stays the old foothills box with the camp list. Goal too far: the map opens on the whole mountain.
 

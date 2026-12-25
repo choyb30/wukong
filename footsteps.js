@@ -50,6 +50,7 @@ const Footsteps=(()=>{
  const inside=(o,rx,ry,x,y)=>o&&((x-o.x)/rx)**2+((y-o.y)/ry)**2<1
  // What is under his feet: grass, snow, dirt, wood or stone.
  function ground(r){
+  if(r.subzone==='underworld')return Underworld.underfoot(r.px,r.py+10)
   if(r.hall||r.subzone)return 'stone'
   const w=r.land?.wild
   if(r.ravine||!w)return 'dirt'

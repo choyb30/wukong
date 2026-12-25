@@ -8,9 +8,13 @@ const Underworld=(()=>{
  // ===== UNDERWORLD TUNING =====
  const ROAD={main:50,last:44,loop:44,ways:42,side:31}     // half the width of each class of road, in map steps
  const LAMPS={main:38,last:46,loop:50,ways:46,side:78}    // metres between the lanterns along it
- const NIGHT=[104,114,146]                                // how much red, green and blue is left in the dark, out of 255
- const LAMP_LIGHT='#78ff96',FIRE='#ff8a3c',GOLD='#ffd070',COLD='#9fd8ff'
- const HERO_LIGHT=210                                     // size of the soft light round Wukong
+ const NIGHT=[60,66,92]                                   // how much red, green and blue is left in the dark, out of 255
+ const LAMP_LIGHT='#78ff96',LAMP_POOL='#b9dcbf',FIRE='#ff8a3c',GOLD='#ffd070',COLD='#9fd8ff'
+ const LAMP_SIZE=.74,FLICKER=.16                          // how far lamps reach (1 = as before), and how unsteady they burn
+ const FOG={low:.8,high:.2,hole:135,size:4.6,drift:[13,5]} // fog lying behind things, lit by the lamps, and the pale fog over everything (0 to 1), how far it parts round Wukong, how large its billows are, how fast it crawls
+ const FOGGY=1.35                                         // how much thicker in the marsh and at Shade Mountain
+ const GRIM={near:.12,open:.03,reach:150}                // hands, bones and chains: how often beside a road, how often further off, and from how far hands turn to Wukong
+ const HERO_LIGHT=225                                     // size of the soft light round Wukong
  const WATER='#74383e',BANK=44                            // the river's colour; how high its far bank looks
  const WALL={thick:44,tall:118}                           // the walls, in map steps
  const FLOOR_SIZE=.62                                     // map steps per dot of the ground paintings: smaller = finer
@@ -24,8 +28,12 @@ const Underworld=(()=>{
  for(const [k,b] of Object.entries(SPRINGS))BOX[k]=[...b,'springs']
  // What lies on the ground, art/underworld-floor.webp: the round court of the Ghost Gate, and small things strewn about.
  const FLOOR={court:[0,0,858,670],grass1:[862,0,190,113],grass2:[1056,0,190,145],grass3:[862,149,190,101],grass4:[1056,149,190,111],stones1:[862,264,190,86],stones2:[1056,264,190,96],stones3:[862,364,190,96],stones4:[1056,364,190,87],cracks:[862,464,190,120],clods:[1056,464,190,118],roots:[862,588,190,124],petals:[1056,588,190,106]}
+ // Grim things, art/underworld-grim.webp. The upright ones face us, so stand them by a level path or a gate, by hand, in DRESS.
+ const GRIM_ART={post:[0,0,114,250],stake:[118,0,170,223],tablet:[292,0,158,223],hand:[454,0,151,211],charms:[609,0,233,190],hands:[0,254,202,182],chain:[206,254,218,147],ribs:[428,254,234,141],skull:[666,254,226,132],arm:[0,440,230,126],bones:[234,440,240,114],claw:[478,440,222,99]}
+ for(const [k,b] of Object.entries(GRIM_ART))BOX[k]=[...b,'grim']
+ const STREWN=[['hand',62,3],['hands',58,2],['claw',30,3],['arm',40,2],['skull',34,2],['ribs',42,2],['bones',34,3],['chain',40,2]]   // kind, height, how common
  const TURNED={lantern:'lanternT',shrine:'shrineT'},TURN=[20,70],TURN_REACH=7   // turned drawings, used where the nearest road (in metres) slants between these degrees
- const FLAT=['rope','terrace']                            // these lie on the ground: he is always drawn over them
+ const FLAT=['rope','terrace','claw','bones','chain']                            // these lie on the ground: he is always drawn over them
  const pt=(x,y)=>({x,y})
  function hash(a,b,c=0){let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296}
  // A smooth line through the points, one point about every `gap` metres.
@@ -222,9 +230,11 @@ const Underworld=(()=>{
   const keep=P.things.filter(o=>/^(lantern|shrine|burner)/.test(o.k)&&o.x>X-90&&o.x<X+602&&o.y>Y-60&&o.y<Y+780),covers=(x,y)=>keep.some(o=>Math.abs(o.x-x)<62&&y>o.y-24&&y-o.y<190)   // no tree grows up in front of a light
   const near=(x,y,d)=>bit(x-d,y,2)||bit(x+d,y,2)||bit(x,y-d,2)||bit(x,y+d,2)
   const hides=(x,y)=>[60,110,160,220,290].some(d=>bit(x-40,y-d,2)||bit(x+40,y-d,2))   // a tall rock south of a road or a yard would stand in front of him
+  const own=P.things.filter(o=>/^(charms|post|stake|tablet|hands?)$/.test(o.k)&&o.x>X-90&&o.x<X+602&&o.y>Y-60&&o.y<Y+650),crowds=(x,y)=>own.some(o=>Math.abs(o.x-x)<62&&y>o.y-26&&y-o.y<95)   // room round the grim things placed by hand
   for(let v=0;v<8;v++)for(let u=0;u<8;u++){
    const a=i*8+u,b=j*8+v,x=X+(u+.15+hash(a,b,1)*.7)*64,y=Y+(v+.15+hash(a,b,2)*.7)*64
    if(x<20||y<20||x>W-20||y>W-20||bit(x,y,2)||bit(x,y,1)&&!bit(x,y,4))continue
+   if(crowds(x,y))continue
    const q=hash(a,b,3),s=hash(a,b,4),flip=hash(a,b,5)<.5
    if(bit(x,y,4)){   // rock masses
     if(near(x,y,40)||near(x,y,q<.42?74+s*40:64))continue
@@ -234,6 +244,10 @@ const Underworld=(()=>{
    }
    const o=landAt(x,y),field=D.FIELDS.some(f=>((x/M-f[0])/f[2])**2+((y/M-f[1])/f[3])**2<1)
    if(field&&q<.62){put('lily',x,y,44+s*20,flip,0);continue}
+   if(o.grim){   // most of them beside the roads, where he sees them
+    const d=bit(x-46,y,2)||bit(x+46,y,2)||bit(x,y-40,2)||bit(x,y+40,2)?GRIM.near:GRIM.open
+    if(hash(a,b,61)<d*o.grim&&!near(x,y,26)&&!keep.some(k=>Math.hypot(k.x-x,k.y-y)<70)){let n=hash(a,b,62)*STREWN.reduce((m,k)=>m+k[2],0);const [kind,h]=STREWN.find(k=>(n-=k[2])<0);put(kind,x,y,h*(.9+s*.25),flip,0);continue}
+   }
    let t=o.trees*(hash(a>>2,b>>2,8)<.5?1.7:.35);if(q<t){if(!near(x,y,16)&&!covers(x,y))put(s<.6?'tree':'thin',x,y,TREES*(.75+s*.7),flip,11);continue}
    t+=o.rocks*(hash(a>>2,b>>2,9)<.4?1.6:.4);if(q<t){const big=s>.82&&!hides(x,y);if(!near(x,y,big?56:24+s*30)){put(big?'spire':'boulder',x,y,big?150+s*90:30+s*55,flip,big?34:14+s*24)}continue}
    t+=o.lilies||0;if(q<t){put('lily',x,y,38+s*16,flip,0);continue}
@@ -365,12 +379,12 @@ const Underworld=(()=>{
  const loaded=i=>!!i&&i.complete&&i.naturalWidth>0,cuts=new Map()
  function loadArt(){
   if(art)return
-  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['road','underworld-road'],['floor','underworld-floor']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
+  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['road','underworld-road'],['floor','underworld-floor'],['grim','underworld-grim']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
  }
  function freeArt(){
   UnderworldMobs.free();for(const k of cuts.values())k.width=0
   cuts.clear();for(const i of Object.values(art||{})){i.onload=null;i.removeAttribute('src')}
-  art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null
+  art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null;for(const k of [cloud,veil])if(k)k.width=0;cloud=veil=null
  }
  const ready=()=>!art||performance.now()-began>9000||Object.values(art).every(loaded)
  // Every picture is cut from the sheet once, about as large as it is ever drawn.
@@ -379,7 +393,7 @@ const Underworld=(()=>{
   const from=art?.[b[4]||'props'];if(!loaded(from))return null
   o=SeaMemory.canvas();o.width=Math.ceil(b[2]*s);o.height=Math.ceil(b[3]*s);const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,b[0],b[1],b[2],b[3],0,0,o.width,o.height);cuts.set(id,o);return o
  }
- const NOSHADE=['lily','gate','terrace','railL','railR','rope','spring','home']
+ const NOSHADE=['lily','gate','terrace','railL','railR','rope','spring','home','hand','hands','claw','arm','skull','ribs','bones','chain','charms']
  function thing(g,o,x,y,h=o.h){
   const p=cutOut(o.k,h);if(!p)return
   const w=BOX[o.k][2]/BOX[o.k][3]*h
@@ -413,7 +427,7 @@ const Underworld=(()=>{
   const S=6,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);dark??=SeaMemory.canvas();if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh}
   const g=dark.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+NIGHT+')';g.fillRect(0,0,dw,dh);g.globalCompositeOperation='lighter'
   const spot=(x,y,s,col,a)=>{g.globalAlpha=a;g.drawImage(glow(col),(x-left-s)/S,(y-s*.86)/S,s*2/S,s*1.72/S)}
-  for(const o of lights){const x=o.x+ox,y=o.y+oy;spot(x,y+20,o.size*(1+.03*Math.sin(t*3+o.x)),o.col,.62)}
+  for(const o of lights){const x=o.x+ox,y=o.y+oy;const k=1-FLICKER*Math.max(0,Math.sin(t*2.3+o.x*.7)*Math.sin(t*7.1+o.y))**2;spot(x,y+20,o.size*(o.col===LAMP_LIGHT?LAMP_SIZE:1)*k,o.col===LAMP_LIGHT?LAMP_POOL:o.col,.72*k)}
   spot(200,r.py+oy-10,HERO_LIGHT,'#fff0d8',.55);g.globalAlpha=1
   c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.drawImage(dark,left,0,dw*S,dh*S);c.globalCompositeOperation='screen'
   for(const o of lights){const x=o.x+ox,y=o.y+oy,s=Math.min(o.size*.3,70);c.globalAlpha=.42+.06*Math.sin(t*4+o.x);c.drawImage(glow(o.col),x-s,y-s,s*2,s*2)}
@@ -427,10 +441,36 @@ const Underworld=(()=>{
   const list=[],lamps=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=cell(i,j);list.push(...k.list);lamps.push(...k.lamps)}
   list.sort((a,b)=>a.y-b.y);return shown={id,list,lamps}
  }
- function mist(r,ox,oy,h,t){
-  const left=-gameHUD.wing,w=gameHUD.width;c.save()
-  for(let i=0;i<7;i++){const s=170+i%3*70,x=((i*263+t*(7+i%3*4)-r.px*.9)%(w+2*s)+(w+2*s))%(w+2*s)-s+left,y=((i*397-r.py*.9)%(h+240)+(h+240))%(h+240)-120;c.globalAlpha=.13;c.drawImage(glow('#c3cde0'),x-s,y-s*.3,s*2,s*.6)}
-  c.restore()
+ // Fog: one small cloud picture that repeats without a seam, laid out twice at different speeds, with a hole round Wukong.
+ let cloud=null,veil=null
+ function billows(){
+  if(cloud)return cloud
+  const n=192;cloud=SeaMemory.canvas();cloud.width=cloud.height=n;const g=cloud.getContext('2d'),d=g.createImageData(n,n),e=t=>t*t*(3-2*t)
+  const noise=(x,y,m,k)=>{const u=x/n*m,v=y/n*m,i=Math.floor(u),j=Math.floor(v),a=e(u-i),b=e(v-j),q=(p,o)=>hash(p%m,o%m,k);return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-b)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*b}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=noise(x,y,3,201)*.5+noise(x,y,7,202)*.27+noise(x,y,15,203)*.15+noise(x,y,31,204)*.08,k=(y*n+x)*4;d.data[k]=172;d.data[k+1]=188;d.data[k+2]=204;d.data[k+3]=255*e(Math.max(0,Math.min(1,(v-.4)/.26)))}
+  g.putImageData(d,0,0);return cloud
+ }
+ function fog(r,cy,h,t,much,high){
+  const S=7,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);veil??=SeaMemory.canvas();if(veil.width!==dw||veil.height!==dh){veil.width=dw;veil.height=dh}
+  const g=veil.getContext('2d'),p=g.createPattern(billows(),'repeat');g.globalCompositeOperation='source-over';g.clearRect(0,0,dw,dh)
+  for(const [k,v,a] of high?[[1.35,-1.2,1]]:[[1,1,.8],[1.6,-.6,.6]]){
+   const z=FOG.size*k/S;p.setTransform(new DOMMatrix([z,0,0,z*.42,(t*FOG.drift[0]*v-r.px+200-left)/S,(t*FOG.drift[1]*v-r.py+cy)/S]));g.globalAlpha=a;g.fillStyle=p;g.fillRect(0,0,dw,dh)
+  }
+  // It parts round him, a little behind him as he runs.
+  g.globalAlpha=1;g.globalCompositeOperation='destination-out';const R=FOG.hole*(high?1.1:1)/S;g.save();g.translate((200-left)/S,(cy+8)/S);g.scale(1,.62);const l=g.createRadialGradient(0,0,R*.25,0,0,R);l.addColorStop(0,'#000');l.addColorStop(.55,'#000a');l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(-R,-R,R*2,R*2);g.restore()
+  c.save();c.globalAlpha=Math.min(1,much);c.imageSmoothingEnabled=true;c.drawImage(veil,left,0,dw*S,dh*S);c.restore()
+ }
+ // A soul's hand sways, and leans towards Wukong when he comes near. Its patch of earth stays where it is.
+ function reach(g,o,x,y,r,t){
+  const p=cutOut(o.k,o.h);if(!p)return
+  const h=o.h,w=o.w,soil=.3,far=Math.hypot(o.x-r.px,o.y-r.py),pull=Math.max(0,1-far/GRIM.reach)*Math.sign(r.px-o.x)*(o.flip?-1:1)*h*.3,n=16
+  g.save();g.translate(x,y);if(o.flip)g.scale(-1,1)
+  g.drawImage(p,0,p.height*(1-soil),p.width,p.height*soil,-w/2,-h*soil,w,h*soil)
+  for(let i=0;i<n;i++){
+   const k=(i+1)/n,cut=p.height*(1-soil)/n,off=k*k*(Math.sin(t*1.1+o.x)*h*.05+pull)+k*Math.sin(t*2.6+o.x*1.7+k*2)*h*.012
+   g.drawImage(p,0,p.height*(1-soil)-cut*(i+1),p.width,cut+1,-w/2+off,-h*soil-h*(1-soil)*k,w,h*(1-soil)/n+.6)
+  }
+  g.restore()
  }
  // Steam and incense: pale puffs that rise, widen and fade.
  function smoke(x,y,wide,n,size,t,a){c.save();for(let i=0;i<n;i++){const k=(t*.16+i/n)%1,s=size*(.5+k);c.globalAlpha=a*Math.sin(k*Math.PI);c.drawImage(glow('#f2ead8'),x+Math.sin(i*2.6)*wide+Math.sin(t*.7+i*2)*8*k-s,y-k*85-s*1.5,s*2,s*3)}c.restore()}
@@ -440,6 +480,7 @@ const Underworld=(()=>{
   for(let i=0;i<9;i++){const x=((i*173+t*(16+i%4*5)-r.px)%(w+60)+w+60)%(w+60)-30+left,y=((i*229+t*(9+i%3*6)+Math.sin(t*.8+i)*18-r.py)%(h+60)+h+60)%(h+60)-30,k=Math.sin(t*1.3+i*1.9);c.save();c.translate(x,y);c.rotate(i+t*.35);c.scale(1,.35+.65*Math.abs(k));c.globalAlpha=.62;c.fillStyle='#c9bfa4';c.fillRect(-4.5,-4.5,9,9);c.fillStyle='#77684e';c.fillRect(-1.5,-1.5,3,3);c.restore()}
   c.restore()
  }
+ let dense=1
  const hero=(r,cy)=>heroSprite({...r,x:200,y:cy})
  function view(r,q,cy,h){
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
@@ -447,6 +488,7 @@ const Underworld=(()=>{
   const {list,lamps}=around(ox,oy,h),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
   const troop=y=>{while(mobs.length&&mobs[0].y<=y){const m=mobs.shift();UnderworldMobs.draw(c,m,m.x+ox,m.y+oy,t);shut.push(m)}}   // enemies stand among the props
   for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>-8&&y-o.h<h)thing(c,o,x,y)}
+  const thick=landAt(r.px,r.py).mist?FOGGY:1;dense+=(thick-dense)*.03;fog(r,cy,h,t,FOG.low*dense,false)
   for(const o of list){
    if(FLAT.includes(o.k))continue
    troop(o.y)
@@ -454,12 +496,13 @@ const Underworld=(()=>{
    const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<-8||y-o.h>h+8)continue
    if(o.wall){const veil=o.y>line&&o.y-r.py<WALL.tall+30&&Math.abs(o.x-r.px)<o.w/2+10;if(veil)c.globalAlpha=FADE;rampart(c,o,ox,oy);c.globalAlpha=1;continue}
    if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&!NOSHADE.slice(3,7).includes(o.k)&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
-   thing(c,o,x,y);c.globalAlpha=1
+   if(o.k==='hand'||o.k==='hands')reach(c,o,x,y,r,t);else thing(c,o,x,y)
+   c.globalAlpha=1
    if(o.k==='spring')smoke(x,y-o.h*.5,o.w*.3,4,30,t+o.x,.2);else if(o.k==='burner')smoke(x,y-o.h*.95,4,5,13,t+o.x,.26)
   }
   troop(done?1e9:line);if(!done)hero(r,cy);troop(1e9)
-  mist(r,ox,oy,h,t)
   night(r,ox,oy,h,[...lamps,...UnderworldMobs.lights()].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
+  fog(r,cy,h,t,FOG.high*dense,true)
   for(const m of shut)UnderworldMobs.glow(c,m,m.x+ox,m.y+oy,t)
   if(!r.travel)hero(r,cy)
   if(landAt(r.px,r.py).money)money(r,h,t)
@@ -581,9 +624,11 @@ const Underworld=(()=>{
   const r=run;r.collected=[...new Set([...r.collected,...Array.from({length:10},(_,i)=>100+i),45,110,190,191,192])];r.message=''
   enter(r,id==='mobs'?[1645,1418]:o.at);if(id==='mobs')UnderworldMobs.enter();active=true;return r
  }
+ // What his feet stand on, for footsteps.js: the paved courts are stone, all the rest is dust.
+ const underfoot=(x,y)=>P?.layers.paved.some(o=>((x-o.x)/o.a)**2+((y-o.y)/o.b)**2<1)?'stone':'dirt'
  const route$=()=>window.route()
  const hash$=()=>{const m=location.hash.match(/^#underworld(?:-([a-z0-9]+))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
  addEventListener('hashchange',hash$);setTimeout(hash$,50)
- return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,get art(){return art}}
+ return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,underfoot,get art(){return art}}
 })()
 window.Underworld=Underworld
