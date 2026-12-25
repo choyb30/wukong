@@ -10,7 +10,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
-## Dragon Palace rooms repainted (for v123)
+## Dragon Palace rooms repainted (v123)
 The six rooms are now flat, front-on and made of the palace's own matched pieces plus walls, furniture and floors painted in Google Flow (room-walls, room-furniture and room-floors.jpg in the project files, tools/palace-rooms/). Pictures are art/room-0 to 5; the old art/inside-* stay for the old East Sea page. In the courtyard every door is a small house (`HOUSES` in dragon-sea.js), so the door spots moved a little.
 
 ## All the other art matched, new camp shrine (for v121)
