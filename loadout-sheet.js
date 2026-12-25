@@ -23,7 +23,7 @@ const LoadoutSheet=(()=>{
  }
  const A=/* atlas:start */{"weapon4":[0,0,416,517,17,21],"weapon3":[418,0,363,454,37,51],"weapon2":[783,0,352,450,35,53],"chest4":[1137,0,294,316,10,35],"chest3":[0,519,290,312,6,36],"chest0":[292,519,224,300,27,49],"chest1":[518,519,263,297,9,50],"chest2":[783,519,222,296,33,51],"headbase":[1007,519,280,262,6,6],"belt4":[0,833,249,252,23,66],"tail":[251,833,240,229,2,13],"belt2":[493,833,244,223,15,90],"pants0":[739,833,187,223,10,6],"pants1":[928,833,187,223,10,6],"belt3":[1117,833,240,212,22,105],"shoes4":[1359,833,122,199,17,48],"shoes3":[0,1087,129,195,10,50],"shoes2":[131,1087,117,194,12,52],"gloveL4":[250,1087,122,194,7,32],"belt1":[374,1087,233,192,21,105],"gloveR4":[609,1087,121,191,92,54],"belt0":[732,1087,231,183,15,127],"gloveR3":[965,1087,114,183,89,60],"gloveR2":[1081,1087,107,182,86,60],"shin":[1190,1087,154,180,51,139],"gloveL3":[1346,1087,117,180,8,40],"gloveL2":[0,1284,106,179,14,39],"shoes1":[108,1284,124,173,5,73],"gloveR1":[234,1284,108,168,85,72],"upper":[344,1284,303,166,4,5],"pants2":[649,1284,169,165,15,6],"pants3":[820,1284,169,165,15,6],"pants4":[991,1284,169,165,15,6],"gloveL1":[1162,1284,100,165,13,49],"shoulders2":[1264,1284,142,152,2,1],"shoes0":[1408,1284,123,145,4,98],"gloveR0":[0,1465,98,132,92,73],"strap0":[100,1465,108,130,4,98],"gloveL0":[210,1465,98,128,16,50],"head4":[310,1465,243,123,11,131],"i_belt0":[555,1465,122,122,0,0],"i_chest0":[679,1465,91,122,0,0],"i_chest1":[772,1465,108,122,0,0],"i_gloves1":[882,1465,116,122,0,0],"i_shoes1":[1000,1465,120,122,0,0],"i_belt2":[1122,1465,119,122,0,0],"i_chest2":[1243,1465,92,122,0,0],"i_weapon2":[1337,1465,95,122,0,0],"i_gloves2":[0,1599,107,122,0,0],"i_shoes2":[109,1599,105,122,0,0],"i_belt3":[216,1599,114,122,0,0],"i_chest3":[332,1599,113,122,0,0],"i_weapon3":[447,1599,97,122,0,0],"i_gloves3":[546,1599,118,122,0,0],"i_shoes3":[666,1599,110,122,0,0],"i_belt4":[778,1599,110,122,0,0],"i_chest4":[890,1599,114,122,0,0],"i_weapon4":[1006,1599,96,122,0,0],"i_gloves4":[1104,1599,117,122,0,0],"i_shoes4":[1223,1599,106,122,0,0],"shoulders3":[1331,1599,151,118,1,1],"i_belt1":[0,1723,122,118,0,0],"i_shoes0":[124,1723,122,111,0,0],"shoulders4":[248,1723,134,110,2,1],"shoulders1":[384,1723,150,109,2,2],"i_gloves0":[536,1723,122,108,0,0],"head3":[660,1723,240,106,8,144],"weapon0":[902,1723,128,106,7,49],"shoulders0":[1032,1723,156,105,13,8],"i_weapon1":[1190,1723,122,105,0,0],"weapon1":[1314,1723,119,102,14,49],"i_weapon0":[0,1843,122,101,0,0],"i_head4":[124,1843,122,87,0,0],"head0":[248,1843,209,86,14,145],"head1":[459,1843,209,86,17,146],"head2":[670,1843,211,86,19,146],"i_head3":[883,1843,122,83,0,0],"i_head0":[1007,1843,122,79,0,0],"i_head1":[1131,1843,122,79,0,0],"i_head2":[1255,1843,122,79,0,0],"i_pants0":[1379,1843,122,78,0,0],"i_pants1":[0,1946,122,78,0,0],"ring":[124,1946,68,71,65,49],"i_shoulders2":[194,1946,122,65,0,0],"i_pants2":[318,1946,122,58,0,0],"i_pants3":[442,1946,122,58,0,0],"i_pants4":[566,1946,122,58,0,0],"i_shoulders4":[690,1946,122,49,0,0],"i_shoulders3":[814,1946,122,47,0,0],"i_shoulders1":[938,1946,122,44,0,0],"i_shoulders0":[1062,1946,122,36,0,0]}/* atlas:end */
  const sheetArt=SeaMemory.image()
- function loadArt(){if(sheetArt.src)return;sheetArt.src='art/loadout.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/shrine-shrine.webp'}
+ function loadArt(){if(sheetArt.src)return;sheetArt.src='art/loadout.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/camp-shrine.webp'}
  const el=(tag,cls,html='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.innerHTML=html;if(tag==='button')n.type='button';return n}
  let root,sheet,doll,g,seals,slotName,statusLine,numbers,pill,attuneBtn,closeBtn
  let tiles={},slot='shoulders',tier=0,shown=false,wasActive=false,back=null,raf=0,lastDraw=0,shrineHere=false,bloomAt=-9999,inerted=[],slideTimer=0
@@ -34,10 +34,22 @@ const LoadoutSheet=(()=>{
  const canUpgrade=()=>!freeMode&&SLOTS.some(k=>cap(k)>worn(k))
  const fighting=()=>!!(run&&!run.travel&&!run.hall)
  // Shrines you can see on the map. Forts, villages and lit shrines have their own art.
- const SHRINE_SIZE=118,SHRINE_BY_FIRE=[74,-70]
+ const SHRINE_SIZE=88,SHRINE_BY_FIRE=[74,-62]
  const camps=r=>[...(r.land.wild?.safeFire?[{x:r.land.wild.safeFire.x+SHRINE_BY_FIRE[0],y:r.land.wild.safeFire.y+SHRINE_BY_FIRE[1]}]:[]),...(r.land.campShrines||[])]
  // Called from propsView, once behind the hero (front=false) and once in front.
  let glow=0,ringsLeft=0,ringsAt=0
+ // What makes it stand on the ground, as for the cart and the board: worn earth, a shadow thrown to the lower right, a dark line under the base. Drawn once.
+ let under=null
+ function shrineGround(w,h){
+  if(under)return under
+  under=SeaMemory.canvas();under.width=440;under.height=200;const g=under.getContext('2d');g.scale(2,2);g.translate(110,60)
+  const spot=(x,y,rx,ry,colour,a)=>{g.save();g.translate(x,y);g.scale(rx,ry);const t=g.createRadialGradient(0,0,.35,0,0,1);t.addColorStop(0,colour);t.addColorStop(1,colour+'00');g.globalAlpha=a;g.fillStyle=t;g.fillRect(-1,-1,2,2);g.restore()}
+  spot(4,2,68,25,'#5f3b18',.5)
+  const cut=SeaMemory.canvas();cut.width=Math.ceil(w*2);cut.height=Math.ceil(h*2);const k=cut.getContext('2d');k.drawImage(shrineArt,0,0,cut.width,cut.height);k.globalCompositeOperation='source-in';k.fillStyle='#24160a';k.fillRect(0,0,cut.width,cut.height)
+  for(let i=0;i<9;i++){g.save();g.transform(1,0,-.42,-.24,h*.42+(i%3-1)*2.2,h*.24-3+((i/3|0)-1)*1.8);g.globalAlpha=.07;g.drawImage(cut,-w/2,0,w,h);g.restore()}   // soft edge
+  spot(2,0,w*.62,8,'#24160a',.7)
+  cut.width=0;return under
+ }
  function drawWorld(r,cy,front){
   if(!r.land||r.subzone||r.hall)return
   for(const s of camps(r)){
@@ -45,14 +57,14 @@ const LoadoutSheet=(()=>{
    const x=s.x-r.px+200,y=s.y-r.py+cy
    if(x<-260||x>660||y<-80||y>1100)continue
    loadArt();if(!shrineArt.naturalWidth)continue
-   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;MountainRender.shadow(c,x+4,y+h*.2,w*1.12,h*1.5);c.drawImage(shrineArt,x-w/2,y-h*.72,w,h)
+   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;c.drawImage(shrineGround(w,h),x-110,y-54,220,100);c.drawImage(shrineArt,x-w/2,y+6-h,w,h)
   }
   if(front)return
   const near=r.travel&&atShrine();glow+=((near?1:0)-glow)*.08
   if(glow<.02&&!ringsLeft)return
   loadArt();c.save()
   if(floorArt.naturalWidth&&glow>=.02){   // jade floor lights up under his feet
-   const w=104,h=w*floorArt.height/floorArt.width;c.globalAlpha=glow*(.7+.2*Math.sin((r.time||0)*2.4));c.drawImage(floorArt,200-w/2,cy+FEET-h*.5,w,h)
+   const w=104,h=w*floorArt.height/floorArt.width;c.globalAlpha=glow*(.6+.15*Math.sin((r.time||0)*2.4));c.drawImage(floorArt,200-w/2,cy+FEET-h*.5,w,h)
   }
   if(ringsLeft&&ringArt.naturalWidth){    // golden rings once the sheet closes on a new tier
    const now=performance.now();ringsAt||=now;const q=(now-ringsAt)/1300
