@@ -201,7 +201,7 @@ const Logbook=(()=>{
  addEventListener('hashchange',()=>{wasActive=false;close()})
 
  // ---- The ways in: a pill at the top right and a button on the quest card. The Map has its own (bird-map.js). ----
- const pill=button('','Logbook',()=>open());pill.id='logPill';$('atlasPill').after(pill)
+ const pill=button('','Logbook',()=>open());pill.id='logPill';$('packField').before(pill)
  const card=button('','Logbook ›',()=>open());card.id='logOpen';$('taskActions').append(card)
  const deckWas=deck
  deck=function(){deckWas.apply(this,arguments);const on=can(run);pill.hidden=card.hidden=!on}

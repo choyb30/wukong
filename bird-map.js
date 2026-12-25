@@ -63,6 +63,9 @@ const BirdMap=(()=>{
   const q=768/edge
   c.save();c.globalAlpha=CLOUD;c.drawImage(veil,scope.x*q,scope.y*q,scope.w*q,scope.h*q,left,top,side,height);c.restore()
  }
+ // The screen is a sheet of paper like the other menus (menus.css); names are ink on small slips.
+ const PAPER='#e9d5a6',SLIP='#f6e9c6e6'
+ const written=col=>({'#91ffe0':'#2c5a3a','#ffc2b5':'#9c2018','#ffe08c':'#86460f'})[col]||'#2b1d14'
  const root=document.createElement('div')
  root.id='birdAtlas';root.hidden=true
  root.innerHTML=`<div class="surveyHead"><div><strong>Flower-Fruit Mountain</strong><span></span></div>
@@ -104,7 +107,7 @@ const BirdMap=(()=>{
  function select(map){
   scope=map;dirty=true;load(map)
   root.classList.toggle('entire',map!==area)   // the list of camps only goes with the camps
-  el('#birdMountain').textContent=map===mountain?'Zoom in':'Whole mountain'   // one button for both views; the Atlas has its own pill
+  el('#birdMountain').textContent=map===mountain?'Zoom in':'Whole mountain'   // one button for both views
  }
  el('#birdTrack').onclick=()=>Fighter.track(current)
  el('#birdJournal').onclick=()=>window.Logbook?.open()
@@ -164,9 +167,7 @@ const BirdMap=(()=>{
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
-  const bg=c.createLinearGradient(0,0,0,sh)
-  bg.addColorStop(0,'#183b37');bg.addColorStop(1,'#091c1d')
-  c.fillStyle=bg;c.fillRect(0,0,sw,sh)
+  c.fillStyle=PAPER;c.fillRect(0,0,sw,sh)
   const ink='#102b26',gold='#ffe08c',mint='#91ffe0'
   const path=(points,width,color)=>{
    c.beginPath();for(const [x,y] of points)c.lineTo(x,y)
@@ -177,10 +178,10 @@ const BirdMap=(()=>{
    const width=c.measureText(name).width+14
    x=Math.max(left+width/2+2,Math.min(left+side-width/2-2,x))
    c.beginPath();c.roundRect(x-width/2,y-size/2-4,width,size+9,6)
-   c.fillStyle='#0a2524eb';c.fill()
-   c.fillStyle=col;c.fillText(name,x,y)
+   c.fillStyle=SLIP;c.fill()
+   c.fillStyle=written(col);c.fillText(name,x,y)
   }
-  c.beginPath();c.roundRect(left,top,side,height,12);c.lineWidth=3;c.strokeStyle='#ccae6d';c.stroke();c.clip()
+  c.beginPath();c.roundRect(left,top,side,height,4);c.lineWidth=5;c.strokeStyle='#6b3a1c';c.stroke();c.clip()
   const img=scope.img
   if(!img.naturalWidth){
    label(left+side/2,top+height/2,img.complete?'Map unavailable · Try reconnecting':'Loading terrain…')
@@ -291,14 +292,14 @@ const BirdMap=(()=>{
    }
    if(best)Object.assign(o,{b:best.b,gap:best.gap,s:best.s})
   }
-  for(const [w,col] of [[3,'#0a2524b0'],[1.2,'']])for(const o of names)if(o.gap>4){
-   c.lineWidth=w;c.strokeStyle=col||o.col;c.beginPath();c.moveTo(o.x,o.y);c.lineTo(near(o.x,o.b[0],o.b[2]),near(o.y,o.b[1],o.b[3]));c.stroke()
+  for(const [w,col] of [[3,SLIP],[1.2,'']])for(const o of names)if(o.gap>4){
+   c.lineWidth=w;c.strokeStyle=col||written(o.col);c.beginPath();c.moveTo(o.x,o.y);c.lineTo(near(o.x,o.b[0],o.b[2]),near(o.y,o.b[1],o.b[3]));c.stroke()
   }
   c.textAlign='center';c.textBaseline='middle'
   for(const o of names)if(o.b){
    const [x,y,u,v]=o.b
-   c.beginPath();c.roundRect(x,y,u-x,v-y,4);c.fillStyle='#0a2524dc';c.fill()
-   c.font='700 '+o.px+'px system-ui';c.fillStyle=o.col
+   c.beginPath();c.roundRect(x,y,u-x,v-y,4);c.fillStyle=SLIP;c.fill()
+   c.font='700 '+o.px+'px system-ui';c.fillStyle=written(o.col)
    o.s.rows.forEach((t,i)=>c.fillText(t,(x+u)/2,y+2.5+(i+.5)*(o.px+1)))
   }
   map.names=names

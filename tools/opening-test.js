@@ -75,7 +75,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000',shots=process.env.SHOTS
   const p=await open({version:2,ravine:{step:0,done:true},scenes:['birth']},true)
   await p.evaluate(()=>{adventure()});await p.waitForTimeout(300)
   await p.evaluate(()=>{startFight();for(const k in StoryScenes.SCENES)db.scenes.push(k);if(StoryScenes.busy)StoryScenes.end?.()})
-  await waitTip(p,'Guiding wind');await p.shot('tip-wind')
+  await waitTip(p,'wind stamp');await p.shot('tip-wind')
   await p.tap('#attack');await p.waitForFunction(()=>db.tips.includes('wind'),null,{timeout:4000})
   // Hurt while exploring with food in the bag.
   await p.evaluate(()=>{db.satchel.berries=2;run.hp=Math.round(stats.hp*.4)})

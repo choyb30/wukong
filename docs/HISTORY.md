@@ -10,6 +10,12 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+
+## Menus, Remove button, no Atlas (v124, 2026-12-25)
+- Every menu from the Home Screen, the Map screen and the Logbook share the Home Screen's look (menus.css, tools/make-menu-scroll.py).
+- Edit now shows Edit and Remove on every vow, with an are-you-sure step. XP and history stay, also for a vow kept today. The last vow can't be removed. A new vow with a removed vow's name brings the old one back.
+- The Journey atlas is removed. Replaying quests is under More ways to play. Get it back from commit 8369e07 if needed.
+- The title on Today was 18 px too wide, which made the whole page slightly wider than the phone and pushed the bottom of sheets off the screen.
 ## Dragon Palace rooms repainted (v123)
 The six rooms are now flat, front-on and made of the palace's own matched pieces plus walls, furniture and floors painted in Google Flow (room-walls, room-furniture and room-floors.jpg in the project files, tools/palace-rooms/). Pictures are art/palace-room-0 to 5; the old art/inside-* stay for the old East Sea page. In the courtyard every door is a small house (`HOUSES` in dragon-sea.js), so the door spots moved a little.
 

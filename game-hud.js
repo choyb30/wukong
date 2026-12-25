@@ -361,6 +361,8 @@ const gameHUD=(()=>{
    if(special)return
    const stage=r.wave+(r.travel?1:0)
    showQi(r);bossBar(r)
+   const follow=!!r.travel&&action.textContent===GuidingWind.LABEL   // also inside the palace rooms, where note() doesn't run
+   if(hud.classList.contains('follow')!==follow)hud.classList.toggle('follow',follow)
    text(staff.lastChild,r.hp+' / '+stats.hp)
    const pct=Math.min(100,Math.max(0,100*r.hp/stats.hp))+'%'
    if(staff.firstChild.style.width!==pct)staff.firstChild.style.width=pct
@@ -381,8 +383,6 @@ const gameHUD=(()=>{
    const [title,body]=r.localGoal?[r.localGoal.name,southCamp.detail(r,r.localGoal)]:q?[q.title,q.detail]:quest(r)
    if(place.title)place.removeAttribute('title')
    text(place.lastChild,' · Lv '+(arenaWins()+1)+' · '+Math.round(len/unitsPerMetre)+' m'+(shaken()?' · Shaken '+shakenClock():''))
-   const follow=action.textContent===GuidingWind.LABEL
-   if(hud.classList.contains('follow')!==follow)hud.classList.toggle('follow',follow)
    const f=r.fighter
    let label=title,suffix=''
    if(f&&!r.localGoal){
