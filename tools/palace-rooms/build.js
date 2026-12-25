@@ -1,6 +1,6 @@
 // The six rooms of the Dragon Palace, drawn as SVG in map steps (400 by 800) over painted pieces. Run cut.py first, then node tools/palace-rooms/build.js [room]
 const fs=require('fs'),{chromium}=require('playwright'),DIR='/tmp/palace-rooms/',ART=require('path').join(__dirname,'../../art/')
-const R={lamp:110/292,coral:251/255,fan:251/243,reef:227/226,banner:157/287,clam:386/350,palace:845/846,library:579/443,queen:690/449,guards:368/345,gate:681/392,sword:116/282,fork:115/293,halberd:126/308,stand:115/120,rack:277/300,chest:239/243,spire:185/313,rocks:287/204,weed:231/265,turtle:238/382,dragonpillar:138/422,pillar:96/420,curtain:220/413,lattice:157/349,moon:322/323,pearl:96/344,tall:237/365,low:253/175,chimes:186/298,cabinet:179/341,burner:138/161,banquet:502/174,desk:318/152,cushion:197/116,vase:143/305,planter:194/292,armour:163/319,ramparts:634/426,kelppot:162/432,fish:318/150,buns:280/168,peaches:192/178,pot:190/180}
+const R={lamp:110/292,coral:251/255,fan:251/243,reef:227/226,banner:157/287,clam:386/350,palace:845/846,library:579/443,queen:690/449,guards:368/345,gate:681/392,sword:116/282,fork:115/293,halberd:126/308,stand:115/120,rack:277/300,chest:239/243,spire:185/313,rocks:287/204,weed:231/265,turtle:238/382,dragonpillar:138/422,pillar:96/420,curtain:220/413,lattice:157/349,moon:322/323,pearl:96/344,tall:237/365,low:253/175,chimes:186/298,cabinet:179/341,burner:138/161,banquet:502/174,desk:318/152,cushion:197/116,vase:143/305,planter:194/292,armour:163/319,ramparts:554/426,kelppot:162/432,fish:318/150,buns:280/168,peaches:192/178,pot:190/180}
 const defs=`<defs>
 <filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="tx" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".014 .02" numOctaves="4" seed="9"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .16  0 0 0 0 .1  1.5 0 0 0 -.62"/></filter>
@@ -44,9 +44,7 @@ const rooms={
   w(WAYS.concat(WALK).map(d=>way(d,'#e0d6ba')).join('')+WAYS.map(d=>`<path d="${d}" fill="#e0d6ba"/>`).join('')+WAYS.map(d=>{const [x,y]=d.match(/\d+/g).map(Number);return `<path d="M${x<200?`${x} ${y}H176M${x} ${y+28}H176`:`224 ${y}H362M224 ${y+28}H362`}" fill="none" class="o"/>`+`<path d="M${x+34} ${y}v28M${x+72} ${y}v28M${x+108} ${y}v28" class="i"/>`}).join('')+
   '<path d="M176 300H224M176 335H224M176 366H224M176 450H224M176 560H224M176 640H224M176 676H224M200 262V300M192 300V335M206 335V366M196 366V394M204 612V640M194 640V676M203 676V712" class="i"/>')+
   sides+w(`<path d="M-6 262H18V712H-6Z" fill="#cfc5a6" class="o"/><path d="M382 262H406V712H382Z" fill="#cfc5a6" class="o"/>`+edge(-6,268)+edge(380,268))+seal(504,82)+
-  house('library',79,398,124)+house('queen',326,398,112)+house('guards',80,588,149)+`<rect x="322" y="528" width="28" height="50" fill="#0c4250"/>`+house('ramparts',338,588,118).replace('<image href="ramparts','<image style="filter:brightness(.93) saturate(1.15)" href="ramparts')+
-  // the gate's wall joins the outer wall on the right and ends behind a carved lamp pillar on the left
-  thing('lamp',258,592,122)+
+  house('library',79,398,124)+house('queen',326,398,112)+house('guards',80,588,149)+`<rect x="322" y="528" width="28" height="50" fill="#0c4250"/>`+house('ramparts',349,588,118).replace('<image href="ramparts','<image style="filter:brightness(.93) saturate(1.15)" href="ramparts')+
   both('lamp',160,300,70)+both('planter',46,696,76)+exit},
  1(){ // the throne is a giant clam
   return ground('teal','brightness(1.12) saturate(.9)')+wall()+alcove(122,156)+beam+
