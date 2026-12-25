@@ -897,6 +897,7 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 #loadout h2:before{right:calc(100% + 1.8*var(--u))}
 #loadout h2:after{left:calc(100% + 1.8*var(--u));transform:scaleX(-1)}
 #loadout .loPill{position:absolute;right:calc(-1*var(--u));top:calc(12*var(--u));display:grid;place-items:center;width:calc(31*var(--u));height:calc(7.25*var(--u));padding:0 calc(5.4*var(--u)) calc(.4*var(--u)) calc(2.6*var(--u));background:url(art/loadout-ui/pill.webp) center/100% 100%;color:#fbf3d8;font-size:calc(3.35*var(--u));font-style:italic;line-height:1;white-space:nowrap;text-shadow:0 1px 1px #0b221a}
+#loadout .loPill[data-aura=cultivated]{width:calc(37*var(--u));right:calc(-4*var(--u))}
 #loadout .loPill[data-aura=neutral]{filter:saturate(.25)}
 #loadout .loPill[data-aura=rusty]{filter:hue-rotate(-130deg) saturate(.9)}
 #loadout .loBody{position:relative;display:grid;grid-template-columns:calc(15.4*var(--u)) 1fr calc(15.4*var(--u));gap:0;padding:0;margin:0}
@@ -1056,3 +1057,16 @@ body.mini #field>:not(canvas):not(#panel):not(#vgBar){display:none!important}
 /* Dark water over the screen while the Dragon Palace loads (dragon-sea.js) */
 .seaCurtain{position:fixed;inset:0;z-index:60;display:grid;place-content:center;background:radial-gradient(ellipse at top,#23687a,#092736 68%);font:22px 'Wukong Wei',Georgia,serif;letter-spacing:.12em;color:#ffe3a0;pointer-events:none}
 .seaCurtain.gone{opacity:0;transition:opacity .5s}
+
+/* The long health bar of a boss (bossBar in game-hud.js). It takes the place of the fight's title once that has faded. */
+#bossBar{position:absolute;left:50%;top:calc(100% + 36px);transform:translateX(-50%);width:min(272px,68vw);pointer-events:none;text-align:center;z-index:2}
+#bossBar[hidden],#field.special #bossBar,#field:has(.defeatOverlay) #bossBar{display:none}
+#bossBar strong{display:block;margin-bottom:3px;font:800 12.5px/1.2 system-ui;letter-spacing:.03em;color:#ffe69e;text-shadow:0 1px 3px #000,0 0 6px #000}
+#bossBar div{height:11px;padding:2px;border:1px solid #d9b566;border-radius:8px;background:#1a0f0ee6;box-shadow:0 2px 6px #0008}
+#bossBar i{display:block;height:100%;border-radius:5px;background:linear-gradient(#f07a5c,#b52a22);transition:width .18s linear}
+@media(orientation:landscape) and (max-height:500px){#bossBar{top:6px;left:58%;width:min(260px,34vw)}}
+#choices button small{display:block;margin-top:2px;padding:0;font-size:11px;line-height:1.25;text-transform:none;opacity:.85}
+/* Dark, thin scroll bars on computers. */
+html,dialog,#panel,#choices{scrollbar-color:#8a6d3a #0f211c;scrollbar-width:thin}
+/* The Pause button in the page heading is only for while the game runs. */
+body:not(.playing) #game>.row>button[onclick="pauseFight()"]{display:none}

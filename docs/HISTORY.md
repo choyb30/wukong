@@ -1043,3 +1043,10 @@ After Hayden's marks on the smallest form: running away on the slant the staff g
 ## Wild animals on Map 1 (v107, 2026-12-25, with the new start camp)
 Hayden: "what if we add small life in the empty forest areas?", then the bamboo area too. Six painted animals (Google Flow, one sheet of twelve poses each) that react to Wukong, in wildlife.js. They look up when he comes near, let him walk close and bolt when he runs; deer jump streams, the panda rolls away, some monkeys drop a peach (+10 HP). They replace the old code-drawn birds and the single-picture animals that slid off beside the roads (`trailBird`, the `fauna` sites); butterflies, fish and the three story peaches stayed.
 - Fixed on the way (older bug): bamboo first drawn before the gorge paintings had loaded kept the old pale look (`o.look`) for good. `bambooVariant` now drops it.
+
+## Playtest fixes (v108, 2026-12-25)
+Hayden had Antigravity playtest v106 (25 points) and chose "Fix all the real ones". Early fights were left as hard as they are.
+- Quest 1 directions now say west, then north. Old Fisher has no patrol within reach (`GIVER_ROOM`) and stays after the quest is taken (`STAYS`, `drawGiver` in app.js).
+- Bosses have a long health bar at the top (`bossBar` in game-hud.js). Sunder Slam cracks have no dark outline. The skill picker says what each skill does.
+- The Crab General is solid. Dragon Palace pause and map show the right quest and home label. The palace path runs out under sand and the snow loading picture lost its patch (tools/soften-edges.py, run once on the v107 files, not again).
+- Smaller: plurals (`many`), one name for the next form, the headband ribbon fits, the top pupil no longer stands in the tree, no codes on the old replay map, no Pause button while paused, bare fists left out of the satchel, bell fight guards start clear of racks and tents.

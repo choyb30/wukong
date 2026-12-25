@@ -253,7 +253,7 @@ const WukongHabitProgression = (() => {
       maxBankedQi: MAX_BANKED_QI,
       progressPct,
       overflowCopperPerHabit: bottlenecked && bankedQi >= MAX_BANKED_QI ? OVERFLOW_COPPER_PER_HABIT : 0,
-      hint: bottlenecked ? nextForm.bottleneckHint : (nextForm ? `Earn ${nextForm.minXp - totalXp} more Habit XP to reach ${nextForm.name}.` : 'Maximum form reached.')
+      hint: bottlenecked ? nextForm.bottleneckHint : (nextForm ? `Earn ${nextForm.minXp - totalXp} more Habit XP for the title ${nextForm.name}.` : 'Maximum form reached.')
     };
   }
 

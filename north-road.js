@@ -162,6 +162,8 @@ const NorthRoad=(()=>{
    const m=men[i],a=i*2.3+1
    f.x=O.x+(m&&Math.hypot(m.x-cx,m.y-cy)<R*.8?m.x:cx+Math.cos(a)*190);f.y=O.y+(m&&Math.hypot(m.x-cx,m.y-cy)<R*.8?m.y:cy+Math.sin(a)*170)
   })
+  // Nobody starts the fight inside a rack, crates or a tent.
+  for(const f of foes)for(const [k,x,y] of PIECES){const dx=f.x-O.x-x,dy=f.y-O.y-y+12,d=Math.hypot(dx,dy)||1,room=(BLOCK[k]||0)+26;if(BLOCK[k]&&d<room){f.x+=dx/d*(room-d);f.y+=dy/d*(room-d)}}
   men.forEach((m,i)=>foes[i].skin='Watchman')
   r.action='';p.pick=null
   engageRoam(r,{cx:O.x+cx,cy:O.y+cy,arenaX:O.x+cx,arenaY:O.y+cy,northRoad:men.map(m=>m.i),foes})
