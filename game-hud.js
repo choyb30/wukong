@@ -66,7 +66,7 @@ const gameHUD=(()=>{
   if(bossBox.hidden===show)bossBox.hidden=!show
   if(!show)return
   text(bossBox.firstChild,r.roam?.pack?.name||(r.wave===10?'Demon King of Havoc':r.zoneName||Fighter.target?.(r)?.name||'Boss'))
-  const w=Math.max(0,Math.min(100,100*f.hp/f.max)).toFixed(1)+'%',i=bossBox.lastChild.firstChild
+  const all=r.roam?.pack?.together,w=Math.max(0,Math.min(100,all?100*r.foes.reduce((s,f)=>s+Math.max(0,f.hp),0)/all:100*f.hp/f.max)).toFixed(1)+'%',i=bossBox.lastChild.firstChild
   if(i.style.width!==w)i.style.width=w
  }
 
@@ -368,7 +368,7 @@ const gameHUD=(()=>{
    text(place.firstChild,location.replace('Flower-Fruit Mountain','Flower-Fruit Mtn'))
    if(!r.travel){
     const area=r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'
-    text(place.lastChild,' · '+(r.roam?.pack?.sea?'':stage+'/10 · ')+area)
+    text(place.lastChild,' · '+(r.roam?.pack?.sea||r.roam?.pack?.uw?'':stage+'/10 · ')+area)
     if(place.title!==area)place.title=area
     const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
     text(el('damage'),(shaken()?'SHAKEN · ':'')+timer+'Damage  '+(r.damage||0))

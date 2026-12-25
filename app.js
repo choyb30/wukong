@@ -930,7 +930,7 @@ function startFight(challenge=false){$('arenaTitle').textContent=locationName()
  active=true;panel.innerHTML='';last=performance.now();deck();focusHUD()
 }
 const stages=10
-function unlimited(){return freeMode&&!run?.challenge}
+function unlimited(){return freeMode&&!run?.challenge&&!run?.roam?.pack?.uw}   // the Underworld's test links are real fights
 function makePack(n,s,l){
  const pack=[],count=3+Math.floor((s-1)/2)
  const region=Math.min(9,l)
@@ -6666,7 +6666,7 @@ function landAttack(f,r,p,hurt){
 }
 function monsterTick(f,r,dt,hurt)
 {
- if(f.guard||f.den||f.pupil||f.sea||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
+ if(f.guard||f.den||f.pupil||f.sea||f.uw||f.region===0&&f.featured&&f.boss)return HavocBoss.tick(f,r,dt,hurt)
  const rage=f.boss&&!f.jade&&f.hp<=f.max/2
  if(f.dash){
   const p=f.dash,q=Math.min(1,(p.t+=dt)/.32)
@@ -8447,7 +8447,7 @@ function step(dt){
  }
  if(move&&!r.stone){r.x=clampX(r.x+x/m*dt*speed);r.y=clampY(r.y+y/m*dt*speed)}
  const arena=!r.hall?getCampArena(r):null
- const clampR=arena?arena.r*ARENA_CLAMP_RATIO:ARENA_LOCK_R
+ const clampR=arena?arena.r*(r.roam?.pack?.room||ARENA_CLAMP_RATIO):ARENA_LOCK_R
  if(r.hall)confineDuel(r)
  else if(r.land.wild){
   const f=r.land.wild.falls
@@ -9369,7 +9369,7 @@ function dodgeNow(vx,vy){
  const d=(Number.isFinite(vx)&&Number.isFinite(vy)&&(vx||vy))?{x:vx,y:vy}:fallback
  const len=Math.hypot(d.x,d.y)||1,dx=d.x/len,dy=d.y/len
  const ox=r.travel?r.px:r.x,oy=r.travel?r.py:r.y
- const skill=onFirstMap()&&!r.travel,now=r.fxTime||0
+ const skill=(onFirstMap()||r.roam?.pack?.uw)&&!r.travel,now=r.fxTime||0
  const threats=r.travel?[]:r.foes.filter(f=>dodgeOpens(f,r))
  const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<DODGE_REST
  r.rolledAt=perfect?undefined:now
