@@ -656,9 +656,9 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 .codexTile p{font-size:12.5px;margin:3px 0 0;color:#d6e4dc}
 .codexTile strong{letter-spacing:0;color:#fff2cc}
 
-/* 8. Ornate DEFEATED Death Screen Card (matches mockup over live arena) */
+/* 8. The defeat card: where things sit over the arena. Its paper and buttons are in menus.css. */
 #field:has(.defeatOverlay) #panel{
- background:radial-gradient(circle at 50% 50%,rgba(6,18,17,.08) 18%,rgba(6,18,17,.58) 68%,rgba(4,12,12,.84) 100%)!important;
+ background:radial-gradient(circle at 50% 50%,rgba(20,33,15,.08) 18%,rgba(20,33,15,.5) 68%,rgba(12,18,8,.8) 100%)!important;
  padding:max(66px,calc(var(--top,10px) + 54px)) 18px max(26px,calc(var(--bottom,10px) + 18px))!important;
  justify-content:space-between!important;align-items:center!important;
  animation:defeatFadeIn .45s ease-out both
@@ -671,78 +671,16 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 #field:has(.defeatOverlay) #campBanner{display:none!important}
 @keyframes defeatFadeIn{from{opacity:0}to{opacity:1}}
 .defeatOverlay{width:100%;max-width:360px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none}
-.defeatPlaque{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;pointer-events:auto;animation:defeatDrop .5s cubic-bezier(.2,.8,.2,1) both}
+.defeatPlaque{width:100%;pointer-events:auto;animation:defeatDrop .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes defeatDrop{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
-.defeatCrest{width:186px;height:28px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.65))}
-.defeatCrest.top{margin-bottom:-6px;z-index:2}
-.defeatCrest.bot{margin-top:-6px;z-index:2}
-.defeatBox{
- position:relative;width:100%;padding:18px 20px 16px;
- background:linear-gradient(180deg,rgba(24,52,58,.94),rgba(13,31,37,.96) 55%,rgba(10,24,29,.97));
- border:2px solid #d9b057;border-radius:10px;
- box-shadow:0 12px 32px rgba(0,0,0,.68),inset 0 0 0 3px rgba(14,33,38,.92),inset 0 0 0 4.5px rgba(217,176,87,.58);
- text-align:center
-}
-.defeatBox::before,.defeatBox::after{
- content:"";position:absolute;top:50%;width:16px;height:16px;
- background:linear-gradient(135deg,#1d4248,#0d2228);
- border:2px solid #e3ba60;transform:translateY(-50%) rotate(45deg);
- box-shadow:0 0 0 2px #10252a
-}
-.defeatBox::before{left:-10px}
-.defeatBox::after{right:-10px}
-.defeatCorner{position:absolute;width:20px;height:20px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='none' stroke='%23edc575' stroke-width='2' d='M2 28V8h13V2H8v13H2V8h6V2h20'/%3E%3C/svg%3E") center/contain no-repeat}
-.defeatCorner.tl{top:6px;left:6px}
-.defeatCorner.tr{top:6px;right:6px;transform:scaleX(-1)}
-.defeatCorner.bl{bottom:6px;left:6px;transform:scaleY(-1)}
-.defeatCorner.br{bottom:6px;right:6px;transform:scale(-1)}
-.defeatBox h2{
- margin:0;font:800 clamp(30px,8.5vw,38px)/1.05 Georgia,'Times New Roman',serif!important;
- letter-spacing:.08em;text-shadow:none!important;
- background:linear-gradient(180deg,#fff6cc 0%,#f5cb68 48%,#c48b2e 100%);
- -webkit-background-clip:text;background-clip:text;color:transparent;
- filter:drop-shadow(0 2px 4px rgba(0,0,0,.82))
-}
-.defeatBox p{margin:7px 0 0;font:500 13.5px/1.35 system-ui,-apple-system,sans-serif;color:#eef3ea!important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .defeatSpacer{flex:1;min-height:140px}
-.defeatActions{width:min(270px,86%);display:flex;flex-direction:column;gap:12px;pointer-events:auto;animation:defeatRise .55s .1s cubic-bezier(.2,.8,.2,1) both}
+.defeatActions{width:min(300px,92%);display:flex;flex-direction:column;gap:12px;pointer-events:auto;animation:defeatRise .55s .1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes defeatRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.defeatBtn{
- position:relative;width:100%!important;max-width:none!important;margin:0!important;
- display:flex;align-items:center;justify-content:center;gap:10px;
- padding:13px 18px!important;border-radius:10px;cursor:pointer;
- font:600 17px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.02em;
- color:#f7eccd!important;text-shadow:0 1px 3px rgba(0,0,0,.85);
- transition:transform .12s ease,filter .15s ease
-}
-.defeatBtn:active{transform:scale(.97);filter:brightness(1.1)}
-.defeatBtn.primary{
- background:linear-gradient(180deg,#234b52,#133037 58%,#0e242a)!important;
- border:2px solid #e3bc63!important;
- box-shadow:0 8px 20px rgba(0,0,0,.62),inset 0 0 0 2.5px #10272d,inset 0 0 0 3.5px rgba(227,188,99,.52)
-}
-.defeatBtn.primary::before,.defeatBtn.primary::after{
- content:"";position:absolute;top:50%;width:12px;height:12px;
- background:#17373e;border:2px solid #e3bc63;transform:translateY(-50%) rotate(45deg)
-}
-.defeatBtn.primary::before{left:-7px}
-.defeatBtn.primary::after{right:-7px}
-.defeatBtn.secondary{
- background:linear-gradient(180deg,#1c3c44,#10262d)!important;
- border:1.5px solid #c9a14e!important;
- box-shadow:0 6px 16px rgba(0,0,0,.52),inset 0 0 0 2px #0f2228,inset 0 0 0 3px rgba(201,161,78,.36)
-}
-.defeatLantern{width:22px;height:26px;flex:none;filter:drop-shadow(0 0 6px rgba(255,214,96,.72))}
 @media (orientation: landscape) and (max-height: 500px){
  #field:has(.defeatOverlay) #panel{padding:max(42px,calc(var(--top,8px) + 32px)) 16px max(12px,calc(var(--bottom,8px) + 6px))!important}
  .defeatOverlay{max-width:460px}
- .defeatCrest{width:140px;height:20px}
- .defeatBox{padding:10px 18px 9px}
- .defeatBox h2{font-size:28px!important}
- .defeatBox p{margin-top:3px;font-size:12.5px}
- .defeatSpacer{min-height:28px}
- .defeatActions{width:min(420px,92%);flex-direction:row;gap:12px}
- .defeatBtn{padding:10px 14px!important;font-size:15px}
+ .defeatSpacer{min-height:20px}
+ .defeatActions{width:min(440px,96%);flex-direction:row;align-items:center;justify-content:center;gap:12px}
 }
 
 /* Combat Qi and focus share a row below health. */

@@ -1123,3 +1123,4 @@ Hayden: "right now its kinda random, it doesnt really give you guidance with wha
 - Subhuti stood at the Timber Quarry gate because `guidePoint` read the camp stage as the quest number.
 - The Crab General was only solid in a flat strip and `slideStep` steered round him: `DragonSea.guarded` now stops Wukong dead from every side. Test him from all four sides.
 - `dropTouches` lets go of held fingers on pause (Resume ignored the first tap). Retrying a fight resets brews and Qi in the test links too. Logbook: quest 1 in So far, distance to the camps. Map: names for the three shrines he can travel to.
+- Every dark box with gold lines over the game (warning, defeat, talks, quest offers, rewards, pause, village games) is now the paper sheet of menus.css with bamboo buttons and one red plaque (Hayden: "the box design we dont want").

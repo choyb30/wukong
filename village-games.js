@@ -409,7 +409,7 @@ const VillageGames=(()=>{
  // replay, so the player's own quest is saved first and not touched. Trophies and best scores do count.
  function games(){
   load();const s=db0()
-  card('MONKEY VILLAGE','Mini games','<p>Just for fun. Pick one.</p>',[...Object.entries(GAMES).map(([k,g])=>[(s.won.includes(k)?'🏆 ':'')+g.name,()=>intro(k),true]),['Walk round the village',()=>{run.arcade=false;shut()}]])
+  card('MONKEY VILLAGE','Mini games','<p>Just for fun. Pick one.</p>',[...Object.entries(GAMES).map(([k,g])=>[(s.won.includes(k)?'🏆 ':'')+g.name,()=>intro(k)]),['Walk round the village',()=>{run.arcade=false;shut()}]])
  }
  function link(){
   const m=location.hash.match(/^#minigames(?:-([a-z]+))?$/);if(!m)return

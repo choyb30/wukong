@@ -4654,11 +4654,11 @@ function trailPause(){
  deck();paint()
 }
 function trailCard(kicker,title,line,buttons){
- panel.innerHTML='<div style="width:100%;max-width:330px;padding:14px;background:#102720;border:1px solid #b89c5e;border-radius:15px;text-align:center"><small>'+kicker+'</small><h2 style="margin:6px 0;font-size:25px">'+title+'</h2><p style="margin:9px 0;font-size:14px">'+line+'</p><div></div></div>'
+ panel.innerHTML='<div class="journeyCard"><small>'+kicker+'</small><h2>'+title+'</h2><p>'+line+'</p><div></div></div>'
  const row=panel.firstChild.lastChild
  for(const [label,fn,gold] of buttons){
   const b=document.createElement('button')
-  b.textContent=label;b.onclick=fn;b.style.cssText='padding:10px;margin:4px;font-size:14px'
+  b.textContent=label;b.onclick=fn
   if(gold)b.className='gold'
   row.append(b)
  }
@@ -5006,7 +5006,7 @@ function buildRaftComplete(r){
  r.hp+=healed
  completeStory(r)
  active=false;drag=null;keys.clear();deck();paint()
- panel.innerHTML='<div style="text-align:center;background:#211a12;border:1px solid #bc924b;border-radius:16px;padding:16px;max-width:315px"><small>BUILD THE RAFT · COMPLETE</small><h2 style="margin:8px 0">Raft lashed and moored</h2><p>“Sturdy logs and tight reed bindings! The raft is moored at the south bank for when you sail beyond the mountain. A young monkey is waiting by the trail ahead.”</p><p>Fisher’s thanks · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Young Monkey</button><button style="padding:8px" onclick="startFight()">Explore on foot</button></div>'
+ panel.innerHTML='<div class="journeyCard"><small>BUILD THE RAFT · COMPLETE</small><h2>Raft lashed and moored</h2><p>“Sturdy logs and tight reed bindings! The raft is moored at the south bank for when you sail beyond the mountain. A young monkey is waiting by the trail ahead.”</p><p>Fisher’s thanks · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Young Monkey</button><button onclick="startFight()">Explore on foot</button></div>'
  return true
 }
 function startCrossingAmbush(r){
@@ -5220,7 +5220,7 @@ function gateChoice(j){
   r.power*=1.02
   completeStory(r)
   active=false;drag=null;keys.clear();deck();paint()
-  panel.innerHTML='<div style="text-align:center;background:#171d2c;border:1px solid #b5c4ff;border-radius:16px;padding:16px;max-width:315px"><small>THREE KNOCKS · THIRD WATCH</small><h2 style="margin:8px 0">The secret lesson</h2><p>“You understood the three taps, Wukong. Under the third watch, I impart the way of longevity and seventy-two changes.”</p><p>Subhuti’s teaching · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
+  panel.innerHTML='<div class="journeyCard"><small>THREE KNOCKS · THIRD WATCH</small><h2>The secret lesson</h2><p>“You understood the three taps, Wukong. Under the third watch, I impart the way of longevity and seventy-two changes.”</p><p>Subhuti’s teaching · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
   return
  }
  knockPanel(r,r.knocks?'A chime answers.':'The gate falls silent. Try again.')
@@ -5334,7 +5334,7 @@ function missionTick(r,dt){
     completeStory(r)
     active=false;drag=null;keys.clear();deck();paint()
     if(lingtai.showCard(r,'Shrine mastery · +2% power'+(healed?' · +'+healed+' HP':'')))return
-    panel.innerHTML='<div style="text-align:center;background:#162724;border:1px solid #7cd8c4;border-radius:16px;padding:16px;max-width:315px"><small>THE SHRINE TRIAL · COMPLETE</small><h2 style="margin:8px 0">Swift as a cloud</h2><p>“Your footing and Stone guard are steady. Carry that discipline home to Flower-Fruit Mountain.”</p><p>Shrine mastery · +2% power'+(healed?' · +'+healed+' HP':'')+'</p><button class="gold" onclick="startFight()">Continue</button></div>'
+    panel.innerHTML='<div class="journeyCard"><small>THE SHRINE TRIAL · COMPLETE</small><h2>Swift as a cloud</h2><p>“Your footing and Stone guard are steady. Carry that discipline home to Flower-Fruit Mountain.”</p><p>Shrine mastery · +2% power'+(healed?' · +'+healed+' HP':'')+'</p><button class="gold" onclick="startFight()">Continue</button></div>'
     return
    }
    r.message=safe?'Pulse passed · '+z.count+'/3':'Step outside the ring or tap Stone'
@@ -5357,7 +5357,7 @@ function rescueChild(r){
  r.hp+=healed
  completeStory(r)
  active=false;drag=null;keys.clear();deck();paint()
- panel.innerHTML='<div style="text-align:center;background:#211a12;border:1px solid #bc924b;border-radius:16px;padding:16px;max-width:315px"><small>STONE BIRTH · COMPLETE</small><h2 style="margin:8px 0">Back together</h2><p>“I saved the biggest peach for you! The old fisher is waiting by the trail. He’ll know how to cross the river.”</p><p>Troop’s peach · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Old Fisher</button><button style="padding:8px" onclick="startFight()">Explore on foot</button></div>'
+ panel.innerHTML='<div class="journeyCard"><small>STONE BIRTH · COMPLETE</small><h2>Back together</h2><p>“I saved the biggest peach for you! The old fisher is waiting by the trail. He’ll know how to cross the river.”</p><p>Troop’s peach · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Old Fisher</button><button onclick="startFight()">Explore on foot</button></div>'
  return true
 }
 function missionAction(r){
@@ -5400,7 +5400,7 @@ function missionAction(r){
    r.power*=1.02
    completeStory(r)
    active=false;drag=null;keys.clear();deck();paint()
-   panel.innerHTML='<div style="text-align:center;background:#211a12;border:1px solid #bc924b;border-radius:16px;padding:16px;max-width:315px"><small>A NEW NAME · COMPLETE</small><h2 style="margin:8px 0">Sun Wukong</h2><p>“Good form, disciple! You bear the name Sun Wukong now. Tonight, at the third watch, come to my back gate if you wish to learn more.”</p><p>Subhuti’s blessing · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
+   panel.innerHTML='<div class="journeyCard"><small>A NEW NAME · COMPLETE</small><h2>Sun Wukong</h2><p>“Good form, disciple! You bear the name Sun Wukong now. Tonight, at the third watch, come to my back gate if you wish to learn more.”</p><p>Subhuti’s blessing · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
    return true
   }
   r.message='Dummy struck · '+r.dummyHits.length+'/3';r.notice=r.time+1.4
@@ -8319,18 +8319,14 @@ function showDefeatCard(r){
  const retryLbl=(r.roam?.pack?.pvCamp||r.fighter||r.gorgeBattle)?'Retry Camp':'Retry Trial'
  panel.innerHTML='<div class="defeatOverlay" role="dialog" aria-label="Defeated">'+
   '<div class="defeatPlaque">'+
-   '<svg class="defeatCrest top" viewBox="0 0 220 34" aria-hidden="true"><path d="M12 28 C44 28 52 14 78 14 C92 14 96 22 110 6 C124 22 128 14 142 14 C168 14 176 28 208 28" fill="none" stroke="url(#dg)" stroke-width="3.2" stroke-linecap="round"/><path d="M74 22 C84 18 96 22 110 14 C124 22 136 18 146 22" fill="none" stroke="#f7df92" stroke-width="1.8" stroke-linecap="round"/><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a87c32"/><stop offset="50%" stop-color="#ffe79a"/><stop offset="100%" stop-color="#a87c32"/></linearGradient></defs></svg>'+
    '<div class="defeatBox">'+
-    '<span class="defeatCorner tl" aria-hidden="true"></span><span class="defeatCorner tr" aria-hidden="true"></span><span class="defeatCorner bl" aria-hidden="true"></span><span class="defeatCorner br" aria-hidden="true"></span>'+
-    '<h2>DEFEATED</h2>'+
+    '<h2>Defeated</h2>'+
     '<p>'+sub+'</p>'+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+
    '</div>'+
-   '<svg class="defeatCrest bot" viewBox="0 0 220 34" aria-hidden="true"><path d="M12 6 C44 6 52 20 78 20 C92 20 96 12 110 28 C124 12 128 20 142 20 C168 20 176 6 208 6" fill="none" stroke="#d9ae54" stroke-width="3.2" stroke-linecap="round"/><path d="M74 12 C84 16 96 12 110 20 C124 12 136 16 146 12" fill="none" stroke="#f7df92" stroke-width="1.8" stroke-linecap="round"/></svg>'+
   '</div>'+
   '<div class="defeatSpacer"></div>'+
   '<div class="defeatActions">'+
    '<button type="button" class="defeatBtn primary" onclick="defeatRestAtShrine()">'+
-    '<svg class="defeatLantern" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2 L22 8 H6 Z" fill="#cfa24f" stroke="#533711" stroke-width="1.2"/><rect x="7" y="8" width="14" height="14" rx="2" fill="#463218" stroke="#e8bd64" stroke-width="1.4"/><rect x="9.5" y="10.5" width="9" height="9" rx="1.2" fill="#ffd966"/><rect x="11.5" y="12.5" width="5" height="5" rx="1" fill="#fff7c4"/><path d="M5 22 H23 L21 26 H7 Z" fill="#b98e40" stroke="#533711" stroke-width="1.2"/><rect x="9" y="26" width="10" height="4" rx="1" fill="#7c6334"/></svg>'+
     '<span>Rest at Shrine</span>'+
    '</button>'+
    (rises?'':'<button type="button" class="defeatBtn secondary" onclick="defeatRetryCamp()"><span>'+retryLbl+'</span></button>')+
