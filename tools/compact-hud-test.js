@@ -51,7 +51,8 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     const staff=box('#staff'),a=box('#taskToggle'),m=box('#mapBtn'),medal=box('#hudMedal'),pause=box('#quickPause')
     const qi=box('#qiBar')
     for(const r of [staff,qi])check(r.left<medal.right&&r.left>medal.left+medal.width/2&&r.right<pause.left&&r.right-medal.right>=100,'bars join the portrait '+JSON.stringify(r))
-    check(Math.abs((pause.top+pause.bottom)/2-(staff.top+qi.bottom)/2)<=2,'pause lines up with the bars')
+    const end=getComputedStyle($('quickPause')).alignItems==='end',mid=end?pause.bottom-13.5:pause.top+13.5 // the stamp, not the finger's target
+    check(Math.abs(mid-(staff.top+qi.bottom)/2)<=2,'pause lines up with the bars')
     check(box('#location').bottom-medal.top<=76,'health, Qi and place fit beside the portrait')
     check(elem('#taskToggle>span').scrollWidth<=elem('#taskToggle>span').clientWidth+1,'clipped')
     if(innerWidth>innerHeight){
