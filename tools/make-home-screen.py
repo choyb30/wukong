@@ -61,24 +61,34 @@ def cord(seed):
     for g in (1,-1):rope(d,[(c+g*a*13*Q,k*h+a*9*Q+3*Q*np.sin(a*3)) for a in q],8*Q)
   sh.alpha_composite(im);return sh.crop((0,h,w,h*2))
 for i in range(3):cord(i+5).resize((CW,H),Image.LANCZOS).save(O+f'home-cord{i}.webp',quality=90)
-# The rolled-up end, with the cord round it and tied
-RH=132
-def roll():
-  im=Image.new('RGBA',(W*Q,RH*Q));y=0
-  sh=Image.new('RGBA',im.size);ImageDraw.Draw(sh).rounded_rectangle((26*Q,30*Q,(W-26)*Q,112*Q),20*Q,fill=(20,26,14,170));im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7*Q)))
-  for i,(h,dim) in enumerate(((16,.86),(27,.98),(31,1.),(24,.86),(14,.68))):   # thinner and darker as it turns away
-    s=slat(60+i,h+6,.6,dim);im.alpha_composite(s,(0,int(y*Q)));y+=h
+# The rolled-up end, with the cord round it and tied. Four pictures one under the other: the slats go round as it unrolls.
+RH,TURNS=132,4
+SLATS=[slat(60+i,46,.6,1.) for i in range(3)]   # three different slats go round
+def roll(turn):
+  im=Image.new('RGBA',(W*Q,RH*Q));top,size=2*Q,124*Q
+  sh=Image.new('RGBA',im.size);ImageDraw.Draw(sh).rounded_rectangle((26*Q,30*Q,(W-26)*Q,124*Q),20*Q,fill=(20,26,14,170));im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7*Q)))
+  step=np.pi/4.5
+  for k in range(-1,6):   # each slat's edges on the round side facing us
+    a0,a1=(k+turn/TURNS)*step,(k+1+turn/TURNS)*step
+    a0,a1=max(0,a0),min(np.pi,a1)
+    if a1-a0<.12:continue
+    y0,y1=top+size*(1-np.cos(a0))/2,top+size*(1-np.cos(a1))/2
+    h=int(y1-y0)+5*Q;m=(a0+a1)/2;dim=.66+.36*max(0,np.sin(m+.35))**.8   # lit from above
+    q=np.asarray(SLATS[(k-0)%3].resize((W*Q,h),Image.LANCZOS)).astype(float);q[...,:3]*=min(1,dim)
+    im.alpha_composite(Image.fromarray(q.astype('uint8'),'RGBA'),(0,int(y0)-2*Q if y0>top else 0))
   d=ImageDraw.Draw(im)
   for left in (1,0):
     c=(105 if left else W-105)*Q;g=1 if left else -1
     q=np.linspace(0,1,160)
-    rope(d,[(c+np.sin(a*np.pi)*3*Q*g,a*(y-6)*Q) for a in q],11*Q)
+    rope(d,[(c+np.sin(a*np.pi)*3*Q*g,a*118*Q) for a in q],11*Q)
     for lean,n in ((-16,30),(13,38)):rope(d,[(c+g*lean*a*Q+4*Q*np.sin(a*5),(60+a*(n+24))*Q) for a in q],7*Q)
     for lean in (-1,1):   # a small bow
-      e=np.linspace(0,2*np.pi,200);rope(d,[(c+lean*(13-13*np.cos(b))*Q,(58+8*np.sin(b)+lean*0)*Q) for b in e],6*Q)
+      e=np.linspace(0,2*np.pi,200);rope(d,[(c+lean*(13-13*np.cos(b))*Q,(58+8*np.sin(b))*Q) for b in e],6*Q)
     rope(d,[(c+a*6*Q,58*Q) for a in np.linspace(-1,1,30)],12*Q)
   return im.resize((W,RH),Image.LANCZOS)
-roll().save(O+'home-roll.webp',quality=86)
+rolls=Image.new('RGBA',(W,RH*TURNS))
+for i in range(TURNS):rolls.paste(roll(i),(0,RH*i))
+rolls.save(O+'home-roll.webp',quality=86)
 # seal: carved square, uneven ink
 from PIL import ImageDraw,ImageFont
 f='/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'   # any Chinese font

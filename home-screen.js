@@ -43,12 +43,36 @@ const HomeScreen=(()=>{
   if(!mat.children.length)return
   const flip=el('button','')
   const show=()=>{more.classList.toggle('open',open);flip.textContent=open?'Close':'More ways to play';flip.setAttribute('aria-expanded',open)}
-  flip.onclick=()=>{open=!open;show()}
+  flip.onclick=()=>{open=!open;show();if(open)unroll(more)}
   more.append(mat,flip);show();panel.append(more)
  }
+ // ---- The bamboo unrolls ----
+ // As you scroll, the rolled-up end turns and gets thinner the more is open (numbers for home-screen.css).
+ const TURN=9,THICK=.4   // pixels of scrolling for a quarter turn; how much thicker the roll is while a lot is still rolled up
+ let due=0
+ function turn(){
+  due=0
+  const box=$('habits'),mat=box.querySelector('.vowMat');if(!mat||$('today').hidden)return
+  const left=Math.max(0,mat.getBoundingClientRect().bottom-innerHeight)
+  box.style.setProperty('--turn',Math.floor(scrollY/TURN)%4)
+  box.style.setProperty('--thick',(1+THICK*Math.min(1,left/300)).toFixed(3))
+ }
+ const later=()=>{if(!due)due=requestAnimationFrame(turn)}
+ addEventListener('scroll',later,{passive:true});addEventListener('resize',later)
+ // Once when the app opens, and each time More ways to play opens
+ function unroll(box){
+  const mat=box.querySelector('.vowMat');if(!mat)return
+  const m=mat.getBoundingClientRect(),over=Math.max(0,m.bottom-innerHeight)   // what lies below the screen stays rolled up
+  box.style.setProperty('--over',over+'px');box.style.setProperty('--shut',Math.max(0,m.height-over-70)+'px')
+  box.classList.add('unroll');setTimeout(()=>box.classList.remove('unroll'),1100)
+ }
+ const opened=setInterval(()=>{
+  if(document.getElementById('wukongSplash')||$('today').hidden||!$('habits').querySelector('.vowMat'))return
+  clearInterval(opened);later();if(!document.hidden)unroll($('habits'))
+ },60)
  const was=menu
  menu=function(){was.apply(this,arguments);dress()}
  addEventListener('hashchange',()=>{open=false})
  dress()
- return {dress}
+ return {dress,unroll}
 })()

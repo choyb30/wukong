@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## The bamboo unrolls (for v119)
+Hayden's idea (2026-12-25): the rolled-up end of the vow scroll stays at the bottom of the screen and turns while you scroll, and the scroll unrolls once when the app opens and each time More ways to play opens. `HomeScreen.turn` and `unroll` in home-screen.js, `.vowMat::after` in home-screen.css.
+
 ## Home Screen look A (for v118)
 Hayden asked how to make the Home Screen "less AI" and picked look A (2026-12-25). Today and Game are now one painted foothills scene with Wukong standing in it: no cards, no gold pills. Vows are written on one bamboo scroll tied with a cord and a kept vow gets a red seal. The Adventure button on Today went (the Game tab does the same), and one Edit link replaces an Edit on every vow. Looks only: habits, rewards and saves work as before. Files: home-screen.css, home-screen.js, tools/make-home-screen.py. Still in the old look: Settings, History and the menus inside the game.
 
