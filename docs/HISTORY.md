@@ -11,6 +11,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 ## The Logbook (v109, 2026-12-25)
+- The Map screen lost its "Foothill camps" and "Journey atlas" buttons (Hayden: they appear twice). One button now switches between the close view and the whole mountain; the Atlas has its own pill at the top right.
 Hayden: "we need a quest logbook ... if players forgets a detail that brings them to the next area instead of just spamming the wind". logbook.js: Now, So far, Finds. It swallowed the Trail journal, so there is one book. Directions were checked against the real roads; three old hints of the finds were wrong or used camp numbers. The yellow road line on the Foothill camps map is gone (Hayden: "i wanna remove this yellow line").
 
 ## Start camp repainted (on v106)

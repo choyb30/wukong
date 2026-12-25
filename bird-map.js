@@ -65,7 +65,7 @@ const BirdMap=(()=>{
  root.id='birdAtlas';root.hidden=true
  root.innerHTML=`<div class="surveyHead"><div><strong>Flower-Fruit Mountain</strong><span></span></div>
  <button id="birdJournal">Logbook</button></div>
- <div class="surveyTabs"><button id="birdCamps">Foothill camps</button><button id="birdMountain">Whole mountain</button><button id="birdJourney">Journey atlas</button><button id="birdTrack"></button></div>
+ <div class="surveyTabs"><button id="birdMountain"></button><button id="birdTrack"></button></div>
  <div class="surveyBody"><div id="birdView" role="img" aria-label="North-up map of Flower-Fruit Mountain"></div>
  <div class="surveyKey"><div class="surveyLegend"><span>● You</span><span>◆ Goal</span><span>◇ Shrine</span></div>
  <div class="surveyList"></div><div class="surveyHint"></div></div></div>`
@@ -90,14 +90,11 @@ const BirdMap=(()=>{
  function select(map){
   scope=map;dirty=true;load(map)
   root.classList.toggle('entire',map===mountain)
-  el('#birdCamps').setAttribute('aria-pressed',map===area)
-  el('#birdMountain').setAttribute('aria-pressed',map===mountain)
+  el('#birdMountain').textContent=map===mountain?'Zoom in':'Whole mountain'   // one button for both views; the Atlas has its own pill
  }
  el('#birdTrack').onclick=()=>Fighter.track(current)
- el('#birdJourney').onclick=()=>window.AtlasMap?.open()
  el('#birdJournal').onclick=()=>window.Logbook?.open()
- el('#birdCamps').onclick=()=>select(area)
- el('#birdMountain').onclick=()=>select(mountain)
+ el('#birdMountain').onclick=()=>select(scope===mountain?area:mountain)
  function open(r){
   current=r;root.hidden=false;save()
   mountain.w=mountain.h=edge
@@ -105,7 +102,9 @@ const BirdMap=(()=>{
   const switcher=el('#birdTrack')
   switcher.hidden=!Fighter.canTrack(r)||(!r.fighter&&db.fighter?.built)
   switcher.textContent=r.fighter?'Track quests':'Track camps'
-  select([goal,{x:r.px,y:r.py}].every(o=>inside(o,area))?area:mountain)
+  const spots=[goal,{x:r.px,y:r.py}].map(o=>inside(o,area))
+  select(spots.every(Boolean)?area:mountain)
+  el('#birdMountain').hidden=!spots.some(Boolean)   // nothing of the quest is in the close view
   el('.surveyHead span').textContent='♥ '+r.hp+' / '+stats.hp+'   ·   Stage '+(r.wave+1)+'/10   ·   '+Math.round(Math.hypot(goal.x-r.px,goal.y-r.py)/unitsPerMetre)+' m'
   el('#birdJournal').hidden=!r.stops
   const f=r.fighter||db.fighter||Fighter.normalize()
