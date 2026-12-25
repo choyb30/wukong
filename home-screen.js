@@ -19,9 +19,10 @@ const HomeScreen=(()=>{
   if(!main||!title)return
   const others=[...panel.querySelectorAll('button')].filter(b=>b!==main)
   const head=el('div','homeTitle'),him=el('div','homeHim'+(formStage===0?' first':'')),go=el('div','homeGo'),more=el('div','homeMore'),mat=el('div','vowMat')
-  // "Ch. 1–2 · Stone birth": the chapter goes to the small line
-  const parts=title.textContent.split(' · '),part=parts.length>1?parts.shift():'';title.textContent=parts.join(' · ')
-  head.append(title,el('p','',esc($('arenaTitle').textContent+(part?', '+part.toLowerCase():''))))
+  // The big name is the place he is in. The old text here was the next camp or quest ("Smoldering Foothill"),
+  // which read as a wrong place name; the Logbook has the next goal.
+  title.textContent=$('arenaTitle').textContent
+  head.append(title)
   him.innerHTML='<img src="'+(formStage===0?'art/home-wukong.webp':WukongForms.portrait(formStage))+'" alt="'+names[formStage]+'">'
   const first=lines.find(p=>/^Demons/.test(p.textContent)),stat=lines[0]
   if(first)go.append(first)
