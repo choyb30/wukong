@@ -5,6 +5,19 @@ from PIL import Image
 from scipy import ndimage as nd
 FROM='9ab9c20'   # v116, the last build with the art as first painted; never run it over its own result
 def source(name):return Image.open(io.BytesIO(subprocess.run(['git','show',FROM+':art/'+name+'.webp'],capture_output=True,check=True).stdout))
+# The palette Hayden picked (2026-12-25): the two main colours of a place, then its accent. PULL = how far colours that are
+# already near one of them move towards it; colours far from all three stay.
+PALETTE={'foothills':['#8a9a5b','#d9b878','#b3261e'],'peach':['#e8a9b0','#8fa676','#7a3b2e'],'gorge':['#2f5d4a','#a9bfa0','#d9b878'],'snow':['#dfe6ea','#7f95a8','#b3261e']}
+PULL=.55;REACH=34
+def ab(h):return cv2.cvtColor(np.array([[[int(h[i:i+2],16)/255 for i in (1,3,5)]]],np.float32),cv2.COLOR_RGB2LAB)[0,0]
+def pull(lab,place,k=PULL):
+    c=np.stack([ab(h)[1:] for h in PALETTE[place]]);d=np.stack([np.hypot(lab[...,1]-q[0],lab[...,2]-q[1]) for q in c]);n=d.argmin(0)
+    if place=='gorge':   # the bamboo was a sharp yellow green: every green goes well towards the deep one, and a little darker when bright
+        g=np.clip((-lab[...,1]-4)/10,0,1)[...,None].astype(np.float32);t=c[0]*1.15+np.array([-3,7],np.float32)
+        lab[...,1:]+=(t-lab[...,1:])*.6*g;lab[...,0]-=np.clip(lab[...,0]-55,0,40)*.25*g[...,0];d=np.where(g[...,0]>.3,999,d)
+    w=(k*np.exp(-(d.min(0)/REACH)**2))[...,None].astype(np.float32)
+    lab[...,1:]+=(c[n]-lab[...,1:])*w
+def place_of(n):return 'gorge' if n.startswith('bamboo') or n in ('animal-panda','animal-pheasant') else 'peach' if n.startswith('peach') else 'snow' if 'snow' in n or n=='animal-hare' else 'foothills'
 def style(name,px,big=2,haze=0,sat=1.15,lift=1.06,inner=.75,flat=16,thick=1.0):
     """px = source pixels per map unit (outline is ~1.1 map units, as on the small Wukong)"""
     im=source(name).convert('RGBA');a=np.asarray(im).astype(np.float32)
@@ -31,13 +44,14 @@ def style(name,px,big=2,haze=0,sat=1.15,lift=1.06,inner=.75,flat=16,thick=1.0):
     n=7.;q=L/100*n;f=np.floor(q);t=np.clip((q-f-.5)/.3+.5,0,1);t=t*t*(3-2*t);L2=(f+t)/n*100
     lab[...,0]=np.clip((L*.35+L2*.65-50)*1.05+50*lift,0,97)
     lab[...,1:]*=sat
+    pull(lab,place_of(name))
     c=cv2.cvtColor(lab,cv2.COLOR_LAB2RGB).clip(0,1)
     # 3 inner ink lines where the painting has its own dark lines and edges
     g=cv2.cvtColor(up,cv2.COLOR_RGB2GRAY).astype(np.float32)/255
     g=cv2.bilateralFilter(g,0,.12,u*.5)
     d=cv2.GaussianBlur(g,(0,0),u*.42)-.985*cv2.GaussianBlur(g,(0,0),u*.42*1.8)
     line=np.clip((-d-.006)/.035,0,1)*inner
-    ink=np.array([52,30,20],np.float32)/255
+    ink=np.array([43,29,20],np.float32)/255
     ink=(ink+c*.3)/2   # brown, tinted with the colour it runs through
     c=c*(1-line[...,None])+ink*line[...,None]
     # 4 outer outline, thicker underneath
@@ -71,6 +85,9 @@ def lawn():
         i,j=r.integers(-3,4),r.integers(-2,3);n=n+np.cos(2*np.pi*(i*x/W+j*y/H)+r.random()*6.28)
     k=np.clip(((n-n.mean())/n.std()-.55)/.35,0,1)[...,None]
     o=a*k+(m+np.random.default_rng(1).normal(0,1.6,(H,W,1)))*(1-k)
+    lab=cv2.cvtColor((o.clip(0,255)/255).astype(np.float32),cv2.COLOR_RGB2LAB);t=ab('#8a9a5b');m=lab.reshape(-1,3).mean(0)
+    lab[...,1:]+=(t[1:]-m[1:])*.5;lab[...,0]+=(t[0]-m[0])*.3
+    o=cv2.cvtColor(lab,cv2.COLOR_LAB2RGB)*255
     Image.fromarray(o.clip(0,255).astype(np.uint8)).save('/tmp/ink-match/tex-lawn.webp',quality=92,method=2)
 if __name__=='__main__':
     import os,sys

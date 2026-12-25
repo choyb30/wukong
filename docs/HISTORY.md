@@ -11,7 +11,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 ## Map 1 art in Wukong's style (2026-12-25, not live yet)
-Hayden found the game looked a bit AI-made and chose one style for Map 1: small Wukong's thin brown outline and flat shading. 31 sheets (animals, villagers, trees, rocks, buildings, camps) redrawn by tools/ink-match.py at the same size, so no code positions changed. Grass clutter only in clumps (`CLUMPS`). The white paper between the rails of the rope fence is gone, and the haze round the gorge bamboo. Wukong, enemies, cliffs, river banks and menus untouched.
+Hayden found the game looked a bit AI-made and chose one style for Map 1: small Wukong's thin brown outline and flat shading. 31 sheets (animals, villagers, trees, rocks, buildings, camps) redrawn by tools/ink-match.py at the same size, so no code positions changed. Grass clutter only in clumps (`CLUMPS`). The white paper between the rails of the rope fence is gone, and the haze round the gorge bamboo. Wukong, enemies, cliffs, river banks and menus untouched. Colours pulled towards Hayden's palette per place: strong only in Bamboo Gorge, whose bamboo was a sharp yellow green.
 
 ## Level 2 in Unlimited mode is the Underworld (for v116)
 `underLevel` in app.js: level 2 there, and chapter 2 of the atlas scroll, open the new map 2 (free walk and its fights, nothing saved). The story after Map 1 still opens the old map 2 until the Underworld has quests.
