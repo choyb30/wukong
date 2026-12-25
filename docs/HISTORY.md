@@ -1118,7 +1118,11 @@ Hayden: "right now its kinda random, it doesnt really give you guidance with wha
 - On the map: a twinkle on pickups close by, a "+1" card, and two one-time tips (`pickup`, `shop` in first-tips.js). The golden peach hidden behind a village house moved in front of it.
 - Reeds and timber are only for saves from before the camps; new players get the raft parts from the four camps.
 
-## Third playtest report (v127, 2026-12-25)
+## Fight buttons, place name and tips match (v127, 2026-12-25)
+Feedback from Antigravity, passed on by Hayden. The last dark green pieces of the HUD now match the bamboo and stamps, places and sizes as before: the four fight buttons are bamboo slabs (red while the skill is on, grey while it can't be used), the place name, damage chip, tips, quest card, skill picker and camp banner are paper with ink, the ! over people is a red seal and map labels are paper slips. Rules at the end of game-buttons.css, picture from `slab` in tools/make-game-buttons.py. The talk and battle cards are not changed.
+Ability symbols: Hayden asked for calligraphy style drawings, so all 14 (and the plus) are brush drawings from Google Flow, also in the skill picker and the Road to the Boss page. While an ability rests its picture stays and the word shows the seconds. In animal form the two buttons show that animal (they used to show the move's name twice).
+
+## Third playtest report (v128, 2026-12-25)
 - Hayden kept camp 4 hard but wants the player told: under `HAVOC_HABITS` (12) habits a card stops him at Red Ridge (`Fighter.warn`, once a day after "Fight anyway", `db.havocTold`); the defeat card and the Logbook say it too. 12 comes from a simulated player: at 3 habits he never won, at 9 only with near-perfect dodging, at 12 mostly.
 - Subhuti stood at the Timber Quarry gate because `guidePoint` read the camp stage as the quest number.
 - The Crab General was only solid in a flat strip and `slideStep` steered round him: `DragonSea.guarded` now stops Wukong dead from every side. Test him from all four sides.

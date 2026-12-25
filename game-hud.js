@@ -3,8 +3,10 @@
 const gameHUD=(()=>{
  const el=id=>document.getElementById(id)
  const field=el('field'), hud=el('hud')
- const STONE_SVG=`<svg class="d-ico" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="stG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".45" stop-color="#e3a83e"/><stop offset="1" stop-color="#8c5416"/></linearGradient></defs><path d="M18 3L30 10L27 28L18 33L9 28L6 10Z" fill="url(#stG)" stroke="#4e2b0d" stroke-width="2" stroke-linejoin="round"/><path d="M18 3L14 16L6 10M18 3L22 16L30 10M14 16L18 33L22 16Z" fill="none" stroke="#fff6cc" stroke-opacity=".62" stroke-width="1.3"/></svg>`
- const BREW_SVG=`<svg class="d-ico" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="brG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffef9e"/><stop offset=".48" stop-color="#da9c36"/><stop offset="1" stop-color="#7c4614"/></linearGradient></defs><rect x="15.5" y="3" width="5" height="4.5" rx="1.5" fill="#9a5c22" stroke="#47220a" stroke-width="1.3"/><path d="M18 7.2C13.5 7.2 11.5 11.2 13.8 14.8C10 17.4 9.2 24.4 12.2 28.8C14.2 31.6 21.8 31.6 23.8 28.8C26.8 24.4 26 17.4 22.2 14.8C24.5 11.2 22.5 7.2 18 7.2Z" fill="url(#brG)" stroke="#47220a" stroke-width="1.9"/><path d="M13.5 15.2Q18 17.5 22.5 15.2" fill="none" stroke="#a6281c" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="15" cy="21" rx="2.1" ry="3.8" fill="#fff7cc" fill-opacity=".48" transform="rotate(-14 15 21)"/></svg>`
+ // The ability symbols: brush drawings in one row (art/ability-ink.webp, order in tools/cut-ability-ink.py),
+ // painted in the colour of the text around them. Slot ids 5 to 13 and 15 to 17 follow the same order.
+ const ink=n=>'<i class="ink" aria-hidden="true" style="--n:'+n+'"></i>'
+ const INK={stone:0,brew:1,plus:14},slotInk=k=>k<14?k-3:k-4
 
  field.insertAdjacentHTML('beforeend',`<div id="crown">
   <div id="staffRow"><div id="staff"><i></i><b></b></div></div>
@@ -21,10 +23,10 @@ const gameHUD=(()=>{
   <div id="taskDetail" hidden><strong></strong><div id="taskBody"></div><div id="raftList" hidden><b>Raft Materials</b></div><small id="kitHint"></small><div id="taskActions"></div></div>
  </div>
  <div id="diamondHud" aria-label="Combat abilities">
-  <button type="button" class="d-btn d-top" id="dStone" aria-label="Stone form"><span class="d-in">${STONE_SVG}<span class="d-lbl">Stone</span></span></button>
-  <button type="button" class="d-btn d-left" id="dSkill0" aria-label="Ability slot 1"><span class="d-in"><b class="d-glyph">+</b><span class="d-lbl">Equip</span></span></button>
-  <button type="button" class="d-btn d-right" id="dSkill1" aria-label="Ability slot 2"><span class="d-in"><b class="d-glyph">+</b><span class="d-lbl">Equip</span></span></button>
-  <button type="button" class="d-btn d-bottom" id="dBrew" aria-label="Drink brew"><span class="d-in">${BREW_SVG}<span class="d-lbl">Brew 2/2</span></span></button>
+  <button type="button" class="d-btn d-top" id="dStone" aria-label="Stone form"><span class="d-in">${ink(INK.stone)}<span class="d-lbl">Stone</span></span></button>
+  <button type="button" class="d-btn d-left" id="dSkill0" aria-label="Ability slot 1"><span class="d-in"><b class="d-glyph">${ink(INK.plus)}</b><span class="d-lbl">Equip</span></span></button>
+  <button type="button" class="d-btn d-right" id="dSkill1" aria-label="Ability slot 2"><span class="d-in"><b class="d-glyph">${ink(INK.plus)}</b><span class="d-lbl">Equip</span></span></button>
+  <button type="button" class="d-btn d-bottom" id="dBrew" aria-label="Drink brew"><span class="d-in">${ink(INK.brew)}<span class="d-lbl">Brew 2/2</span></span></button>
  </div>
  <div id="jadeRow"></div><div id="choices" hidden></div>`)
 
@@ -107,11 +109,10 @@ const gameHUD=(()=>{
  // Qi skills share the two diamonds with arts and forms, as ids 15 to 17. HabitQi owns
  // their costs and cooldowns. Fighter.normalize must accept these ids.
  const QI=[
-  ['sunder','Sunder Slam','Q','M3 20l7-6 4 5 5-4 10 6-7 6H9z M12 5l4 9 4-12M4 10l6 3m12-1 6-4'],
-  ['pillar','Jade Pillar','E','M9 25V7l6-5 7 5v18l-7 4z M9 7l6 4 7-4 M15 11v18M4 27l4-5m16 0 4 5'],
-  ['decoy','Stone Decoy','R','M4 18Q0 9 7 12Q15 1 24 12Q31 9 27 18Q26 26 16 28Q6 26 4 18ZM9 14q4-2 7 2 3-4 7-2l-1 6-6 4-6-4z M11 17l2 1m7-1-2 1']
- ].map(([key,name,shortcut,path],i)=>({id:15+i,key,name,shortcut,get cost(){return HabitQi.SKILLS[key].cost},
-  icon:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+path+'"/></svg>'}))
+  ['sunder','Sunder Slam','Q'],
+  ['pillar','Jade Pillar','E'],
+  ['decoy','Stone Decoy','R']
+ ].map(([key,name,shortcut],i)=>({id:15+i,key,name,shortcut,get cost(){return HabitQi.SKILLS[key].cost}}))
  const qiSkill=k=>QI.find(q=>q.id===k)
  // Loadout storage keeps the 2 active skill diamonds (left/right, ids 5..13 and 15..17)
  // plus Basic(0) & Stone(14) in the 5-slot array so Fighter.normalize never rejects saved loadouts!
@@ -158,7 +159,8 @@ const gameHUD=(()=>{
    const cur=skillPair[slotIdx]===k,other=skillPair[1-slotIdx]===k
    const qi=qiSkill(k),stuck=other&&!!run.fighter?.locked
    b.disabled=stuck
-   b.textContent=labels[k]+(cur?' ✓':stuck?' · In use':other?' ⇄':qi?' · '+qi.cost+' Qi':'')
+   b.innerHTML=ink(slotInk(k))
+   b.append(labels[k]+(cur?' ✓':stuck?' · In use':other?' ⇄':qi?' · '+qi.cost+' Qi':''))
    const about=qi?QI_ABOUT[qi.key]:k<11?arts[k-5]?.[3]:'Take animal form for 10 seconds.'
    if(about){const s=document.createElement('small');s.textContent=about;b.append(s)}
    b.onclick=()=>{
@@ -242,13 +244,12 @@ const gameHUD=(()=>{
   const free=HabitQi.free(r,q.key)
   return {wait,free,low:!free&&lastQi<q.cost,off:wait>0||!!(r.stone||r.dying||r.cloudTarget||r.animal||r.qiCast)}
  }
- function glyph(node,q,icon){
-  const want=q?q.key:icon
-  if(node.dataset.icon===want)return
-  node.dataset.icon=want
-  if(q)node.innerHTML=q.icon
-  else node.textContent=icon
+ function glyph(node,n){
+  if(node.dataset.icon===''+n)return
+  node.dataset.icon=n
+  node.innerHTML=ink(n)
  }
+ const waitOf=b=>/^\d+s$/.exec(b?.firstChild?.textContent||'')?.[0]   // the seconds an art still has to rest
  function qiSurge(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
    qiBar.animate?.([{boxShadow:'0 0 10px #64ffd6'},{boxShadow:'0 1px 3px #132421ba'}],{duration:360})
@@ -289,8 +290,8 @@ const gameHUD=(()=>{
    if(animal){
     const src=el('skills').children[i]
     const move=forms72[r.animal.i]?.[4+i]?.[0]||'Skill'
-    glyph(glyphEl,null,src?.firstChild?.textContent||'✦')
-    text(lblEl,move)
+    glyph(glyphEl,8+r.animal.i)
+    text(lblEl,r.animal.cd[i]>0?Math.ceil(r.animal.cd[i])+'s':move)
     btn.classList.remove('qiLow')
     btn.disabled=!!src?.disabled
     btn.dataset.ability=move
@@ -299,8 +300,8 @@ const gameHUD=(()=>{
     const empty=k===null||!!requirement(k)
     const q=empty?null:qiSkill(k),view=q&&qiView(r,q)
     const src=!empty&&!q?el('skills').children[k-5]:null
-    glyph(glyphEl,q,empty?'+':(src?.firstChild?.textContent||'✦'))
-    text(lblEl,empty?'Equip':q?(view.wait?view.wait+'s':view.free?'Free':q.cost+' Qi'):labels[k])
+    glyph(glyphEl,empty?INK.plus:slotInk(k))
+    text(lblEl,empty?'Equip':q?(view.wait?view.wait+'s':view.free?'Free':q.cost+' Qi'):waitOf(src)||labels[k])
     btn.disabled=q?view.off:!!src?.disabled
     btn.classList.toggle('qiLow',!!view?.low)
     btn.setAttribute('aria-label',empty?'Ability slot '+(i+1)+', empty':labels[k]+(q?', '+(view.free?'free this time':q.cost+' Qi'):''))
@@ -308,7 +309,7 @@ const gameHUD=(()=>{
     // Sync Bird's-Eye Map quick-equip buttons
     const mapBtn=row.children[i]?.firstChild
     if(mapBtn){
-     glyph(mapBtn.firstChild,q,empty?'+':(src?.firstChild?.textContent||'✦'))
+     glyph(mapBtn.firstChild,empty?INK.plus:slotInk(k))
      text(mapBtn.children[1],empty?'Slot '+(i+1):labels[k])
      text(mapBtn.lastChild,empty?'Tap to equip':'Tap to swap')
     }
@@ -317,7 +318,7 @@ const gameHUD=(()=>{
  }
 
  return {
-  loadout:current,qiSkills:QI,
+  loadout:current,qiSkills:QI,ink,slotInk,
   // Puts a skill into an empty slot; never replaces one the player chose.
   lend(k){const i=skillPair.findIndex(s=>s===null||!!requirement(s));if(i>=0&&!skillPair.includes(k)){skillPair[i]=k;savePair();stamp=''}},
   live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,

@@ -704,8 +704,8 @@ function drawOffer(r,q,x,y){
  }
  if(r.offered===r.wave){c.restore();return}   // his card is open: his name is on it already
  const by=y-(ROLE_FOLK[OFFER_BODY[r.wave]?.[0]]?116:71)+Math.sin(r.time*3)*3
- circle(x,by,15,'#422815');c.lineWidth=2;circle(x,by,15,'#ffd166',true)
- c.textAlign='center';c.font='bold 20px system-ui';c.fillStyle='#ffe294';c.fillText('!',x,by+7)
+ c.fillStyle='#b3261e';c.strokeStyle='#fdf0cd';c.lineWidth=2;c.beginPath();c.roundRect(x-14,by-14,28,28,6);c.fill();c.stroke()   // a red seal
+ c.textAlign='center';c.font='bold 20px system-ui';c.fillStyle='#fdf0cd';c.fillText('!',x,by+7)
  mapLabel(x,y+23,storySpeaker(r)[0],'#ffe7ac')
  c.restore()
 }
@@ -1813,9 +1813,9 @@ function storyNote(r,h){
   else lines[lines.length-1]=line
  }
  const y=h-86-lines.length*17-40
- c.fillStyle='#10201ce6';c.beginPath();c.roundRect(16,y,368,44+lines.length*17,12);c.fill()
- c.fillStyle='#ffdc92';c.font='bold 13px system-ui';c.fillText('◆ '+title,30,y+20,335)
- c.fillStyle='#fff9ee';c.font='13px system-ui'
+ c.fillStyle='#f0dfb4';c.beginPath();c.roundRect(16,y,368,44+lines.length*17,6);c.fill();c.strokeStyle='#33200f';c.lineWidth=1.5;c.stroke()
+ c.fillStyle='#a0231b';c.font='bold 13px system-ui';c.fillText('◆ '+title,30,y+20,335)
+ c.fillStyle='#33200f';c.font='13px system-ui'
  lines.forEach((l,i)=>c.fillText(l,30,y+40+i*17));c.restore()
 }
 function toggleMap(){
@@ -2036,11 +2036,12 @@ function folkView(m,r,cy){
   if(x<tw/2+3||x>397-tw/2||y<94||y>gameHUD.height-17)continue
   if(ask||!drawn){
    const R=drawn?13:20,by=y-head+(drawn?Math.sin((r.time||0)*3)*2:0)
-   c.fillStyle='#16241beb';c.beginPath();c.arc(x,by,R,0,7);c.fill()
-   c.strokeStyle=ask?'#ffd35c':'#8fe9d6';c.lineWidth=2.5;c.stroke()
-   c.fillStyle=ask?'#ffd35c':'#8fe9d6';c.font='bold '+(drawn?15:18)+'px system-ui';c.fillText(ask?'!':'…',x,by+(drawn?5.5:6))
+   // A red seal for something to do, paper for somebody already helped
+   c.fillStyle=ask?'#b3261e':'#f3e3b8';c.beginPath();c.roundRect(x-R,by-R,R*2,R*2,6);c.fill()
+   c.strokeStyle=ask?'#fdf0cd':'#33200f';c.lineWidth=2;c.stroke()
+   c.fillStyle=ask?'#fdf0cd':'#33200f';c.font='bold '+(drawn?15:18)+'px system-ui';c.fillText(ask?'!':'…',x,by+(drawn?5.5:6))
   }
-  c.font='bold 11px system-ui';c.fillStyle='#16241bcc';const ty=clearOfWukong(x,y+16.5,tw,17)-8.5;c.beginPath();c.roundRect(x-tw/2,ty,tw,17,7);c.fill();c.fillStyle='#ffe8b1';c.fillText(people[o.who].name,x,ty+12)
+  c.font='bold 11px system-ui';c.fillStyle='#f3e3b8f2';const ty=clearOfWukong(x,y+16.5,tw,17)-8.5;c.beginPath();c.roundRect(x-tw/2,ty,tw,17,4);c.fill();c.strokeStyle='#33200f';c.lineWidth=1.1;c.stroke();c.fillStyle='#33200f';c.fillText(people[o.who].name,x,ty+12)
  }
  if(has(64)&&!has(65)){
   const x=f.net.x+ox,y=f.net.y+oy
@@ -5752,8 +5753,9 @@ function mapLabel(x,y,text,color='#ffe69d'){
  const lines=labelLines(text,370),w=Math.max(...lines.map(l=>c.measureText(l).width))+20
  x=Math.min(395+gameHUD.wing-w/2,Math.max(5-gameHUD.wing+w/2,x))
  {const h=7+16*lines.length;y=clearOfWukong(x,y-14+h/2,w,h)+14-h/2}
- c.fillStyle='#16241beb';c.beginPath();c.roundRect(x-w/2,y-14,w,7+16*lines.length,9);c.fill()
- c.fillStyle=color;lines.forEach((l,i)=>c.fillText(l,x,y+2+16*i));c.restore()
+ // A slip of paper with ink. The callers' light colours were for the old dark label.
+ c.fillStyle='#f3e3b8f2';c.beginPath();c.roundRect(x-w/2,y-14,w,7+16*lines.length,4);c.fill();c.strokeStyle='#33200f';c.lineWidth=1.2;c.stroke()
+ c.fillStyle='#33200f';lines.forEach((l,i)=>c.fillText(l,x,y+2+16*i));c.restore()
 }
 // Break a label that is wider than the screen, at a dot if there is one, otherwise between words.
 function labelLines(text,max){
@@ -7193,8 +7195,8 @@ function watchResolution(){
 watchResolution()
 function codex(){
  if(active)pauseFight()
- const guide='<section class="codexCard"><small class="codexTag">SEVENTY-TWO FORMS</small><h3>72 Transformations</h3><p>Each new form lasts 10 seconds and shares an 18-second cooldown in normal play. Tap Return to change back.</p><div class="codexGrid">'+forms72.map(([name,st,n,color,...mvs])=>'<article class="codexTile"><div class="codexTileHead"><b>'+name+'</b><span>'+names[st]+' · '+n+' habits</span></div>'+mvs.map(([label,text])=>'<p><strong>'+label+'</strong> — '+text+'</p>').join('')+'</article>').join('')+'</div></section>'
- const artsHtml='<section class="codexCard"><small class="codexTag">IMMORTAL TECHNIQUES</small><h3>Wukong’s Arts</h3><p class="codexSub">'+(freeMode?'Choose a higher form to unlock more powers. Challenge uses normal health and cooldowns.':'Reach the listed stage and habit count. Cooldowns reset each level.')+'</p><div class="codexGrid"><article class="codexTile"><div class="codexTileHead"><b>Stone Form</b><span>Starter · 12s CD</span></div><p>Block all damage for 3 seconds. Tap again to break free.</p></article>'+arts.map(([icon,name,title,desc,n,cd],i)=>'<article class="codexTile"><div class="codexTileHead"><b>'+icon+' '+title+'</b><span>'+names[requiredStage[i]]+' · '+n+' habits · '+cd+'s CD</span></div><p>'+desc+'</p></article>').join('')+'</div></section>'
+ const guide='<section class="codexCard"><small class="codexTag">SEVENTY-TWO FORMS</small><h3>72 Transformations</h3><p>Each new form lasts 10 seconds and shares an 18-second cooldown in normal play. Tap Return to change back.</p><div class="codexGrid">'+forms72.map(([name,st,n,color,...mvs],i)=>'<article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(8+i)+' '+name+'</b><span>'+names[st]+' · '+n+' habits</span></div>'+mvs.map(([label,text])=>'<p><strong>'+label+'</strong> — '+text+'</p>').join('')+'</article>').join('')+'</div></section>'
+ const artsHtml='<section class="codexCard"><small class="codexTag">IMMORTAL TECHNIQUES</small><h3>Wukong’s Arts</h3><p class="codexSub">'+(freeMode?'Choose a higher form to unlock more powers. Challenge uses normal health and cooldowns.':'Reach the listed stage and habit count. Cooldowns reset each level.')+'</p><div class="codexGrid"><article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(0)+' Stone Form</b><span>Starter · 12s CD</span></div><p>Block all damage for 3 seconds. Tap again to break free.</p></article>'+arts.map(([icon,name,title,desc,n,cd],i)=>'<article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(2+i)+' '+title+'</b><span>'+names[requiredStage[i]]+' · '+n+' habits · '+cd+'s CD</span></div><p>'+desc+'</p></article>').join('')+'</div></section>'
  popup('<div class="codexModal"><h2>Road to the Boss</h2><section class="codexCard"><p>Explore the mountain and follow ten story quests. Battles are game trials inspired by the novel. Choose blessings after stages 5 and 10 — the boss blessing lasts through the next level, and your health carries forward.</p><div class="codexChips"><span>Tap: Basic Combo</span><span>Hold: Heavy Slam</span><span>Drag: Dodge Roll</span><span>Enrage at 50% HP</span></div></section>'+loreGuide()+guide+artsHtml+'</div>')
 }
 function protection(f){
