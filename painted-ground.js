@@ -12,6 +12,7 @@ window.PaintedGround=(()=>{
  const MOSS=.34                 // share of the edge that has lit moss on it
  const TUFTS=.42                // how often grass blades stand over the edge
  const FLECKS=9                 // extra blades, flowers and pebbles in each 128 square of grass
+ const CLUMPS=[190,.22]         // how wide their clumps are, and how rare (-1 everywhere, 1 nowhere); the rest of the grass stays calm
  // =========================
  // Pictures that arrive late: the ground is painted again, in steps.
  const load=src=>{const i=SeaMemory.image();i.onload=()=>{if(ready()&&run?.land?.wild&&!run.ravine)repaintGround(run.land,()=>true)};i.src=src;return i}
@@ -21,7 +22,7 @@ window.PaintedGround=(()=>{
  // The four grounds of the mountain. `road` is its surface, `deep` a colour laid over it, `rim` the darker edge.
  const LOOKS={
   earth:{ground:lawn,road:earth,rim:RIM_EARTH,ink:INK,shade:'#2f4d20'},
-  gorge:{ground:lawn,dark:'#b4c8b8',road:earth,deep:'#d6c79c',rim:'#7d5a34',ink:'#40351ccc',shade:'#1d3a1c'},
+  gorge:{ground:lawn,dark:'#8fb9b4',road:earth,deep:'#d6c79c',rim:'#7d5a34',ink:'#40351ccc',shade:'#1d3a1c'},
   'Pine Terrace':{ground:frost,road:paving,rim:'#5d6562',ink:'#3a4340cc',shade:'#33503f',cold:true},
   'Northern Ravine':{ground:snowfield,road:snowfield,deep:'#e2d6c4',rim:'#94867a',ink:'#776b60b8',shade:'#6f8ba8',cold:true,snow:true}
  }
@@ -164,6 +165,7 @@ window.PaintedGround=(()=>{
   for(let a=Math.floor(X/128)-1;a<X/128+5;a++)for(let b=Math.floor(Y/128)-1;b<Y/128+5;b++)for(let k=0;k<(L.snow?2:L.cold?4:FLECKS);k++){
    const x=(a+hash(a,b,k*4+10))*128,y=(b+hash(a,b,k*4+11))*128,t=hash(a,b,k*4+12),q=hash(a,b,k*4+13)
    if(x<X-14||x>X+526||y<Y-14||y>Y+526)continue
+   if(!L.cold&&drift(x/CLUMPS[0],y/CLUMPS[0],55)<CLUMPS[1])continue
    if(t<.62)blades(g,x,y,q,L.snow?'#8f6c3caa':L.cold?'#3f5c4caa':q<.7?'#22381acc':L.dark?'#a9c46a99':'#dfe48a99')
    else if(t<.9){
     if(L.cold)continue
@@ -206,7 +208,7 @@ window.PaintedGround=(()=>{
    if(t<.18*MOSS&&drift(x/110,y/110,77)>-.2){
     const [mx,mw,mh]=TUFT[Math.floor(hash(a,b,22)*TUFT.length)],k=Math.min(.3+hash(a,b,23)*.16,60/mw)   // no wider than EDGE allows
     const off=Math.abs(u)*mw*k/2+Math.abs(v)*mh*k/2-6   // it lies on the grass and only its tip touches the road
-    g.save();g.translate(x+u*off,y+v*off);if(hash(a,b,24)<.5)g.scale(-1,1);g.drawImage(moss,mx,0,mw,mh,-mw*k/2,-mh*k/2,mw*k,mh*k);g.restore()
+    g.save();g.translate(x+u*off,y+v*off);if(L.dark)g.globalAlpha=.4;if(hash(a,b,24)<.5)g.scale(-1,1);g.drawImage(moss,mx,0,mw,mh,-mw*k/2,-mh*k/2,mw*k,mh*k);g.restore()
    }else if(t>1-.3*TUFTS)blades(g,x+u*2-3,y+v*2+2,hash(a,b,25),'#2c4a1cdd')
    else if(t>.7&&t<.72)stone(g,x-u*7,y-v*7,2+hash(a,b,26)*2.4)
    if(++n%60===0)yield
