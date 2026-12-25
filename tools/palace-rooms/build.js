@@ -1,6 +1,6 @@
 // The six rooms of the Dragon Palace, drawn as SVG in map steps (400 by 800) over painted pieces. Run cut.py first, then node tools/palace-rooms/build.js [room]
 const fs=require('fs'),{chromium}=require('playwright'),DIR='/tmp/palace-rooms/',ART=require('path').join(__dirname,'../../art/')
-const R={lamp:110/292,coral:251/255,fan:251/243,reef:227/226,banner:157/287,clam:386/350,palace:845/846,library:579/443,queen:690/449,guards:368/345,gate:681/392,sword:116/282,fork:115/293,halberd:126/308,stand:115/120,rack:277/300,chest:239/243,spire:185/313,rocks:287/204,weed:231/265,turtle:238/382,dragonpillar:138/422,pillar:96/420,curtain:220/413,lattice:157/349,moon:322/323,pearl:96/344,tall:237/365,low:253/175,chimes:186/298,cabinet:179/341,burner:138/161,banquet:502/174,desk:318/152,cushion:197/116,vase:143/305,planter:183/243,armour:163/319}
+const R={lamp:110/292,coral:251/255,fan:251/243,reef:227/226,banner:157/287,clam:386/350,palace:845/846,library:579/443,queen:690/449,guards:368/345,gate:681/392,sword:116/282,fork:115/293,halberd:126/308,stand:115/120,rack:277/300,chest:239/243,spire:185/313,rocks:287/204,weed:231/265,turtle:238/382,dragonpillar:138/422,pillar:96/420,curtain:220/413,lattice:157/349,moon:322/323,pearl:96/344,tall:237/365,low:253/175,chimes:186/298,cabinet:179/341,burner:138/161,banquet:502/174,desk:318/152,cushion:197/116,vase:143/305,planter:194/292,armour:163/319,ramparts:634/426,kelppot:162/432,fish:318/150,buns:280/168,peaches:192/178,pot:190/180}
 const defs=`<defs>
 <filter id="w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="tx" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".014 .02" numOctaves="4" seed="9"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .16  0 0 0 0 .1  1.5 0 0 0 -.62"/></filter>
@@ -34,12 +34,16 @@ const seal=(y,d=124)=>`<ellipse cx="202" cy="${y+3}" rx="${d*.51}" ry="${d*.5}" 
 const rug=(x,y,W,H)=>`<rect x="${x+2}" y="${y+3}" width="${W}" height="${H}" fill="#2b1d14" opacity=".4" style="filter:blur(2px)"/><image href="rug.png" x="${x}" y="${y}" width="${W}" height="${H}" preserveAspectRatio="none" style="filter:saturate(.75)"/><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="none" stroke="#2b1d14" stroke-width="1.25" filter="url(#w)"/>`
 const rooms={
  0(){ // the open court: each side door is its own small house, the way to the throne is the great hall
+  const way=(d,fill)=>`<path d="${d}" fill="${fill}" class="o"/>`,WALK='M176 262H224V712H176Z',WAYS=['M38 394H178V422H38Z','M222 394H362V422H222Z','M38 584H178V612H38Z','M222 584H362V612H222Z']
+  // a house stands against the side wall, its steps on the path that leads to it
+  const house=(k,x,y,H)=>shade(x,y-1,H*R[k]*.52,9,.55)+shade(x+(x<200?10:-10),y+4,H*R[k]*.46,6,.35)+thing(k,x,y,H,0,1)
   return `<rect width="400" height="800" fill="#2f7a84"/><image href="sea.png" x="-60" y="-60" width="520" height="360" preserveAspectRatio="none"/><rect width="400" height="250" fill="#0c4250" opacity=".18"/>`+
   floor.replace(/<rect[^>]*>/,'')+shade(200,256,140,9,.5)+thing('palace',200,262,322,0,1)+
-  w('<path d="M176 262H224V712H176Z" fill="#e0d6ba" class="o"/><path d="M176 300H224M176 335H224M176 372H224M176 410H224M176 590H224M176 628H224M176 668H224M200 262V300M192 300V335M206 335V372M196 372V410M204 590V628M194 628V668M203 668V712" class="i"/>')+
-  sides+seal(500,96)+
-  thing('library',84,366,88)+thing('queen',316,366,80,1)+thing('guards',80,550,96)+thing('gate',324,552,70)+
-  both('lamp',150,300,70)+both('planter',46,692,76)+exit},
+  w(WAYS.concat(WALK).map(d=>way(d,'#e0d6ba')).join('')+WAYS.map(d=>`<path d="${d}" fill="#e0d6ba"/>`).join('')+WAYS.map(d=>{const [x,y]=d.match(/\d+/g).map(Number);return `<path d="M${x<200?`${x} ${y}H176M${x} ${y+28}H176`:`224 ${y}H362M224 ${y+28}H362`}" fill="none" class="o"/>`+`<path d="M${x+34} ${y}v28M${x+72} ${y}v28M${x+108} ${y}v28" class="i"/>`}).join('')+
+  '<path d="M176 300H224M176 335H224M176 366H224M176 450H224M176 560H224M176 640H224M176 676H224M200 262V300M192 300V335M206 335V366M196 366V394M204 612V640M194 640V676M203 676V712" class="i"/>')+
+  sides+seal(504,82)+
+  house('library',79,398,124)+house('queen',326,398,112)+house('guards',80,588,149)+`<rect x="322" y="528" width="28" height="50" fill="#0c4250"/>`+house('ramparts',338,588,118).replace('<image href="ramparts','<image style="filter:brightness(.93) saturate(1.15)" href="ramparts')+
+  both('lamp',160,300,70)+both('planter',46,696,76)+exit},
  1(){ // the throne is a giant clam
   return ground('teal','brightness(1.12) saturate(.9)')+wall()+alcove(122,156)+beam+
   thing('lattice',69,176,128,0,1)+thing('lattice',331,176,128,0,1)+dragons(22,378)+cols(122,278)+skirt+
@@ -61,8 +65,8 @@ const rooms={
  4(){
   return ground('rose','saturate(.72) brightness(1.02)')+wall()+beam+`<clipPath id="cc"><circle cx="200" cy="141" r="72"/></clipPath><g clip-path="url(#cc)">${pic('sea',60,50,280,190)}<rect x="100" y="40" width="200" height="200" fill="#0c4250" opacity=".18"/><image href="spire.png" x="130" y="118" width="52" height="88"/><image href="rocks.png" x="206" y="170" width="68" height="48"/><image href="reef.png" x="168" y="172" width="42" height="42"/></g>`+
   pic('moon',104,42,192,192)+dragons(22,378)+thing('curtain',84,238,206,0,1)+thing('curtain',316,238,206,1,1)+skirt+
-  sides+shade(200,264,86,6,.4)+pic('banquet',114,206,172,60)+rug(140,330,120,164)+
-  [[366,1],[520,0]].map(([y])=>shade(64,y+30,50,5)+pic('banquet',14,y-8,100,38)+shade(338,y+30,50,5)+`<g transform="translate(386 ${y-8}) scale(-1 1)">${pic('banquet',0,0,100,38)}</g>`+both('cushion',42,y+62,24)+both('cushion',88,y+62,24)).join('')+
+  sides+shade(200,264,86,6,.4)+pic('banquet',114,206,172,60)+thing('fish',200,222,24,0,1)+thing('buns',152,222,25,0,1)+rug(140,330,120,164)+
+  [[366,1],[520,0]].map(([y])=>shade(64,y+30,50,5)+pic('banquet',14,y-8,100,38)+shade(338,y+30,50,5)+`<g transform="translate(386 ${y-8}) scale(-1 1)">${pic('banquet',0,0,100,38)}</g>`+both(y>400?'buns':'fish',50,y+(y>400?2:1),y>400?17:14).replace(/<ellipse[^>]*>/g,'')+both(y>400?'fish':'pot',76,y+2,y>400?14:18).replace(/<ellipse[^>]*>/g,'')+both('cushion',42,y+62,24)+both('cushion',88,y+62,24)).join('')+
   both('planter',48,696,76)+exit},
  5(){ // the top of the wall, with the deep behind it
   const cren=(y,n,W)=>{let s='';for(let i=0;i<n;i++)s+=`<path d="M${-6+i*W} ${y}h${W*.62}v24h${-W*.62}z" fill="#cfc5a6" class="o"/><path d="M${-6+i*W} ${y}h${W*.62}v6h${-W*.62}z" fill="#e0d6ba" class="o"/>`;return s}
@@ -74,7 +78,7 @@ const rooms={
   `<rect y="262" width="400" height="14" fill="#2b1d14" opacity=".3" filter="url(#bl)"/>`+
   thing('dragon',104,209,74,1,1)+thing('dragon',296,209,74,0,1)+thing('banner',200,272,74,0,1)+
   w(`<path d="M-6 262H18V712H-6Z" fill="#cfc5a6" class="o"/><path d="M382 262H406V712H382Z" fill="#cfc5a6" class="o"/>`+edge(-6)+edge(380))+
-  seal(500)+both('burner',50,372,58)+both('halberd',50,488,90)+both('lamp',46,606,86)+both('planter',48,694,74)+exit},
+  seal(500)+both('burner',50,372,58)+both('halberd',50,488,90)+both('lamp',46,606,86)+both('kelppot',48,694,82)+exit},
 }
 R.dragon=1.2551020408163265
 ;(async()=>{const b=await chromium.launch(),want=process.argv.slice(2)
@@ -82,4 +86,4 @@ R.dragon=1.2551020408163265
   const f=DIR+'room-'+k+'.html';fs.writeFileSync(f,`<!doctype html><style>body{margin:0}</style><svg xmlns="http://www.w3.org/2000/svg" width="887" height="1774" viewBox="0 0 400 800">${defs}${rooms[k]()}<g style="mix-blend-mode:multiply" opacity=".5"><rect width="400" height="800" filter="url(#tx)"/></g></svg>`)
   const p=await b.newPage({viewport:{width:887,height:1774}});await p.goto('file://'+f);await p.waitForTimeout(700);await p.screenshot({path:DIR+'room-'+k+'.png'})}))
  await b.close()
- require('child_process').execFileSync('python3',['-c',`from PIL import Image\nimport sys\nfor k in sys.argv[1:]:Image.open('${DIR}room-'+k+'.png').convert('RGB').save('${ART}room-'+k+'.webp',quality=90,method=6)`,...(want.length?want:Object.keys(rooms))])})()
+ require('child_process').execFileSync('python3',['-c',`from PIL import Image\nimport sys\nfor k in sys.argv[1:]:Image.open('${DIR}room-'+k+'.png').convert('RGB').save('${ART}palace-room-'+k+'.webp',quality=90,method=6)`,...(want.length?want:Object.keys(rooms))])})()

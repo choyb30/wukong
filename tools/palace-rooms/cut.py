@@ -1,5 +1,5 @@
 # Cuts the pieces for the six palace rooms into /tmp/palace-rooms, in the colours of the matched palace sheets.
-# Order: python3 tools/palace-rooms/cut.py, then node tools/palace-rooms/build.js (writes art/room-0 to 5).
+# Order: python3 tools/palace-rooms/cut.py, then node tools/palace-rooms/build.js (writes art/palace-room-0 to 5).
 import os
 ART=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..','art'))+'/'
 os.makedirs('/tmp/palace-rooms',exist_ok=True);os.chdir('/tmp/palace-rooms')
@@ -75,10 +75,15 @@ def sheet(file,names,least=900):
         x,y,w,h,_=s[i];b=[max(0,y-2),y+h+2,max(0,x-2),x+w+2];q=a[b[0]:b[1],b[2]:b[3]].astype(np.float32)
         al=np.float32(m[b[0]:b[1],b[2]:b[3]]);al=cv2.resize(al,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC);al=np.clip((cv2.GaussianBlur(al,(0,0),1.4)-.5)*2.4,0,1)
         q=np.clip(cv2.resize(q,None,fx=2,fy=2,interpolation=cv2.INTER_LANCZOS4),0,255)
-        spill=np.clip(np.minimum(q[...,0],q[...,2])-q[...,1]-(26 if k=='planter' else 4),0,None);near=cv2.dilate(np.float32(al<.6),np.ones((21,21)));q[...,0]-=spill*near;q[...,2]-=spill*near   # magenta left on the edges
+        spill=np.clip(np.minimum(q[...,0],q[...,2])-q[...,1]-4,0,None);near=cv2.dilate(np.float32(al<.6),np.ones((21,21)));q[...,0]-=spill*near;q[...,2]-=spill*near   # magenta left on the edges
         Image.fromarray(np.dstack([np.uint8(q),np.uint8(al*255)])).save(k+'.png');print(k,w,h)
 sheet('room-walls.jpg',dict(dragonpillar=(105,240),pillar=(245,240),curtain=(400,150),lattice=(625,220),moon=(740,370),beam=(260,500),wallpiece=(260,660),steps=(720,690),pearl=(985,600)))
-sheet('room-furniture.jpg',dict(tall=(145,220),low=(400,330),chimes=(625,380),cabinet=(810,230),burner=(985,320),banquet=(270,500),desk=(180,700),cushion=(455,715),vase=(620,700),planter=(790,710),armour=(975,620)))
+sheet('room-furniture.jpg',dict(tall=(145,220),low=(400,330),chimes=(625,380),cabinet=(810,230),burner=(985,320),banquet=(270,500),desk=(180,700),cushion=(455,715),vase=(620,700),armour=(975,620)))
+sheet('room-extras.jpg',dict(ramparts=(100,250),planter=(780,430),kelppot=(975,430),fish=(185,700),buns=(460,720),peaches=(755,720),pot=(965,670)))
+# magenta left on the edges of the older buildings and props
+for k in ('palace','library','queen','guards','gate','lamp','banner','fork','rack','halberd','chest','dragon','clam'):
+    q=np.asarray(Image.open(k+'.png').convert('RGBA')).astype(np.float32);near=cv2.dilate(np.float32(np.pad(q[...,3],1)<150),np.ones((9,9)))[1:-1,1:-1]
+    spill=np.clip(np.minimum(q[...,0],q[...,2])-q[...,1],0,None)*near;q[...,0]-=spill;q[...,2]-=spill;Image.fromarray(np.uint8(q)).save(k+'.png')
 a=np.asarray(Image.open(S+'room-floors.jpg').convert('RGB'))
 for k,(x0,y0,x1,y1,mx,my) in dict(wood=(57,11,484,389,0,1),slate=(550,11,1064,389,1,1),rose=(69,470,471,740,0,0),teal=(631,507,983,702,0,0)).items():
     t=a[y0:y1,x0:x1]   # cut on the joints, or mirrored, so that it repeats without a seam

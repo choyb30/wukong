@@ -305,15 +305,15 @@ const DragonSea=(()=>{
  // ---- The six rooms inside (pictures from tools/palace-rooms/) ----
  // x, y in a room of 400 by 800. doors: [x, y, room, name]. see: [x, y, words on the button, what he finds].
  const ROOMS=['Grand Courtyard','Throne Hall','Armory','Tide-Scroll Library','Banquet Hall','Ramparts']
- const DOORS=[[200,274,1],[88,564,2],[88,380,3],[312,380,4],[316,566,5]]
+ const DOORS=[[200,274,1],[80,604,2],[79,414,3],[326,414,4],[336,604,5]]
  const SEE=[null,[200,322,'Speak to Ao Guang'],[200,311,'Lift the trident','The bronze shaft rises easily. Three jade blades hum in the water. Too light, like everything else down here.'],
   [200,319,'Sound the chimes','Three pearls answer, one after the other. The turtle minister looks up from his scroll, sighs, and goes back to the top of the page.'],
   [200,279,'Taste the tea','Salt at first. Then, somehow, the peaches above the falls.'],[200,305,'Look over the wall','Carved dragon mouths point down into the deep. Whatever they are meant to stop, it is already inside the walls, asleep.']]
  const TOP=[245,310,292,296,260,286],SIDE=[79,76,98,101,117,90],BACK=[200,663]
- const HOUSES=[[30,278,138,368],[262,278,370,368],[30,454,132,552],[260,480,370,554]]   // the four small houses of the courtyard: he walks round them
+ const HOUSES=[[-9,240,166,400],[236,240,409,400],[-9,442,166,590],[245,474,409,590]]   // the four small houses of the courtyard: he walks round them
  const rooms=new Map()
  function room(r,id,from){
-  let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/room-'+id+'.webp';rooms.set(id,im)}
+  let im=rooms.get(id);if(!im){for(const [k,i] of rooms)if(k!==r.room?.id){i.removeAttribute('src');rooms.delete(k)}im=SeaMemory.image();im.src='art/palace-room-'+id+'.webp';rooms.set(id,im)}
   const door=DOORS.find(d=>d[2]===from)
   r.room={id,im,x:door?door[0]+(door[0]<150?26:door[0]>250?-26:0):200,y:door?door[1]+34:id?560:560,out:r.room?.out||{x:r.px,y:r.py+26},from:r.room&&id&&r.room.id===0?0:r.room?.from??-1}
   r.action='';r.travel.auto=false;r.travel.path=null;drag=null;keys.clear();fadeIn=performance.now()
