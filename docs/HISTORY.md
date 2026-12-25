@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## Start camp repainted (on v106)
+Hayden: the herbalist and the cart need new art, then "fix all" for the seven other things found in a scan. New painted Lin (now an old lady, as her text says) and Mei, who breathe, blink and talk when he is near; a real two-wheeled cart; plain iron pot on a tripod with a live fire; notice board; two seats round the fire; a herb garden with a bamboo edge and a drying rack instead of the loose fence; lanterns mirrored; names only show close by; the floating yellow dots are gone. The yard is a little wider. Props can carry their own `feet` for collision.
+
 ## Yellow Springs, first area of the Underworld (v104, 2026-12-24)
 Its own art sheet (art/underworld-springs.webp): lookout terrace, stone-ringed springs, the mirror that shows home, inn yard things, the broken rope. Hard road outlines replaced by brushed edges on the whole map. Steam, incense and drifting spirit money are drawn in code. No quests yet.
 Props now stand square to their path: lanterns and shrines beside a slanting road use a turned drawing (`TURNED`, underworld.js); table, well, wood and cart redrawn straight-on (Hayden's comments on the first picture).

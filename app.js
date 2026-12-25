@@ -2151,7 +2151,7 @@ function cutImage(g,img,sx,sy,sw,sh,x,y,w,h){
 }
 function sprite(g,i,x,y,size,flip){
  const mountain=run?.land?.wild&&!run.subzone
- if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,+i.slice(4),x,y,size)
+ if(typeof i==='string'&&i.startsWith('camp'))return southCamp.art(g,i.slice(4),x,y,size,flip)
  // A length of village fence, tilted to follow the edge of the square: villagerail_0.35
  if(typeof i==='string'&&i.startsWith('villagerail_')){g.save();g.transform(1,+i.slice(12),0,1,x,y);sprite(g,'villagerail',0,0,size);g.restore();return}
  if(typeof i==='string'){
@@ -2174,7 +2174,7 @@ function sprite(g,i,x,y,size,flip){
  }
  if(!grove.naturalWidth)return
  const rect=props[i],w=size*rect[2]/rect[3]
- if(mountain&&i!==8)return MountainRender.prop(g,grove,i,rect[0],rect[1],rect[2],rect[3],x,y,w,size,false)
+ if(mountain&&i!==8)return MountainRender.prop(g,grove,i,rect[0],rect[1],rect[2],rect[3],x,y,w,size,i===7&&flip)
  cutImage(g,grove,...rect,x-w/2,y-size,w,size)
 }
 const unitsPerMetre=12,edge=Math.sqrt(5000000)*unitsPerMetre
@@ -3516,7 +3516,7 @@ function* paintTrail(g,X,Y,path,pen,noise,biomeOf,blendTile,spurs,routes,wild,ma
  }
  pen.lineWidth=125
 }
-const propSolid={home_farm:.46,home_cabin:.46,home_lodge:.42,home_inn:.36,home_temple:.4,home_shelter:.42,snow_farm:.46,snow_cabin:.46,snow_lodge:.42,snow_inn:.36,snow_temple:.4,snow_shelter:.42,snow_hall:.42,snow_pavilion:.3,snow_pagoda:.26,snow_shrine:.3,snow_tent:.42,snow_lean:.4,pine_twist:.12,pine_tall:.08,pine_wide:.16,snow_pine_twist:.12,snow_pine_tall:.08,snow_pine_wide:.16,willow_old:.12,willow_slim:.09,willow_lean:.12,wood_log:.5,wood_stump:.45,rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,camp0:.35,camp3:.36,camp4:.22,camp5:.34,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
+const propSolid={home_farm:.46,home_cabin:.46,home_lodge:.42,home_inn:.36,home_temple:.4,home_shelter:.42,snow_farm:.46,snow_cabin:.46,snow_lodge:.42,snow_inn:.36,snow_temple:.4,snow_shelter:.42,snow_hall:.42,snow_pavilion:.3,snow_pagoda:.26,snow_shrine:.3,snow_tent:.42,snow_lean:.4,pine_twist:.12,pine_tall:.08,pine_wide:.16,snow_pine_twist:.12,snow_pine_tall:.08,snow_pine_wide:.16,willow_old:.12,willow_slim:.09,willow_lean:.12,wood_log:.5,wood_stump:.45,rock_round:.42,rock_trio:.5,rock_spike:.38,rock_slab:.55,rock_lean:.4,rock_pile:.48,rock_crag:.36,rock_ledge:.5,rock_spire:.28,cherry:.12,pine:.12,peach:.12,bamboo:.14,rock:.4,fernrock:.4,flowerrock:.36,well:.4,firewood:.4,log:.45,shrine:.45,lantern:.14,fence:.35,dummy:.2,dummy2:.2,rack:.35,table:.4,wall:.55,gate:.45,signpost:.08,env_peach:.12,env_cherry:.12,env_willow:.12,env_bamboogrove:.14,env_redpine:.12,env_cypress:.12,env_dwarfpine:.14,env_terracewall:.38,env_wisteriarock:.35,env_mossboulder:.36,env_cliffedge:.38,env_bamboofence:.32,env_stonelantern:.18,env_graniterock:.36,env_stele:.22,env_barricade:.34,env_pier:.34,snow_redpine:.12,snow_cypress:.12,snow_dwarfpine:.14,snow_graniterock:.36,snow_stele:.22,snow_stonelantern:.18,snow_barricade:.34}
 const solidSize={0:.16,1:.16,2:.16,3:.14,4:.32,6:.36,7:.1}
 function mapBuild(level,forts=false){
  let seed=(level+941)*48611
@@ -3906,6 +3906,7 @@ function mapBuild(level,forts=false){
    if(o.pv&&window.PeachValley){PeachValley.blocks(o,list);continue}
    if(o.mv){MonkeyVillage.blocks(o,list);continue}
    if(o.fort){FortArt.blocks(o,list);continue}if(o.walkable)continue
+   if(o.feet){for(const [dx,dy,R] of o.feet)list.push({x:o.x+dx,y:o.y+dy,r:R});continue}
    const k=typeof o.kind==='string'?propSolid[o.kind]:o.kind>=9&&o.kind!==24?.28:solidSize[o.kind]
    if(o.kind==='snow_yardwall'){for(let n=-3;n<=3;n++)list.push({x:o.x+n*22,y:o.y-6,r:11})
    }else if(o.kind==='snow_yardside'){for(let n=0;n<4;n++)list.push({x:o.x,y:o.y-6-n*20,r:11})
@@ -9589,7 +9590,23 @@ grove.onload=()=>{if(run?.land)run.land.tiles.clear();paint()};valleys.onload=()
 // Southern Foothills. Fixed sites share the map's layout cache. Temporary quest
 // state lives on the run. Only story inventory and the checkpoint are written.
 const southCamp=(()=>{
- const sheet=asset('art/foothill-camp.webp')
+ const sheet=asset('art/foothill-camp.webp'),things=asset('art/start-camp.webp')   // plants and menu icons; people and camp things (tools/cut-start-camp.py)
+ // START CAMP TUNING (map units, from the spot where the game starts; Wukong is about 70 tall)
+ const YARD={x:-160,y:672,rx:196,ry:162}     // the trodden yard
+ const PEOPLE=91                             // height of Lin and Mei
+ const NEAR=150                              // how close Wukong is when they look up and talk
+ // What stands there: [what, across, down, height, mirrored]. A foot is a spot he cannot walk through: [across, down, size].
+ const THINGS=[
+  ['garden',-398,528,62],['rack',-306,512,74],                       // Lin's herb garden and her drying rack, behind her
+  ['cart',-306,742,122],                                             // Mei's cart, Mei beside it
+  ['bench',8,726,36],['bench',10,640,36,true]                        // two seats turned to the fire
+ ]
+ const FEET={garden:[[-34,-14,17],[0,-14,17],[34,-14,17],[-24,-42,17],[24,-42,17]],rack:[[-24,-6,9],[0,-6,9],[24,-6,9]],
+  cart:[[-42,-12,17],[-14,-12,17],[14,-12,17],[42,-12,17]],bench:[[-16,-8,9],[0,-10,9],[16,-14,9]],
+  pot:[[0,-10,22]],board:[[-22,-5,8],[0,-5,8],[22,-5,8]],lin:[[0,-4,11]],mei:[[0,-4,11]]}
+ // ========================
+ const CUT={cart:[0,624,452,366],pot:[456,624,202,252],board:[662,624,226,252],bench:[0,994,197,108],rack:[201,994,229,222],garden:[434,994,320,186]}
+ const ROW={lin:0,mei:1}
  const names=['A Cure for the Climb','The Red Sash Bandits','The Cicada’s Secret']
  const flags=[141,146,148]
  const button=document.createElement('button')
@@ -9601,12 +9618,12 @@ const southCamp=(()=>{
   function place(id,dx,dy,name,action,art,size){
    const o=spots[id]={id,x:n.x+dx,y:n.y+dy,name,action,art,size}
    w.keep.push({x:o.x,y:o.y,r:id==='den'?175:70})
-   if(['lin','pot','mei','board'].includes(id))w.features.push({...o,kind:'camp'+art})
+   if(FEET[id])w.features.push({...o,kind:'camp'+id,feet:FEET[id]})
   }
-  place('lin',-285,562,'Herbalist Lin','Talk to Lin',4,72)
-  place('pot',-14,672,'Campfire','Brew tonic',3,56)
-  place('mei',-292,752,'Mei’s caravan','Trade · Mei',0,107)
-  place('board',-50,796,'Bounty board','Read bounty',5,77)
+  place('lin',-244,584,'Herbalist Lin','Talk to Lin',4,PEOPLE)
+  place('pot',-46,684,'Campfire','Brew tonic',3,84)
+  place('mei',-216,752,'Mei’s caravan','Trade · Mei',0,PEOPLE)
+  place('board',-82,790,'Bounty board','Read bounty',5,84)
   place('track1',-546,664,'Torn red sash','Read tracks')
   place('track2',-824,332,'Muddy prints','Read tracks')
   place('den',-1150,160,'Bandit camp','Confront')
@@ -9615,36 +9632,64 @@ const southCamp=(()=>{
    place('plant'+i,x,y,i%2?'Silvergrass':'Jujube bush',i%2?'Cut grass':'Pick berries',i%2?2:1,52)
    spots['plant'+i].patch=i
   })
-  for(const [kind,dx,dy,size] of [
-   // Lin's herb patch, with a low fence behind it.
-   ['villagerail',-352,474,37],['villagerail',-291,474,37],['villagerail',-230,474,37],
-   ['pinkflowers',-352,500,22],['wood_fern',-328,494,22],['wood_gold',-236,498,24],['wood_fern',-214,508,20],
-   ['env_cherry',-392,440,133],['env_dwarfpine',-416,685,143],['env_peach',74,500,110],
-   // A seat and firewood by the pot.
-   ['wood_log',38,700,34],['firewood',34,650,30],
-   // Two lanterns where the road leaves the camp.
-   [7,-236,874,61],[7,-104,874,61],
-   ['env_jujube',52,780,51],['env_silvergrass',6,846,46],['pinkflowers',-368,790,30],['wood_bush',-352,846,34],['env_cherry',-1396,-470,123],
+  for(const [id,dx,dy,size,flip] of THINGS)w.features.push({kind:'camp'+id,x:n.x+dx,y:n.y+dy,size,flip,localProp:true,feet:flip?FEET[id].map(([x,y,r])=>[-x,y,r]):FEET[id]})
+  for(const [kind,dx,dy,size,flip] of [
+   ['env_cherry',-470,450,133],['env_dwarfpine',-446,685,143],['env_peach',84,500,110],
+   ['pinkflowers',-464,540,22],['wood_fern',-352,540,20],
+   // Firewood within reach of the fire.
+   ['firewood',62,690,34],
+   // Two lanterns where the road leaves the camp, both hanging over the road.
+   [7,-240,878,61],[7,-92,878,61,true],
+   ['env_jujube',58,790,51],['env_silvergrass',12,862,46],['pinkflowers',-368,816,30],['wood_bush',-352,862,34],['env_cherry',-1396,-470,123],
    ['env_petals',-1446,-393,58],['firewood',-1270,105,58],['wood_log',-1070,57,44]
-  ])w.features.push({kind,x:n.x+dx,y:n.y+dy,size,localProp:true})
+  ])w.features.push({kind,x:n.x+dx,y:n.y+dy,size,flip,localProp:true})
  }
  // The camp has one road in and one road out, both through its yard. The road south used to run beside the
  // road in and straight under Lin and Mei.
  function roads(w){
   const n=w.localOrigin,sp=w.spurs.find(s=>s.to==='map-southroad');if(!n||!sp)return
-  w.campYard={x:n.x-165,y:n.y+672,rx:172,ry:160}
+  w.campYard={x:n.x+YARD.x,y:n.y+YARD.y,rx:YARD.rx,ry:YARD.ry}
   const from=sp.pts.findIndex(p=>p.y>n.y+950);if(from<0)return
   let pts=[[-170,650],[-170,700],[-170,750],[-170,800],[-168,850],[-158,900],[-120,945]].map(([x,y])=>({x:n.x+x,y:n.y+y})).concat(sp.pts.slice(from))
   for(let pass=0;pass<4;pass++)for(let i=1;i<12;i++)pts[i]={x:(pts[i-1].x+pts[i].x*2+pts[i+1].x)/4,y:(pts[i-1].y+pts[i].y*2+pts[i+1].y)/4}
   sp.pts=pts;sp.path=new Path2D();pts.forEach(p=>sp.path.lineTo(p.x,p.y))
  }
- function art(g,i,x,y,h){
+ function art(g,i,x,y,h,flip){
+  if(ROW[i]!==undefined)return person(g,i,x,y,h)
+  if(CUT[i])return thing(g,i,x,y,h,flip)
+  // Plants and the chest. The recovered sheet has uneven gutters around the central row.
   if(!sheet.naturalWidth)return
-  // The recovered sheet has uneven gutters around the central row.
   const row=Math.floor(i/3),top=[0,171,350][row],height=[169,174,190][row]
-  if(i!==0&&i!==4)return MountainRender.prop(g,sheet,'camp'+i,(i%3)*180,top,180,height,x,y,h,h*height/180,false)
-  if(i===0)MountainRender.shadow(g,x,y,h,h)
-  g.drawImage(sheet,(i%3)*180,top,180,height,x-h/2,y-h*height/180,h,h*height/180)
+  MountainRender.prop(g,sheet,'camp'+i,(i%3)*180,top,180,height,x,y,h,h*height/180,false)
+ }
+ function thing(g,i,x,y,h,flip){
+  if(!things.naturalWidth)return
+  const q=CUT[i],w=h*q[2]/q[3],t=run?.time||0
+  if(i!=='garden')MountainRender.shadow(g,x,y,w,h)
+  g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.imageSmoothingQuality='high'
+  g.drawImage(things,...q,-w/2,-h,w,h);if(i==='pot')fire(g,h,t);g.restore()
+  if(i==='pot'){
+   const l=g.createRadialGradient(x,y-h*.16,0,x,y-h*.16,h*.5),k=.8+.1*Math.sin(t*7)
+   g.save();g.globalAlpha=k;l.addColorStop(0,'#ffb04c66');l.addColorStop(1,'#ff902900');g.fillStyle=l;g.fillRect(x-h/2,y-h*.66,h,h)
+   for(let j=0;j<5;j++){const q=(t*.28+j/5)%1;g.fillStyle='rgba(240,235,215,'+.26*Math.sin(Math.PI*q)+')';g.beginPath();g.ellipse(x+4*Math.sin(t*1.4+j*2)+q*7,y-h*(.5+q*.62),2.5+6*q,3.5+8*q,0,0,7);g.fill()}
+   g.restore()
+  }
+ }
+ // Low flames between the stones, under the pot.
+ function fire(g,h,t){
+  for(const [dx,tall,wide,col] of [[-6,.12,4,'#e8622ad8'],[6,.13,4,'#e8622ad8'],[0,.17,5.5,'#f58a34e0'],[.5,.1,3,'#ffd879ee']]){
+   const H=h*tall*(1+.14*Math.sin(t*9+dx*3)),b=-h*.12,lean=2*Math.sin(t*5+dx)
+   g.fillStyle=col;g.beginPath();g.moveTo(dx-wide,b);g.quadraticCurveTo(dx-wide,b-H*.5,dx+lean,b-H);g.quadraticCurveTo(dx+wide,b-H*.5,dx+wide,b);g.fill()
+  }
+ }
+ // Lin and Mei breathe, blink, and look up and talk when Wukong comes near. Poses across: still, blink, talk, offering.
+ function person(g,who,x,y,h){
+  if(!things.naturalWidth)return
+  const r=run,o=r?.land?.wild?.local?.[who],row=ROW[who],t=(r?.time||0)+row*2.3,close=o&&Math.hypot(r.px-o.x,r.py-o.y)<NEAR
+  const pose=t%4.4>4.24?1:close&&t%7<2.6?2:close&&t%7<4.6?3:0,w=h*260/310
+  MountainRender.shadow(g,x,y,w*.6,h)
+  g.save();g.translate(x,y);if(close&&r.px<o.x-14)g.scale(-1,1);g.scale(1,1+Math.sin(t*1.8)*.007);g.imageSmoothingQuality='high'
+  g.drawImage(things,pose*260,row*310,260,310,-w/2,-h*304/298,w,h*310/298);g.restore()
  }
  function ground(g,m,X,Y){
   const n=m.localOrigin
@@ -9690,9 +9735,6 @@ const southCamp=(()=>{
    if(o.patch!=null||o.id==='chest'){
     c.drawImage(goldLight,-54,-75,108,96)
     art(c,o.art,0,0,o.size)
-   }else if(o.id==='pot'){
-    c.globalAlpha=.7+.1*Math.sin(r.time*7);c.drawImage(goldLight,-75,-91,150,125)
-    for(let j=0;j<4;j++)circle(Math.sin(r.time*2+j)*9,-28-(r.time*14+j*12)%44,1.7,'#fff3c4')
    }else if(o.id==='den'){
     sprite(c,'rack',0,-10,55);sprite(c,'log',-51,3,38)
    }else if(o.id.startsWith('track')){
@@ -9703,10 +9745,8 @@ const southCamp=(()=>{
    }
    c.restore()
    const top=y-(o.size||57)-13
-   if(x>8&&x<392&&top>103&&top<h-92){
-    if((o.patch==null&&(PLACE_NAMES||o.id==='lin'||o.id==='mei'))||r.localGoal===o||inReach(r,o,98))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
-    else circle(x,top,4,'#ffdf89')
-   }
+   // A name shows only beside the thing itself, or when he has chosen to walk there.
+   if(x>8&&x<392&&top>103&&top<h-92&&(o.patch==null&&PLACE_NAMES||r.localGoal===o||inReach(r,o,98)))mapLabel(x,top,o.name,r.localGoal===o?'#ffe194':'#bbfce1')
   }
  }
  function available(r){
