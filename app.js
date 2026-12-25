@@ -5711,7 +5711,6 @@ function explore(r,dt,x,y){
   if(a!==r.travel)return
  }
  if(r.land.wild){trailLifeTick(r);Wildlife.tick(r,dt)}
- if(r.land.route)satchel.changed()
  if(r.stops)trailTick(r)
  const f=r.land.folk
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
@@ -10077,7 +10076,7 @@ const satchel=(()=>{
  ui.append($('satchelTemplate').content.cloneNode(true))
  const get=id=>ui.getElementById(id),wallet=()=>db.satchel
  const categories=['All','Gear','Herbs','Quest']
- let tab=0,selected='',resume=null,items=[],lastCount=-1
+ let tab=0,selected='',resume=null,items=[]
  // SATCHEL WORDS. Where things are, by landmark. If a camp, road or plant moves, check its line here too.
  const NEEDED_MAX=3                       // how many lines "Needed now" may have; the rest wait under Quest
  const herbs=[
@@ -10175,14 +10174,11 @@ const satchel=(()=>{
    (rest.length?head(['','Next','Get more','Still to find'][tab])+rest.map(q=>row(q,q===o)).join(''):'')+
    (more?'<button class="row more" data-tab="3"><span class="say"><b>Still to find on the mountain</b></span><span class="count">'+more+' ›</span></button>':'')
   grid.scrollTop=reset?0:oldY
-  const pin=get('pin'),use=get('use'),buy=get('buy')
+  const use=get('use'),buy=get('buy')
   get('picture').innerHTML=o?face(o):art(6)
   get('title').textContent=o?.name||'Nothing here yet'
   get('rarity').textContent=o?(o.count?({celestial:'Celestial',jade:'Spirit',green:'Fine','':'Common'})[o.rank]+' · '+(o.category==='Quest'?'Quest item':o.category):o.category==='Gear'?'Locked':'Not in your bag'):'Empty'
   get('desc').textContent=o?.desc||'Things you pick up on Flower-Fruit Mountain are kept here.'
-  const herb=o?.category==='Herbs',goal=!!o&&(o.now||o.find)
-  pin.hidden=!o||!o.count&&!goal
-  pin.textContent=o&&wallet().pin===o.key?'Unpin':'Pin to HUD'
   use.hidden=!o||!(o.heal&&o.count||o.category==='Gear')
   buy.hidden=!o?.price
   let effect=o?.hint||o?.where||''
@@ -10203,21 +10199,13 @@ const satchel=(()=>{
  function sync(){
   const button=$('packField')
   button.hidden=!(active&&run?.travel&&run.land?.route&&!freeMode&&!run.vista&&!run.travel.full)
-  if(button.hidden)return
-  lastCount=run.collected.length
-  const pick=wallet().pin&&inventory().find(q=>q.key===wallet().pin&&(q.count||q.now||q.find))
-  if(wallet().pin&&!pick&&!/^gear[01][34]$/.test(wallet().pin)){wallet().pin=null;persist()}
-  const many=!pick?'':pick.now||pick.find?' '+pick.count+'/'+pick.need:pick.count>1?' ×'+pick.count:''
-  button.innerHTML=pick?(pick.count?art(pick.icon):'<i class=pack21></i>')+'<span>'+pick.name+(many&&'<em>'+many+'</em>')+'</span>':'<i class=pack21></i>Satchel'
-  button.setAttribute('aria-label','Satchel'+(pick?' · '+pick.name+many:''))
  }
- function changed(){if(wallet().pin&&lastCount!==run.collected.length&&!freeMode)sync()}
  function open(){
   if(box.open||db.wins!==0)return
   if(location.hash==='#game'&&(!active||!run?.travel||!run.land.route||freeMode||run.vista||run.travel.full))return
   resume=active?run:null
   if(resume){active=false;keys.clear();drag=null}
-  tab=0;selected=wallet().pin||''
+  tab=0;selected=''
   render('',true);box.showModal()
   get('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',behavior:'instant'})
  }
@@ -10255,12 +10243,6 @@ const satchel=(()=>{
   }else if(o.category==='Gear'){
    close();LoadoutSheet.open(gearSlots[o.slot],o.index)
   }
- }
- get('pin').onclick=()=>{
-  const o=current(),w=wallet()
-  if(!o||!(o.count||o.now||o.find))return
-  w.pin=w.pin===o.key?null:o.key
-  commit(w.pin?'Pinned to your travel controls.':'Item unpinned.')
  }
  ui.querySelector('nav').innerHTML=categories.map((n,i)=>'<button role="tab">'+(i?art([0,10,1,6][i]):'<span class="all"><b></b><b></b><b></b><b></b></span>')+n+'</button>').join('')
  ui.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{tab=i;selected='';render('',true)})
@@ -10308,7 +10290,7 @@ const satchel=(()=>{
   clearTimeout(gotTimer);gotTimer=setTimeout(()=>card.classList.remove('show'),GOT_SHOWS*1000)
   return true
  }
- return {open,close,sync,changed,battlePanel,got}
+ return {open,close,sync,battlePanel,got}
 })()
 
 draw();route();requestAnimationFrame(frame)

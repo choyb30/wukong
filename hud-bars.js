@@ -25,8 +25,9 @@
  const atlasPill=make('button','atlasPill','Atlas'),habitsPill=make('button','habitsPill','Habits')
  atlasPill.onclick=()=>{releaseInput();AtlasMap.open()}
  habitsPill.onclick=()=>{releaseInput();location.hash='today'}
- list.append(atlasPill,habitsPill)
- pills.append($('packField'))   // the Satchel button keeps its pinned item and never folds away
+ $('packField').textContent='Satchel'
+ list.append(atlasPill,$('packField'))
+ list.append(habitsPill)
  function expand(on){
   pills.classList.toggle('shut',!on)
   toggle.setAttribute('aria-expanded',String(on))

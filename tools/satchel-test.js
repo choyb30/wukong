@@ -20,20 +20,20 @@ const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
  const go=(x,y)=>p.evaluate(([x,y])=>{run.px=x;run.py=y},[x,y])
  // 1. During the four camps, with an item pinned by the old version.
  await load(()=>{db.scenes=['seal'];db.bridges=false;db.tips=['wind','logbook'];const f=db.fighter=Fighter.normalize();f.cleared[0]=true;f.materials.push(Fighter.camps[0].item);Object.assign(db.satchel,{copper:22,berries:2,pin:'berries'});persist()})
- assert.equal(await ui(()=>db.satchel.pin),'berries');assert.match(await ui(()=>packField.textContent),/Jujube Berries ×2/)
+ assert.equal(await ui(()=>db.satchel.pin),'berries');assert.equal(await ui(()=>packField.textContent),'Satchel')
  await ui(()=>satchel.open());let s=await read();await snap('1-camps')
  assert.deepEqual(s.now,['fort1']);assert(s.bag.includes('fort0')&&s.bag.includes('berries')&&!s.bag.includes('lingzhi'));assert.equal(s.zero,0)
  await tab(3);s=await read();await snap('1-quest');assert(['fort2','fort3','peaches','mint','jade','shard'].every(k=>s.rest.includes(k)));assert.equal(s.zero,0)
  await tab(2);await tap('lingzhi');await tap('buy');assert.deepEqual(await ui(()=>[db.satchel.lingzhi,db.satchel.copper]),[1,12])
  s=await read();assert(s.bag.includes('lingzhi')&&!s.rest.includes('lingzhi'))
  await ui(()=>{run.hp=50});await tap('lingzhi');await tap('use');assert.deepEqual(await ui(()=>[run.hp,db.satchel.lingzhi]),[75,0]);assert(!(await read()).bag.includes('lingzhi'))
- await tab(3);await tap('mint');await tap('pin');await ui(()=>satchel.close());assert.match(await ui(()=>packField.textContent),/River Mint 0\/2/)
+ await tab(3);await tap('mint');await ui(()=>satchel.close())
  // 2. Tips and the "+1" card.
  const tip=async t=>{await p.waitForFunction(t=>!firstTip.hidden&&firstTip.innerText.includes(t),t);await p.evaluate(()=>firstTip.querySelector('button').click())}
  let o=await ui(()=>{run.hp=stats.hp;const o=run.land.wild.local.plant1;return [o.x-55,o.y+25]});await go(...o);await tip('twinkle')
  o=await ui(()=>{const o=run.land.wild.local.mei;return [o.x+80,o.y+20]});await go(...o);await tip('sells supplies')
  o=await ui(()=>{const o=run.stops.find(o=>o.id===121);return [o.x+20,o.y+45]});await go(...o);await p.waitForTimeout(300);await ui(()=>trailVisit(run.stops.find(o=>o.id===121)))
- assert.match(await ui(()=>gotItem.textContent),/\+1 River Mint1 to go/);await p.waitForTimeout(300);await snap('2-card');assert.match(await ui(()=>packField.textContent),/River Mint 1\/2/)
+ assert.match(await ui(()=>gotItem.textContent),/\+1 River Mint1 to go/);await p.waitForTimeout(300);await snap('2-card')
  // 3. An old save from before the camps, gathering reeds; then a late one with nothing needed.
  await load(()=>{db.scenes=['seal'];db.bridges=true;db.fighter=null;db.satchel.pin='reeds';db.checkpoint={level:0,world:4,wave:1,hp:100,power:1,speed:1,collected:[99,100,110,111,101,80],survivors:Array(7).fill(0),px:0,py:0,subzone:null};persist()})
  await ui(()=>satchel.open());s=await read();await snap('3-reeds');console.log('old save',s.now,await ui(()=>[run.wave,!!run.fighter]))

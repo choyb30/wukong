@@ -36,7 +36,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     const box=s=>elem(s).getBoundingClientRect()
     const size=s=>parseFloat(getComputedStyle(elem(s)).fontSize)
     const check=(ok,why)=>{if(!ok)throw Error(why)}
-    const top=['#hudMedal','#staff','#qiBar','#location','#quickPause','#pillToggle','#packField'],bottom=['#taskToggle','#mapBtn','#attack']
+    const top=['#hudMedal','#staff','#qiBar','#location','#quickPause','#pillToggle'],bottom=['#taskToggle','#mapBtn','#attack']
     for(const [i,s] of [...top,...bottom].entries()){
      const r=box(s)
      check(r.height>=14&&r.width>=26,s+' size '+r.width+'x'+r.height)
@@ -47,7 +47,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     }
     for(const s of ['#location strong','#location span'])check(size(s)===11,s+' size '+size(s))
     for(const s of ['#taskToggle strong','#taskToggle span'])check(size(s)===15.5,s+' text size '+size(s))
-    for(const s of ['#mapBtn','#attack','#quickPause','#pillToggle','#packField'])check(box(s).width===44&&box(s).height>=38,s+' stamp')
+    for(const s of ['#mapBtn','#attack','#quickPause','#pillToggle'])check(box(s).width===44&&box(s).height>=38,s+' stamp')
     const staff=box('#staff'),a=box('#taskToggle'),m=box('#mapBtn'),medal=box('#hudMedal'),pause=box('#quickPause')
     const qi=box('#qiBar')
     for(const r of [staff,qi])check(r.left<medal.right&&r.left>medal.left+medal.width/2&&r.right<pause.left&&r.right-medal.right>=100,'bars join the portrait '+JSON.stringify(r))

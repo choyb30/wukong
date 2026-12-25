@@ -1,6 +1,5 @@
 # Makes the buttons of the game screen: art/btn-stamps.webp (red seals in a row: map, wind,
-# menu, pause), art/btn-tag.webp (bamboo for words, stretched by its ends) and art/btn-tile.webp
-# (bamboo square behind the pinned Satchel item). Run: python3 tools/make-game-buttons.py
+# menu, pause) and art/btn-tag.webp (bamboo for words, stretched by its ends). Run: python3 tools/make-game-buttons.py
 import os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
@@ -60,7 +59,7 @@ def stamp(kind,seed):
   paper=Image.new('L',(n,n),0);ImageDraw.Draw(paper).rounded_rectangle((5,5,n-5,n-5),19,fill=255)
   red=np.array(RED)*(1+noise(r,n,n,30)[...,None]*.22);rgb=np.array(CREAM)+(red-np.array(CREAM))*a
   return Image.fromarray(np.dstack([np.clip(rgb,0,255),np.asarray(paper.filter(ImageFilter.GaussianBlur(1)))]).astype('uint8'),'RGBA')
-tag(300,108,3,'btn-tag.webp');tag(120,120,5,'btn-tile.webp',False)
+tag(300,108,3,'btn-tag.webp')
 row=Image.new('RGBA',(SIZE*len(ICONS),SIZE))
 for i,k in enumerate(ICONS):row.paste(stamp(k,i+4),(i*SIZE,0))
 row.save(OUT+'btn-stamps.webp',quality=90)

@@ -38,7 +38,7 @@
 #field:not(.special) #taskToggle>span{overflow:hidden;text-overflow:ellipsis}
 .playing #field#field:not(.special) #taskToggle i{font:700 11px/1 system-ui;color:#7a4f26}
 
-/* The menu: a short bamboo scroll under its stamp. The pinned Satchel item stays in sight. */
+/* The menu: a short bamboo scroll under its stamp. */
 .pillHud.playing #field#field:not(.special) #quickPause{top:8px;height:38px!important;align-items:end!important}   /* the finger's target reaches further than the stamp: up here, down for the menu */
 .playing #field#field:not(.special) #pillBar #pillToggle{height:38px!important;align-items:start!important}
 .playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:49px;gap:0}
@@ -46,13 +46,8 @@
 #pillList::after{content:"";width:calc(100% + 4px);height:13px;margin:-1px -2px 0 0;background:url(art/home-roll4.webp) 0 0/230% 400%}
 .playing #field#field #pillBar #pillList button{position:relative;width:100%;max-width:none;height:var(--gb-slip);min-height:0;padding:0 5px 0 23px;border:0;border-radius:5px;box-shadow:inset 0 0 0 1.6px #2b1d14;background:url(art/home-mat0.webp) 12% 0/220px 100%;justify-content:flex-start;font:400 var(--gb-slip-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8}
 .playing #field#field #pillBar #pillList button+button{margin-top:-1px;background-position:34% 0}
+#pillBar #pillList button[hidden]{display:none}
 #pillBar #pillList button::before{content:"";position:absolute;left:6px;top:-1px;bottom:-1px;width:12px;background:url(art/home-cord0.webp) 0 0/100% 100%}
-/* Satchel: the picture of what is pinned and how many */
-.playing #field#field #pillBar #packField{position:relative;width:var(--gb-hit);max-width:none;min-width:0;height:38px;min-height:0;padding:0 0 11px;border:0;border-radius:0;box-shadow:none;background:url(art/btn-tile.webp) 50% 0/var(--gb-small) var(--gb-small) no-repeat;font-size:0;filter:drop-shadow(0 1px 2px #0009)}
-.playing #field#field #pillBar #packField[hidden]{display:none}
-#field #pillBar #packField i{width:20px;height:20px}
-#field#field #pillBar #packField span{font-size:0}
-#field#field #pillBar #packField em{position:absolute;right:3px;bottom:6px;font:800 11px/1 'Loadout Sans',system-ui,sans-serif;color:#fff3d3;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 1px #000}
 @media(orientation:landscape) and (max-height:500px){
  .pillHud.playing #field#field:not(.special) #quickPause{right:44px;top:17px;align-items:start!important}
  .playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:17px}

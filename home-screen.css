@@ -7,6 +7,7 @@ body{
  --hs-scene:384px;        /* height of the painting on Today */
  --hs-him:206px;          /* Wukong on Today */
  --hs-name:22px;          /* names on the bamboo slips, in the title font */
+ --hs-stamp:46px;         /* the character stamps under the vows */
  --hs-unroll:.85s;        /* how long the bamboo takes to unroll when the page opens */
  --hs-wide:560px;         /* widest the vows get on a big screen */
  --hs-title:'Wukong Wei',Georgia,serif;--hs-text:'Loadout Sans',system-ui,sans-serif}
@@ -128,8 +129,15 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #today #habits .vow-juiced label::after{display:none}
 #habits .vow-juiced input:checked{animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
 @keyframes sealDown{from{transform:scale(1.8) rotate(-22deg);opacity:0}60%{opacity:1}}
-#habits .vowLinks{display:flex;flex-wrap:wrap;gap:0 24px;padding:13px 18px 0}
+/* Red stamps with a Chinese character (Hayden's wish), the word small below. Order in the picture:
+   vow, change, done, pillar, put away. */
+#habits .vowLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;padding:16px 12px 0}
+#habits .vowLinks button{--n:0;display:grid;justify-items:center;gap:5px;min-width:64px}
+#habits .vowLinks button::before{content:"";width:var(--hs-stamp);height:var(--hs-stamp);background:url(art/home-chars.webp) calc(var(--n)*25%) 0/500% 100% no-repeat;filter:drop-shadow(0 1px 2px #0007)}
+#habits .vowLinks button:active::before{transform:scale(.93)}
+#habits .vowLinks [data-hf=editing]{--n:1}#habits .vowLinks .done{--n:2}#habits .vowLinks [data-hf=pillars]{--n:3}#habits .vowLinks [data-hf=list]{--n:4}
 #habits .vowLinks button,#today #vowScrollTrigger{min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text)}
+#habits .vowLinks button{font-size:14.5px;padding-bottom:4px}
 #habits .track{padding:4px 18px;border-top:1px solid #f3e6c833;color:var(--hs-soft)}
 #habits .track button{min-height:44px;margin:0;border:0;background:none;box-shadow:none;color:var(--hs-on)}
 
