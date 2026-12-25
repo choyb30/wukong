@@ -55,3 +55,40 @@
  .playing #field#field:not(.special) .crossing #taskCard{left:50px;bottom:4px;max-width:min(48vw,100% - 194px)}
  .playing #field#field:not(.special) #hud.crossing:not(.follow)>#attack{bottom:4px;left:auto;right:0}
 }
+
+/* The fight buttons, the place name, the tips and the small cards of the HUD (2026-12-25): wood and paper
+   with ink, places and sizes as before. The slab picture has two halves: ready, and red while the skill is on. */
+.pillHud{--gb-ink:#33200f;--gb-paper:#f0dfb4;--gb-text:'Loadout Sans',system-ui,sans-serif}
+.playing #field#field #hud#hud #diamondHud .d-btn{border:0;border-radius:0;background:url(art/fight-slab.webp) 0 0/200% 100% no-repeat;box-shadow:none;filter:drop-shadow(0 2px 3px #0009)}
+.playing #field#field #hud#hud #diamondHud .d-btn:active:not(:disabled){filter:brightness(1.1)}
+.playing #field#field #hud#hud #diamondHud .d-btn.active{background-position:100% 0;box-shadow:none}
+.playing #field#field #hud#hud #diamondHud .d-btn:disabled{filter:saturate(.45) brightness(.84)}
+.playing #field#field #hud#hud #diamondHud .d-btn.active:disabled{filter:none}
+.playing #field#field #hud#hud #diamondHud .d-btn.spent{opacity:.72;filter:saturate(.25) brightness(.78)}
+.playing #field#field #hud#hud #diamondHud .d-in{color:var(--gb-ink);text-shadow:none}
+/* The picture and word sit a little high, so the longer words clear the lower corner. */
+.playing #field#field #hud#hud #diamondHud :is(.d-top,.d-bottom) .d-in{translate:0 -4px}
+.playing #field#field #hud#hud #diamondHud .d-ico{filter:none}
+.playing #field#field #hud#hud #diamondHud .d-lbl{font:700 12px/1 var(--gb-text);color:var(--gb-ink);letter-spacing:0}
+.playing #field#field #hud#hud #diamondHud .d-glyph{color:var(--gb-ink);text-shadow:none}
+.playing #field#field #hud#hud #diamondHud .d-glyph svg{fill:#3f7d5a;stroke:#1d3a29}
+.playing #field#field #hud#hud #diamondHud .d-btn.active :is(.d-in,.d-lbl,.d-glyph){color:#fdf0cd}
+.playing #field#field #hud#hud #diamondHud .qiLow{filter:saturate(.5)}.playing #field#field #hud#hud #diamondHud .qiLow .d-lbl{color:#8d1c15}
+
+.pillHud.playing #field#field:not(.special) #location{border:1.2px solid var(--gb-ink);border-radius:3px 6px 4px 7px;background:var(--gb-paper);height:21px;line-height:18.5px;font-family:var(--gb-text);font-size:13px;font-weight:500;color:var(--gb-ink);text-shadow:none}
+#field #location strong{color:var(--gb-ink);font-weight:700}
+#field #damage{border:1.2px solid var(--gb-ink);border-radius:3px 6px 4px 7px;background:var(--gb-paper);color:#8d1c15;font:700 12.5px/15px var(--gb-text)}
+#field #campBanner{border:1.6px solid var(--gb-ink);border-radius:5px 8px 6px 9px;background:var(--gb-paper);box-shadow:0 3px 8px #0006}
+#field #campBanner strong{font:400 19px/1.1 'Wukong Wei',Georgia,serif;letter-spacing:0;color:var(--gb-ink);text-shadow:none}
+#field #campBanner span{font:500 14px/1.2 var(--gb-text);letter-spacing:0;color:#5f4526}
+
+#firstTip#firstTip{border:1.6px solid #33200f;border-radius:5px 8px 6px 9px;background:#f0dfb4;color:#33200f;box-shadow:0 3px 9px #0006}
+#firstTip#firstTip p{font:500 17px/1.28 'Loadout Sans',system-ui,sans-serif}#firstTip#firstTip b{color:#a0231b;font-weight:700}
+#firstTip#firstTip button{color:#33200f;font:700 16px/1 'Loadout Sans',system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px}
+
+/* The quest card and the skill picker */
+#field #hud #taskDetail,#field:not(.special) #hud #choices:not([hidden]){border:1.6px solid var(--gb-ink);border-radius:5px 8px 6px 9px;background:var(--gb-paper);-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--gb-ink);font:500 15px/1.32 var(--gb-text);text-shadow:none}
+#field #hud #taskDetail :is(strong,b),#field:not(.special) #hud #choices strong{font:400 18px/1.15 'Wukong Wei',Georgia,serif;color:var(--gb-ink);letter-spacing:0;text-shadow:none}
+#field #hud #taskDetail :is(span,small,#taskBody),#field:not(.special) #hud #choices small{color:var(--gb-ink);font-family:var(--gb-text);font-size:14.5px;text-shadow:none}
+#field #hud#hud #taskDetail button,#field:not(.special) #hud#hud #choices button{border:1.4px solid var(--gb-ink)!important;border-radius:4px 6px 5px 7px;background:#e2c48a!important;box-shadow:none;color:var(--gb-ink)!important;font:700 14px/1.15 var(--gb-text);text-shadow:none}
+#field:not(.special) #hud#hud #choices button small{font:500 13px/1.2 var(--gb-text)}
