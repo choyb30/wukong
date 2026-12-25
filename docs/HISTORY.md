@@ -11,6 +11,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+
+## The ball on the first road
+The red and white ball was the fishing float of the village games, reused as the little monkeys' toy. It is now a ball woven from bamboo (tools/make-bamboo-ball.js, art/trail-signs2.webp). Same story, same places.
+
 ## Menus, Remove button, no Atlas (v124, 2026-12-25)
 - Every menu from the Home Screen, the Map screen and the Logbook share the Home Screen's look (menus.css, tools/make-menu-scroll.py).
 - Edit now shows Edit and Remove on every vow, with an are-you-sure step. XP and history stay, also for a vow kept today. The last vow can't be removed. A new vow with a removed vow's name brings the old one back.

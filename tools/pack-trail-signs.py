@@ -1,6 +1,6 @@
 """Packs the things lying along the first road into art/trail-signs.webp: the little ones' ball and flag, a peach,
 the raiders' cold campfire, and a peach cart tipped over and burnt. All cut from the village sheets.
-Prints the RECT table for opening-trail.js. Run: python3 -I tools/pack-trail-signs.py"""
+Prints the RECT table for opening-trail.js. Run: python3 -I tools/pack-trail-signs.py, then node tools/make-bamboo-ball.js (the float it cuts is only a stand-in)."""
 import os
 from PIL import Image, ImageEnhance
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,5 +25,5 @@ parts = [('cart', burnt(cart)), ('camp', tall(cut(village, 619, 799, 266, 239), 
 W = sum(p.width + 4 for _, p in parts); out = Image.new('RGBA', (W, max(p.height for _, p in parts))); x = 0; rect = []
 for name, p in parts:
     out.paste(p, (x, 0)); rect.append('%s:[%d,0,%d,%d]' % (name, x, p.width, p.height)); x += p.width + 4
-to = os.path.join(ROOT, 'art', 'trail-signs.webp'); out.save(to, quality=88, method=6)
+to = os.path.join(ROOT, 'art', 'trail-signs2.webp'); out.save(to, quality=88, method=6)
 print(out.size, os.path.getsize(to)); print('{' + ','.join(rect) + '}')
