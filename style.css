@@ -493,7 +493,6 @@ img.vowIcon{display:inline-block;width:1.5em;height:1.5em;object-fit:contain;ver
 #diamondHud .d-right{top:53px;right:6px}
 #diamondHud .d-bottom{bottom:6px;left:53px}
 #diamondHud .d-in{transform:rotate(-45deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:58px;pointer-events:none;color:#fff6dc;text-shadow:0 1px 3px #091514}
-#diamondHud .d-ico{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 2px #0008)}
 #diamondHud .d-glyph{font:800 22px/1 system-ui;color:#ffe69e;text-shadow:0 1px 3px #0009}
 #diamondHud .d-lbl{font:700 10px/1.05 system-ui;color:#fffae6;letter-spacing:-.01em;white-space:nowrap;max-width:56px;overflow:hidden;text-overflow:ellipsis}
 #diamondHud .d-bottom .d-lbl{font-size:9.5px;color:#ffe7a8}
@@ -506,7 +505,6 @@ img.vowIcon{display:inline-block;width:1.5em;height:1.5em;object-fit:contain;ver
  #diamondHud .d-right{top:45px;right:5px}
  #diamondHud .d-bottom{bottom:5px;left:45px}
  #diamondHud .d-in{width:48px;height:48px}
- #diamondHud .d-ico{width:22px;height:22px}
  #diamondHud .d-glyph{font-size:18px}
  #diamondHud .d-lbl{font-size:9px}
 }
@@ -754,8 +752,6 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 #field.special #energyRow,#field:has(.defeatOverlay) #energyRow{display:none}
 
 /* Keep combat controls clear of movement and the center of the arena. */
-#diamondHud .d-glyph svg,#jadeRow b svg{display:block;width:27px;height:27px;fill:#5bd2af55;stroke:#9fffe0;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
-#jadeRow b svg{width:20px;height:20px;margin:auto}
 #diamondHud .qiLow{border-color:#baa989;filter:saturate(.5)}
 #diamondHud .qiLow .d-lbl{color:#f4be8b}
 .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{margin:0}
@@ -934,7 +930,6 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 .playing #field.special #hud.editKit #jadeRow>div{aspect-ratio:auto;max-height:none;height:50px;min-width:0}
 .playing #field.special #hud.editKit #jadeRow .use{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:9px;row-gap:1px;justify-content:start;justify-items:start;padding:7px 10px;min-height:0;text-align:left;font-size:13px}
 .playing #field.special #hud.editKit #jadeRow .use b{grid-row:1/3;align-self:center;justify-self:center;font-size:20px}
-.playing #field.special #hud.editKit #jadeRow .use b svg{width:24px;height:24px}
 .playing #field.special #hud.editKit #jadeRow .use span{align-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
 .playing #field.special #hud.editKit #jadeRow .use small{align-self:start;font-size:10.5px;line-height:1.15}
 .playing #field.special #hud.editKit #mapBtn{grid-row:1;grid-column:3;height:50px;min-width:74px}

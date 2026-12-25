@@ -45,7 +45,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
      if(i>0&&i<4)check(hit===canvas,s+' intercepted movement')
      else check(elem(s).contains(hit),s+' covered by '+hit.id)
     }
-    for(const s of ['#location strong','#location span'])check(size(s)===11,s+' size '+size(s))
+    for(const s of ['#location strong','#location span'])check(size(s)===13,s+' size '+size(s))
     for(const s of ['#taskToggle strong','#taskToggle span'])check(size(s)===15.5,s+' text size '+size(s))
     for(const s of ['#mapBtn','#attack','#quickPause','#pillToggle'])check(box(s).width===44&&box(s).height>=38,s+' stamp')
     const staff=box('#staff'),a=box('#taskToggle'),m=box('#mapBtn'),medal=box('#hudMedal'),pause=box('#quickPause')

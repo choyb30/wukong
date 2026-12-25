@@ -63,3 +63,28 @@ tag(300,108,3,'btn-tag.webp')
 row=Image.new('RGBA',(SIZE*len(ICONS),SIZE))
 for i,k in enumerate(ICONS):row.paste(stamp(k,i+4),(i*SIZE,0))
 row.save(OUT+'btn-stamps.webp',quality=90)
+
+# ---- the four fight buttons: a slab of bamboo wood, and the red one for a skill that is on. The page turns them by 45 degrees.
+def slab(red,seed,n=192):
+  r=np.random.default_rng(seed);S=n*3;p=7*3;k=26*3;pts=[]
+  def edge(a,b):
+    t=np.linspace(0,1,60);v=np.array(b,float)-a;u=np.array([-v[1],v[0]])/np.hypot(*v)
+    w=wob(r,60,1.7,14)*np.sin(t*np.pi)
+    return [tuple(np.array(a)+v*q+u*s) for q,s in zip(t,w)]
+  a,b=p+k,S-p-k
+  c=[(a,a,180,270),(b,a,270,360),(b,b,0,90),(a,b,90,180)]
+  for i,(cx,cy,s,e) in enumerate(c):
+    arc=[(cx+k*np.cos(np.radians(t)),cy+k*np.sin(np.radians(t))) for t in np.linspace(s,e,16)];pts+=arc
+    q=c[(i+1)%4];pts+=edge(arc[-1],(q[0]+k*np.cos(np.radians(q[2])),q[1]+k*np.sin(np.radians(q[2]))))
+  im=Image.new('RGBA',(S,S));ImageDraw.Draw(im).polygon(pts,fill=(236,205,146,255) if not red else RED+(255,));m=np.asarray(im.getchannel('A'))
+  o=Image.new('RGBA',(S,S));d=ImageDraw.Draw(o)
+  # lower edges in shade: after the turn that is the right and the bottom corner
+  d.polygon([(S,0),(S,S),(0,S),(0,S-15*3),(S-15*3,S-15*3),(S-15*3,0)],fill=(193,146,86,255) if not red else (139,26,20,255))
+  if not red:
+    for i in range(7):
+      y=S*(.16+.1*i)+r.uniform(-9,9);x0=S*r.uniform(.08,.5);t=np.linspace(0,1,40);stroke(d,list(zip(x0+t*S*r.uniform(.15,.4),y+wob(r,40,3,12))),3.2,(214,176,113))
+  o.putalpha(Image.fromarray(np.minimum(np.asarray(o.getchannel('A')),m)));im.alpha_composite(o);d=ImageDraw.Draw(im)
+  d.line(pts+pts[:2],fill=(43,29,20,255),width=6*3,joint='curve')
+  g=17*3;d.rounded_rectangle((g,g,S-g,S-g),15*3,outline=(150,103,52,255) if not red else (243,226,190,255),width=2*3)
+  return im.resize((n,n),Image.LANCZOS)
+row=Image.new('RGBA',(384,192));row.paste(slab(False,5),(0,0));row.paste(slab(True,6),(192,0));row.save(OUT+'fight-slab.webp',quality=90)
