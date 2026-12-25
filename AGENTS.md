@@ -57,8 +57,8 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 8266–8595 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
 | 8596–9330 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
 | 9331–9591 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9592–10002 | Southern Foothills camp and quests | `southCamp` |
-| 10003–10197 | Satchel, then service worker start-up | `satchel` |
+| 9592–10067 | Southern Foothills camp and quests | `southCamp` |
+| 10068–10262 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files

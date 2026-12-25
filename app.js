@@ -9607,6 +9607,16 @@ const southCamp=(()=>{
  // ========================
  const CUT={cart:[0,624,452,366],pot:[456,624,202,252],board:[662,624,226,252],bench:[0,994,197,108],rack:[201,994,229,222],garden:[434,994,320,186]}
  const ROW={lin:0,mei:1}
+ // What makes things sit on the ground: a shadow thrown to the lower right, a dark spot under every foot, a darker
+ // base, worn ground around it, and grass or loose earth over the feet.
+ const CAST={right:.4,down:.2,dark:.46},BASE_DARK=.5
+ // Where each thing touches the ground: [across, up, half width], in parts of its width and height.
+ const STANDS={cart:[[-.185,0,.09],[.225,0,.09]],pot:[[-.46,.07,.05],[.46,.07,.05],[0,.02,.27]],board:[[-.32,0,.05],[.34,0,.05]],
+  bench:[[-.25,0,.13],[.31,.3,.13]],rack:[[-.45,0,.04],[.43,0,.04]],garden:[[0,0,.5]]}
+ // Worn ground under it: [half width, half depth, how far up, colour, how strong]
+ const WORN={cart:[88,26,6,'#6f4720',.3],pot:[62,30,10,'#2b1c12',.4],board:[52,18,2,'#6f4720',.3],bench:[50,20,6,'#6f4720',.3],
+  rack:[56,22,6,'#7d5a31',.6],garden:[84,48,30,'#5f4527',.55],wood:[44,18,6,'#6a4a28',.6]}
+ const ON_GRASS={garden:1,rack:1}
  const names=['A Cure for the Climb','The Red Sash Bandits','The Cicada’s Secret']
  const flags=[141,146,148]
  const button=document.createElement('button')
@@ -9662,12 +9672,64 @@ const southCamp=(()=>{
   const row=Math.floor(i/3),top=[0,171,350][row],height=[169,174,190][row]
   MountainRender.prop(g,sheet,'camp'+i,(i%3)*180,top,180,height,x,y,h,h*height/180,false)
  }
+ const stamps={}
+ function dice(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
+ // Each thing is made ready once, three pixels to a map unit: its picture with the base worked into the ground, and its shadow.
+ function stamp(i,h){
+  if(stamps[i])return stamps[i]
+  const q=CUT[i],k=3,w=h*q[2]/q[3],pad=12,W=w+pad*2,H=h+pad*2,rand=dice(q[0]*7+q[1]+5)
+  const pic=SeaMemory.canvas();pic.width=W*k;pic.height=H*k
+  const g=pic.getContext('2d');g.scale(k,k);g.translate(W/2,H-pad);g.imageSmoothingQuality='high'
+  g.drawImage(things,...q,-w/2,-h,w,h)
+  g.globalCompositeOperation='source-atop'
+  for(const [u,v,r] of i==='garden'?[]:STANDS[i]){
+   const y=-v*h,up=Math.min(17,h*.24),l=g.createLinearGradient(0,y,0,y-up);l.addColorStop(0,'rgba(38,22,10,'+BASE_DARK+')');l.addColorStop(1,'rgba(38,22,10,0)')
+   g.fillStyle=l;g.fillRect((u-r)*w-3,y-up,2*r*w+6,up+3)
+  }
+  g.globalCompositeOperation='source-over'
+  if(ON_GRASS[i]){
+   // Grass grows up over the edge and round the legs.
+   const spots=[];if(i==='garden')for(let n=0;n<46;n++)spots.push([(-.5+rand())*w*1.02,3-rand()*2]);else for(const [u] of STANDS[i])for(let n=0;n<12;n++)spots.push([u*w+(rand()-.5)*17,3-rand()*3])
+   if(i==='garden')for(let n=0;n<26;n++){const v=rand(),m=n%2?1:-1;spots.push([m*(w*.5-v*w*.13+1),-v*h+2])}   // up both slanting sides
+   for(const [x,y] of spots)for(let n=0;n<3;n++){
+    const tall=3.5+rand()*5,lean=(n-1)*2.2+rand()*2-1
+    g.strokeStyle=['#2f4d20','#47692b','#6d8f3c'][Math.floor(rand()*3)];g.lineWidth=.9;g.lineCap='round'
+    g.beginPath();g.moveTo(x+n-1,y);g.quadraticCurveTo(x+n-1,y-tall*.6,x+n-1+lean,y-tall);g.stroke()
+   }
+  }else for(const [u,v,r] of STANDS[i])if(!(i==='pot'&&u===0)){
+   // Loose earth pushed up against the foot, with a few stones.
+   const x=u*w,y=-v*h+.8,R=r*w+1.5
+   g.fillStyle='#966c39';g.beginPath();g.moveTo(x-R,y);for(let n=1;n<8;n++)g.lineTo(x-R+2*R*n/8,y-.5-rand()*1.7);g.lineTo(x+R,y);g.quadraticCurveTo(x,y+1.5,x-R,y);g.fill()
+   for(let n=0;n<3;n++){g.fillStyle=n%2?'#8d8a80':'#a99a7c';g.beginPath();g.ellipse(x+(rand()-.5)*R*2.4,y+1.5+rand()*2,1+rand()*1.1,.8+rand()*.5,0,0,7);g.fill()}
+  }
+  // The shadow: its own outline laid on the ground, made small and drawn large so the edge is soft.
+  let cast=null
+  if(i!=='garden'){
+   cast=SeaMemory.canvas();const f=.5,sw=w+h*CAST.right+24,sh=h*CAST.down+h*.3+24;cast.width=sw*f;cast.height=sh*f
+   const s=cast.getContext('2d');s.scale(f,f);s.translate(12+w/2,12+h*.3)
+   for(const [u,v,r] of STANDS[i]){const x=u*w,y=-v*h;s.fillStyle='#24160a';s.globalAlpha=.55;s.beginPath();s.ellipse(x+2,y,r*w+4,3.4,0,0,7);s.fill()}
+   s.globalAlpha=1;s.save();s.transform(1,0,-CAST.right,-CAST.down,0,0);s.imageSmoothingQuality='high'
+   for(let n=0;n<12;n++){s.globalAlpha=.16;const a=n*.524,e=n%2?5:2.5;s.drawImage(pic,0,0,pic.width,(H-pad)*k,-W/2+Math.cos(a)*e,-h-pad+Math.sin(a)*e*3,W,H-pad)}s.restore();s.globalAlpha=1   // drawn a dozen times, a little apart: a soft edge
+   s.globalCompositeOperation='source-in';s.fillStyle='#24160a';s.fillRect(-w,-h,4*w,4*h);cast.at=[12+w/2,12+h*.3,sw,sh]
+  }
+  return stamps[i]={pic,cast,W,H,pad}
+ }
+ function wear(g,i,x,y){
+  const [rx,ry,up,col,dark]=WORN[i],rand=dice(rx*31+ry)
+  g.save();g.translate(x,y-up);g.scale(1,ry/rx)
+  for(let n=0;n<16;n++){
+   const a=rand()*7,d=rand()*rx*.75,R=rx*(.25+rand()*.4),X=Math.cos(a)*d,Y=Math.sin(a)*d,l=g.createRadialGradient(X,Y,0,X,Y,R)
+   l.addColorStop(0,col);l.addColorStop(.55,col+'99');l.addColorStop(1,col+'00');g.globalAlpha=dark*.8;g.fillStyle=l;g.fillRect(X-R,Y-R,2*R,2*R)
+  }
+  g.restore()
+ }
  function thing(g,i,x,y,h,flip){
   if(!things.naturalWidth)return
-  const q=CUT[i],w=h*q[2]/q[3],t=run?.time||0
-  if(i!=='garden')MountainRender.shadow(g,x,y,w,h)
-  g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.imageSmoothingQuality='high'
-  g.drawImage(things,...q,-w/2,-h,w,h);if(i==='pot')fire(g,h,t);g.restore()
+  const t=run?.time||0,{pic,cast,W,H,pad}=stamp(i,h)
+  g.save();g.imageSmoothingQuality='high'
+  if(cast){const [ax,ay,sw,sh]=cast.at;g.globalAlpha*=CAST.dark;g.drawImage(cast,x-ax,y-ay,sw,sh);g.globalAlpha/=CAST.dark}
+  g.translate(x,y);if(flip)g.scale(-1,1)
+  g.drawImage(pic,-W/2,-H+pad,W,H);if(i==='pot')fire(g,h,t);g.restore()
   if(i==='pot'){
    const l=g.createRadialGradient(x,y-h*.16,0,x,y-h*.16,h*.5),k=.8+.1*Math.sin(t*7)
    g.save();g.globalAlpha=k;l.addColorStop(0,'#ffb04c66');l.addColorStop(1,'#ff902900');g.fillStyle=l;g.fillRect(x-h/2,y-h*.66,h,h)
@@ -9688,11 +9750,14 @@ const southCamp=(()=>{
   const r=run,o=r?.land?.wild?.local?.[who],row=ROW[who],t=(r?.time||0)+row*2.3,close=o&&Math.hypot(r.px-o.x,r.py-o.y)<NEAR
   const pose=t%4.4>4.24?1:close&&t%7<2.6?2:close&&t%7<4.6?3:0,w=h*260/310
   MountainRender.shadow(g,x,y,w*.6,h)
+  g.fillStyle='#24160a52';g.beginPath();g.ellipse(x+1,y-2,w*.24,4.2,0,0,7);g.fill()
   g.save();g.translate(x,y);if(close&&r.px<o.x-14)g.scale(-1,1);g.scale(1,1+Math.sin(t*1.8)*.007);g.imageSmoothingQuality='high'
   g.drawImage(things,pose*260,row*310,260,310,-w/2,-h*304/298,w,h*310/298);g.restore()
  }
  function ground(g,m,X,Y){
   const n=m.localOrigin
+  if(Math.abs(X+256-n.x+160)<640&&Math.abs(Y+256-n.y-648)<610)
+   for(const [id,dx,dy] of [...THINGS,...['pot','board'].map(id=>[id,m.local[id].x-n.x,m.local[id].y-n.y]),['wood',62,690]])wear(g,id,n.x+dx,n.y+dy)
   if(window.PaintedGround?.ready())return
   if(Math.abs(X+256-n.x+160)>640||Math.abs(Y+256-n.y-648)>610)return
   function wash(dx,dy,w,h,color){
