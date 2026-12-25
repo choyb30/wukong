@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## Map zoom follows Wukong (v110, 2026-12-25)
+Hayden asked if Zoom in only worked on the foothills. It did. `closeView` in bird-map.js now centres it on Wukong anywhere on Map 1 and moves it to show the goal when that is near (`CLOSE`, `MARGIN` at the top). While he and the goal are among the four camps it stays the old foothills box with the camp list. Goal too far: the map opens on the whole mountain.
+
 ## The Logbook (v109, 2026-12-25)
 - The Map screen lost its "Foothill camps" and "Journey atlas" buttons (Hayden: they appear twice). One button now switches between the close view and the whole mountain; the Atlas has its own pill at the top right.
 Hayden: "we need a quest logbook ... if players forgets a detail that brings them to the next area instead of just spamming the wind". logbook.js: Now, So far, Finds. It swallowed the Trail journal, so there is one book. Directions were checked against the real roads; three old hints of the finds were wrong or used camp numbers. The yellow road line on the Foothill camps map is gone (Hayden: "i wanna remove this yellow line").
