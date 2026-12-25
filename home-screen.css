@@ -21,7 +21,12 @@ body:not(.playing)>header #profileBtn{background:none;border:0;box-shadow:none;p
 body:not(.playing) #profileBtn .pfMeta{display:none}
 body:not(.playing) #profileBtn .pfAv{width:44px;height:44px;position:relative;border:2px solid var(--hs-head,var(--hs-on));background:#e9d3a0}
 body:not(.playing) #profileBtn .pfAv img{--z:2.9;--x:.585;--y:.16;position:absolute;max-width:none;width:calc(40px*var(--z));height:calc(40px*var(--z))!important;left:calc(20px - 40px*var(--z)*var(--x));top:calc(20px - 40px*var(--z)*var(--y))}
-body:not(.playing) #profileBtn .pfAv img[src*=awakening]{--z:1.95;--x:.46;--y:.24}
+body:not(.playing) #profileBtn .pfAv img[src*=awakening]{--z:1.8;--x:.437;--y:.24}
+/* --x --y = where the middle of his head is in each form's picture */
+body:not(.playing) #profileBtn .pfAv img[src*=infant]{--x:.566;--y:.14}
+body:not(.playing) #profileBtn .pfAv img[src*=disciple]{--x:.572;--y:.145}
+body:not(.playing) #profileBtn .pfAv img[src*=warrior]{--x:.594;--y:.21}
+body:not(.playing) #profileBtn .pfAv img[src*=monkeyking]{--x:.599;--y:.215}
 body:not(.playing) main{width:100%;max-width:none}
 body:not(.playing) main>.tabs{position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + 14px);left:max(72px,calc(50% - 448px));display:flex;gap:14px;margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;color:var(--hs-on)}
 body:not(.playing) .tabs a{flex:none;padding:0 3px;font:400 25px/44px var(--hs-title);color:inherit;opacity:.66;position:relative;border-radius:0;background:none;box-shadow:none}
@@ -68,14 +73,25 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowTop .graceChip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;background:none;border:0;box-shadow:none;color:var(--hs-soft);font:500 17px/1 var(--hs-text)}
 #habits .graceChip img{width:24px;height:24px}
 #habits .vowMat{position:relative;padding:0 7px}
-#habits .vowMat::before,#habits .vowMat::after{content:"";position:absolute;z-index:3;top:-7px;bottom:-9px;left:35px;width:8px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(152deg,#6b3d18 0 2px,var(--hs-cord) 3px 5px,#d49a5e 6px 7px);box-shadow:1px 2px 3px #0007}
-#habits .vowMat::after{left:auto;right:34px}
-#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0 0 -1px;padding:5px 47px 5px 50px;overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-slip0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
-#habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-slip1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
-#habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-slip2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
-#habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-slip3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
-#habits .vowMat>.row:nth-child(5n+5){background-image:url(art/home-slip4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
-#habits .vowPic{flex:none;width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 1px 1px #0006)}
+/* One bamboo scroll: slats tied by a cord (a piece per slat, so it follows every height), the rolled-up end below */
+:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:relative;z-index:2;height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/home-roll.webp) 0 0/100% 100% no-repeat;pointer-events:none}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::before,:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::after{content:"";position:absolute;z-index:3;top:0;bottom:0;left:calc(9.2% - 10px);width:20px;pointer-events:none;background:url(art/home-cord0.webp) 0 0/100% 100%}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::after{left:auto;right:calc(9.2% - 10px);background-image:url(art/home-cord1.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):nth-child(2n)::before{background-image:url(art/home-cord2.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):nth-child(2n)::after{background-image:url(art/home-cord0.webp)}
+/* a tall vow is written over two slats */
+#habits:not(.editing) .vowMat>.row:has(.vowTools){background-size:100% 50%;background-repeat:repeat-y}
+#habits:not(.editing) .vowMat>.row:has(.vowTools)::before,#habits:not(.editing) .vowMat>.row:has(.vowTools)::after{background-size:100% 50%}
+#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px 47px 5px 50px;overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
+#habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
+#habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
+#habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
+#habits .vowMat>.row:nth-child(5n+5){background-image:url(art/home-mat4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
+#habits:not(.editing) .vowMat>.row:has(.vowTools){align-items:flex-start}
+#habits:not(.editing) .vowMat>.row:has(.vowTools) .vowPic{align-self:flex-start;margin-top:4px}
+#habits:not(.editing) .vowMat>.row:has(.vowTools) .vowXP{align-self:flex-start;margin-top:15px}
+/* pictures and words are inked into the bamboo */
+#habits .vowPic{flex:none;width:32px;height:32px;object-fit:contain;filter:grayscale(1) sepia(.75) contrast(1.5) brightness(.92);mix-blend-mode:multiply}
 #habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
 #habits .vowMat label::before{content:"";position:absolute;inset:0}
 #today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:400 var(--hs-name)/1.05 var(--hs-title);text-decoration:none}
@@ -158,13 +174,11 @@ body:has(#idleSpace) #game{position:static}
 #panel .homeMore .vowMat{display:none;position:relative;max-width:var(--hs-wide);margin:0 auto}
 #panel .homeMore.open{padding-top:50px;background:linear-gradient(transparent,var(--hs-ground) 50px)}
 #panel .homeMore.open .vowMat{display:block}
-#panel .homeMore .vowMat::before,#panel .homeMore .vowMat::after{content:"";position:absolute;z-index:3;top:-7px;bottom:-9px;left:28px;width:8px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(152deg,#6b3d18 0 2px,var(--hs-cord) 3px 5px,#d49a5e 6px 7px);box-shadow:1px 2px 3px #0007}
-#panel .homeMore .vowMat::after{left:auto;right:28px}
-#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;min-height:60px;margin:0 0 -1px;padding:6px 48px 6px 52px;border:0;border-radius:0;background:url(art/home-slip0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
-#game #panel .homeMore .vowMat button:nth-child(5n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip1.webp)}
-#game #panel .homeMore .vowMat button:nth-child(5n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip2.webp)}
-#game #panel .homeMore .vowMat button:nth-child(5n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip3.webp)}
-#game #panel .homeMore .vowMat button:nth-child(5n+5):not(.gold):not(#stone):not(#attack){background-image:url(art/home-slip4.webp)}
+#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;position:relative;min-height:60px;margin:0;padding:6px 48px 6px 52px;border:0;border-radius:0;background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
+#game #panel .homeMore .vowMat button:nth-child(5n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat1.webp)}
+#game #panel .homeMore .vowMat button:nth-child(5n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat2.webp)}
+#game #panel .homeMore .vowMat button:nth-child(5n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat3.webp)}
+#game #panel .homeMore .vowMat button:nth-child(5n+5):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat4.webp)}
 #panel .homeMore .vowMat small{display:block;margin-top:3px;font:500 15px/1.1 var(--hs-text);letter-spacing:0!important;text-transform:none;color:var(--hs-slipsoft)}
 #game #panel .homeMore>button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;margin:12px auto 0;padding:0 20px;min-height:44px;border:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text);text-shadow:0 1px 4px #000a}
 /* Unlimited mode: form and level, just above the button */
