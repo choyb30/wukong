@@ -39,26 +39,26 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 2640–2917 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
 | 2918–3537 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
 | 3538–4435 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
-| 4436–4819 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
-| 4820–4999 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 5000–5211 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
-| 5212–5536 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5537–5804 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 5805–6170 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 6171–6606 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6607–6893 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 6894–6981 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 6982–7062 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 7063–7385 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7386–7484 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7485–7841 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7842–8189 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 8190–8253 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
-| 8254–8583 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8584–9318 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9319–9579 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9580–10055 | Southern Foothills camp and quests | `southCamp` |
-| 10056–10250 | Satchel, then service worker start-up | `satchel` |
+| 4436–4801 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
+| 4802–4981 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
+| 4982–5193 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
+| 5194–5518 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5519–5786 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 5787–6152 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 6153–6588 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6589–6875 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 6876–6963 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 6964–7044 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 7045–7367 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7368–7466 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7467–7823 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7824–8171 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 8172–8235 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
+| 8236–8565 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8566–9300 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9301–9561 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9562–10037 | Southern Foothills camp and quests | `southCamp` |
+| 10038–10232 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -75,6 +75,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | game-hud.js | 404 | Fight and travel HUD, Qi bar and Qi buttons (display only) |
 | loadout-sheet.js | 293 | Character Loadout sheet, Wukong's painting for his form (`drawBody`; gear does not show on it), Camp Shrines (`SHRINE_REACH`, `SHRINE_BY_FIRE`, `drawWorld`); tiers and unlocks are `LOADOUT` in habit-progression-addon.js; styles at the end of style.css; armour art from tools/build-loadout-art.py, paper from tools/build-loadout-paper.py, frames and buttons from tools/build-loadout-ui.js, staff pose and head size are `STAFF` and `HEAD`, swipe distances `SWIPE_CLOSE`, `WHEEL_CLOSE` |
 | hud-bars.js | 66 | Painted HP/Qi bars, portrait button, top-right pills (`LOW_HP`, `GHOST_DELAY`); layout at the end of style.css |
+| logbook.js | 211 | The Logbook: Now (goal, who said what, the way there), So far (only what is done), Finds (the 12 discoveries, was the Trail journal). All words at the top: `CAMPS`, `QUESTS` (by quest, before and after it is accepted), `PAST`; hints of the finds are in `trailStops` (app.js). Display only, saves nothing. If a road, camp or quest place moves, or a quest changes, check its words here. Opened by the pill at the top right, the quest card and the Map; styles at the end of style.css. Faces: tools/pack-log-faces.py. The Map has no line along the way (Hayden's rule). Test: tools/logbook-test.js |
 | atlas-map.js | 149 | Journey scroll with 10 chapters: `PINS` (positions), entry card, swipe to close |
 | sunken-water.js | 304 | Map 1 water below ground level, rock banks, bridge angles, painted bridges and steps; tuning at the top |
 | mountain-ledges.js | 318 | Cliff ledges across Map 1, stairs at every road, two lookouts with valley views: `LEDGES` list and LEDGE TUNING at the top. `setup`, `solid`, `clear`, `paint` (tiles), `valley` (every frame), `around` (auto-walk uses the stairs) |
@@ -95,7 +96,7 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | fight-sounds.js | 111 | Fight sounds: swing, hit, heavy, slam, dodge, a monkey yelp when hurt, perfect-dodge ring; an enemy's blade scrapes `WARN` seconds before a blow (`blow`), a breath when hurt, a body drop when beaten (`enemies`). FIGHT SOUND TUNING at the top (`LOUD`, `VOICE` = pitch per form). `tick` (from `frame`) spots swings, slams and dodges; `hit` and `yelp` are called from `landPunch`, `step` and `hurt`. File art/sfx/fight.m4a, made by tools/make-fight-sounds.py (order must match). Mist sound of a fight: `VEIL_LOUD` in app.js. Vow bell: `playChime` in today-feedback.js. All sound must stay low (Hayden's rule). Switch in Settings, kept in `wukongFightSounds`. Test: tools/fight-sounds-test.js |
 | painted-ground.js | 268 | All the ground of Map 1 in the Lingtai style: grass, dark gorge grass, frost, snow, roads and yards. GROUND TUNING at the top, `LOOKS` = the four grounds and their roads, `yards` = every yard, camp and floor with its size and tint (Peach camps come from `YARDS` in peach-valley-addon.js, gorge ones from bamboo-gorge-addon.js, the village from `FLOORS`). `shape` works out the edge of all roads and yards of a tile together, so corners are round. While it is ready every older ground layer is skipped (`painted` in app.js, fort-art, peach, gorge, village); those are only the fallback until its six pictures load. Ground sharpness is `TILE_SHARP` in app.js: anything drawing on a finished tile must scale by it. The start camp's yard and its one road are `southCamp.roads`. Art: tools/build-painted-ground.py |
 | map-match.js | 448 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
-| mountain-render.js, bird-map.js | 219, 310 | Map 1 prop drawing and light; story map |
+| mountain-render.js, bird-map.js | 219, 298 | Map 1 prop drawing and light; story map |
 | peach-valley-addon.js | 1088 | Peach Blossom Valley: landmarks, camps, NPCs |
 | bamboo-gorge-addon.js | 1642 | Bamboo Gorge: camps, cavern, ground |
 | lingtai.js, lingtai-interlude-spec.js | 366, 123 | Mount Lingtai, the painted map of quests 6 to 8: LINGTAI PLACES at the top (`THINGS` = props, `CLOUDS`), `solid`, `render` (18 painted pieces, loaded on entry), `view`. Old saves (no `checkpoint.ground` 2) go through `restart`. `home` lands him in the village square, where the scout waits (`meetScout` in app.js). Words and lore are in the spec file. Art: tools/cut-lingtai.py |
@@ -119,9 +120,9 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | ravine-tutorial.js | 756 | Misty Ravine tutorial: map, steps, fights, art loading |
 | splash-screen.js, loading-screen.js | 220, 188 | Launch crown; area loading screens |
 | onboarding.js | 264 | The three opening screens for new players (OPENING TUNING at the top); replay from Settings is a demo that changes nothing. `mayWrite` guards existing habits. Test: tools/opening-test.js |
-| first-tips.js | 63 | One short tip the first time each thing comes up (TIPS list at the top); `db.tips` = seen. Test: tools/opening-test.js |
+| first-tips.js | 64 | One short tip the first time each thing comes up (TIPS list at the top); `db.tips` = seen. Test: tools/opening-test.js |
 | fonts/wukong-wei.woff2 | 28 | The game's own headline font 'Wukong Wei', drawn by tools/build-wei-font.py. Headings only; lower case shows as small capitals. |
-| sw.js, style.css, index.html | 23, 1072, 169 | Offline cache list; layout; page and script order |
+| sw.js, style.css, index.html | 23, 1118, 169 | Offline cache list; layout; page and script order |
 <!-- files:end -->
 
 Map tidy-ups (made on v88): `MapMatch.tidy` runs last, once every road is in place (drops old flat stairs, joins roads, sends the pagoda road round Subhuti's yard, `yardRoads` gives each yard a path, village fence). `REACH` and `TRIM` in map-match.js run roads into yards or trim their ends. `strokeRoads` paints all road rims before all surfaces.

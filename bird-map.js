@@ -64,8 +64,8 @@ const BirdMap=(()=>{
  const root=document.createElement('div')
  root.id='birdAtlas';root.hidden=true
  root.innerHTML=`<div class="surveyHead"><div><strong>Flower-Fruit Mountain</strong><span></span></div>
- <button id="birdJournal">Trail journal</button></div>
- <div class="surveyTabs"><button id="birdCamps">Foothill camps</button><button id="birdMountain">Whole mountain</button><button id="birdJourney">Journey atlas</button><button id="birdTrack"></button></div>
+ <button id="birdJournal">Logbook</button></div>
+ <div class="surveyTabs"><button id="birdMountain"></button><button id="birdTrack"></button></div>
  <div class="surveyBody"><div id="birdView" role="img" aria-label="North-up map of Flower-Fruit Mountain"></div>
  <div class="surveyKey"><div class="surveyLegend"><span>● You</span><span>◆ Goal</span><span>◇ Shrine</span></div>
  <div class="surveyList"></div><div class="surveyHint"></div></div></div>`
@@ -90,14 +90,11 @@ const BirdMap=(()=>{
  function select(map){
   scope=map;dirty=true;load(map)
   root.classList.toggle('entire',map===mountain)
-  el('#birdCamps').setAttribute('aria-pressed',map===area)
-  el('#birdMountain').setAttribute('aria-pressed',map===mountain)
+  el('#birdMountain').textContent=map===mountain?'Zoom in':'Whole mountain'   // one button for both views; the Atlas has its own pill
  }
  el('#birdTrack').onclick=()=>Fighter.track(current)
- el('#birdJourney').onclick=()=>window.AtlasMap?.open()
- el('#birdJournal').onclick=()=>trailJournal()
- el('#birdCamps').onclick=()=>select(area)
- el('#birdMountain').onclick=()=>select(mountain)
+ el('#birdJournal').onclick=()=>window.Logbook?.open()
+ el('#birdMountain').onclick=()=>select(scope===mountain?area:mountain)
  function open(r){
   current=r;root.hidden=false;save()
   mountain.w=mountain.h=edge
@@ -105,10 +102,11 @@ const BirdMap=(()=>{
   const switcher=el('#birdTrack')
   switcher.hidden=!Fighter.canTrack(r)||(!r.fighter&&db.fighter?.built)
   switcher.textContent=r.fighter?'Track quests':'Track camps'
-  select([goal,{x:r.px,y:r.py}].every(o=>inside(o,area))?area:mountain)
+  const spots=[goal,{x:r.px,y:r.py}].map(o=>inside(o,area))
+  select(spots.every(Boolean)?area:mountain)
+  el('#birdMountain').hidden=!spots.some(Boolean)   // nothing of the quest is in the close view
   el('.surveyHead span').textContent='♥ '+r.hp+' / '+stats.hp+'   ·   Stage '+(r.wave+1)+'/10   ·   '+Math.round(Math.hypot(goal.x-r.px,goal.y-r.py)/unitsPerMetre)+' m'
   el('#birdJournal').hidden=!r.stops
-  if(r.stops)el('#birdJournal').textContent='Journal '+r.stops.filter(o=>has(o.id)).length+'/'+r.stops.length
   const f=r.fighter||db.fighter||Fighter.normalize()
   const list=el('.surveyList')
   list.replaceChildren()
@@ -149,7 +147,7 @@ const BirdMap=(()=>{
   const hint=el('.surveyHint')
   hint.textContent=!here||!onMap?'Open Whole mountain to see '+(!here?'your position.':'your goal.'):
    r.localGoal?'◆ '+r.localGoal.name:!r.fighter?'◆ '+q.label:ready?'◆ '+q.title+' · South bank':r.fighter.locked?'Camp in progress · Travel locked':
-   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine to travel. Red dots are enemy camps.':'Follow the gold arrows from the blue dot.'
+   whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine to travel. Red dots are enemy camps.':'The gold mark is your goal. Lost? Your Logbook has the way.'
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
@@ -180,18 +178,8 @@ const BirdMap=(()=>{
   c.drawImage(img,scope.x*k,scope.y*k,scope.w*k,scope.h*k,left,top,side,height)
   drawClouds(left,top,side,height)
   c.lineCap='round';c.lineJoin='round'
-  const road=ready?[...w.fortRoad,...r.fortPath.slice(1)]:w.fortRoad
-  const route=road.map(project)
-  // The gold camp road is only for the Foothill camps map: Hayden wants it off the whole mountain.
-  if(!whole){path(route,5,'#402607c9');path(route,2.6,gold)}
+  // No line along the way to the camps (Hayden, 2026-12-25). The Logbook tells the way in words.
   if(!r.fighter&&q.route?.length)path(q.route.map(project),2.5,mint)
-  if(!whole)for(let j=1;j<route.length;j++){
-   const [x,y]=route[j-1],[u,v]=route[j]
-   if(Math.hypot(u-x,v-y)<33)continue
-   c.save();c.translate((x+u)/2,(y+v)/2);c.rotate(Math.atan2(v-y,u-x))
-   const tip=[[-3,-4],[3,0],[-3,4]]
-   path(tip,5,'#392816');path(tip,2.5,'#fff1b7');c.restore()
-  }
   // Every place gets a dot now and its name at the end, once all the dots are known.
   const names=[],busy=[]
   const keep=(x,y,q)=>busy.push([x-q,y-q,x+q,y+q])
