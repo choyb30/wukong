@@ -242,7 +242,7 @@ const WukongHabitsFirstW25 = (() => {
     function renderInto(box) {
       clearInterval(timer);
       const d=day(), live=active(records), archived=records.filter(r=>r.archived);
-      const btn=(action,label)=>'<button type="button" data-hf="'+action+'">'+label+'</button>';
+      const btn=(action,label)=>'<button type="button" data-hf="'+action+'"'+(label==='Done'?' class=done':'')+'>'+label+'</button>';
       // Schedules and pillars (app.js). Fall back to plain daily habits if missing.
       const due=r=>typeof vowDue==='function'?vowDue(r):true;
       const P=(typeof PILLARS!=='undefined'?PILLARS:{}), DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];

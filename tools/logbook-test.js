@@ -25,7 +25,7 @@ const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
   await p.waitForFunction(()=>!!run?.travel&&!window.LoadingScreen?.busy);await p.waitForTimeout(150)
   if(await p.evaluate(()=>run.travel.full))await p.evaluate(()=>toggleMap())
   if(name==='new save')await snap('0-pill')
-  await p.click('#logPill')
+  await p.click('#pillToggle');await p.click('#logPill')
   const [now,page,x]=await p.evaluate(()=>[Logbook.now(run),document.querySelector('#logbook .lbPage').innerText,document.querySelector('#logbook .lbPage').scrollWidth-innerWidth])
   await snap(name.replace(/\W+/g,'-')+'-now')
   await p.click('#logbook [data-page=past]');const past=await p.evaluate(()=>[...document.querySelectorAll('.lbPast h3')].map(n=>n.textContent))
@@ -39,7 +39,7 @@ const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
   if(name==='raft'){
    assert.equal(await p.locator('.lbPin').count(),4,'only finds on this side of the river can be pinned')
    await p.locator('.lbPin').first().click();assert(await p.evaluate(()=>!!run.pin&&!Logbook.shown&&active),'pin goes back to the game')
-   await p.click('#logPill')
+   await p.click('#pillToggle');await p.click('#logPill')
   }
   if(name==='camp 2'){
    await p.click('#logbook [data-page=now]');await p.click('.lbMain');assert(await p.evaluate(()=>!Logbook.shown&&run.travel.full),'shows the map');await p.waitForTimeout(1200);await snap('map')

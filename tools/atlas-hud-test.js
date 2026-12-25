@@ -24,6 +24,7 @@ let failed=0
    await page.evaluate(()=>startFight());await page.waitForTimeout(2000)
    check('new art is on',await page.evaluate(()=>$('crown').classList.contains('hudArt')))
    check('big maps are not loaded early',!asked.some(u=>/atlas-scroll|foothills-map/.test(u)))
+   check('the menu starts folded',await page.evaluate(()=>$('pillBar').classList.contains('shut')));await tap('#pillToggle')
    const off=await page.evaluate(()=>['hudMedal','staff','qiBar','atlasPill','packField','habitsPill','pillToggle','quickPause','mapBtn'].filter(id=>{
     const r=$(id).getBoundingClientRect();return !r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5}))
    check('HUD is on screen',!off.length,off)
@@ -34,7 +35,7 @@ let failed=0
 
    await page.evaluate(()=>{drag={x:1,y:1};keys.add('w')})
    await tap('#atlasPill');await page.waitForTimeout(1200)
-   check('atlas opens and clears input',await page.evaluate(()=>AtlasMap.shown&&!drag&&!keys.size))
+   check('atlas opens and clears input, menu folds',await page.evaluate(()=>AtlasMap.shown&&!drag&&!keys.size&&$('pillBar').classList.contains('shut')))
    check('atlas starts in the East',await page.evaluate(()=>{const s=document.querySelector('.jaScroll');return s.scrollLeft>=(s.scrollWidth-s.clientWidth)*.5}))
    check('ten chapters, one open',await page.evaluate(()=>document.querySelectorAll('.jaPin').length===10&&document.querySelectorAll('.jaPin.locked').length===9))
    await tap('.jaPin:nth-of-type(2)');await page.waitForTimeout(200)
@@ -45,14 +46,14 @@ let failed=0
    await tap('.jaCard .gold');await page.waitForTimeout(400)
    check('entry card returns to the game',await page.evaluate(()=>!AtlasMap.shown&&active&&!!run.travel&&!drag))
 
-   await tap('#atlasPill');await page.waitForTimeout(500)
+   await tap('#pillToggle');await tap('#atlasPill');await page.waitForTimeout(500)
    const cdp=await ctx.newCDPSession(page),x=width/2,y=height*.3
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
    for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+i*18}]})
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(400)
    check('swipe down closes the atlas',await page.evaluate(()=>!AtlasMap.shown&&active&&!drag))
 
-   await tap('#pillToggle');check('pills fold',await page.evaluate(()=>$('pillBar').classList.contains('shut')))
+   await tap('#pillToggle');await tap('#pillToggle');check('menu folds',await page.evaluate(()=>$('pillBar').classList.contains('shut')))
    await tap('#hudMedal');await page.waitForTimeout(300)
    check('portrait opens the loadout sheet',await page.evaluate(()=>LoadoutSheet.shown&&/loadout/i.test($('loadout').innerText)))
   }catch(e){check('ran to the end',false,e.message.split('\n')[0])}

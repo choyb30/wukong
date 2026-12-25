@@ -7,6 +7,7 @@ body{
  --hs-scene:384px;        /* height of the painting on Today */
  --hs-him:206px;          /* Wukong on Today */
  --hs-name:22px;          /* names on the bamboo slips, in the title font */
+ --hs-stamp:46px;         /* the character stamps under the vows */
  --hs-unroll:.85s;        /* how long the bamboo takes to unroll when the page opens */
  --hs-wide:560px;         /* widest the vows get on a big screen */
  --hs-title:'Wukong Wei',Georgia,serif;--hs-text:'Loadout Sans',system-ui,sans-serif}
@@ -128,38 +129,73 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #today #habits .vow-juiced label::after{display:none}
 #habits .vow-juiced input:checked{animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
 @keyframes sealDown{from{transform:scale(1.8) rotate(-22deg);opacity:0}60%{opacity:1}}
-#habits .vowLinks{display:flex;flex-wrap:wrap;gap:0 24px;padding:13px 18px 0}
+/* Red stamps with a Chinese character (Hayden's wish), the word small below. Order in the picture:
+   vow, change, done, pillar, put away. */
+#habits .vowLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;padding:16px 12px 0}
+#habits .vowLinks button{--n:0;display:grid;justify-items:center;gap:5px;min-width:64px}
+#habits .vowLinks button::before{content:"";width:var(--hs-stamp);height:var(--hs-stamp);background:url(art/home-chars.webp) calc(var(--n)*25%) 0/500% 100% no-repeat;filter:drop-shadow(0 1px 2px #0007)}
+#habits .vowLinks button:active::before{transform:scale(.93)}
+#habits .vowLinks [data-hf=editing]{--n:1}#habits .vowLinks .done{--n:2}#habits .vowLinks [data-hf=pillars]{--n:3}#habits .vowLinks [data-hf=list]{--n:4}
 #habits .vowLinks button,#today #vowScrollTrigger{min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text)}
+#habits .vowLinks button{font-size:14.5px;padding-bottom:4px}
 #habits .track{padding:4px 18px;border-top:1px solid #f3e6c833;color:var(--hs-soft)}
 #habits .track button{min-height:44px;margin:0;border:0;background:none;box-shadow:none;color:var(--hs-on)}
 
-/* Below the vows: plain ruled lines */
-#today>.row:not(#gearSummary){padding:0 18px;margin-block:0 10px;min-height:44px}
-#today #date{display:none}
-#today>.row>span{width:100%;justify-content:space-between}
-#today #streak{text-shadow:none;color:var(--hs-soft);font:500 17px/1 var(--hs-text)}
-#today #vowScrollTrigger span{font:inherit;color:inherit}
+/* Below the vows: a hanging scroll. Its painting is the same place as the top of the page
+   (tools/make-home-hang.py: top and end pieces, the middle repeats). */
+#today #homeScroll{--ink:#33200f;--soft:#5f4526;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;text-align:left;position:relative;isolation:isolate;box-sizing:border-box;width:min(100% - 10px,470px)!important;margin:14px auto 26px!important;container-type:inline-size;padding:0;color:var(--ink);text-shadow:none}
+#homeScroll::before,#homeScroll::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none}
+#homeScroll::before{inset-block:28cqw 25cqw;background:url(art/home-hang-mid.webp) 0 0/100% auto repeat-y;filter:drop-shadow(0 5px 5px #1a2a1a88)}
+#homeScroll::after{background:url(art/home-hang-top.webp) 0 0/100% auto no-repeat,url(art/home-hang-end.webp) 0 100%/100% auto no-repeat}
+#homeScroll>*{margin-inline:11cqw!important;width:auto!important;box-sizing:border-box}
+#today #homeScroll{display:grid;align-items:stretch;justify-content:stretch;gap:0;grid-template-columns:1fr 1fr;grid-auto-rows:auto}
+#homeScroll::before,#homeScroll::after{grid-area:1/1}
+#homeScroll>*,#wallet>*{grid-column:1/-1;min-width:0}
+body #today #homeScroll #wallet{display:contents}
+#homeScroll #cultivation{order:1;margin-top:36cqw!important;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;padding:0}
+#homeScroll #cultivation[hidden]{display:none}#homeScroll:has(#cultivation[hidden]) #packToday,#homeScroll:has(#cultivation[hidden]) #gearSummary{margin-top:38cqw!important}
+#homeScroll #cultivation h3{margin:0;text-align:left;font:400 27px/1.1 var(--hs-title);color:var(--ink)}
+#homeScroll #cultivation :is(progress,p){grid-column:1/-1}
+#homeScroll #cultivation p{margin:6px 0 0;text-align:left;font:500 17px/1.3 var(--hs-text);color:var(--soft)}
+#homeScroll progress{-webkit-appearance:none;appearance:none;display:block;width:100%;height:7px;margin:8px 0 0;border:0;border-radius:4px;overflow:hidden;background:#33200f2e}
+#homeScroll progress::-webkit-progress-bar{background:#33200f2e}
+#homeScroll progress::-webkit-progress-value{background:var(--hs-brown);border-radius:0}
+#homeScroll progress::-moz-progress-bar{background:var(--hs-brown)}
+/* What can be tapped wears a small bamboo tag */
+#homeScroll .tag,#today #homeScroll #vowScrollTrigger{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:34px;min-height:0;margin:0;padding:0 2px 0 5px;border:solid transparent;border-width:11px 13px 11px 15px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/11px 13px 11px 15px;border-radius:0;background:none;box-shadow:none;font:400 16px/1 var(--hs-title);font-style:normal;color:var(--ink);text-shadow:0 1px 0 #fbe8b8;white-space:nowrap;text-decoration:none}
+#today #homeScroll #vowScrollTrigger span{font:inherit;color:inherit;text-shadow:inherit}
 #today .vsSealMini{display:none!important}
-body #today #wallet{overflow:visible;padding:0 18px;background:none}
-body #today :is(#wallet,#cultivation,#gearSummary,#health article){margin-block:0;box-sizing:border-box}
-#today #wallet button{padding:10px 0;min-height:44px;border:0;box-shadow:none;background:none;color:inherit;font-size:17px}
-#today #walletText{font:500 16px/1.3 var(--hs-text);color:var(--hs-soft)}
-#today #wallet b{color:inherit;font-weight:700}
-#today :is(#cultivation,#gearSummary){padding:12px 0;width:min(calc(100% - 36px),calc(var(--hs-wide) - 36px));border-top:1px solid #f3e6c833}
-#today #wallet{position:relative}#today #wallet::before{display:block;content:"";position:absolute;inset:0 18px auto;width:auto;height:1px;background:#f3e6c833}
-#today #cultivation small,#today #gearSummary small{letter-spacing:0;text-transform:none;font:500 16px/1.3 var(--hs-text);color:var(--hs-soft)}
-#today #cultivation h3{margin:2px 0;font:400 25px/1.1 var(--hs-title);color:var(--hs-on)}
-#today #cultivation :is(b,span,p){font:500 16px/1.35 var(--hs-text);color:var(--hs-soft)}
-#today #cultivation progress,#today #health progress{-webkit-appearance:none;appearance:none;width:100%;height:5px;border:0;border-radius:3px;overflow:hidden;background:#f3e6c833}
-#today :is(#cultivation,#health) progress::-webkit-progress-bar{background:#f3e6c833}
-#today :is(#cultivation,#health) progress::-webkit-progress-value{background:var(--hs-brown);border-radius:0}
-#today :is(#cultivation,#health) progress::-moz-progress-bar{background:var(--hs-brown)}
-#today #grid{display:block;padding:0 18px;box-sizing:border-box}
-#today #health{display:block}
-#today #health article{padding:12px 0;border-top:1px solid #f3e6c833}
-#today #health h3{margin:0;font:700 17px/1.3 var(--hs-text)}
-#today #health :is(b,span,p){color:var(--hs-soft);font-weight:500}
-#today :is(#gearSummary,#health) button{min-height:44px;margin:0;padding:0 0 0 14px;border:0;background:none;box-shadow:none;color:var(--hs-on);font:500 17px/1 var(--hs-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#homeScroll button.tag,#today #homeScroll #vowScrollTrigger{position:relative;cursor:pointer}
+#homeScroll button.tag::after,#today #homeScroll #vowScrollTrigger::after{content:"";position:absolute;inset:-17px -13px}      /* 44 px for a finger */
+#homeScroll button:active{transform:scale(.97)}
+/* Satchel and Equipment, side by side */
+#homeScroll :is(#packToday,#gearSummary){order:2;grid-column:auto;margin-top:18px!important}
+body #today #homeScroll #packToday{margin:18px 0 0 11cqw!important;width:39cqw!important;justify-self:start}body #today #homeScroll #gearSummary{margin-left:0!important;margin-bottom:0!important;border:0;align-self:start;display:block;padding:0;min-height:0}
+#homeScroll:has(#packToday[hidden]) #gearSummary{grid-column:1/-1;margin-left:11cqw!important}
+body #today #homeScroll #packToday:not([hidden]),body #today #homeScroll #gearSummary button{display:grid;justify-items:center;align-content:start;gap:4px;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
+#homeScroll :is(#packToday,#gearSummary) i{display:block;width:74px;height:74px;margin:0;background:url(art/satchel.webp) 0 100%/400% 400%;filter:drop-shadow(0 2px 2px #33200f55)}
+#homeScroll #gearSummary i.vest{background-position:100% 66.667%}
+#homeScroll #gearSummary small,#homeScroll #packToday small{letter-spacing:0;text-transform:none;font:500 15px/1.25 var(--hs-text);color:var(--soft);text-align:center;text-wrap:balance}
+body #today #homeScroll #packToday[hidden]{display:none}
+/* One row each: copper, sleep, streak */
+body #today #homeScroll #wallet>button:first-child{order:3;margin:18px 11cqw 0!important;max-width:none}
+#homeScroll #grid{order:4;display:block;padding:0}#homeScroll>.row:not(#gearSummary){order:5;padding:0;margin-block:0 34cqw!important;min-height:52px}
+#homeScroll #payout{order:3}
+#homeScroll #health{display:block}
+body #today #homeScroll :is(#wallet>button:first-child,#health button){box-sizing:border-box;display:grid;grid-template-columns:38px auto 1fr auto;align-items:center;gap:0 9px;width:auto;min-height:52px;padding:6px 0;border:0;border-radius:0;border-top:1px solid #33200f33;background:none;box-shadow:none;color:var(--ink);text-align:left;font:500 17px/1.2 var(--hs-text);cursor:pointer}
+body #today #homeScroll #health button{width:100%!important;max-width:none;margin:0}
+#homeScroll :is(#grid,#health){width:auto!important;justify-self:stretch;max-width:none;margin-block:0;gap:0}
+#homeScroll #health button span{color:var(--soft)}#homeScroll #health b{font-weight:700;color:var(--ink)}
+#homeScroll #health progress{grid-column:2/-1;margin:2px 0 4px}
+#homeScroll i.moon{width:36px;height:36px;background:url(art/home-moon.webp) 50%/contain no-repeat}
+#homeScroll #wallet .coin21{width:36px;height:36px;margin:0}
+#homeScroll #wallet>button:first-child>span{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin:0}
+#homeScroll #wallet b{font-size:17px;font-weight:700;color:var(--ink)}#homeScroll #wallet b span{font:inherit;color:inherit}#homeScroll #wallet small{color:var(--soft)}
+#homeScroll #walletText{margin-left:auto;font:500 16px/1.3 var(--hs-text);color:var(--soft)}
+#today #date{display:none}
+#homeScroll>.row>span{width:100%;justify-content:space-between}
+#homeScroll>.row:not(#gearSummary){border-top:1px solid #33200f33}
+#today #streak{text-shadow:none;color:var(--ink);font:700 17px/1 var(--hs-text)}
 #today #notice{order:-1;position:relative;z-index:2;box-sizing:border-box;margin:0;width:100%;padding:72px max(18px,calc(50% - 262px)) 14px;border:0;border-radius:0;background:#ead7a8;color:var(--hs-ink)}
 #today #notice[hidden]{display:none}
 #today #notice p{margin:0 0 8px;color:inherit}

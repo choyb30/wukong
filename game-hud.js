@@ -390,14 +390,14 @@ const gameHUD=(()=>{
     if(q?.type==='fight')label=q.label.replace(/^The /,'')+' '+(r.wave+1)+'/10'
     suffix=' · '+heals+' heal'+(heals===1?'':'s')+' · Raft '+f.materials.length+'/4'
    }else if(!r.localGoal) suffix=' · '+(q?.number||(r.wave+1)+'/10')
-   text(task.firstChild.firstChild,'◆ '+label)
+   text(task.firstChild.firstChild,label)
    text(task.firstChild.lastChild,suffix)
    detailTitle=title;detailBody=body||''
    materials=f&&!r.localGoal?f.materials:null
    if(materials){
     detailBody=q?.type==='fight'?body.split(' · ')[0]:body.split('Raft Materials:')[0]
    }
-   kit=f?(f.locked?'Equipped skills are locked in':'Tap + Equip to add skills'):''
+   kit=f?Math.max(0,(typeof brewLimit==='function'?brewLimit():2)-f.drinks)+' heals left. '+(f.locked?'Equipped skills are locked in':'Tap + Equip to add skills'):''
    if(!details.hidden)refreshDetails()
   }
  }
