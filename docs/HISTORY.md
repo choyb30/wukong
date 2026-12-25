@@ -11,6 +11,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+
+## The ball on the first road
+The red and white ball was the fishing float of the village games, reused as the little monkeys' toy. It is now a ball woven from bamboo (tools/make-bamboo-ball.js, art/trail-signs2.webp). Same story, same places.
+
 ## Menus, Remove button, no Atlas (v124, 2026-12-25)
 - Every menu from the Home Screen, the Map screen and the Logbook share the Home Screen's look (menus.css, tools/make-menu-scroll.py).
 - Edit now shows Edit and Remove on every vow, with an are-you-sure step. XP and history stay, also for a vow kept today. The last vow can't be removed. A new vow with a removed vow's name brings the old one back.
@@ -1113,3 +1117,6 @@ The old floor was Map 1's lawn turned grey, with blurred road edges. Now: cracke
 Hayden: "right now its kinda random, it doesnt really give you guidance with what you can pick up", and items at 0 should lose their icon. The satchel now has Needed now (what the quest or an accepted job wants and where), In your bag, and text lists for Still to find, Get more (buying) and Next gear. Quest things can be pinned before they are found. Raft parts leave the bag once the raft is built. Inspect is gone, its words show straight away.
 - On the map: a twinkle on pickups close by, a "+1" card, and two one-time tips (`pickup`, `shop` in first-tips.js). The golden peach hidden behind a village house moved in front of it.
 - Reeds and timber are only for saves from before the camps; new players get the raft parts from the four camps.
+
+## Fight buttons, place name and tips match (v127, 2026-12-25)
+Feedback from Antigravity, passed on by Hayden. The last dark green pieces of the HUD now match the bamboo and stamps, places and sizes as before: the four fight buttons are bamboo slabs (red while the skill is on, grey while it can't be used), the place name, damage chip, tips, quest card, skill picker and camp banner are paper with ink, the ! over people is a red seal and map labels are paper slips. Rules at the end of game-buttons.css, picture from `slab` in tools/make-game-buttons.py. The talk and battle cards are not changed.
