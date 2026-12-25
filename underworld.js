@@ -13,6 +13,8 @@ const Underworld=(()=>{
  const HERO_LIGHT=210                                     // size of the soft light round Wukong
  const WATER='#74383e',BANK=44                            // the river's colour; how high its far bank looks
  const WALL={thick:44,tall:118}                           // the walls, in map steps
+ const FLOOR_SIZE=.62                                     // map steps per dot of the ground paintings: smaller = finer
+ const LITTER=[210,.62]                                   // things lying on the ash: one spot in so many steps, and how often it holds something
  const FADE=.4                                            // how solid a thing is with Wukong behind it
  const TREES=170,SPIRES=[190,430]                         // height of a tree, and of the rock spires
  // =============================
@@ -20,6 +22,8 @@ const Underworld=(()=>{
  // The first area's own sheet, art/underworld-springs.webp. railL and railR are the terrace's front railings: they stand before him.
  const SPRINGS={terrace:[0,0,1033,525],home:[1037,0,326,471],spring:[0,529,664,399],shrineT:[668,529,246,340],wood:[918,529,482,340],well:[0,932,258,340],lantern:[262,932,99,300],table:[365,932,539,300],lanternT:[908,932,109,300],burner:[1021,932,156,297],cart:[0,1276,520,277],rope:[524,1276,283,245],jars:[811,1276,259,241],railL:[0,205,386,197],railR:[648,205,385,197]}
  for(const [k,b] of Object.entries(SPRINGS))BOX[k]=[...b,'springs']
+ // What lies on the ground, art/underworld-floor.webp: the round court of the Ghost Gate, and small things strewn about.
+ const FLOOR={court:[0,0,858,670],grass1:[862,0,190,113],grass2:[1056,0,190,145],grass3:[862,149,190,101],grass4:[1056,149,190,111],stones1:[862,264,190,86],stones2:[1056,264,190,96],stones3:[862,364,190,96],stones4:[1056,364,190,87],cracks:[862,464,190,120],clods:[1056,464,190,118],roots:[862,588,190,124],petals:[1056,588,190,106]}
  const TURNED={lantern:'lanternT',shrine:'shrineT'},TURN=[20,70],TURN_REACH=7   // turned drawings, used where the nearest road (in metres) slants between these degrees
  const FLAT=['rope','terrace']                            // these lie on the ground: he is always drawn over them
  const pt=(x,y)=>({x,y})
@@ -184,12 +188,16 @@ const Underworld=(()=>{
    return out
   }
   const oval=(x,y,a,b,seed,extra)=>{const p=[];for(let i=0;i<13;i++){const t=i/13*6.2832,k=1+(hash(i,seed,7)-.5)*.07;p.push([x*M+Math.cos(t)*(a*M*k+extra),y*M+Math.sin(t)*(b*M*k+extra)])}return {path:trace(sunwise(curve(p,14,true)),1,true),x0:x*M-a*M*1.1-20,x1:x*M+a*M*1.1+20,y0:y*M-b*M*1.1-20,y1:y*M+b*M*1.1+20}}
-  const layers={river:[],bank:[],ink:[],rim:[],core:[],road:[],paved:[],pools:[]}
+  const layers={river:[],bank:[],paved:[],pools:[]}
   rivers.forEach((r,i)=>{layers.river.push(...ribbon(r.pts,r.half*M,900+i,0,46));layers.bank.push(...ribbon(r.pts,r.half*M,900+i,9,46))})
-  // Roads don't run on under the water.
-  roads.forEach((r,i)=>{let part=[];const cut=[];r.pts.forEach((q,k)=>{if(k&&Math.hypot(q[0]-r.pts[k-1][0],q[1]-r.pts[k-1][1])>9){cut.push(part);part=[]}part.push(q)});cut.push(part)
-   for(const p of cut)if(p.length>1){layers.ink.push(...ribbon(p,r.half*M,i,16,12));layers.rim.push(...ribbon(p,r.half*M,i,7,12));layers.core.push(...ribbon(p,r.half*M,i,-9,12));layers.road.push(...ribbon(p,r.half*M,i,0,12))}})
-  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,q=e=>oval(o.at[0],o.at[1],a,b,i,e);layers.ink.push(q(16));layers.rim.push(q(7));layers.core.push(q(-9));layers.road.push(q(0));if(kind==='paved')layers.paved.push({...q(-26),x:o.at[0]*M,y:o.at[1]*M,a:a*M-26,b:b*M-26})})
+  // Roads and yards as PaintedGround.shape wants them: lines with a half width, and ovals. Roads don't run on under the water.
+  const ways=[]
+  for(const r of roads){
+   const l=[];for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],x=(b[0]-a[0])*M,y=(b[1]-a[1])*M;if(Math.hypot(x,y)<9*M)l.push([a[0]*M,a[1]*M,x,y,x*x+y*y||1])}
+   for(let i=0;i<l.length;i+=20){const q=l.slice(i,i+20),xs=q.flatMap(e=>[e[0],e[0]+e[2]]),ys=q.flatMap(e=>[e[1],e[1]+e[3]]),h=r.half*M;ways.push({l:q,half:h,kind:r.kind,x0:Math.min(...xs)-h,x1:Math.max(...xs)+h,y0:Math.min(...ys)-h,y1:Math.max(...ys)+h})}
+  }
+  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,x=o.at[0]*M,y=o.at[1]*M,box={x0:x-a*M,x1:x+a*M,y0:y-b*M,y1:y+b*M};ways.push({o:{x,y,rx:a*M,ry:b*M},...box})
+   if(kind==='paved')layers.paved.push({...oval(o.at[0],o.at[1],a,b,i,-26),x,y,a:a*M-26,b:b*M-26,court:o.id==='gate'})})
   D.POOLS.forEach(([x,y,a,b,kind],i)=>layers.pools.push({...oval(x,y,a,b,500+i,0),edge:oval(x,y,a,b,500+i,13).path,kind,x:x*M,y:y*M,a:a*M,b:b*M}))
   // The colour of the country, small and soft: one dot is eight metres.
   const K=8,tint=SeaMemory.canvas();tint.width=tint.height=Math.ceil(SIZE/K)
@@ -201,7 +209,7 @@ const Underworld=(()=>{
   for(const w of walls)for(let i=0;i<w.length-1;i+=4){
    const p=w.slice(i,i+5).map(q=>[q[0]*M,q[1]*M]);pieces.push({wall:p,x:(p[0][0]+p[p.length-1][0])/2,y:Math.max(...p.map(q=>q[1]))+WALL.thick/2,w:Math.abs(p[0][0]-p[p.length-1][0])+90,h:WALL.tall+Math.abs(p[0][1]-p[p.length-1][1])+60})
   }
-  return P={rivers,bridges,roads,things,lamps,mask,layers,tint,lands,pieces,walls,moved,sites,gates:things.filter(o=>o.k==='gate'),wet,roadAt}
+  return P={rivers,bridges,roads,things,lamps,mask,layers,ways,tint,lands,pieces,walls,moved,sites,gates:things.filter(o=>o.k==='gate'),wet,roadAt}
  }
  const bit=(x,y,b)=>{const i=x/M|0,j=y/M|0;return i<0||j<0||i>=SIZE||j>=SIZE?b===1:(P.mask[j*SIZE+i]&b)!==0}
 
@@ -249,38 +257,24 @@ const Underworld=(()=>{
 
  // ---------- The ground, one tile of 512 steps at a time ----------
  const fill=(g,img,k)=>{const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix([k,0,0,k,0,0]));return p}
- // Shapes with a soft, uneven edge: drawn small (one dot is four steps) and blown up. `whole` is never eaten away.
- const SOFT=4,RIM=6
- function softly(X,Y,edge,whole,ragged){
-  const m=SeaMemory.canvas();m.width=m.height=512/SOFT+RIM*2
-  const g=m.getContext('2d');g.setTransform(1/SOFT,0,0,1/SOFT,RIM-X/SOFT,RIM-Y/SOFT);g.fillStyle='#000'
-  for(const o of edge)g.fill(o.path)
-  if(ragged){g.globalCompositeOperation='destination-out';for(let a=Math.floor(X/26)-2;a<X/26+22;a++)for(let b=Math.floor(Y/18)-2;b<Y/18+31;b++)if(hash(a,b,101)<.5){g.globalAlpha=.45+hash(a,b,102)*.5;g.beginPath();g.ellipse((a+hash(a,b,103))*26,(b+hash(a,b,104))*18,9+hash(a,b,105)*15,5+hash(a,b,106)*7,(hash(a,b,107)-.5)*.9,0,7);g.fill()}g.globalCompositeOperation='source-over';g.globalAlpha=1}
-  for(const o of whole)g.fill(o.path)
-  const n=m.width,h=SeaMemory.canvas();h.width=h.height=n;const k=h.getContext('2d');k.globalAlpha=1/9;k.globalCompositeOperation='lighter';for(const u of [-1,0,1])for(const v of [-1,0,1])k.drawImage(m,u,v);m.width=0
-  return h
- }
- let layer=null
- function lay(g,mask,X,Y,draw){
-  const K=TILE_SHARP;if(!layer){layer=SeaMemory.canvas();layer.width=layer.height=512*K}
-  const q=layer.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,layer.width,layer.height);q.setTransform(K,0,0,K,-X*K,-Y*K);draw(q)
-  q.globalCompositeOperation='destination-in';q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(mask,X-RIM*SOFT,Y-RIM*SOFT,mask.width*SOFT,mask.width*SOFT);mask.width=0;g.drawImage(layer,X,Y,512,512)
- }
+ // One thing from the floor sheet, lying on the ground.
+ const strew=(g,k,x,y,wide,flip,a=1)=>{const b=FLOOR[k];if(!loaded(art.floor))return;g.save();g.globalAlpha=a;g.translate(x,y);g.scale(flip?-1:1,1);g.imageSmoothingQuality='high';g.drawImage(art.floor,...b,-wide/2,-wide*b[3]/b[2]/2,wide,wide*b[3]/b[2]);g.restore()}
  function* paintTile(X,Y){
   const K=TILE_SHARP,tile=SeaMemory.canvas();tile.width=tile.height=512*K
   const g=tile.getContext('2d');g.setTransform(K,0,0,K,-X*K,-Y*K);g.lineJoin=g.lineCap='round'
   const {layers:L,tint}=P,here=(l,m=0)=>l.filter(o=>o.x1>X-m&&o.x0<X+512+m&&o.y1>Y-m&&o.y0<Y+512+m)
-  if(!art||!loaded(art.ground)){g.fillStyle='#8f8576';g.fillRect(X,Y,512,512);return tile}
-  g.fillStyle=fill(g,art.ground,.62);g.fillRect(X,Y,512,512)
+  if(!art||!loaded(art.ground)||!loaded(art.road)){g.fillStyle='#8f8576';g.fillRect(X,Y,512,512);return tile}
+  g.fillStyle=fill(g,art.ground,FLOOR_SIZE);g.fillRect(X,Y,512,512)
   // Ash blown into broad light and dark patches.
   for(let a=Math.floor(X/256)-1;a<X/256+3;a++)for(let b=Math.floor(Y/256)-1;b<Y/256+3;b++){const s=hash(a,b,11),r=130+hash(a,b,14)*150;foothills.glow(g,(a+hash(a,b,12))*256,(b+hash(a,b,13))*256,r,r*.5,s<.45?'#2c283048':s<.8?'#d8cdbb38':'#5d4a4438',hash(a,b,15)*.8-.4)}
   yield
-  // Cracks and pebbles in ink.
-  g.strokeStyle='#2a242860';g.lineWidth=1.1
-  for(let a=Math.floor(X/64)-1;a<X/64+9;a++)for(let b=Math.floor(Y/64)-1;b<Y/64+9;b++){
-   const s=hash(a,b,21),x=(a+hash(a,b,22))*64,y=(b+hash(a,b,23))*64
-   if(s<.30){g.beginPath();g.moveTo(x,y);let u=x,v=y;for(let k=0;k<3;k++){u+=(hash(a,b,30+k)-.4)*22;v+=(hash(a,b,40+k)-.5)*11;g.lineTo(u,v)}g.stroke()}
-   else if(s<.52){const r=1.5+hash(a,b,24)*2.6;g.fillStyle='#26222a50';g.beginPath();g.ellipse(x+1.4,y+r*.5,r*1.3,r*.6,0,0,7);g.fill();g.fillStyle=s<.42?'#a49b90':'#7d7780';g.beginPath();g.ellipse(x,y,r*1.15,r*.8,.2,0,7);g.fill();g.stroke()}
+  // Dry mud, half-buried stones, dead grass and roots, away from roads and water. Petals and spirit money only where the red flowers grow.
+  const S=LITTER[0]
+  for(let b=Math.floor((Y-80)/S);b*S<Y+512+80;b++)for(let a=Math.floor((X-110)/S);a*S<X+512+110;a++){
+   const q=hash(a,b,21),x=(a+.15+hash(a,b,22)*.7)*S,y=(b+.15+hash(a,b,23)*.7)*S,k=hash(a,b,24)
+   if(q>LITTER[1]||x<X-110||x>X+622||y<Y-80||y>Y+592||[-70,0,70].some(d=>bit(x+d,y,3)))continue
+   const red=landAt(x,y).money,kind=k<.26?'cracks':k<.4?'stones2':k<.5?'stones3':k<.6?'stones4':k<.7?'roots':k<.8?'grass3':k<.9?'grass1':red?'petals':'grass4'
+   strew(g,kind,x,y,kind==='cracks'?120+hash(a,b,25)*60:kind==='petals'?64:kind==='grass1'?58+hash(a,b,25)*20:80+hash(a,b,25)*46,hash(a,b,26)<.5,kind==='cracks'?.55:.85)
   }
   yield
   const river=here(L.river,60)
@@ -312,18 +306,33 @@ const Underworld=(()=>{
    for(let i=0;i<o.a/9;i++){const x=o.x+(hash(i,o.x|0,71)*2-1)*o.a,y=o.y+(hash(i,o.x|0,72)*2-1)*o.b,l=10+hash(i,3,73)*26;g.beginPath();g.moveTo(x-l,y);o.kind==='ice'||o.kind==='lava'?(g.lineTo(x-l*.2,y+(hash(i,1,74)-.5)*20),g.lineTo(x+l,y+(hash(i,2,74)-.5)*18)):g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}
    g.restore()
   }
-  // Roads and yards.
-  const road=here(L.road,30)
-  if(road.length){
-   // Trodden dust: solid in the middle, brushed out unevenly at the sides, with a little shade round it. No outline.
-   const ring=softly(X,Y,here(L.ink,30),here(L.road,30),0),dust=softly(X,Y,here(L.rim,30),here(L.core,30),1)
-   g.globalAlpha=.3;lay(g,ring,X,Y,(q)=>{q.fillStyle='#2e2524';q.fillRect(X,Y,512,512)});g.globalAlpha=1;yield
-   lay(g,dust,X,Y,q=>{
-    q.fillStyle='#b7a184';q.fillRect(X,Y,512,512);q.globalAlpha=.55;q.globalCompositeOperation='luminosity';q.fillStyle=fill(q,loaded(art.earth)?art.earth:art.ground,.5);q.fillRect(X,Y,512,512);q.globalCompositeOperation='source-over';q.globalAlpha=1
-    for(let a=Math.floor(X/120)-1;a<X/120+6;a++)for(let b=Math.floor(Y/80)-1;b<Y/80+8;b++){const s=hash(a,b,81);foothills.glow(q,(a+hash(a,b,82))*120,(b+hash(a,b,83))*80,50+s*40,12+s*14,s<.5?'#5c493838':'#e8d6b438',hash(a,b,84)-.5)}
-   })
+  // Roads and yards: trodden dust with one edge round all of them, so corners are round however they cross.
+  const ways=P.ways.filter(o=>o.x1>X-170&&o.x0<X+682&&o.y1>Y-170&&o.y0<Y+682)
+  if(ways.length){
+   const [x0,y0]=yield* PaintedGround.shape(null,X,Y,ways),rim=[],out=PaintedGround.trace(x0,y0,0,rim)
+   g.strokeStyle='#2a2120';g.globalAlpha=.05;for(let w=4;w<32;w+=5){g.lineWidth=w;g.stroke(out.line)}g.globalAlpha=1
+   g.fillStyle=fill(g,art.road,FLOOR_SIZE);g.fill(out.area);yield
+   g.save();g.clip(out.area)
+   for(let a=Math.floor(X/170)-1;a<X/170+5;a++)for(let b=Math.floor(Y/110)-1;b<Y/110+6;b++){const s=hash(a,b,81);foothills.glow(g,(a+hash(a,b,82))*170,(b+hash(a,b,83))*110,70+s*70,18+s*24,s<.5?'#5c493840':'#efe0c340',hash(a,b,84)-.5)}
+   // Darker, crumbled earth towards the edge, and a thin brown line that comes and goes.
+   g.strokeStyle='#5e4634';g.globalAlpha=.045;for(let w=4;w<52;w+=4){g.lineWidth=w;g.stroke(out.line)}
+   g.restore()
+   const line=new Path2D();for(const [x,y,u,v] of rim)if(PaintedGround.drift(x/34,y/34,41)>-.2){line.moveTo(x-v*3.6,y+u*3.6);line.lineTo(x+v*3.6,y-u*3.6)}
+   g.strokeStyle='#3a2c24b0';g.lineWidth=1.7;g.stroke(line);yield
+   // Dead grass, clods and pebbles along it.
+   let n=0
+   for(const [x,y,u,v] of rim){
+    const a=Math.round(x),b=Math.round(y),t=hash(a,b,42),z=hash(a,b,43);if(bit(x,y,1)&&!bit(x,y,4)&&P.wet(x/M,y/M)<2)continue
+    if(t<.045){const k=['grass1','grass2','grass4','grass3'][z*4|0],w=34+hash(a,b,44)*26;strew(g,k,x+u*w*.3,y+v*w*.18-4,w,hash(a,b,45)<.5)}
+    else if(t<.065){const w=48+z*34;strew(g,z<.5?'stones4':'stones2',x+u*w*.42,y+v*w*.24,w,hash(a,b,45)<.5,.9)}
+    else if(t>.9)PaintedGround.stone(g,x+u*(hash(a,b,46)*12-3),y+v*(hash(a,b,46)*12-3),1.3+z*2.4)
+    if(++n%60===0)yield
+   }
    yield
    for(const o of here(L.paved,30)){
+    if(o.court&&loaded(art.floor)){   // the court before the Ghost Gate is a painting of its own
+     g.fillStyle='#2a212014';for(let i=2;i<17;i+=2){g.beginPath();g.ellipse(o.x,o.y+4,o.a+i,o.b+i,0,0,7);g.fill()};strew(g,'court',o.x,o.y,o.a*2);continue
+    }
     g.fillStyle='#2c2522';g.save();g.lineWidth=5;g.strokeStyle='#2c2522cc';g.stroke(o.path);g.clip(o.path)
     if(loaded(art.paving)){g.fillStyle=fill(g,art.paving,.42);g.fillRect(X,Y,512,512);g.fillStyle='#b9b2bc50';g.fillRect(X,Y,512,512)}
     g.lineWidth=4;g.strokeStyle='#3a333899';for(const k of [.84,.5]){g.beginPath();g.ellipse(o.x,o.y,o.a*k,o.b*k,0,0,7);g.stroke()}
@@ -356,7 +365,7 @@ const Underworld=(()=>{
  const loaded=i=>!!i&&i.complete&&i.naturalWidth>0,cuts=new Map()
  function loadArt(){
   if(art)return
-  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['earth','tex-earth']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
+  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['road','underworld-road'],['floor','underworld-floor']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
  }
  function freeArt(){
   UnderworldMobs.free();for(const k of cuts.values())k.width=0

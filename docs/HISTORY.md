@@ -1067,3 +1067,6 @@ Antigravity tested v108; seven of its eight bugs were real and Hayden chose "Fix
 
 ## Yellow Springs enemies move
 Four enemies with 12 main and 12 in-between painted poses each (Flow), walks made in code from one painted leg, rope and chain drawn in code. New underworld-mobs.js, link #underworld-mobs. Movement only: no damage, no quest.
+
+## Underworld floor repainted
+The old floor was Map 1's lawn turned grey, with blurred road edges. Now: cracked ash, trodden dust, a carved stone court at the Ghost Gate, and litter (dry mud, stones, dead grass, roots, petals). Roads and yards share one crisp edge through `PaintedGround.shape`, which now keeps its own numbers while a tile is painted in steps. The ash and roads are on the whole Underworld map, only the court is Yellow Springs' own.
