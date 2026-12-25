@@ -41,8 +41,8 @@ body #today:not([hidden]){display:flex;flex-direction:column;color:var(--hs-on);
 #today :is(#hero,#cultivation,#wallet,#gearSummary,#habits,#health article){background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #today :is(#hero,#wallet,#cultivation)::before,#today :is(#hero,#wallet,#cultivation)::after{display:none}
 #today button{font-family:var(--hs-text)}
-#today #hero{position:relative;display:block;width:100%;padding:var(--hs-scene) 0 0;text-align:left}
-#today #hero::before{display:block;content:"";position:absolute;inset:0 0 auto;width:auto;height:var(--hs-scene);opacity:1;background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),radial-gradient(ellipse 250px 200px at calc(max(0px,50% - 280px) + 70px) 130px,#f7e3b8e0,#f7e3b8a0 45%,transparent),linear-gradient(#f7e3b8e6,transparent 62%),url(art/home-scene.webp) 50% 0/cover}
+#today #hero{position:relative;overflow:visible;display:block;width:100%;padding:var(--hs-scene) 0 0;text-align:left}
+#today #hero::before{display:block;content:"";position:absolute;inset:calc(0px - env(safe-area-inset-top,0px)) 0 auto;width:auto;height:calc(var(--hs-scene) + env(safe-area-inset-top,0px));opacity:1;background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),radial-gradient(ellipse 250px 200px at calc(max(0px,50% - 280px) + 70px) 130px,#f7e3b8e0,#f7e3b8a0 45%,transparent),linear-gradient(#f7e3b8e6,transparent 62%),url(art/home-scene.webp) 50% 0/cover}
 #today #hero[data-band=tight]{border:0;box-shadow:none}
 #today #hero[data-band=tight]::before{background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),linear-gradient(#f7d3a8e6,#7a1c1470 70%),url(art/home-scene.webp) 50% 0/cover}
 #today .homeTitle{position:absolute;z-index:2;top:74px;left:max(18px,calc(50% - 262px));color:var(--hs-ink)}
@@ -75,7 +75,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .graceChip img{width:24px;height:24px}
 #habits .vowMat{position:relative;padding:0 7px}
 /* One bamboo scroll: slats tied by a cord (a piece per slat, so it follows every height), the rolled-up end below */
-:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:sticky;bottom:-3px;z-index:4;height:0;padding-bottom:min(11.6%,64px);margin-top:-2px;background:url(art/home-roll.webp) 0 calc(var(--turn,0)*100%/3)/100% 400% no-repeat;transform-origin:50% 100%;transform:scaleY(var(--thick,1));pointer-events:none}
+:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:sticky;bottom:-3px;z-index:4;height:0;padding-bottom:min(11.6%,64px);margin-top:-2px;background:url(art/home-roll4.webp) 0 calc(var(--turn,0)*100%/3)/100% 400% no-repeat;transform-origin:50% 100%;transform:scaleY(var(--thick,1));pointer-events:none}
 /* it unrolls: while you scroll the roll stays at the bottom of the screen (sticky) and turns, see HomeScreen.turn; once when the page opens, .unroll */
 :is(#habits,#panel .homeMore).unroll .vowMat{animation:matOpen var(--hs-unroll) cubic-bezier(.3,.1,.3,1) both}
 :is(#habits,#panel .homeMore).unroll .vowMat::after{animation:rollDown var(--hs-unroll) cubic-bezier(.3,.1,.3,1) both,rollTurn .16s steps(4,jump-none) 5}
@@ -90,6 +90,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits:not(.editing) .vowMat>.row:has(.vowTools){background-size:100% 50%;background-repeat:repeat-y}
 #habits:not(.editing) .vowMat>.row:has(.vowTools)::before,#habits:not(.editing) .vowMat>.row:has(.vowTools)::after{background-size:100% 50%}
 #habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px calc(9.2% + 12px) 5px calc(9.2% + 15px);overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
+#habits .vowMat:has(.vowPic)>.row:not(:has(.vowPic)) .vowName{padding-left:42px}   /* a vow without a pillar has no picture: keep the names in one line */
 #habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
 #habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
 #habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
@@ -102,6 +103,9 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
 #habits .vowMat label::before{content:"";position:absolute;inset:0}
 #today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:400 var(--hs-name)/1.05 var(--hs-title);text-decoration:none}
+/* Words cut into the bamboo: dark at the top edge, lighter below, a light rim under them */
+#today #habits .vowMat .vowName,#panel .homeMore .vowMat .cut{line-height:1.15;background:linear-gradient(#2a1507 20%,#8a5626 85%) 0 0/100% 1.15em;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #fbe8b8) drop-shadow(.6px 0 0 #fbe8b8)}
+#panel .homeMore .vowMat .cut{display:block;font-weight:400}
 #habits .vowName small{display:block;margin:3px 0 0;font:500 15px/1.1 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--hs-slipsoft)}
 #today #habits .vowMat .vowXP{flex:none;width:46px;margin:0;font:500 16px/1 var(--hs-text);color:var(--hs-slipsoft);white-space:nowrap;text-align:center}
 /* The tick box is the seal */

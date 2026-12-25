@@ -88,7 +88,7 @@ def roll(turn):
   return im.resize((W,RH),Image.LANCZOS)
 rolls=Image.new('RGBA',(W,RH*TURNS))
 for i in range(TURNS):rolls.paste(roll(i),(0,RH*i))
-rolls.save(O+'home-roll.webp',quality=86)
+rolls.save(O+'home-roll4.webp',quality=86)
 # seal: carved square, uneven ink
 from PIL import ImageDraw,ImageFont
 f='/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'   # any Chinese font
