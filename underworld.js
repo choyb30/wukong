@@ -359,7 +359,7 @@ const Underworld=(()=>{
   began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['earth','tex-earth']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
  }
  function freeArt(){
-  for(const k of cuts.values())k.width=0
+  UnderworldMobs.free();for(const k of cuts.values())k.width=0
   cuts.clear();for(const i of Object.values(art||{})){i.onload=null;i.removeAttribute('src')}
   art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null
  }
@@ -435,10 +435,12 @@ const Underworld=(()=>{
  function view(r,q,cy,h){
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
   terrain(m,-ox,-oy,h)
-  const {list,lamps}=around(ox,oy,h),line=r.py+20;let done=!r.travel
+  const {list,lamps}=around(ox,oy,h),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
+  const troop=y=>{while(mobs.length&&mobs[0].y<=y){const m=mobs.shift();UnderworldMobs.draw(c,m,m.x+ox,m.y+oy,t);shut.push(m)}}   // enemies stand among the props
   for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>-8&&y-o.h<h)thing(c,o,x,y)}
   for(const o of list){
    if(FLAT.includes(o.k))continue
+   troop(o.y)
    if(!done&&o.y>line){hero(r,cy);done=true}
    const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<-8||y-o.h>h+8)continue
    if(o.wall){const veil=o.y>line&&o.y-r.py<WALL.tall+30&&Math.abs(o.x-r.px)<o.w/2+10;if(veil)c.globalAlpha=FADE;rampart(c,o,ox,oy);c.globalAlpha=1;continue}
@@ -446,9 +448,10 @@ const Underworld=(()=>{
    thing(c,o,x,y);c.globalAlpha=1
    if(o.k==='spring')smoke(x,y-o.h*.5,o.w*.3,4,30,t+o.x,.2);else if(o.k==='burner')smoke(x,y-o.h*.95,4,5,13,t+o.x,.26)
   }
-  if(!done)hero(r,cy)
+  troop(done?1e9:line);if(!done)hero(r,cy);troop(1e9)
   mist(r,ox,oy,h,t)
-  night(r,ox,oy,h,lamps.filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
+  night(r,ox,oy,h,[...lamps,...UnderworldMobs.lights()].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
+  for(const m of shut)UnderworldMobs.glow(c,m,m.x+ox,m.y+oy,t)
   if(!r.travel)hero(r,cy)
   if(landAt(r.px,r.py).money)money(r,h,t)
  }
@@ -554,7 +557,7 @@ const Underworld=(()=>{
   r.stops=r.pin=r.roamers=r.fighter=null;r.subzone=ID;r.wave=0
   const far=n=>({...n,x:-9000,y:-9000,pack:[]})
   Object.assign(m,{nodes:m.nodes.map(far),shrines:[],peaches:[],tiles:new Map(),render,solid,paintTile,warm:null,layout:null,wild:null,folk:null,ready})
-  loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
+  UnderworldMobs.free();loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
  }
  function curtain(){
   if(navigator.webdriver&&!/[?&]loading\b/.test(location.search))return
@@ -567,7 +570,7 @@ const Underworld=(()=>{
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route$();startMountainReplay()
   const r=run;r.collected=[...new Set([...r.collected,...Array.from({length:10},(_,i)=>100+i),45,110,190,191,192])];r.message=''
-  enter(r,o.at);active=true;return r
+  enter(r,id==='mobs'?[1645,1418]:o.at);if(id==='mobs')UnderworldMobs.enter();active=true;return r
  }
  const route$=()=>window.route()
  const hash$=()=>{const m=location.hash.match(/^#underworld(?:-([a-z0-9]+))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}

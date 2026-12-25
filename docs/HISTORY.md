@@ -1064,3 +1064,6 @@ Antigravity tested v108; seven of its eight bugs were real and Hayden chose "Fix
 - Quest 2: the log and the first reeds moved onto the grass south-east of the side stream. Old Fisher stays after a reload (`checkpoint.giver`, optional; old saves work).
 - Misty Ravine footbridge: the painting sits 26 lower so he walks on the deck, and the near railing is drawn over him (`RAIL`).
 - Long pinned names fit. Loading pictures continue mirrored above and below on tall phones. While he can walk, `explore` keeps the Guiding wind button switched on (the report saw it off; never reproduced).
+
+## Yellow Springs enemies move
+Four enemies with 12 main and 12 in-between painted poses each (Flow), walks made in code from one painted leg, rope and chain drawn in code. New underworld-mobs.js, link #underworld-mobs. Movement only: no damage, no quest.
