@@ -5,6 +5,7 @@ const FirstTips=(()=>{
  // TIPS TUNING
  const CHECK=500          // ms between looks at what is happening
  const HURT=.6            // the healing tips wait until he is below this share of his health
+ const SHOP_NEAR=130      // how close to Mei's cart the shop tip comes up
  const FIGHT_SECONDS=7    // in a fight a tip leaves by itself, so it never sits on the action
  const walking=r=>!!r?.travel&&!r.subzone&&!r.hall&&!r.travel.full&&!r.vista&&!r.travel.auto
  const hurt=r=>r.hp>0&&r.hp<stats.hp*HURT
@@ -18,6 +19,8 @@ const FirstTips=(()=>{
    ['Captain','<b>Captain.</b> He cleaves, fakes, then charges. Beat him for copper.']].map(([kind,text])=>(
    {id:'mob'+kind,fight:true,text,when:r=>!!r&&!r.travel&&!!r.roam&&r.foes.some(f=>f.kindOf===kind)})),
   {id:'satchel',text:'Hurt? Open your <b>Satchel</b> and eat something.',when:r=>walking(r)&&hurt(r)&&db.satchel.berries+db.satchel.lingzhi+db.satchel.ginseng+db.satchel.tonic>0},
+  {id:'pickup',text:'Things that <b>twinkle</b> can be picked up. Your <b>Satchel</b> says what they are for and what else is out there.',when:r=>walking(r)&&r.time-r.pickupAt<.5},
+  {id:'shop',text:'Mei <b>sells supplies</b>. Habits earn you copper. Buy food here or in your <b>Satchel</b> to heal on the road.',when:r=>{const m=walking(r)&&r.land.wild?.local?.mei;return !!m&&inReach(r,m,SHOP_NEAR)}},
   {id:'loadout',text:'New gear is ready. Tap <b>his portrait</b> to put it on.',when:r=>walking(r)&&LoadoutSheet.canUpgrade()&&LoadoutSheet.atShrine(),used:()=>LoadoutSheet.shown},
   {id:'wind',text:'Lost the way? Tap <b>Guiding wind</b> and it blows again.',when:r=>walking(r)&&!r.firstWind&&!r.wind&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
   {id:'logbook',text:'Forgot what you were doing? Your <b>Logbook</b> has what was said and the way there.',when:r=>walking(r)&&!r.wind&&Logbook.can(r)&&(!r.fighter||Fighter.index(r.fighter)>0),used:()=>Logbook.used},

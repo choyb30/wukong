@@ -1076,3 +1076,8 @@ Four enemies with 12 main and 12 in-between painted poses each (Flow), walks mad
 
 ## Underworld floor repainted
 The old floor was Map 1's lawn turned grey, with blurred road edges. Now: cracked ash, trodden dust, a carved stone court at the Ghost Gate, and litter (dry mud, stones, dead grass, roots, petals). Roads and yards share one crisp edge through `PaintedGround.shape`, which now keeps its own numbers while a tile is painted in steps. The ash and roads are on the whole Underworld map, only the court is Yellow Springs' own.
+
+## Satchel that guides (2026-12-25)
+Hayden: "right now its kinda random, it doesnt really give you guidance with what you can pick up", and items at 0 should lose their icon. The satchel now has Needed now (what the quest or an accepted job wants and where), In your bag, and text lists for Still to find, Get more (buying) and Next gear. Quest things can be pinned before they are found. Raft parts leave the bag once the raft is built. Inspect is gone, its words show straight away.
+- On the map: a twinkle on pickups close by, a "+1" card, and two one-time tips (`pickup`, `shop` in first-tips.js). The golden peach hidden behind a village house moved in front of it.
+- Reeds and timber are only for saves from before the camps; new players get the raft parts from the four camps.

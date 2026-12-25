@@ -1119,3 +1119,11 @@ body:not(.playing) #game>.row>button[onclick="pauseFight()"]{display:none}
 /* Long names: a pinned item gets the width it needs, and a fight's name shrinks a little before it is cut. */
 .playing #field #pillBar #packField{max-width:min(210px,56vw);font-size:11.5px}
 .pillHud.playing #field:not(.special):not(:has(.crossing)) #location{font-size:10.5px;padding:0 8px}
+
+/* The "+1" card after a pickup (satchel.got in app.js). Never in the way of a finger. */
+#gotItem{position:absolute;z-index:6;left:50%;top:60%;text-align:left;letter-spacing:0;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(330px,82vw);padding:8px 14px 8px 8px;border-radius:14px;background:#13281ff0;border:1px solid #d9aa65;color:#fff3d3;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-10px);transition:opacity .25s,transform .25s,visibility .25s}
+.playing #gotItem.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#gotItem .tile{flex:none;position:relative;width:46px;height:46px;border-radius:9px;background:linear-gradient(145deg,#fcf1dd,#c5af8e)}
+#gotItem .celestial{background:radial-gradient(#ffe66b,#96501b)}#gotItem .jade{background:radial-gradient(#92dfc8,#13453e 78%)}#gotItem .green{background:radial-gradient(#b8d370,#466733 84%)}
+#gotItem i{position:absolute;inset:3px;background-image:url(art/satchel.webp);background-size:400% 400%;background-position:var(--x) var(--y);background-repeat:no-repeat}
+#gotItem b{display:block;font-size:14px;color:#ffe194}#gotItem small{display:block;font-size:12.5px;line-height:1.3;font-weight:500;letter-spacing:0;color:#fff3d3;text-transform:none}

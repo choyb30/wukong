@@ -102,6 +102,8 @@ const WOODS=.1                          // more or fewer trees on Map 1 (.2 = th
 const CLUMP_SIZE=620                    // how wide a clump of trees is
 const SCENE_CELL=215,SCENE_CHANCE=.85   // small scenes on open ground: spacing, and how many spots get one
 const PROP_FADE=.45                     // how see-through a tree or rock gets while Wukong is behind it (1 = solid)
+const GLINT_NEAR=300              // things you can pick up twinkle when Wukong is this close (map units)
+const GOT_SHOWS=3.8               // seconds the "+1" card stays after a pickup
 const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
@@ -2830,7 +2832,7 @@ function firstMapFeatures(nodes,path,shrines){
  ]
  const lanterns=[['☀',-140,70],['☾',140,70],['★',0,180]].map(([mark,dx,dy],i)=>({i,mark,x:F.x+dx,y:F.y+dy}))
  const tablet={x:F.x-300,y:F.y+190,text:'Tablet: sun rises, moon follows, stars last.'}
- const lost=[[-700,320],[660,-360],[420,560],[-560,-480],[900,160]].map(([dx,dy],i)=>({id:40+i,x:V.x+dx,y:V.y+dy}))
+ const lost=[[-700,320],[660,-360],[420,560],[-582,-400],[900,160]].map(([dx,dy],i)=>({id:40+i,x:V.x+dx,y:V.y+dy}))
  const marks=[0,1,2,3].map(i=>({i,x:S.x+Math.cos(i*Math.PI/2+.4)*150,y:S.y+Math.sin(i*Math.PI/2+.4)*110+50}))
  const npcs=[{who:'elder',x:V.x,y:V.y+40}]
  if(bridge){const sx=-Math.sin(bridge.a),sy=Math.cos(bridge.a),ex=bridge.x+Math.cos(bridge.a)*(bridge.len/2+70),ey=bridge.y+Math.sin(bridge.a)*(bridge.len/2+70);npcs.push({who:'fisher',x:ex+sx*90,y:ey+sy*90})}
@@ -4673,6 +4675,9 @@ function trailReward(r,o){
  if(gain){r.hp+=gain;text+=' · +'+gain+' HP'}
  r.message=text;r.notice=r.time+3.5
  saveQuest(r)
+ // Mint and jade show their own card instead of the line of text.
+ const key=o.kind==='herb'?'mint':jadeIds.includes(o.id)&&!jadeIds.every(has)?'jade':''
+ if(key&&satchel.got(key))r.notice=0
 }
 function trailEncounter(o){
  const r=run,boss=o.kind==='guardian'
@@ -4737,6 +4742,7 @@ function jadeChest(sealed){
  c.fillStyle='#fff4be';c.fillRect(-14,-33,25,1)
  if(sealed){c.font='bold 14px serif';c.textAlign='center';c.fillText('封',0,-37)}
 }
+const PICKUPS=['herb','chest','bundle','fruit']
 function drawTrailStops(r,cy,h){
  for(const o of r.stops){
   const x=o.x-r.px+200,y=o.y-r.py+cy
@@ -4781,7 +4787,24 @@ function drawTrailStops(r,cy,h){
   c.fillStyle='#b5fff0';c.strokeStyle='#14392f';c.lineWidth=2
   c.beginPath();c.moveTo(0,-66+bob);c.lineTo(6,-58+bob);c.lineTo(0,-50+bob);c.lineTo(-6,-58+bob);c.closePath();c.fill();c.stroke()
   c.restore()
+  if(PICKUPS.includes(o.kind))glint(r,o,x+12,y-(o.kind==='herb'?30:34))
  }
+}
+// The twinkle on things that can be picked up. Only close by, one small ready-made picture each.
+const glintStar=(()=>{
+ const pic=document.createElement('canvas');pic.width=pic.height=96
+ const g=pic.getContext('2d'),l=g.createRadialGradient(48,48,0,48,48,30)
+ l.addColorStop(0,'#fff6c8cc');l.addColorStop(1,'#ffe28a00');g.fillStyle=l;g.fillRect(0,0,96,96)
+ g.translate(48,48);g.fillStyle='#fffdf0';g.beginPath()
+ for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.moveTo(0,-44);g.quadraticCurveTo(3,-3,44,0);g.lineTo(0,0);g.lineTo(0,-44)}
+ g.fill();return pic
+})()
+function glint(r,o,x,y){
+ const d=Math.hypot(o.x-r.px,o.y-r.py),near=Math.min(1,(GLINT_NEAR-d)/110);if(near<=0)return
+ if(d<GLINT_NEAR*.6)r.pickupAt=r.time   // first-tips.js explains it the first time
+ const beat=((r.time||0)*.55+(o.x%97)/97)%1,k=beat<.45?Math.sin(beat/.45*Math.PI):0;if(k<.03)return   // a flash, then a rest
+ const size=16+20*k
+ c.save();c.globalAlpha=near*k;c.drawImage(glintStar,x-size/2,y-size/2,size,size);c.restore()
 }
 function trailCompass(r,cy){
  const o=r.pin
@@ -5343,6 +5366,7 @@ function missionAction(r){
   const count=[80,81,82].filter(has).length
   r.message=count===3?(r.land.wild.forts&&(!db.fighter||!Fighter.ready(db.fighter))?'Reeds and timber gathered · Map → Track camps':'All raft materials gathered · Head to the riverbank landing'):'Collected '+item.name+' · '+count+'/3'
   r.notice=r.time+1.8
+  if(count<3&&satchel.got(item.kind==='timber'?'log':'reeds'))r.notice=0
   return true
  }
  if(r.action==='Track camps')return Fighter.track(r);if(r.action==='Build raft')return buildRaftComplete(r)
@@ -5476,6 +5500,7 @@ function objectiveView(r,q,cy){
     }
     c.fillStyle='#963628';c.fillRect(mx-8,my-14,16,5)
    }
+   glint(r,item,mx+9,my-26)
   }
   if(!has(112)&&[80,81,82].every(has))drawRaft(r,k.raftDock,cy,false)
  }
@@ -5682,7 +5707,7 @@ function explore(r,dt,x,y){
  if(r.stops)trailTick(r)
  const f=r.land.folk
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
- if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r)}
+ if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r);if(satchel.got('net'))r.notice=0}
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
  const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
@@ -5746,6 +5771,7 @@ function puzzles(r,w){
   r.collected.push(o.id);saveQuest(r)
   const n=w.lost.filter(q=>has(q.id)).length
   say(n<5?'Golden peach '+n+' / 5':'All 5 peaches found. Go to the storehouse.',3)
+  if(satchel.got('peaches'))r.notice=0
  }
  // Birthplace stone: the marks flash an order when you come near.
  if(!has(46)){
@@ -5771,7 +5797,7 @@ function puzzleView(w,r,cy){
  for(const o of w.lost){
   if(has(o.id)||r.mini)continue
   const x=o.x+ox,y=o.y+oy+Math.sin(r.time*3+o.id)*3;if(x<-40||x>440||y<-40||y>620)continue
-  glow(x,y-14,30,'#ffe26a99');sprite(c,8,x,y,30)
+  glow(x,y-14,30,'#ffe26a99');sprite(c,8,x,y,30);glint(r,o,x+9,y-24)
  }
  const playing=p.show>=0&&r.time-p.show<w.order.length*.8+.4,k=Math.floor((r.time-p.show-.2)/.8)
  for(const m of w.marks){
@@ -7135,7 +7161,7 @@ function syncViewport([width,height,scale]){
 function focusHUD(){
  if(!active)return
  const box=$('field').getBoundingClientRect()
- if(box.bottom>innerHeight-6||box.top<0)$('field').scrollIntoView({block:'center',behavior:'instant'})
+ if(box.bottom>innerHeight-6||box.top<0)$('field').scrollIntoView({block:'nearest',behavior:'instant'})
 }
 function resizeViewport(){
  if($('game').hidden)return
@@ -9772,7 +9798,7 @@ const southCamp=(()=>{
    c.save();c.translate(x,y)
    if(o.patch!=null||o.id==='chest'){
     c.drawImage(goldLight,-54,-75,108,96)
-    art(c,o.art,0,0,o.size)
+    art(c,o.art,0,0,o.size);glint(r,o,14,-(o.size||52)*.72)
    }else if(o.id==='den'){
     sprite(c,'rack',0,-10,55);sprite(c,'log',-51,3,38)
    }else if(o.id.startsWith('track')){
@@ -9968,7 +9994,7 @@ const southCamp=(()=>{
    b.picked[o.patch]=key();b[grass?'grass':'berries']+=n
    save(r)
    return card(r,o.art,'Fresh harvest',grass?'Silvergrass +1':'Jujube '+(n===2?'berries +2':'berry +1'),
-    (n===2?'The cicada doubles your harvest. ':'')+(freeMode?'This patch regrows tomorrow.':'Log a habit on a later day to regrow this patch.'),[has(140)&&!has(141)?next(0):['Camp & gathering',()=>services(r)]])
+    (n===2?'The cicada doubles your harvest. ':'')+'You have '+many(b.berries,'berry','berries')+' and '+many(b.grass,'blade')+' of silvergrass. One of each makes a tonic. '+(freeMode?'This patch regrows tomorrow.':'Log a habit on a later day to regrow this patch.'),[has(140)&&!has(141)?next(0):['Camp & gathering',()=>services(r)]])
   }
   switch(o.id){
   case 'lin':
@@ -10043,93 +10069,127 @@ const satchel=(()=>{
  ui.append($('satchelTemplate').content.cloneNode(true))
  const get=id=>ui.getElementById(id),wallet=()=>db.satchel
  const categories=['All','Gear','Herbs','Quest']
- let tab=0,selected='',inspect=false,resume=null,items=[],lastCount=-1
+ let tab=0,selected='',resume=null,items=[],lastCount=-1
+ // SATCHEL WORDS. Where things are, by landmark. If a camp, road or plant moves, check its line here too.
+ const NEEDED_MAX=3                       // how many lines "Needed now" may have; the rest wait under Quest
  const herbs=[
-  ['berries','Jujube Berries',7,'',10,5,'Sweet fruit from the foothills. A small snack for a long climb.'],
-  ['lingzhi','Mountain Lingzhi',1,'jade',25,10,'A lacquer-red mushroom treasured by the mountain disciples.'],
-  ['ginseng','Ginseng Root',4,'green',40,15,'A bitter mountain root. The Old Fisher swears by it after a hard journey.']
+  ['berries','Jujube Berries',7,'',10,5,'A small snack. Also half of Lin’s tonic.','Pick them from the bushes around the start camp, or buy them.'],
+  ['lingzhi','Mountain Lingzhi',1,'jade',25,10,'A red mushroom for a medium wound.','You can buy it here.'],
+  ['ginseng','Ginseng Root',4,'green',40,15,'A bitter root. The strongest herb you can buy.','You can buy it here. Mei gives you one for her stolen pack.']
  ]
+ const CAMP_AT=['West of the start camp. Follow the black smoke.','At the west end of the road, past Smoldering Foothill.','Straight north of the Hollow Grove.','North-east of the Timber Quarry, where the road ends.']
+ const COURTS=[[120,'Peach Court, in the River Hamlet'],[124,'Bamboo Court, south-east of Jade Falls'],[129,'Pine Court, in the north-west pines'],[130,'Blossom Court, in the far north snow']]
+ const SEALED='Over the river. The bridges are still sealed.'
+ // Everything that belongs in the satchel. count = how many he has, need = how many are wanted.
+ // now = his quest or a job he took wants it, find = it is still out there. The rest is simply in the bag.
  function inventory(){
   const cp=db.checkpoint
   const story=run?.land?.route&&!freeMode?run:cp?.level===0?cp:null
   const ids=Array.isArray(story?.collected)?story.collected:[]
   const have=i=>ids.includes(i),sum=a=>a.filter(have).length
-  const out=[]
-  function quest(key,name,icon,rank,count,desc,hint){
-   if(count)out.push({key,name,icon,rank,count,desc,hint,category:'Quest'})
+  const out=[],camps=!!story?.fighter&&!!db.fighter&&!freeMode,sealed=camps&&!db.bridges
+  // what = what it is for, where = where to find it, use = what to do once he has it
+  function quest(key,name,icon,rank,count,need,what,where,use,now){
+   const short=count<need
+   out.push({key,name,icon,rank,count,need,desc:what,where,hint:short?where:use,now:short&&!!now,find:short&&!now,category:'Quest'})
   }
- if(db.fighter&&!freeMode)for(const o of Fighter.camps)quest('fort'+o.id,o.item,25+o.id,'jade',+db.fighter.materials.includes(o.item),o.name+' · Stage '+o.last,'Build the raft at the south bank with all four materials.');  quest('peaches','Golden Peach',0,'celestial',!have(31)&&sum([40,41,42,43,44]),'These golden peaches belong to the troop.','Bring all five to the Monkey Village storehouse.')
-  quest('shard','Birthplace Stone Shard',5,'celestial',+have(32),'A keepsake from the stone that gave you life.','The stone remembers your first steps. Visit the pale flame beside it after dusk.')
-  quest('tablet','Water Curtain Tablet',6,'',+(have(103)||have(45)),'A record of the three marks on the tablet beside the pool.','Sun rises, moon follows, stars last. Walk to the lanterns in that order.')
-  quest('reeds','River Reeds',2,'',!have(112)&&sum([80,81]),'A strong bundle to bind the raft.','Take two bundles and a log to the landing on the south bank.')
-  quest('log','Fallen Timber',3,'',+(!have(112)&&have(82)),'Dry timber for the Old Fisher’s raft.','Gather west and east bank reeds, then return to the landing.')
-  quest('mint','River Mint',13,'green',!have(123)&&sum([121,122]),'Cool leaves for the limping scout’s ankle.','Bring a sprig from each side of the bridge to the south bank.')
-  const jade=sum(jadeIds)
-  quest('jade',jade===4?'Jade Crown':'Jade Fragment',jade===4?15:5,'jade',jade===4?1:jade,
-   jade===4?'The restored crown of the troop.':'Part of the crown guarded by the four halls.',
-   jade===4?'The crown’s 5% power blessing is already active.':'Search Peach, Bamboo, Pine and Blossom Courts.')
-  quest('net','Fishing Net',6,'',+(!have(66)&&have(65)),'The Old Fisher lost this net in the western bend.','Return it to the fisher by the bridge.')
-  quest('seal','Crescent Seal',8,'jade',+(have(107)&&story?.wave>7),'A keepsake from the shrine trial.','The seal recalls how you learned to evade or block the shrine’s pulses.')
-  for(const [key,name,icon,rank,heal,price,desc] of herbs)
-   out.push({key,name,icon,rank,heal,price,desc,category:'Herbs',count:wallet()[key]})
-  if(have(140))quest('recipe','Lin’s Recipe',19,'jade',1,'One berry and one blade of silvergrass.','Brew at the pot in the Southern Foothills.')
-  if(have(145)&&!have(146))quest('sashPack','Mei’s Stolen Pack',16,'',1,'Recovered from the Red Sash thieves.','Take this to Mei’s caravan.')
-  if(have(148))quest('cicada','Golden Cicada',23,'celestial',1,'A charm with jade wings.','Each jujube harvest yields an extra berry.')
-  if(wallet().grass)out.push({key:'grass',name:'Silvergrass',icon:18,rank:'green',category:'Herbs',count:wallet().grass,desc:'A fragrant blade from the foothills.',hint:'Brew with a jujube berry at Lin’s pot.'})
-  if(wallet().tonic)out.push({key:'tonic',name:'Lin’s Tonic',icon:24,rank:'jade',category:'Herbs',count:wallet().tonic,heal:35,desc:'Brewed with silvergrass and berries.'})
+  // The raft parts leave the bag once the raft is built.
+  if(db.fighter&&!freeMode&&!db.fighter.built&&!have(112))for(const o of Fighter.camps){
+   const got=db.fighter.materials.includes(o.item)
+   if(got||camps)quest('fort'+o.id,o.item,25+o.id,'jade',+got,1,'One of four parts for the raft. The camp’s leader has it.',o.name+'. '+CAMP_AT[o.id],'Collect all four, then build the raft at the river landing.',o.id===db.fighter.materials.length)
+  }
+  if(story){
+   if(!story.fighter&&story.wave===1&&have(101)&&!have(112)){
+    quest('reeds','River Reeds',2,'',sum([80,81]),2,'They tie the raft together.','On the south bank of the river, either side of the main bridge.','Take them to the landing, just west of the bridge.',true)
+    quest('log','Fallen Timber',3,'',+have(82),1,'Dry wood for the raft.','By the trees, south of the main bridge.','Take it to the landing, just west of the bridge.',true)
+   }
+   if(have(140)&&!have(141)&&wallet().berries&&wallet().grass)out.push({key:'brew',name:'Lin’s Tonic',need:1,count:0,now:true,category:'Quest',desc:'You have a berry and a blade of silvergrass.',where:'Brew them in the pot at the start camp.'})
+   if(!have(146))quest('sashPack','Mei’s Stolen Pack',16,'',+have(145),1,'Mei pays 15 copper and a ginseng root for it.',
+    !have(142)?'Read the bounty board at the start camp.':have(144)?'The bandit camp, north-west of the start camp.':'Follow the tracks west of the start camp.','Take it back to Mei at the start camp.',have(142))
+   if(!have(31)){const n=sum([40,41,42,43,44]);quest('peaches','Golden Peach',0,'celestial',n,5,'The troop lost five. They open the storehouse.','All around the monkey village, east of the start camp.','Take all five to the storehouse in the monkey village.',n)}
+   if(!have(123)){const n=sum([121,122]);quest('mint','River Mint',13,'green',n,2,'Two sprigs heal the limping scout by the main bridge.',
+    have(121)?sealed?SEALED:'North bank, west of the main bridge, by the cherry tree.':'South bank, just west of the main bridge. Look for blue flowers.','Take it to the scout, just east of the bridge on the south bank.',n||run?.pin?.kind==='herb')}
+   const jade=sum(jadeIds)
+   if(jade===4)quest('jade','Jade Crown',15,'jade',1,1,'The restored crown of the troop.','','Its 5% power blessing is always on.')
+   else quest('jade','Jade Fragment',5,'jade',jade,4,'Four pieces make the Jade Crown: +5% power.',sealed?SEALED:COURTS.find(([id])=>!have(id))[1]+'.','')
+   quest('shard','Birthplace Stone Shard',5,'celestial',+have(32),1,'A keepsake from the stone you were born from.','West of Smoldering Foothill. Step on the marks in the order they shine.','Visit the pale flame beside the stone after dusk.')
+   if(!have(148))quest('cicada','Golden Cicada',23,'celestial',0,1,'Gives one extra berry every time you pick jujubes.',have(147)?'In the chest under the western cherry tree. It opens at dusk.':'Ask Mei at the start camp about the cicada.','',have(147))
+   else quest('cicada','Golden Cicada',23,'celestial',1,1,'Gives one extra berry every time you pick jujubes.','','Always working. Nothing to do.')
+   quest('recipe','Lin’s Recipe',19,'jade',+have(140),1,'One berry and one blade of silvergrass make a tonic.','Ask Herbalist Lin at the start camp.','Brew at the pot in the start camp.')
+   if(have(103)||have(45))quest('tablet','Water Curtain Tablet',6,'',1,1,'The order of the lanterns at Jade Falls.','','Sun first, then moon, then star.')
+   if(!have(66)&&have(64))quest('net','Fishing Net',6,'',+have(65),1,'Old Fisher lost it.','South bank of the river, west of the main bridge.','Take it back to Old Fisher by the bridge.',true)
+   if(have(107)&&story.wave>7)quest('seal','Crescent Seal',8,'jade',1,1,'A keepsake from the shrine trial.','','A memory. Nothing to do.')
+  }
+  const tonicJob=!!story&&have(140)&&!have(141)
+  for(const [key,name,icon,rank,heal,price,desc,where] of herbs)
+   out.push({key,name,icon,rank,heal,price,desc,where,category:'Herbs',count:wallet()[key],...(key==='berries'&&tonicJob&&!wallet().berries?{now:true,need:1}:{})})
+  out.push({key:'grass',name:'Silvergrass',icon:18,rank:'green',category:'Herbs',count:wallet().grass,desc:'Half of Lin’s tonic. The other half is a berry.',where:'Cut it around the start camp, or buy it from Mei.',...(tonicJob&&!wallet().grass?{now:true,need:1}:{})})
+  out.push({key:'tonic',name:'Lin’s Tonic',icon:24,rank:'jade',category:'Herbs',count:wallet().tonic,heal:35,desc:'One berry and one blade of silvergrass, brewed together.',where:have(140)?'Brew it in the pot at the start camp.':'Ask Herbalist Lin at the start camp for the recipe.'})
   const n=habitsDone()
-  gear.forEach((list,slot)=>list.forEach(([name,need,value],index)=>{
-   if(need>n||index>gearLimit(true)||!slot&&!index)return   // bare fists are not a thing in a bag
-   out.push({key:'gear'+slot+index,name,icon:slot?11:index<2?9:10,rank:index>=4?'celestial':index>=2?'jade':'',
-    slot,index,category:'Gear',count:1,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack')+'. '+(need?'Unlocked at '+many(need,'habit check')+'.':'Available from the start.')})
-  }))
+  gear.forEach((list,slot)=>{
+   let next=false
+   list.forEach(([name,need,value],index)=>{
+    if(index>gearLimit(true)||!slot&&!index||next)return   // bare fists are not a thing in a bag
+    next=need>n                                             // one step ahead is enough
+    out.push({key:'gear'+slot+index,name,icon:slot?11:index<2?9:10,rank:index>=4?'celestial':index>=2?'jade':'',
+     slot,index,category:'Gear',count:+!next,left:need-n,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack'),where:next?'Opens at '+many(need,'habit check')+'.':''})
+   })
+  })
   return out
  }
  function art(i){
   if(i>=25&&i<=28)return '<i class="art" aria-hidden="true" style="background-image:url(art/fort-details.webp);background-size:400% 300%;background-position:'+(i-25)*100/3+'% 100%"></i>';if(i>=16)return '<i class="art" aria-hidden="true" style="background-image:url(art/foothill-camp.webp);background-size:300% 300%;background-position:'+(i-16)%3*50+'% '+Math.floor((i-16)/3)*50+'%"></i>'
   return '<i class="art" aria-hidden="true" style="--x:'+(i%4)*100/3+'%;--y:'+Math.floor(i/4)*100/3+'%"></i>'}
- const empty='<div class="empty tile"><svg viewBox="-50 -50 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><circle r="45"/><circle r="40"/>'+Array.from({length:8},(_,i)=>'<path transform="rotate('+45*i+')" d="M0-7Q-18-22 0-36Q18-22 0-7Z"/>').join('')+'<circle r="6"/></svg></div>'
  function tile(o,qty=false){
   const worn=o.slot!=null&&equipped(o.slot,true)===gear[o.slot][o.index]
-  return '<span class="tile '+o.rank+'">'+art(o.icon)+(qty&&(o.heal||o.count>1||worn)?'<span class="qty">'+(worn?'✓':'×'+o.count)+'</span>':'')+'</span>'
+  return '<span class="tile '+o.rank+'">'+art(o.icon)+(qty&&(o.heal||o.count>1||worn||o.need>1)?'<span class="qty">'+(worn?'✓':o.need>1?o.count+'/'+o.need:'×'+o.count)+'</span>':'')+'</span>'
  }
  function inField(){return !!(resume&&resume===run&&run.travel&&!freeMode)}
+ // A thing he has none of never shows its picture, only how many are wanted (Hayden's rule).
+ const amount=o=>o.need?o.count+'/'+o.need:o.slot!=null?o.left:o.count
+ const face=(o,qty)=>o.count?tile(o,qty):'<span class="tile none"><b>'+amount(o)+'</b></span>'
+ function row(o,on){
+  return '<button class="row'+(o.now?' now':'')+'" aria-pressed="'+on+'" data-key="'+o.key+'">'+(o.count&&o.now?tile(o):'')+'<span class="say"><b>'+o.name+'</b><small>'+o.where+'</small></span><span class="count">'+
+   (o.price&&!o.now?o.price+' copper':o.need?o.count+'/'+o.need:o.slot!=null?o.left+' to go':'')+'</span></button>'
+ }
  function render(msg,reset=false){
   items=inventory()
-  const visible=items.filter(o=>tab===0||o.category===categories[tab])
-  const o=visible.find(q=>q.key===selected)||visible[0]
+  const mine=items.filter(o=>tab===0||o.category===categories[tab])
+  const now=mine.filter(o=>o.now).slice(0,tab?99:NEEDED_MAX),bag=mine.filter(o=>o.count&&!now.includes(o)),rest=tab?mine.filter(o=>!o.count&&!now.includes(o)):[]
+  const more=tab?0:items.filter(o=>o.find&&!o.count).length
+  const visible=[...now,...bag,...rest],o=visible.find(q=>q.key===selected)||visible[0]
   selected=o?.key||''
-  const grid=get('grid'),oldY=grid.scrollTop
+  const grid=get('grid'),oldY=grid.scrollTop,head=t=>'<h3>'+t+'</h3>'
   get('money').textContent=wallet().copper
   ui.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-selected',i===tab))
-  grid.innerHTML=visible.map(q=>'<button class="item" aria-pressed="'+(q===o)+'" data-key="'+q.key+'" aria-label="'+q.name+', '+q.count+'">'+tile(q,true)+'<span class="name">'+({shard:'Stone Shard',tablet:'Tablet Note'}[q.key]||q.name)+'</span></button>').join('')+empty.repeat(Math.max(0,15-visible.length))
+  grid.innerHTML=(now.length?head('Needed now')+now.map(q=>row(q,q===o)).join(''):!tab?head('Needed now')+'<p class="calm">Your quest needs no items right now.</p>':'')+
+   (bag.length?head('In your bag'):'')+bag.map(q=>'<button class="item" aria-pressed="'+(q===o)+'" data-key="'+q.key+'" aria-label="'+q.name+', '+q.count+'">'+tile(q,true)+'<span class="name">'+({shard:'Stone Shard',tablet:'Tablet Note'}[q.key]||q.name)+'</span></button>').join('')+
+   (rest.length?head(['','Next','Get more','Still to find'][tab])+rest.map(q=>row(q,q===o)).join(''):'')+
+   (more?'<button class="row more" data-tab="3"><span class="say"><b>Still to find on the mountain</b></span><span class="count">'+more+' ›</span></button>':'')
   grid.scrollTop=reset?0:oldY
   const pin=get('pin'),use=get('use'),buy=get('buy')
-  get('picture').innerHTML=o?tile(o):art(6)
-  get('title').textContent=o?.name||'Quest items'
-  get('rarity').textContent=o?({celestial:'Celestial',jade:'Spirit',green:'Fine','':'Common'})[o.rank]+' · '+(o.category==='Quest'?'Quest item':o.category):'No items yet'
-  get('desc').textContent=o?(inspect&&o.hint?o.hint:o.desc):'Collect reeds, golden peaches and other items on Flower-Fruit Mountain.'
-  pin.disabled=!o?.count
+  get('picture').innerHTML=o?face(o):art(6)
+  get('title').textContent=o?.name||'Nothing here yet'
+  get('rarity').textContent=o?(o.count?({celestial:'Celestial',jade:'Spirit',green:'Fine','':'Common'})[o.rank]+' · '+(o.category==='Quest'?'Quest item':o.category):o.category==='Gear'?'Locked':'Not in your bag'):'Empty'
+  get('desc').textContent=o?.desc||'Things you pick up on Flower-Fruit Mountain are kept here.'
+  const herb=o?.category==='Herbs',goal=!!o&&(o.now||o.find)
+  pin.hidden=!o||!o.count&&!goal
   pin.textContent=o&&wallet().pin===o.key?'Unpin':'Pin to HUD'
-  use.disabled=!o
+  use.hidden=!o||!(o.heal&&o.count||o.category==='Gear')
   buy.hidden=!o?.price
-  let effect='Quest items are kept safe until their story step.'
-  if(o?.heal){
+  let effect=o?.hint||o?.where||''
+  if(o?.heal&&o.count){
    const field=inField()
    effect='Heals '+o.heal+' HP · '+o.count+' in bag'+(field?' · '+run.hp+' / '+stats.hp+' HP':' · Use while exploring')
-   use.textContent=!o.count?'Empty':field&&run.hp>=stats.hp?'Full HP':'Use one'
-   use.disabled=!field||run.hp>=stats.hp||!o.count
-   buy.textContent=o.price?'Buy · '+o.price+' copper':'Brew at camp';if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=brewLimit()?'Camp limit':Math.ceil(run.fighter.wait)+'s'}
-   buy.disabled=!o.price||wallet().copper<o.price
-  }else if(o?.category==='Gear'){
-   const wearing=equipped(o.slot,true)===gear[o.slot][o.index]
-   effect=wearing?'Attuned.':'Attune at a Camp Shrine.'
+   use.textContent=field&&run.hp>=stats.hp?'Full HP':'Use one'
+   use.disabled=!field||run.hp>=stats.hp
+   if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=brewLimit()?'Camp limit':Math.ceil(run.fighter.wait)+'s'}
+  }else if(o?.heal)effect='Heals '+o.heal+' HP. '+o.where
+  else if(o?.category==='Gear'){
+   if(o.count)effect=equipped(o.slot,true)===gear[o.slot][o.index]?'You are wearing this.':'Change into it at a Camp Shrine.'
    use.textContent='Open loadout';use.disabled=false
-  }else{
-   if(o?.key==='cicada')effect='Active · +1 berry per jujube harvest.'
-   if(o?.key==='grass'||o?.key==='recipe')effect='Brew at the foothills campfire.'
-   use.textContent=inspect?'Details':'Inspect'
   }
+  if(o?.price){buy.textContent='Buy · '+o.price+' copper';buy.disabled=wallet().copper<o.price}
   get('effect').textContent=msg||effect
  }
  function sync(){
@@ -10137,10 +10197,11 @@ const satchel=(()=>{
   button.hidden=!(active&&run?.travel&&run.land?.route&&!freeMode&&!run.vista&&!run.travel.full)
   if(button.hidden)return
   lastCount=run.collected.length
-  const pick=wallet().pin&&inventory().find(q=>q.key===wallet().pin&&q.count)
+  const pick=wallet().pin&&inventory().find(q=>q.key===wallet().pin&&(q.count||q.now||q.find))
   if(wallet().pin&&!pick&&!/^gear[01][34]$/.test(wallet().pin)){wallet().pin=null;persist()}
-  button.innerHTML=pick?art(pick.icon)+'<span>'+pick.name+(pick.count>1?' ×'+pick.count:'')+'</span>':'<i class=pack21></i>Satchel'
-  button.setAttribute('aria-label','Satchel'+(pick?' · '+pick.name+' ×'+pick.count:''))
+  const many=!pick?'':pick.now||pick.find?' '+pick.count+'/'+pick.need:pick.count>1?' ×'+pick.count:''
+  button.innerHTML=pick?(pick.count?art(pick.icon):'<i class=pack21></i>')+'<span>'+pick.name+many+'</span>':'<i class=pack21></i>Satchel'
+  button.setAttribute('aria-label','Satchel'+(pick?' · '+pick.name+many:''))
  }
  function changed(){if(wallet().pin&&lastCount!==run.collected.length&&!freeMode)sync()}
  function open(){
@@ -10148,9 +10209,9 @@ const satchel=(()=>{
   if(location.hash==='#game'&&(!active||!run?.travel||!run.land.route||freeMode||run.vista||run.travel.full))return
   resume=active?run:null
   if(resume){active=false;keys.clear();drag=null}
-  tab=0;inspect=false;selected=wallet().pin||''
+  tab=0;selected=wallet().pin||''
   render('',true);box.showModal()
-  get('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center',behavior:'instant'})
+  get('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',behavior:'instant'})
  }
  function close(){
   if(!box.open)return
@@ -10185,19 +10246,20 @@ const satchel=(()=>{
    commit('+'+gain+' HP · '+run.hp+' / '+stats.hp+' HP · '+w[o.key]+' remaining')
   }else if(o.category==='Gear'){
    close();LoadoutSheet.open(gearSlots[o.slot],o.index)
-  }else{inspect=!inspect;render()}
+  }
  }
  get('pin').onclick=()=>{
   const o=current(),w=wallet()
-  if(!o?.count)return
+  if(!o||!(o.count||o.now||o.find))return
   w.pin=w.pin===o.key?null:o.key
   commit(w.pin?'Pinned to your travel controls.':'Item unpinned.')
  }
  ui.querySelector('nav').innerHTML=categories.map((n,i)=>'<button role="tab">'+(i?art([0,10,1,6][i]):'<span class="all"><b></b><b></b><b></b><b></b></span>')+n+'</button>').join('')
- ui.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{tab=i;inspect=false;selected='';render('',true)})
+ ui.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{tab=i;selected='';render('',true)})
  get('grid').onclick=e=>{
-  const key=e.target.closest('button')?.dataset.key
-  if(key){selected=key;inspect=false;render();get('grid').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+  const {key,tab:to}=e.target.closest('button')?.dataset||{}
+  if(to){tab=+to;selected='';return render('',true)}
+  if(key){selected=key;render();get('grid').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
  }
  box.oncancel=e=>{e.preventDefault();close()}
  get('close').onclick=close
@@ -10225,7 +10287,20 @@ const satchel=(()=>{
   }
   panel.append(kit)
  }
- return {open,close,sync,changed,battlePanel}
+ // The small card when something for a quest is picked up: what it is, how many are left and what for.
+ let gotTimer=0
+ function got(key){
+  const o=!freeMode&&inventory().find(q=>q.key===key)
+  if(!o||!o.count)return false
+  let card=$('gotItem')
+  if(!card){card=document.createElement('div');card.id='gotItem';card.setAttribute('role','status');$('field').append(card)}
+  const left=o.need-o.count
+  card.innerHTML=tile(o).replace(/ aria-hidden="true"/,'')+'<div><b>+1 '+o.name+'</b><small>'+(left>0?left+' to go. ':'')+(left>0?o.where:o.hint)+'</small></div>'
+  card.classList.remove('show');void card.offsetWidth;card.classList.add('show')
+  clearTimeout(gotTimer);gotTimer=setTimeout(()=>card.classList.remove('show'),GOT_SHOWS*1000)
+  return true
+ }
+ return {open,close,sync,changed,battlePanel,got}
 })()
 
 draw();route();requestAnimationFrame(frame)
