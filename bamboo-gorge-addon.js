@@ -1083,15 +1083,8 @@ style.textContent=`
 #taskCard:has(#gorgeGuide:not([hidden])) #taskToggle strong{padding-right:78px}
 #hud #taskCard:has(#gorgeGuide:not([hidden])) #taskToggle{min-width:155px}
 #taskCard:has(#gorgeGuide:not([hidden])) #taskToggle i{position:absolute;right:77px}
-#panel:has(.gorgePanel){position:fixed;inset:0;z-index:1001;display:flex;justify-content:center;align-items:center;max-height:none;height:100dvh;background:#091d1bbb;touch-action:pan-y;padding:12px}
-#panel .gorgePanel{max-height:min(83dvh,750px);border-radius:18px!important;background:linear-gradient(160deg,#19483d,#0d2622 55%)!important;box-shadow:0 10px 36px #0b211e99;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;color:#fff4da}
-.gorgePanel button{min-height:34px;line-height:1.3}
-#panel .gorgePanel.list button{display:block;width:calc(100% - 8px);text-align:left;font-size:12px!important;padding:10px 8px!important;border-radius:9px}
-#panel .gorgePanel button:not(.gold){background:#235145;border:1px solid #5f8772;color:#fff3ce}
-#panel .gorgePanel.list button:nth-child(n+6):nth-child(-n+9){background:#48352b;border-color:#956c4c}
-#panel .gorgePanel h2{color:#ffdf95;font-family:Georgia,serif}
+#panel:has(.gorgePanel){position:fixed;inset:0;z-index:1001;display:flex;justify-content:center;align-items:center;max-height:none;height:100dvh;touch-action:pan-y;padding:12px}
 #panel .gorgePanel canvas{position:static!important;transform:none!important;max-height:55px;object-fit:contain}
-.gorgePanel small{color:#a5efcf}
 `.trim()
 document.head.append(style)
 function button(id,fn){

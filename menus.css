@@ -193,6 +193,72 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 #logbook#logbook .lbFinds li{border-color:var(--mn-line)}#logbook#logbook .lbFinds p{font-size:16.5px;color:var(--mn-ink)}
 #logbook#logbook .lbPin{min-width:74px;border:solid transparent;border-width:14px 14px 14px 16px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/14px 14px 14px 16px;border-radius:0;color:var(--mn-ink);font:400 17px/1 var(--hs-title)}
 
+/* Every card over the game: warning, talk, quest, reward, pause, defeat (Hayden, 2026-12-25: no more dark
+   boxes with gold lines). A card is .journeyCard, .campCard, .gorgePanel or .vgCard; the pause menu, a quest offer
+   and a blessing have no box of their own, so there #panel itself is the paper. */
+#game#game #panel#panel:has(.journeyCard,.campCard,.gorgePanel,.vgCard){background:#14210f8c;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:none;justify-content:safe center;overflow:auto;touch-action:pan-y;padding:12px}
+#panel#panel :is(.journeyCard,.campCard,.gorgePanel,.vgCard,.defeatBox),#panel#panel:has(>h2):not(:has(#idleSpace)){box-sizing:border-box;border:solid transparent;border-width:21px 20px;border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;border-image-repeat:round;border-radius:0;background:var(--mn-paper);background-clip:padding-box;box-shadow:none;color:var(--mn-ink);text-align:center;text-shadow:none;scrollbar-color:#a57845 transparent}
+#panel#panel :is(.journeyCard,.campCard,.gorgePanel,.vgCard){display:block;flex:none;width:min(100%,364px);max-width:none;max-height:100%;margin:auto;padding:12px 12px 16px;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;filter:drop-shadow(0 6px 10px #0a140a99)}
+#panel#panel:has(>h2):not(:has(#idleSpace)){z-index:3;inset:0;margin:auto;display:block;width:min(100% - 24px,364px);height:fit-content;max-height:calc(100% - 20px);padding:12px 12px 16px;touch-action:pan-y;overscroll-behavior:contain}
+#field:has(>#panel>h2):not(:has(#idleSpace))::after{content:"";position:absolute;z-index:2;inset:0;background:#14210f8c}
+#field:has(>#panel>h2):not(:has(#idleSpace))>:not(#panel){pointer-events:none}
+
+/* Their words */
+#panel#panel:not(:has(#idleSpace)) h2{margin:2px 0 8px;font:400 27px/1.08 var(--hs-title);letter-spacing:0;color:var(--mn-ink);text-wrap:balance}
+#panel#panel:not(:has(#idleSpace)) p{margin:0 0 10px;font:500 var(--mn-text)/1.35 var(--hs-text);color:var(--mn-ink);text-align:center;text-wrap:pretty}
+#panel#panel:not(:has(#idleSpace)) small{font:700 15px/1.25 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--mn-soft)}
+#panel#panel:not(:has(#idleSpace)) :is(b,span,li){font-family:var(--hs-text);color:inherit}
+#panel#panel:not(:has(#idleSpace)) b{font-size:17px}
+#panel#panel .journeyCard canvas{border-radius:4px;border:1.6px solid var(--mn-ink)}
+
+/* Their buttons */
+#game#game#game#game #panel:not(:has(#idleSpace)) button:not(.gold,.primary,.vgTile){box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:300px;min-height:46px;height:auto;margin:8px auto 0;padding:0 4px 0 8px;border:solid transparent;border-width:14px 17px 14px 19px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/14px 17px 14px 19px;border-radius:0;background:none;box-shadow:none;font:400 18px/1 var(--hs-title);letter-spacing:0;text-align:center;color:var(--mn-ink);text-shadow:0 1px 0 #fbe8b8}
+#game#game#game#game #panel:not(:has(#idleSpace)) button:is(.gold,.primary){box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:300px;min-width:0;height:auto;min-height:60px;margin:12px auto 0;padding:4px 20px 2px;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;font:400 21px/1.05 var(--hs-title);letter-spacing:0;color:var(--hs-on);text-shadow:none}
+#game#game #panel#panel button:active{transform:scale(.98)}
+#game#game #panel#panel button:disabled{opacity:.55}
+#panel#panel button:focus-visible{outline:2px solid var(--mn-pick);outline-offset:2px}
+#panel#panel#panel:not(:has(#idleSpace)) button span{font:inherit;color:inherit}
+
+/* A paused game lies in a small window when the phone is on its side: there a card uses the whole screen */
+@media(orientation:landscape) and (max-height:520px){
+ #panel#panel:has(.journeyCard,.gorgePanel,.vgCard),#panel#panel:has(>h2):not(:has(#idleSpace)){position:fixed;z-index:10}
+ #field:has(>#panel>h2):not(:has(#idleSpace))::after{position:fixed;z-index:9}
+}
+
+/* The defeat card: paper at the top, the buttons at the bottom, the fight between them */
+#panel#panel .defeatBox{padding:10px 14px 12px;filter:drop-shadow(0 6px 10px #0a140a99)}
+#panel#panel .defeatBox h2{margin:0 0 4px;font-size:36px}
+#panel#panel .defeatBox p{margin:0}#panel#panel .defeatBox p+p{margin-top:6px}
+#game#game#game#game #panel .defeatActions button:is(.primary,.secondary){margin:0 auto}
+
+/* A list to pick from: camp jobs, the guide */
+#panel#panel .campCard header{display:flex;align-items:center;gap:11px;margin:0 0 8px;text-align:left}#panel#panel .campCard header h2{margin:0}
+#panel#panel .campCard p{white-space:pre-line}
+#game#game#game#game #panel :is(.jobs,.gorgePanel.list) button:not(.gold,.primary){max-width:none}
+#game#game#game#game #panel .campCard .jobs button{justify-content:flex-start;text-align:left}
+#panel#panel .campCard button small{display:block;margin-top:3px;font:500 15px/1.15 var(--hs-text);text-shadow:none}
+
+/* Healing in the pause menu, and the advice after a defeat */
+#panel#panel #battleKit{width:100%;margin:12px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--mn-line)}#panel#panel #battleKit p{margin:4px 0}
+#panel#panel #defeatAdvice{max-width:none;padding:0;border-radius:0;background:none;text-align:left}
+
+/* Lingtai's puzzles and the village games */
+#game#game#game#game #panel .lingWatches button.on{color:#a0231b;text-decoration:underline;text-underline-offset:4px}
+#game#game#game#game #panel .lingWatches button{justify-content:space-between;margin:0 auto}
+#panel#panel .lingWatches span{font:500 15.5px/1 var(--hs-text);color:var(--mn-soft)}
+#panel#panel .journeyCard b.lingVerse{font:400 20px/1.3 var(--hs-title);color:var(--mn-ink)}
+#panel#panel .lingWords span{font:42px 'Kaiti SC','STKaiti','KaiTi','Songti SC',serif;color:var(--mn-ink)}#panel#panel .lingWords.one span{font-size:66px}
+#panel#panel .vgCard .vgSmall{font-size:15.5px;color:var(--mn-soft)}
+#game#game#game#game #panel .vgRow button:not(.gold){width:auto;min-width:130px;margin:0}
+#panel#panel .vgList{font:500 16px/1.25 var(--hs-text)}#panel#panel .vgList li{border-bottom-color:var(--mn-line)}#panel#panel .vgList span{color:#86460f}#panel#panel .vgList small{font:500 15px/1.25 var(--hs-text)}
+#panel#panel .vgPic.no{border-color:#33200f66;color:var(--mn-soft)}
+@media(orientation:landscape) and (max-height:520px){
+ #panel#panel :is(.journeyCard,.gorgePanel,.vgCard),#panel#panel:has(>h2):not(:has(#idleSpace)){width:min(100% - 24px,520px);padding-block:4px 8px}
+ #panel#panel .campCard{width:min(100%,580px);padding-block:4px 8px}
+ #panel#panel:not(:has(#idleSpace)) h2{font-size:23px}#panel#panel .defeatBox{padding:2px 12px 4px}#panel#panel .defeatBox h2{font-size:27px}
+ #game#game#game#game #panel:not(:has(#idleSpace)) button:is(.gold,.primary){min-height:48px;font-size:19px;margin-top:6px}
+}
+
 /* Equipment keeps Hayden's own sheet: only its title and two buttons join the others */
 #loadout#loadout h2{font-family:var(--hs-title)}
 #loadout#loadout .loFoot{width:100%;max-width:none}

@@ -43,6 +43,7 @@ const HEAVY_COOLDOWN=2.4          // seconds before Heavy can be used again
 const WAKE_HEALTH=.5              // share of full health Wukong wakes with at the shrine
 const SHAKEN_TIME=120             // seconds of play he stays Shaken after a defeat; a new habit ends it at once
 const SHAKEN_ATTACK=.85           // his damage while Shaken; the missing health comes back over the same time
+const HAVOC_HABITS=12              // with fewer habits kept than this, the game warns him before Red Ridge (camp 4)
 // ===== WANDERING PATROLS (first map) =====
 const PATROL_FIRST=.45            // seconds before the first mob of a patrol strikes
 const PATROL_REST=.6              // their rests between blows, compared with ordinary mobs
@@ -155,6 +156,8 @@ function migrate(x){
  // First-time tips already shown (first-tips.js, 2026-12-23). Older saves know everything but the Guiding wind, which is new.
  x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,20):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
+ // The day he was told that Red Ridge is too hard for now (2026-12-25). Older saves have none.
+ if(typeof x.havocTold!=='string')delete x.havocTold
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
  // The Frost Wolf King (2026-12-24): since when he walks with Wukong, and how many full days he has seen. Older saves have none.
@@ -875,7 +878,12 @@ function route(){
   }
  }
 }
-function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();drag=null;keys.clear();menu()}
+function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();dropTouches();menu()}
+// A finger still held on the game would swallow the first tap on Resume.
+function dropTouches(){
+ for(const id of [combatTouch?.id,travelTouch?.id,drag?.id])if(id!=null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)
+ combatTouch=travelTouch=drag=null;keys.clear()
+}
 function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
  paint()
  panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
@@ -1673,6 +1681,7 @@ function roamDone(r,won){
  saveQuest(r);deck()
 }
 function engage(r,n,follow){
+ if(Fighter.warn(r))return
  saveQuest(r)
  r.wave++
  Object.assign(r,{site:n.region,travel:null,blessing:false,animal:null,flare:null,cloudTarget:null,stone:0,chase:follow,punch:null,swing:0,pending:false,cool:0,x:r.px,y:r.py,inv:.7,foes:n.pack,fallen:null,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,damage:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0})
@@ -1932,7 +1941,8 @@ function castPortrait(id,slot){
 function guidePoint(r){
  // On the first map Subhuti lives on Mount Lingtai only. Old saves that reached his
  // quest before Lingtai existed still find him on the mountain.
- if(r.subzone||r.land.id===0&&r.wave!==5)return {x:-500,y:-500}
+ // While he hunts the camps, r.wave counts their fights and not the quests.
+ if(r.subzone||r.fighter||r.land.id===0&&r.wave!==5)return {x:-500,y:-500}
  const n=goal(r)
  return {x:n.x-113-r.px+200,y:n.y+184-r.py+260}
 }
@@ -4645,11 +4655,11 @@ function trailPause(){
  deck();paint()
 }
 function trailCard(kicker,title,line,buttons){
- panel.innerHTML='<div style="width:100%;max-width:330px;padding:14px;background:#102720;border:1px solid #b89c5e;border-radius:15px;text-align:center"><small>'+kicker+'</small><h2 style="margin:6px 0;font-size:25px">'+title+'</h2><p style="margin:9px 0;font-size:14px">'+line+'</p><div></div></div>'
+ panel.innerHTML='<div class="journeyCard"><small>'+kicker+'</small><h2>'+title+'</h2><p>'+line+'</p><div></div></div>'
  const row=panel.firstChild.lastChild
  for(const [label,fn,gold] of buttons){
   const b=document.createElement('button')
-  b.textContent=label;b.onclick=fn;b.style.cssText='padding:10px;margin:4px;font-size:14px'
+  b.textContent=label;b.onclick=fn
   if(gold)b.className='gold'
   row.append(b)
  }
@@ -4997,7 +5007,7 @@ function buildRaftComplete(r){
  r.hp+=healed
  completeStory(r)
  active=false;drag=null;keys.clear();deck();paint()
- panel.innerHTML='<div style="text-align:center;background:#211a12;border:1px solid #bc924b;border-radius:16px;padding:16px;max-width:315px"><small>BUILD THE RAFT · COMPLETE</small><h2 style="margin:8px 0">Raft lashed and moored</h2><p>“Sturdy logs and tight reed bindings! The raft is moored at the south bank for when you sail beyond the mountain. A young monkey is waiting by the trail ahead.”</p><p>Fisher’s thanks · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Young Monkey</button><button style="padding:8px" onclick="startFight()">Explore on foot</button></div>'
+ panel.innerHTML='<div class="journeyCard"><small>BUILD THE RAFT · COMPLETE</small><h2>Raft lashed and moored</h2><p>“Sturdy logs and tight reed bindings! The raft is moored at the south bank for when you sail beyond the mountain. A young monkey is waiting by the trail ahead.”</p><p>Fisher’s thanks · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Young Monkey</button><button onclick="startFight()">Explore on foot</button></div>'
  return true
 }
 function startCrossingAmbush(r){
@@ -5211,7 +5221,7 @@ function gateChoice(j){
   r.power*=1.02
   completeStory(r)
   active=false;drag=null;keys.clear();deck();paint()
-  panel.innerHTML='<div style="text-align:center;background:#171d2c;border:1px solid #b5c4ff;border-radius:16px;padding:16px;max-width:315px"><small>THREE KNOCKS · THIRD WATCH</small><h2 style="margin:8px 0">The secret lesson</h2><p>“You understood the three taps, Wukong. Under the third watch, I impart the way of longevity and seventy-two changes.”</p><p>Subhuti’s teaching · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
+  panel.innerHTML='<div class="journeyCard"><small>THREE KNOCKS · THIRD WATCH</small><h2>The secret lesson</h2><p>“You understood the three taps, Wukong. Under the third watch, I impart the way of longevity and seventy-two changes.”</p><p>Subhuti’s teaching · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
   return
  }
  knockPanel(r,r.knocks?'A chime answers.':'The gate falls silent. Try again.')
@@ -5325,7 +5335,7 @@ function missionTick(r,dt){
     completeStory(r)
     active=false;drag=null;keys.clear();deck();paint()
     if(lingtai.showCard(r,'Shrine mastery · +2% power'+(healed?' · +'+healed+' HP':'')))return
-    panel.innerHTML='<div style="text-align:center;background:#162724;border:1px solid #7cd8c4;border-radius:16px;padding:16px;max-width:315px"><small>THE SHRINE TRIAL · COMPLETE</small><h2 style="margin:8px 0">Swift as a cloud</h2><p>“Your footing and Stone guard are steady. Carry that discipline home to Flower-Fruit Mountain.”</p><p>Shrine mastery · +2% power'+(healed?' · +'+healed+' HP':'')+'</p><button class="gold" onclick="startFight()">Continue</button></div>'
+    panel.innerHTML='<div class="journeyCard"><small>THE SHRINE TRIAL · COMPLETE</small><h2>Swift as a cloud</h2><p>“Your footing and Stone guard are steady. Carry that discipline home to Flower-Fruit Mountain.”</p><p>Shrine mastery · +2% power'+(healed?' · +'+healed+' HP':'')+'</p><button class="gold" onclick="startFight()">Continue</button></div>'
     return
    }
    r.message=safe?'Pulse passed · '+z.count+'/3':'Step outside the ring or tap Stone'
@@ -5348,7 +5358,7 @@ function rescueChild(r){
  r.hp+=healed
  completeStory(r)
  active=false;drag=null;keys.clear();deck();paint()
- panel.innerHTML='<div style="text-align:center;background:#211a12;border:1px solid #bc924b;border-radius:16px;padding:16px;max-width:315px"><small>STONE BIRTH · COMPLETE</small><h2 style="margin:8px 0">Back together</h2><p>“I saved the biggest peach for you! The old fisher is waiting by the trail. He’ll know how to cross the river.”</p><p>Troop’s peach · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Old Fisher</button><button style="padding:8px" onclick="startFight()">Explore on foot</button></div>'
+ panel.innerHTML='<div class="journeyCard"><small>STONE BIRTH · COMPLETE</small><h2>Back together</h2><p>“I saved the biggest peach for you! The old fisher is waiting by the trail. He’ll know how to cross the river.”</p><p>Troop’s peach · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Old Fisher</button><button onclick="startFight()">Explore on foot</button></div>'
  return true
 }
 function missionAction(r){
@@ -5391,7 +5401,7 @@ function missionAction(r){
    r.power*=1.02
    completeStory(r)
    active=false;drag=null;keys.clear();deck();paint()
-   panel.innerHTML='<div style="text-align:center;background:#211a12;border:1px solid #bc924b;border-radius:16px;padding:16px;max-width:315px"><small>A NEW NAME · COMPLETE</small><h2 style="margin:8px 0">Sun Wukong</h2><p>“Good form, disciple! You bear the name Sun Wukong now. Tonight, at the third watch, come to my back gate if you wish to learn more.”</p><p>Subhuti’s blessing · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
+   panel.innerHTML='<div class="journeyCard"><small>A NEW NAME · COMPLETE</small><h2>Sun Wukong</h2><p>“Good form, disciple! You bear the name Sun Wukong now. Tonight, at the third watch, come to my back gate if you wish to learn more.”</p><p>Subhuti’s blessing · +2% power</p><button class="gold" onclick="startFight()">Continue</button></div>'
    return true
   }
   r.message='Dummy struck · '+r.dummyHits.length+'/3';r.notice=r.time+1.4
@@ -5591,6 +5601,8 @@ function routeAim(r){
 // out of a pocket instead of jittering in place.
 const WALK_TURNS=[0,.5,1,1.5],AUTO_TURNS=[...WALK_TURNS,2,2.5,3.1]
 function slideStep(r,base,step,angles){
+ // A guard stands his ground: walking into him stops Wukong instead of steering him round.
+ if(!r.travel?.auto&&r.subzone==='palace'&&DragonSea.guarded(r.px+Math.cos(base)*step,r.py+Math.sin(base)*step))return
  const solid=r.land.solid,side=r.slideSide||1,turns=angles.flatMap(t=>t?[t*side,-t*side]:[0])
  for(const turn of turns){
   const nx=Math.max(0,Math.min(edge,r.px+Math.cos(base+turn)*step)),ny=Math.max(0,Math.min(edge,r.py+Math.sin(base+turn)*step))
@@ -8309,18 +8321,14 @@ function showDefeatCard(r){
  const retryLbl=(r.roam?.pack?.pvCamp||r.fighter||r.gorgeBattle)?'Retry Camp':'Retry Trial'
  panel.innerHTML='<div class="defeatOverlay" role="dialog" aria-label="Defeated">'+
   '<div class="defeatPlaque">'+
-   '<svg class="defeatCrest top" viewBox="0 0 220 34" aria-hidden="true"><path d="M12 28 C44 28 52 14 78 14 C92 14 96 22 110 6 C124 22 128 14 142 14 C168 14 176 28 208 28" fill="none" stroke="url(#dg)" stroke-width="3.2" stroke-linecap="round"/><path d="M74 22 C84 18 96 22 110 14 C124 22 136 18 146 22" fill="none" stroke="#f7df92" stroke-width="1.8" stroke-linecap="round"/><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a87c32"/><stop offset="50%" stop-color="#ffe79a"/><stop offset="100%" stop-color="#a87c32"/></linearGradient></defs></svg>'+
    '<div class="defeatBox">'+
-    '<span class="defeatCorner tl" aria-hidden="true"></span><span class="defeatCorner tr" aria-hidden="true"></span><span class="defeatCorner bl" aria-hidden="true"></span><span class="defeatCorner br" aria-hidden="true"></span>'+
-    '<h2>DEFEATED</h2>'+
-    '<p>'+sub+'</p>'+
+    '<h2>Defeated</h2>'+
+    '<p>'+sub+'</p>'+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+
    '</div>'+
-   '<svg class="defeatCrest bot" viewBox="0 0 220 34" aria-hidden="true"><path d="M12 6 C44 6 52 20 78 20 C92 20 96 12 110 28 C124 12 128 20 142 20 C168 20 176 6 208 6" fill="none" stroke="#d9ae54" stroke-width="3.2" stroke-linecap="round"/><path d="M74 12 C84 16 96 12 110 20 C124 12 136 16 146 12" fill="none" stroke="#f7df92" stroke-width="1.8" stroke-linecap="round"/></svg>'+
   '</div>'+
   '<div class="defeatSpacer"></div>'+
   '<div class="defeatActions">'+
    '<button type="button" class="defeatBtn primary" onclick="defeatRestAtShrine()">'+
-    '<svg class="defeatLantern" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2 L22 8 H6 Z" fill="#cfa24f" stroke="#533711" stroke-width="1.2"/><rect x="7" y="8" width="14" height="14" rx="2" fill="#463218" stroke="#e8bd64" stroke-width="1.4"/><rect x="9.5" y="10.5" width="9" height="9" rx="1.2" fill="#ffd966"/><rect x="11.5" y="12.5" width="5" height="5" rx="1" fill="#fff7c4"/><path d="M5 22 H23 L21 26 H7 Z" fill="#b98e40" stroke="#533711" stroke-width="1.2"/><rect x="9" y="26" width="10" height="4" rx="1" fill="#7c6334"/></svg>'+
     '<span>Rest at Shrine</span>'+
    '</button>'+
    (rises?'':'<button type="button" class="defeatBtn secondary" onclick="defeatRetryCamp()"><span>'+retryLbl+'</span></button>')+
@@ -8398,6 +8406,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
  }
  if(roamPack){
   roamDone(r,false)
+  r.healsUsed=0;r.brewWait=0;HabitQi.refill(r)   // a new try starts with everything back, in test links too
   r.hp=stats.hp;roamPack.gone=false;roamPack.back=0
   for(const foe of roamPack.foes)foe.hp=foe.max
   engageRoam(r,roamPack);active=true;deck();paint();return

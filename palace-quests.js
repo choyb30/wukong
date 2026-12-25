@@ -78,7 +78,7 @@ const PalaceQuests=(()=>{
   r.action='';r.who=null
   if(g.lift){a.auto=false;if((g.lift.t+=dt)>=LIFT)putBack(r);return}
   const at=(p,label,d)=>{if(!near(r,p,d))return false;a.auto=false;a.path=null;r.action=label;return true}
-  if(n===STEP.gate&&at(D.RING,'Fight',84))return
+  if(n===STEP.gate&&at(D.RING,'Fight',122))return
   if(n===STEP.weapons){const i=D.STANDS.findIndex((w,i)=>!S(r).tried?.includes(i)&&near(r,pt(w.x,w.y+24),52));if(i>=0){g.i=i;return void at(D.STANDS[i],['Lift the sword','Lift the fork','Lift the halberd'][i],90)}}
   if(n===STEP.pillar&&at(D.PILLAR,g.size?'Smaller!':'Touch the pillar',92))return
   if(n===STEP.serpent&&at(D.TREASURE,'Fight',165))return

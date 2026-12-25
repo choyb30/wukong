@@ -55,7 +55,8 @@ const DragonSea=(()=>{
  const quests=()=>window.PalaceQuests
 
  // ---- What Wukong can't walk through (x, y is the middle of him) ----
- const crab=(x,y)=>Math.abs(x-RING.x)<76&&y>RING.y-40&&y<RING.y+24   // as wide as his claws and blade
+ const crab=(x,y)=>Math.abs(x-RING.x)<76&&y>RING.y-112&&y<RING.y+24   // as wide as his claws and blade, and as far back as he is tall
+ const guarded=(x,y)=>!!run?.travel&&!!quests()?.barred(run)&&crab(x,y)&&!crab(run.px,run.py)
  function solid(x,y){
   if(x<46||x>W-46||y<70||y>H-90)return true
   if(y<760){   // the treasury: the round floor, the way to the current, and the way down to the stairs
@@ -68,7 +69,7 @@ const DragonSea=(()=>{
   if(y>TRENCH[0]-14&&y<TRENCH[1]-10&&Math.abs(x-PATH)>BRIDGE)return true
   if(y>GATE.y-34&&y<GATE.y+2&&(Math.abs(x-GATE.x)>48||quests()?.barred(run)))return true
   // The Crab General stands in his ring until he is beaten. Nobody walks through him, but whoever is already there can step out.
-  if(run?.travel&&quests()?.barred(run)&&crab(x,y)&&!crab(run.px,run.py))return true
+  if(guarded(x,y))return true
   for(const f of feet)if(x>f[0]&&x<f[2]&&y>f[1]-16&&y<f[3]-12)return true
   return false
  }
@@ -366,6 +367,6 @@ const DragonSea=(()=>{
   const dark=1-(performance.now()-fadeIn)/330;g.globalAlpha=1;if(dark>0){g.fillStyle='rgba(4,28,38,'+dark+')';g.fillRect(left-4,-4,w+8,h+8)}
  }
  const inspect=()=>false
- return {ID,NAME,enter,home,follow,view,atlasView,inspect,lamps:[],person,thing,pillar,light,bubble,place,solid,ready,room,roomWalk,roomAct,leaveRoom,clams,get props(){return props},POOL,RING,GATE,YARD,DOOR,LIBRARY,QUEEN,GUARDS,PILLAR,TREASURE,CURRENT,STANDS,ROOMS,SEE,DOORS,BACK}
+ return {ID,NAME,enter,home,follow,view,atlasView,inspect,lamps:[],person,thing,pillar,light,bubble,place,solid,guarded,ready,room,roomWalk,roomAct,leaveRoom,clams,get props(){return props},POOL,RING,GATE,YARD,DOOR,LIBRARY,QUEEN,GUARDS,PILLAR,TREASURE,CURRENT,STANDS,ROOMS,SEE,DOORS,BACK}
 })()
 window.DragonSea=DragonSea
