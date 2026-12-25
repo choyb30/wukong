@@ -79,7 +79,15 @@ window.UnderworldMap=(()=>{
   // home lookout: a lantern on each side of the steps, incense beside them
   ['lantern',1417,1673,110],['lantern',1443,1673,110],['burner',1448.5,1674,62],
   // before the Ghost Gate: incense for those who go through
-  ['burner',1180,1434,80],['burner',1200,1434,80]]
+  ['burner',1180,1434,80],['burner',1200,1434,80],
+  // chained stakes on both sides of the gate's steps, paper charms strung up to hold the dead back
+  ['stake',1175.5,1431.5,104],['stake',1204.5,1431.5,104,1],['charms',1163,1433,84],['charms',1217,1433,84,1],
+  // where the rope breaks: charms behind the yard, and the tablet of somebody nobody remembers
+  ['charms',1390.5,1484,84],['tablet',1373,1489,80],['post',1417.5,1488,96],
+  // beside the inn, and at the start
+  ['post',1455.5,1331.5,92],['tablet',1594,1581.6,78],
+  // one soul by the first lantern, others where the light just reaches
+  ['hand',1549.5,1557,62],['hands',1583,1346.5,58,1],['hand',1256.5,1604.5,60]]
  const TERRACES=[[1430,1675,43]]   // the foot of the steps, and how wide
  // Which kind of bridge a road gets where it crosses the river: the nearest of these.
  const BRIDGES=[[464,853,'silver'],[1275,833,'gold'],[875,1130,'thin'],[640,412,'stone'],[600,163,'stone'],[383,1135,'wood'],[960,478,'stone']]
@@ -92,7 +100,7 @@ window.UnderworldMap=(()=>{
  // tint: colour laid over the ground. trees, rocks, lilies, graves: how thick, 0 to 1. mist: how foggy.
  const COUNTRY=[
   {name:'City of Darkness',blob:[[655,560],[870,540],[1080,570],[1180,720],[1170,900],[1060,1020],[875,1060],[690,1010],[570,870],[570,700]],tint:'#9ea3c4',trees:.03,rocks:.06,lilies:0},
-  {name:'Yellow Springs',blob:[[1130,1400],[1300,1360],[1390,1240],[1500,1210],[1900,1210],[1900,1900],[1100,1900],[1095,1560]],tint:'#e8d3b4',trees:.10,rocks:.09,lilies:.12,money:1},
+  {name:'Yellow Springs',blob:[[1130,1400],[1300,1360],[1390,1240],[1500,1210],[1900,1210],[1900,1900],[1100,1900],[1095,1560]],tint:'#e8d3b4',trees:.10,rocks:.09,lilies:.12,money:1,grim:1},
   {name:'Marsh of the drowned',blob:[[-150,1290],[250,1230],[560,1330],[600,1560],[560,1900],[-150,1900]],tint:'#9fc0b0',trees:.12,rocks:.05,lilies:.02,mist:1},
   {name:'City of the Wrongly Dead',blob:[[-150,540],[200,560],[430,620],[440,900],[330,1120],[-150,1180]],tint:'#aba3bd',trees:.09,rocks:.10,lilies:0,graves:.04},
   {name:'Emerald Cloud',blob:[[-150,-150],[560,-150],[600,250],[540,480],[250,540],[-150,520]],tint:'#a3c6ba',trees:.15,rocks:.07,lilies:0},

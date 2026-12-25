@@ -8,11 +8,17 @@ const Underworld=(()=>{
  // ===== UNDERWORLD TUNING =====
  const ROAD={main:50,last:44,loop:44,ways:42,side:31}     // half the width of each class of road, in map steps
  const LAMPS={main:38,last:46,loop:50,ways:46,side:78}    // metres between the lanterns along it
- const NIGHT=[104,114,146]                                // how much red, green and blue is left in the dark, out of 255
- const LAMP_LIGHT='#78ff96',FIRE='#ff8a3c',GOLD='#ffd070',COLD='#9fd8ff'
- const HERO_LIGHT=210                                     // size of the soft light round Wukong
+ const NIGHT=[60,66,92]                                   // how much red, green and blue is left in the dark, out of 255
+ const LAMP_LIGHT='#78ff96',LAMP_POOL='#b9dcbf',FIRE='#ff8a3c',GOLD='#ffd070',COLD='#9fd8ff'
+ const LAMP_SIZE=.74,FLICKER=.16                          // how far lamps reach (1 = as before), and how unsteady they burn
+ const FOG={low:.8,high:.2,hole:135,size:4.6,drift:[13,5]} // fog lying behind things, lit by the lamps, and the pale fog over everything (0 to 1), how far it parts round Wukong, how large its billows are, how fast it crawls
+ const FOGGY=1.35                                         // how much thicker in the marsh and at Shade Mountain
+ const GRIM={near:.12,open:.03,reach:150}                // hands, bones and chains: how often beside a road, how often further off, and from how far hands turn to Wukong
+ const HERO_LIGHT=225                                     // size of the soft light round Wukong
  const WATER='#74383e',BANK=44                            // the river's colour; how high its far bank looks
  const WALL={thick:44,tall:118}                           // the walls, in map steps
+ const FLOOR_SIZE=.62                                     // map steps per dot of the ground paintings: smaller = finer
+ const LITTER=[210,.62]                                   // things lying on the ash: one spot in so many steps, and how often it holds something
  const FADE=.4                                            // how solid a thing is with Wukong behind it
  const TREES=170,SPIRES=[190,430]                         // height of a tree, and of the rock spires
  // =============================
@@ -20,8 +26,14 @@ const Underworld=(()=>{
  // The first area's own sheet, art/underworld-springs.webp. railL and railR are the terrace's front railings: they stand before him.
  const SPRINGS={terrace:[0,0,1033,525],home:[1037,0,326,471],spring:[0,529,664,399],shrineT:[668,529,246,340],wood:[918,529,482,340],well:[0,932,258,340],lantern:[262,932,99,300],table:[365,932,539,300],lanternT:[908,932,109,300],burner:[1021,932,156,297],cart:[0,1276,520,277],rope:[524,1276,283,245],jars:[811,1276,259,241],railL:[0,205,386,197],railR:[648,205,385,197]}
  for(const [k,b] of Object.entries(SPRINGS))BOX[k]=[...b,'springs']
+ // What lies on the ground, art/underworld-floor.webp: the round court of the Ghost Gate, and small things strewn about.
+ const FLOOR={court:[0,0,858,670],grass1:[862,0,190,113],grass2:[1056,0,190,145],grass3:[862,149,190,101],grass4:[1056,149,190,111],stones1:[862,264,190,86],stones2:[1056,264,190,96],stones3:[862,364,190,96],stones4:[1056,364,190,87],cracks:[862,464,190,120],clods:[1056,464,190,118],roots:[862,588,190,124],petals:[1056,588,190,106]}
+ // Grim things, art/underworld-grim.webp. The upright ones face us, so stand them by a level path or a gate, by hand, in DRESS.
+ const GRIM_ART={post:[0,0,114,250],stake:[118,0,170,223],tablet:[292,0,158,223],hand:[454,0,151,211],charms:[609,0,233,190],hands:[0,254,202,182],chain:[206,254,218,147],ribs:[428,254,234,141],skull:[666,254,226,132],arm:[0,440,230,126],bones:[234,440,240,114],claw:[478,440,222,99]}
+ for(const [k,b] of Object.entries(GRIM_ART))BOX[k]=[...b,'grim']
+ const STREWN=[['hand',62,3],['hands',58,2],['claw',30,3],['arm',40,2],['skull',34,2],['ribs',42,2],['bones',34,3],['chain',40,2]]   // kind, height, how common
  const TURNED={lantern:'lanternT',shrine:'shrineT'},TURN=[20,70],TURN_REACH=7   // turned drawings, used where the nearest road (in metres) slants between these degrees
- const FLAT=['rope','terrace']                            // these lie on the ground: he is always drawn over them
+ const FLAT=['rope','terrace','claw','bones','chain']                            // these lie on the ground: he is always drawn over them
  const pt=(x,y)=>({x,y})
  function hash(a,b,c=0){let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296}
  // A smooth line through the points, one point about every `gap` metres.
@@ -184,12 +196,16 @@ const Underworld=(()=>{
    return out
   }
   const oval=(x,y,a,b,seed,extra)=>{const p=[];for(let i=0;i<13;i++){const t=i/13*6.2832,k=1+(hash(i,seed,7)-.5)*.07;p.push([x*M+Math.cos(t)*(a*M*k+extra),y*M+Math.sin(t)*(b*M*k+extra)])}return {path:trace(sunwise(curve(p,14,true)),1,true),x0:x*M-a*M*1.1-20,x1:x*M+a*M*1.1+20,y0:y*M-b*M*1.1-20,y1:y*M+b*M*1.1+20}}
-  const layers={river:[],bank:[],ink:[],rim:[],core:[],road:[],paved:[],pools:[]}
+  const layers={river:[],bank:[],paved:[],pools:[]}
   rivers.forEach((r,i)=>{layers.river.push(...ribbon(r.pts,r.half*M,900+i,0,46));layers.bank.push(...ribbon(r.pts,r.half*M,900+i,9,46))})
-  // Roads don't run on under the water.
-  roads.forEach((r,i)=>{let part=[];const cut=[];r.pts.forEach((q,k)=>{if(k&&Math.hypot(q[0]-r.pts[k-1][0],q[1]-r.pts[k-1][1])>9){cut.push(part);part=[]}part.push(q)});cut.push(part)
-   for(const p of cut)if(p.length>1){layers.ink.push(...ribbon(p,r.half*M,i,16,12));layers.rim.push(...ribbon(p,r.half*M,i,7,12));layers.core.push(...ribbon(p,r.half*M,i,-9,12));layers.road.push(...ribbon(p,r.half*M,i,0,12))}})
-  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,q=e=>oval(o.at[0],o.at[1],a,b,i,e);layers.ink.push(q(16));layers.rim.push(q(7));layers.core.push(q(-9));layers.road.push(q(0));if(kind==='paved')layers.paved.push({...q(-26),x:o.at[0]*M,y:o.at[1]*M,a:a*M-26,b:b*M-26})})
+  // Roads and yards as PaintedGround.shape wants them: lines with a half width, and ovals. Roads don't run on under the water.
+  const ways=[]
+  for(const r of roads){
+   const l=[];for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],x=(b[0]-a[0])*M,y=(b[1]-a[1])*M;if(Math.hypot(x,y)<9*M)l.push([a[0]*M,a[1]*M,x,y,x*x+y*y||1])}
+   for(let i=0;i<l.length;i+=20){const q=l.slice(i,i+20),xs=q.flatMap(e=>[e[0],e[0]+e[2]]),ys=q.flatMap(e=>[e[1],e[1]+e[3]]),h=r.half*M;ways.push({l:q,half:h,kind:r.kind,x0:Math.min(...xs)-h,x1:Math.max(...xs)+h,y0:Math.min(...ys)-h,y1:Math.max(...ys)+h})}
+  }
+  D.PLACES.forEach((o,i)=>{if(!o.yard)return;const [a,b,kind]=o.yard,x=o.at[0]*M,y=o.at[1]*M,box={x0:x-a*M,x1:x+a*M,y0:y-b*M,y1:y+b*M};ways.push({o:{x,y,rx:a*M,ry:b*M},...box})
+   if(kind==='paved')layers.paved.push({...oval(o.at[0],o.at[1],a,b,i,-26),x,y,a:a*M-26,b:b*M-26,court:o.id==='gate'})})
   D.POOLS.forEach(([x,y,a,b,kind],i)=>layers.pools.push({...oval(x,y,a,b,500+i,0),edge:oval(x,y,a,b,500+i,13).path,kind,x:x*M,y:y*M,a:a*M,b:b*M}))
   // The colour of the country, small and soft: one dot is eight metres.
   const K=8,tint=SeaMemory.canvas();tint.width=tint.height=Math.ceil(SIZE/K)
@@ -201,7 +217,7 @@ const Underworld=(()=>{
   for(const w of walls)for(let i=0;i<w.length-1;i+=4){
    const p=w.slice(i,i+5).map(q=>[q[0]*M,q[1]*M]);pieces.push({wall:p,x:(p[0][0]+p[p.length-1][0])/2,y:Math.max(...p.map(q=>q[1]))+WALL.thick/2,w:Math.abs(p[0][0]-p[p.length-1][0])+90,h:WALL.tall+Math.abs(p[0][1]-p[p.length-1][1])+60})
   }
-  return P={rivers,bridges,roads,things,lamps,mask,layers,tint,lands,pieces,walls,moved,sites,gates:things.filter(o=>o.k==='gate'),wet,roadAt}
+  return P={rivers,bridges,roads,things,lamps,mask,layers,ways,tint,lands,pieces,walls,moved,sites,gates:things.filter(o=>o.k==='gate'),wet,roadAt}
  }
  const bit=(x,y,b)=>{const i=x/M|0,j=y/M|0;return i<0||j<0||i>=SIZE||j>=SIZE?b===1:(P.mask[j*SIZE+i]&b)!==0}
 
@@ -214,9 +230,11 @@ const Underworld=(()=>{
   const keep=P.things.filter(o=>/^(lantern|shrine|burner)/.test(o.k)&&o.x>X-90&&o.x<X+602&&o.y>Y-60&&o.y<Y+780),covers=(x,y)=>keep.some(o=>Math.abs(o.x-x)<62&&y>o.y-24&&y-o.y<190)   // no tree grows up in front of a light
   const near=(x,y,d)=>bit(x-d,y,2)||bit(x+d,y,2)||bit(x,y-d,2)||bit(x,y+d,2)
   const hides=(x,y)=>[60,110,160,220,290].some(d=>bit(x-40,y-d,2)||bit(x+40,y-d,2))   // a tall rock south of a road or a yard would stand in front of him
+  const own=P.things.filter(o=>/^(charms|post|stake|tablet|hands?)$/.test(o.k)&&o.x>X-90&&o.x<X+602&&o.y>Y-60&&o.y<Y+650),crowds=(x,y)=>own.some(o=>Math.abs(o.x-x)<62&&y>o.y-26&&y-o.y<95)   // room round the grim things placed by hand
   for(let v=0;v<8;v++)for(let u=0;u<8;u++){
    const a=i*8+u,b=j*8+v,x=X+(u+.15+hash(a,b,1)*.7)*64,y=Y+(v+.15+hash(a,b,2)*.7)*64
    if(x<20||y<20||x>W-20||y>W-20||bit(x,y,2)||bit(x,y,1)&&!bit(x,y,4))continue
+   if(crowds(x,y))continue
    const q=hash(a,b,3),s=hash(a,b,4),flip=hash(a,b,5)<.5
    if(bit(x,y,4)){   // rock masses
     if(near(x,y,40)||near(x,y,q<.42?74+s*40:64))continue
@@ -226,6 +244,10 @@ const Underworld=(()=>{
    }
    const o=landAt(x,y),field=D.FIELDS.some(f=>((x/M-f[0])/f[2])**2+((y/M-f[1])/f[3])**2<1)
    if(field&&q<.62){put('lily',x,y,44+s*20,flip,0);continue}
+   if(o.grim){   // most of them beside the roads, where he sees them
+    const d=bit(x-46,y,2)||bit(x+46,y,2)||bit(x,y-40,2)||bit(x,y+40,2)?GRIM.near:GRIM.open
+    if(hash(a,b,61)<d*o.grim&&!near(x,y,26)&&!keep.some(k=>Math.hypot(k.x-x,k.y-y)<70)){let n=hash(a,b,62)*STREWN.reduce((m,k)=>m+k[2],0);const [kind,h]=STREWN.find(k=>(n-=k[2])<0);put(kind,x,y,h*(.9+s*.25),flip,0);continue}
+   }
    let t=o.trees*(hash(a>>2,b>>2,8)<.5?1.7:.35);if(q<t){if(!near(x,y,16)&&!covers(x,y))put(s<.6?'tree':'thin',x,y,TREES*(.75+s*.7),flip,11);continue}
    t+=o.rocks*(hash(a>>2,b>>2,9)<.4?1.6:.4);if(q<t){const big=s>.82&&!hides(x,y);if(!near(x,y,big?56:24+s*30)){put(big?'spire':'boulder',x,y,big?150+s*90:30+s*55,flip,big?34:14+s*24)}continue}
    t+=o.lilies||0;if(q<t){put('lily',x,y,38+s*16,flip,0);continue}
@@ -249,38 +271,24 @@ const Underworld=(()=>{
 
  // ---------- The ground, one tile of 512 steps at a time ----------
  const fill=(g,img,k)=>{const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix([k,0,0,k,0,0]));return p}
- // Shapes with a soft, uneven edge: drawn small (one dot is four steps) and blown up. `whole` is never eaten away.
- const SOFT=4,RIM=6
- function softly(X,Y,edge,whole,ragged){
-  const m=SeaMemory.canvas();m.width=m.height=512/SOFT+RIM*2
-  const g=m.getContext('2d');g.setTransform(1/SOFT,0,0,1/SOFT,RIM-X/SOFT,RIM-Y/SOFT);g.fillStyle='#000'
-  for(const o of edge)g.fill(o.path)
-  if(ragged){g.globalCompositeOperation='destination-out';for(let a=Math.floor(X/26)-2;a<X/26+22;a++)for(let b=Math.floor(Y/18)-2;b<Y/18+31;b++)if(hash(a,b,101)<.5){g.globalAlpha=.45+hash(a,b,102)*.5;g.beginPath();g.ellipse((a+hash(a,b,103))*26,(b+hash(a,b,104))*18,9+hash(a,b,105)*15,5+hash(a,b,106)*7,(hash(a,b,107)-.5)*.9,0,7);g.fill()}g.globalCompositeOperation='source-over';g.globalAlpha=1}
-  for(const o of whole)g.fill(o.path)
-  const n=m.width,h=SeaMemory.canvas();h.width=h.height=n;const k=h.getContext('2d');k.globalAlpha=1/9;k.globalCompositeOperation='lighter';for(const u of [-1,0,1])for(const v of [-1,0,1])k.drawImage(m,u,v);m.width=0
-  return h
- }
- let layer=null
- function lay(g,mask,X,Y,draw){
-  const K=TILE_SHARP;if(!layer){layer=SeaMemory.canvas();layer.width=layer.height=512*K}
-  const q=layer.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,layer.width,layer.height);q.setTransform(K,0,0,K,-X*K,-Y*K);draw(q)
-  q.globalCompositeOperation='destination-in';q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(mask,X-RIM*SOFT,Y-RIM*SOFT,mask.width*SOFT,mask.width*SOFT);mask.width=0;g.drawImage(layer,X,Y,512,512)
- }
+ // One thing from the floor sheet, lying on the ground.
+ const strew=(g,k,x,y,wide,flip,a=1)=>{const b=FLOOR[k];if(!loaded(art.floor))return;g.save();g.globalAlpha=a;g.translate(x,y);g.scale(flip?-1:1,1);g.imageSmoothingQuality='high';g.drawImage(art.floor,...b,-wide/2,-wide*b[3]/b[2]/2,wide,wide*b[3]/b[2]);g.restore()}
  function* paintTile(X,Y){
   const K=TILE_SHARP,tile=SeaMemory.canvas();tile.width=tile.height=512*K
   const g=tile.getContext('2d');g.setTransform(K,0,0,K,-X*K,-Y*K);g.lineJoin=g.lineCap='round'
   const {layers:L,tint}=P,here=(l,m=0)=>l.filter(o=>o.x1>X-m&&o.x0<X+512+m&&o.y1>Y-m&&o.y0<Y+512+m)
-  if(!art||!loaded(art.ground)){g.fillStyle='#8f8576';g.fillRect(X,Y,512,512);return tile}
-  g.fillStyle=fill(g,art.ground,.62);g.fillRect(X,Y,512,512)
+  if(!art||!loaded(art.ground)||!loaded(art.road)){g.fillStyle='#8f8576';g.fillRect(X,Y,512,512);return tile}
+  g.fillStyle=fill(g,art.ground,FLOOR_SIZE);g.fillRect(X,Y,512,512)
   // Ash blown into broad light and dark patches.
   for(let a=Math.floor(X/256)-1;a<X/256+3;a++)for(let b=Math.floor(Y/256)-1;b<Y/256+3;b++){const s=hash(a,b,11),r=130+hash(a,b,14)*150;foothills.glow(g,(a+hash(a,b,12))*256,(b+hash(a,b,13))*256,r,r*.5,s<.45?'#2c283048':s<.8?'#d8cdbb38':'#5d4a4438',hash(a,b,15)*.8-.4)}
   yield
-  // Cracks and pebbles in ink.
-  g.strokeStyle='#2a242860';g.lineWidth=1.1
-  for(let a=Math.floor(X/64)-1;a<X/64+9;a++)for(let b=Math.floor(Y/64)-1;b<Y/64+9;b++){
-   const s=hash(a,b,21),x=(a+hash(a,b,22))*64,y=(b+hash(a,b,23))*64
-   if(s<.30){g.beginPath();g.moveTo(x,y);let u=x,v=y;for(let k=0;k<3;k++){u+=(hash(a,b,30+k)-.4)*22;v+=(hash(a,b,40+k)-.5)*11;g.lineTo(u,v)}g.stroke()}
-   else if(s<.52){const r=1.5+hash(a,b,24)*2.6;g.fillStyle='#26222a50';g.beginPath();g.ellipse(x+1.4,y+r*.5,r*1.3,r*.6,0,0,7);g.fill();g.fillStyle=s<.42?'#a49b90':'#7d7780';g.beginPath();g.ellipse(x,y,r*1.15,r*.8,.2,0,7);g.fill();g.stroke()}
+  // Dry mud, half-buried stones, dead grass and roots, away from roads and water. Petals and spirit money only where the red flowers grow.
+  const S=LITTER[0]
+  for(let b=Math.floor((Y-80)/S);b*S<Y+512+80;b++)for(let a=Math.floor((X-110)/S);a*S<X+512+110;a++){
+   const q=hash(a,b,21),x=(a+.15+hash(a,b,22)*.7)*S,y=(b+.15+hash(a,b,23)*.7)*S,k=hash(a,b,24)
+   if(q>LITTER[1]||x<X-110||x>X+622||y<Y-80||y>Y+592||[-70,0,70].some(d=>bit(x+d,y,3)))continue
+   const red=landAt(x,y).money,kind=k<.26?'cracks':k<.4?'stones2':k<.5?'stones3':k<.6?'stones4':k<.7?'roots':k<.8?'grass3':k<.9?'grass1':red?'petals':'grass4'
+   strew(g,kind,x,y,kind==='cracks'?120+hash(a,b,25)*60:kind==='petals'?64:kind==='grass1'?58+hash(a,b,25)*20:80+hash(a,b,25)*46,hash(a,b,26)<.5,kind==='cracks'?.55:.85)
   }
   yield
   const river=here(L.river,60)
@@ -312,18 +320,33 @@ const Underworld=(()=>{
    for(let i=0;i<o.a/9;i++){const x=o.x+(hash(i,o.x|0,71)*2-1)*o.a,y=o.y+(hash(i,o.x|0,72)*2-1)*o.b,l=10+hash(i,3,73)*26;g.beginPath();g.moveTo(x-l,y);o.kind==='ice'||o.kind==='lava'?(g.lineTo(x-l*.2,y+(hash(i,1,74)-.5)*20),g.lineTo(x+l,y+(hash(i,2,74)-.5)*18)):g.quadraticCurveTo(x,y-4,x+l,y);g.stroke()}
    g.restore()
   }
-  // Roads and yards.
-  const road=here(L.road,30)
-  if(road.length){
-   // Trodden dust: solid in the middle, brushed out unevenly at the sides, with a little shade round it. No outline.
-   const ring=softly(X,Y,here(L.ink,30),here(L.road,30),0),dust=softly(X,Y,here(L.rim,30),here(L.core,30),1)
-   g.globalAlpha=.3;lay(g,ring,X,Y,(q)=>{q.fillStyle='#2e2524';q.fillRect(X,Y,512,512)});g.globalAlpha=1;yield
-   lay(g,dust,X,Y,q=>{
-    q.fillStyle='#b7a184';q.fillRect(X,Y,512,512);q.globalAlpha=.55;q.globalCompositeOperation='luminosity';q.fillStyle=fill(q,loaded(art.earth)?art.earth:art.ground,.5);q.fillRect(X,Y,512,512);q.globalCompositeOperation='source-over';q.globalAlpha=1
-    for(let a=Math.floor(X/120)-1;a<X/120+6;a++)for(let b=Math.floor(Y/80)-1;b<Y/80+8;b++){const s=hash(a,b,81);foothills.glow(q,(a+hash(a,b,82))*120,(b+hash(a,b,83))*80,50+s*40,12+s*14,s<.5?'#5c493838':'#e8d6b438',hash(a,b,84)-.5)}
-   })
+  // Roads and yards: trodden dust with one edge round all of them, so corners are round however they cross.
+  const ways=P.ways.filter(o=>o.x1>X-170&&o.x0<X+682&&o.y1>Y-170&&o.y0<Y+682)
+  if(ways.length){
+   const [x0,y0]=yield* PaintedGround.shape(null,X,Y,ways),rim=[],out=PaintedGround.trace(x0,y0,0,rim)
+   g.strokeStyle='#2a2120';g.globalAlpha=.05;for(let w=4;w<32;w+=5){g.lineWidth=w;g.stroke(out.line)}g.globalAlpha=1
+   g.fillStyle=fill(g,art.road,FLOOR_SIZE);g.fill(out.area);yield
+   g.save();g.clip(out.area)
+   for(let a=Math.floor(X/170)-1;a<X/170+5;a++)for(let b=Math.floor(Y/110)-1;b<Y/110+6;b++){const s=hash(a,b,81);foothills.glow(g,(a+hash(a,b,82))*170,(b+hash(a,b,83))*110,70+s*70,18+s*24,s<.5?'#5c493840':'#efe0c340',hash(a,b,84)-.5)}
+   // Darker, crumbled earth towards the edge, and a thin brown line that comes and goes.
+   g.strokeStyle='#5e4634';g.globalAlpha=.045;for(let w=4;w<52;w+=4){g.lineWidth=w;g.stroke(out.line)}
+   g.restore()
+   const line=new Path2D();for(const [x,y,u,v] of rim)if(PaintedGround.drift(x/34,y/34,41)>-.2){line.moveTo(x-v*3.6,y+u*3.6);line.lineTo(x+v*3.6,y-u*3.6)}
+   g.strokeStyle='#3a2c24b0';g.lineWidth=1.7;g.stroke(line);yield
+   // Dead grass, clods and pebbles along it.
+   let n=0
+   for(const [x,y,u,v] of rim){
+    const a=Math.round(x),b=Math.round(y),t=hash(a,b,42),z=hash(a,b,43);if(bit(x,y,1)&&!bit(x,y,4)&&P.wet(x/M,y/M)<2)continue
+    if(t<.045){const k=['grass1','grass2','grass4','grass3'][z*4|0],w=34+hash(a,b,44)*26;strew(g,k,x+u*w*.3,y+v*w*.18-4,w,hash(a,b,45)<.5)}
+    else if(t<.065){const w=48+z*34;strew(g,z<.5?'stones4':'stones2',x+u*w*.42,y+v*w*.24,w,hash(a,b,45)<.5,.9)}
+    else if(t>.9)PaintedGround.stone(g,x+u*(hash(a,b,46)*12-3),y+v*(hash(a,b,46)*12-3),1.3+z*2.4)
+    if(++n%60===0)yield
+   }
    yield
    for(const o of here(L.paved,30)){
+    if(o.court&&loaded(art.floor)){   // the court before the Ghost Gate is a painting of its own
+     g.fillStyle='#2a212014';for(let i=2;i<17;i+=2){g.beginPath();g.ellipse(o.x,o.y+4,o.a+i,o.b+i,0,0,7);g.fill()};strew(g,'court',o.x,o.y,o.a*2);continue
+    }
     g.fillStyle='#2c2522';g.save();g.lineWidth=5;g.strokeStyle='#2c2522cc';g.stroke(o.path);g.clip(o.path)
     if(loaded(art.paving)){g.fillStyle=fill(g,art.paving,.42);g.fillRect(X,Y,512,512);g.fillStyle='#b9b2bc50';g.fillRect(X,Y,512,512)}
     g.lineWidth=4;g.strokeStyle='#3a333899';for(const k of [.84,.5]){g.beginPath();g.ellipse(o.x,o.y,o.a*k,o.b*k,0,0,7);g.stroke()}
@@ -356,12 +379,12 @@ const Underworld=(()=>{
  const loaded=i=>!!i&&i.complete&&i.naturalWidth>0,cuts=new Map()
  function loadArt(){
   if(art)return
-  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['earth','tex-earth']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
+  began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['road','underworld-road'],['floor','underworld-floor'],['grim','underworld-grim']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
  }
  function freeArt(){
-  for(const k of cuts.values())k.width=0
+  UnderworldMobs.free();for(const k of cuts.values())k.width=0
   cuts.clear();for(const i of Object.values(art||{})){i.onload=null;i.removeAttribute('src')}
-  art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null
+  art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null;for(const k of [cloud,veil])if(k)k.width=0;cloud=veil=null
  }
  const ready=()=>!art||performance.now()-began>9000||Object.values(art).every(loaded)
  // Every picture is cut from the sheet once, about as large as it is ever drawn.
@@ -370,7 +393,7 @@ const Underworld=(()=>{
   const from=art?.[b[4]||'props'];if(!loaded(from))return null
   o=SeaMemory.canvas();o.width=Math.ceil(b[2]*s);o.height=Math.ceil(b[3]*s);const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,b[0],b[1],b[2],b[3],0,0,o.width,o.height);cuts.set(id,o);return o
  }
- const NOSHADE=['lily','gate','terrace','railL','railR','rope','spring','home']
+ const NOSHADE=['lily','gate','terrace','railL','railR','rope','spring','home','hand','hands','claw','arm','skull','ribs','bones','chain','charms']
  function thing(g,o,x,y,h=o.h){
   const p=cutOut(o.k,h);if(!p)return
   const w=BOX[o.k][2]/BOX[o.k][3]*h
@@ -404,7 +427,7 @@ const Underworld=(()=>{
   const S=6,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);dark??=SeaMemory.canvas();if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh}
   const g=dark.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+NIGHT+')';g.fillRect(0,0,dw,dh);g.globalCompositeOperation='lighter'
   const spot=(x,y,s,col,a)=>{g.globalAlpha=a;g.drawImage(glow(col),(x-left-s)/S,(y-s*.86)/S,s*2/S,s*1.72/S)}
-  for(const o of lights){const x=o.x+ox,y=o.y+oy;spot(x,y+20,o.size*(1+.03*Math.sin(t*3+o.x)),o.col,.62)}
+  for(const o of lights){const x=o.x+ox,y=o.y+oy;const k=1-FLICKER*Math.max(0,Math.sin(t*2.3+o.x*.7)*Math.sin(t*7.1+o.y))**2;spot(x,y+20,o.size*(o.col===LAMP_LIGHT?LAMP_SIZE:1)*k,o.col===LAMP_LIGHT?LAMP_POOL:o.col,.72*k)}
   spot(200,r.py+oy-10,HERO_LIGHT,'#fff0d8',.55);g.globalAlpha=1
   c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=true;c.drawImage(dark,left,0,dw*S,dh*S);c.globalCompositeOperation='screen'
   for(const o of lights){const x=o.x+ox,y=o.y+oy,s=Math.min(o.size*.3,70);c.globalAlpha=.42+.06*Math.sin(t*4+o.x);c.drawImage(glow(o.col),x-s,y-s,s*2,s*2)}
@@ -418,10 +441,36 @@ const Underworld=(()=>{
   const list=[],lamps=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=cell(i,j);list.push(...k.list);lamps.push(...k.lamps)}
   list.sort((a,b)=>a.y-b.y);return shown={id,list,lamps}
  }
- function mist(r,ox,oy,h,t){
-  const left=-gameHUD.wing,w=gameHUD.width;c.save()
-  for(let i=0;i<7;i++){const s=170+i%3*70,x=((i*263+t*(7+i%3*4)-r.px*.9)%(w+2*s)+(w+2*s))%(w+2*s)-s+left,y=((i*397-r.py*.9)%(h+240)+(h+240))%(h+240)-120;c.globalAlpha=.13;c.drawImage(glow('#c3cde0'),x-s,y-s*.3,s*2,s*.6)}
-  c.restore()
+ // Fog: one small cloud picture that repeats without a seam, laid out twice at different speeds, with a hole round Wukong.
+ let cloud=null,veil=null
+ function billows(){
+  if(cloud)return cloud
+  const n=192;cloud=SeaMemory.canvas();cloud.width=cloud.height=n;const g=cloud.getContext('2d'),d=g.createImageData(n,n),e=t=>t*t*(3-2*t)
+  const noise=(x,y,m,k)=>{const u=x/n*m,v=y/n*m,i=Math.floor(u),j=Math.floor(v),a=e(u-i),b=e(v-j),q=(p,o)=>hash(p%m,o%m,k);return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-b)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*b}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=noise(x,y,3,201)*.5+noise(x,y,7,202)*.27+noise(x,y,15,203)*.15+noise(x,y,31,204)*.08,k=(y*n+x)*4;d.data[k]=172;d.data[k+1]=188;d.data[k+2]=204;d.data[k+3]=255*e(Math.max(0,Math.min(1,(v-.4)/.26)))}
+  g.putImageData(d,0,0);return cloud
+ }
+ function fog(r,cy,h,t,much,high){
+  const S=7,left=-gameHUD.wing,w=gameHUD.width,dw=Math.ceil(w/S),dh=Math.ceil(h/S);veil??=SeaMemory.canvas();if(veil.width!==dw||veil.height!==dh){veil.width=dw;veil.height=dh}
+  const g=veil.getContext('2d'),p=g.createPattern(billows(),'repeat');g.globalCompositeOperation='source-over';g.clearRect(0,0,dw,dh)
+  for(const [k,v,a] of high?[[1.35,-1.2,1]]:[[1,1,.8],[1.6,-.6,.6]]){
+   const z=FOG.size*k/S;p.setTransform(new DOMMatrix([z,0,0,z*.42,(t*FOG.drift[0]*v-r.px+200-left)/S,(t*FOG.drift[1]*v-r.py+cy)/S]));g.globalAlpha=a;g.fillStyle=p;g.fillRect(0,0,dw,dh)
+  }
+  // It parts round him, a little behind him as he runs.
+  g.globalAlpha=1;g.globalCompositeOperation='destination-out';const R=FOG.hole*(high?1.1:1)/S;g.save();g.translate((200-left)/S,(cy+8)/S);g.scale(1,.62);const l=g.createRadialGradient(0,0,R*.25,0,0,R);l.addColorStop(0,'#000');l.addColorStop(.55,'#000a');l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(-R,-R,R*2,R*2);g.restore()
+  c.save();c.globalAlpha=Math.min(1,much);c.imageSmoothingEnabled=true;c.drawImage(veil,left,0,dw*S,dh*S);c.restore()
+ }
+ // A soul's hand sways, and leans towards Wukong when he comes near. Its patch of earth stays where it is.
+ function reach(g,o,x,y,r,t){
+  const p=cutOut(o.k,o.h);if(!p)return
+  const h=o.h,w=o.w,soil=.3,far=Math.hypot(o.x-r.px,o.y-r.py),pull=Math.max(0,1-far/GRIM.reach)*Math.sign(r.px-o.x)*(o.flip?-1:1)*h*.3,n=16
+  g.save();g.translate(x,y);if(o.flip)g.scale(-1,1)
+  g.drawImage(p,0,p.height*(1-soil),p.width,p.height*soil,-w/2,-h*soil,w,h*soil)
+  for(let i=0;i<n;i++){
+   const k=(i+1)/n,cut=p.height*(1-soil)/n,off=k*k*(Math.sin(t*1.1+o.x)*h*.05+pull)+k*Math.sin(t*2.6+o.x*1.7+k*2)*h*.012
+   g.drawImage(p,0,p.height*(1-soil)-cut*(i+1),p.width,cut+1,-w/2+off,-h*soil-h*(1-soil)*k,w,h*(1-soil)/n+.6)
+  }
+  g.restore()
  }
  // Steam and incense: pale puffs that rise, widen and fade.
  function smoke(x,y,wide,n,size,t,a){c.save();for(let i=0;i<n;i++){const k=(t*.16+i/n)%1,s=size*(.5+k);c.globalAlpha=a*Math.sin(k*Math.PI);c.drawImage(glow('#f2ead8'),x+Math.sin(i*2.6)*wide+Math.sin(t*.7+i*2)*8*k-s,y-k*85-s*1.5,s*2,s*3)}c.restore()}
@@ -431,24 +480,30 @@ const Underworld=(()=>{
   for(let i=0;i<9;i++){const x=((i*173+t*(16+i%4*5)-r.px)%(w+60)+w+60)%(w+60)-30+left,y=((i*229+t*(9+i%3*6)+Math.sin(t*.8+i)*18-r.py)%(h+60)+h+60)%(h+60)-30,k=Math.sin(t*1.3+i*1.9);c.save();c.translate(x,y);c.rotate(i+t*.35);c.scale(1,.35+.65*Math.abs(k));c.globalAlpha=.62;c.fillStyle='#c9bfa4';c.fillRect(-4.5,-4.5,9,9);c.fillStyle='#77684e';c.fillRect(-1.5,-1.5,3,3);c.restore()}
   c.restore()
  }
+ let dense=1
  const hero=(r,cy)=>heroSprite({...r,x:200,y:cy})
  function view(r,q,cy,h){
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
   terrain(m,-ox,-oy,h)
-  const {list,lamps}=around(ox,oy,h),line=r.py+20;let done=!r.travel
+  const {list,lamps}=around(ox,oy,h),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
+  const troop=y=>{while(mobs.length&&mobs[0].y<=y){const m=mobs.shift();UnderworldMobs.draw(c,m,m.x+ox,m.y+oy,t);shut.push(m)}}   // enemies stand among the props
   for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>-8&&y-o.h<h)thing(c,o,x,y)}
+  const thick=landAt(r.px,r.py).mist?FOGGY:1;dense+=(thick-dense)*.03;fog(r,cy,h,t,FOG.low*dense,false)
   for(const o of list){
    if(FLAT.includes(o.k))continue
+   troop(o.y)
    if(!done&&o.y>line){hero(r,cy);done=true}
    const x=o.x+ox,y=o.y+oy;if(x+o.w/2<left-20||x-o.w/2>right+20||y<-8||y-o.h>h+8)continue
    if(o.wall){const veil=o.y>line&&o.y-r.py<WALL.tall+30&&Math.abs(o.x-r.px)<o.w/2+10;if(veil)c.globalAlpha=FADE;rampart(c,o,ox,oy);c.globalAlpha=1;continue}
    if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&!NOSHADE.slice(3,7).includes(o.k)&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
-   thing(c,o,x,y);c.globalAlpha=1
+   if(o.k==='hand'||o.k==='hands')reach(c,o,x,y,r,t);else thing(c,o,x,y)
+   c.globalAlpha=1
    if(o.k==='spring')smoke(x,y-o.h*.5,o.w*.3,4,30,t+o.x,.2);else if(o.k==='burner')smoke(x,y-o.h*.95,4,5,13,t+o.x,.26)
   }
-  if(!done)hero(r,cy)
-  mist(r,ox,oy,h,t)
-  night(r,ox,oy,h,lamps.filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
+  troop(done?1e9:line);if(!done)hero(r,cy);troop(1e9)
+  night(r,ox,oy,h,[...lamps,...UnderworldMobs.lights()].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>-o.size&&o.y+oy<h+o.size),t)
+  fog(r,cy,h,t,FOG.high*dense,true)
+  for(const m of shut)UnderworldMobs.glow(c,m,m.x+ox,m.y+oy,t)
   if(!r.travel)hero(r,cy)
   if(landAt(r.px,r.py).money)money(r,h,t)
  }
@@ -554,7 +609,7 @@ const Underworld=(()=>{
   r.stops=r.pin=r.roamers=r.fighter=null;r.subzone=ID;r.wave=0
   const far=n=>({...n,x:-9000,y:-9000,pack:[]})
   Object.assign(m,{nodes:m.nodes.map(far),shrines:[],peaches:[],tiles:new Map(),render,solid,paintTile,warm:null,layout:null,wild:null,folk:null,ready})
-  loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
+  UnderworldMobs.free();loadArt();plan();curtain();place(r,pt(at[0]*M,at[1]*M));aim(r,D.PLACES.find(o=>o.id==='gate'));$('arenaTitle').textContent=NAME
  }
  function curtain(){
   if(navigator.webdriver&&!/[?&]loading\b/.test(location.search))return
@@ -567,11 +622,13 @@ const Underworld=(()=>{
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route$();startMountainReplay()
   const r=run;r.collected=[...new Set([...r.collected,...Array.from({length:10},(_,i)=>100+i),45,110,190,191,192])];r.message=''
-  enter(r,o.at);active=true;return r
+  enter(r,id==='mobs'?[1645,1418]:o.at);if(id==='mobs')UnderworldMobs.enter();active=true;return r
  }
+ // What his feet stand on, for footsteps.js: the paved courts are stone, all the rest is dust.
+ const underfoot=(x,y)=>P?.layers.paved.some(o=>((x-o.x)/o.a)**2+((y-o.y)/o.b)**2<1)?'stone':'dirt'
  const route$=()=>window.route()
  const hash$=()=>{const m=location.hash.match(/^#underworld(?:-([a-z0-9]+))?$/);if(m)setTimeout(()=>preview(m[1]||''),0)}
  addEventListener('hashchange',hash$);setTimeout(hash$,50)
- return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,get art(){return art}}
+ return {ID,NAME,enter,follow,view,atlasView,tap,inspect:()=>false,solid,ready,plan,route,preview,place,aim,picture,freeArt,underfoot,get art(){return art}}
 })()
 window.Underworld=Underworld

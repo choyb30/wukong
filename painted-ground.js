@@ -78,7 +78,7 @@ window.PaintedGround=(()=>{
   return out
  }
  function* shape(w,X,Y,list){
-  const x0=Math.floor((X-EDGE)/STEP)*STEP,y0=Math.floor((Y-EDGE)/STEP)*STEP
+  const x0=Math.floor((X-EDGE)/STEP)*STEP,y0=Math.floor((Y-EDGE)/STEP)*STEP,G=new Float32Array(N*N)   // its own numbers: another tile may be painted between two steps
   for(let j=0;j<N;j++){
    if(j%16===15)yield
    for(let i=0;i<N;i++){
@@ -94,10 +94,10 @@ window.PaintedGround=(()=>{
      const h=Math.max(0,JOIN-Math.abs(f-d))/JOIN;f=Math.min(f,d)-h*h*JOIN/4
     }
     if(f<40)f+=WANDER[0]*drift(x/64,y/64,1)+WANDER[1]*drift(x/21,y/21,2)
-    F[j*N+i]=f
+    G[j*N+i]=f
    }
   }
-  return [x0,y0]
+  F.set(G);return [x0,y0]
  }
  // Outline and filling where the grid is below a level.
  function trace(x0,y0,level,rim){
@@ -264,5 +264,5 @@ window.PaintedGround=(()=>{
   g.save();g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=fill(g,earth);g.fill();g.clip()
   g.fillStyle='#ffe9bd55';g.fillRect(x-rx,y-ry,rx*2,ry*2);g.restore()
  }
- return {ready,meadow,trails,own,yards,ring}
+ return {ready,meadow,trails,own,yards,ring,shape,trace,drift,stone}
 })()

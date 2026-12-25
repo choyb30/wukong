@@ -1,7 +1,7 @@
-"""Cuts the Underworld's props and buildings out of the Google Flow sheets and makes its ground picture.
+"""Cuts the Underworld's props and buildings out of the Google Flow sheets. (The floor: tools/build-underworld-ground.py.)
 Usage: python3 -I tools/cut-underworld.py folder-with-the-sheets   (Hayden's copy: wukong/underworld/art-src in the project files)
 Each sheet was captured in two halves, -a (top) and -b (bottom). Writes art/underworld-props.webp,
-underworld-springs.webp (first area) and underworld-ground.webp, and prints BOX for underworld.js: x, y, width, height."""
+underworld-springs.webp (first area), and prints BOX for underworld.js: x, y, width, height."""
 import os, sys
 import numpy as np
 from scipy import ndimage
@@ -93,9 +93,3 @@ def pack(names, file, W=1700):
 
 pack([k for k in cuts if group[k] not in ('springs', 'straight')], 'underworld-props.webp')
 pack([k for k in cuts if group[k] in ('springs', 'straight')], 'underworld-springs.webp', 1400)
-
-# The ground: the lawn's own brush strokes and specks, turned to ash and dust.
-g = np.asarray(Image.open(os.path.join(ART, 'tex-lawn.webp')).convert('RGB')).astype(np.float32)
-t = (g @ np.array([.3, .59, .11], np.float32))[..., None]; t = (t - t.mean()) / t.std()
-ash = np.array([146, 134, 118], np.float32) + t * np.array([13, 12.5, 11.5], np.float32) + (g - g.mean((0, 1))) * .10
-Image.fromarray(ash.clip(0, 255).astype(np.uint8)).save(os.path.join(ART, 'underworld-ground.webp'), quality=80, method=6)

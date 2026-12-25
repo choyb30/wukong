@@ -10,6 +10,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 - Test new and restored saves, forms, manual movement with a second finger on an ability, all bridges, blessing after stage five and victory at ten. Keep the 2D game and avoid third-party franchise assets.
 
 
+## The Underworld made scarier (2026-12-25)
+Hayden picked four of six ideas: sound, less light, low fog, grim details (not lost souls, not lanterns that react). No blood, no jump scares. Night is much darker, lanterns make small pools and flicker a little, two fog layers drift and part round Wukong (`fog` in underworld.js), hands, bones and chains lie by the roads of Yellow Springs, hands lean to him within `GRIM.reach`. Charms, chained stakes and grave tablets are placed by hand. Sound: underworld-sound.js. The whispers are an ElevenLabs free-plan clip, not for commercial use; everything else in that file is made in code. Footsteps down there are now dirt on ash and roads, stone only in paved courts.
+
 ## Map zoom follows Wukong (v110, 2026-12-25)
 Hayden asked if Zoom in only worked on the foothills. It did. `closeView` in bird-map.js now centres it on Wukong anywhere on Map 1 and moves it to show the goal when that is near (`CLOSE`, `MARGIN` at the top). While he and the goal are among the four camps it stays the old foothills box with the camp list. Goal too far: the map opens on the whole mountain.
 
@@ -1064,3 +1067,9 @@ Antigravity tested v108; seven of its eight bugs were real and Hayden chose "Fix
 - Quest 2: the log and the first reeds moved onto the grass south-east of the side stream. Old Fisher stays after a reload (`checkpoint.giver`, optional; old saves work).
 - Misty Ravine footbridge: the painting sits 26 lower so he walks on the deck, and the near railing is drawn over him (`RAIL`).
 - Long pinned names fit. Loading pictures continue mirrored above and below on tall phones. While he can walk, `explore` keeps the Guiding wind button switched on (the report saw it off; never reproduced).
+
+## Yellow Springs enemies move
+Four enemies with 12 main and 12 in-between painted poses each (Flow), walks made in code from one painted leg, rope and chain drawn in code. New underworld-mobs.js, link #underworld-mobs. Movement only: no damage, no quest.
+
+## Underworld floor repainted
+The old floor was Map 1's lawn turned grey, with blurred road edges. Now: cracked ash, trodden dust, a carved stone court at the Ghost Gate, and litter (dry mud, stones, dead grass, roots, petals). Roads and yards share one crisp edge through `PaintedGround.shape`, which now keeps its own numbers while a tile is painted in steps. The ash and roads are on the whole Underworld map, only the court is Yellow Springs' own.
