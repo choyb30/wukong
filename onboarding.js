@@ -15,10 +15,10 @@
   const PAGES = 3
   const still = matchMedia('(prefers-reduced-motion: reduce)')
 
-  // The look of the Home Screen (home-screen.css has the colours): its painting, one title, habits on bamboo, a red seal for a yes.
+  // The look of the Home Screen (home-screen.css has the colours): its painting, one title, habits on bamboo.
   const CSS = `
 #wukongGuide{--og-him:min(340px,42dvh);--og-pose:min(290px,33dvh);--og-slat:58px;--og-name:23px;   /* Wukong on screen 1 and 3, a bamboo slat, the words on it */
- position:fixed;inset:0;z-index:99990;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#f7e3b8f0,#f7e3b899 24%,transparent 44%,transparent 60%,var(--hs-ground) 94%),url("art/home-scene.webp") 56% 0/cover no-repeat var(--hs-ground);color:var(--hs-ink);font:500 17px/1.3 var(--hs-text);opacity:0;transition:opacity .34s;-webkit-tap-highlight-color:transparent}
+ position:fixed;inset:0;z-index:99990;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#f7e3b8f0,#f7e3b899 24%,transparent 44%,transparent 60%,var(--hs-ground) 94%),url("art/opening-scene.webp") 56% 0/cover no-repeat var(--hs-ground);color:var(--hs-ink);font:500 17px/1.3 var(--hs-text);opacity:0;transition:opacity .34s;-webkit-tap-highlight-color:transparent}
 #wukongGuide.open{opacity:1}
 #wukongGuide.closing{pointer-events:none}
 #wukongGuide *{box-sizing:border-box}
@@ -43,15 +43,15 @@
 #wukongGuide .wgForms,#wukongGuide .wgHero{position:relative;flex:none;margin:auto auto 0;width:var(--og-him);height:var(--og-him)}
 #wukongGuide .wgHero{width:var(--og-pose);height:var(--og-pose);margin-top:auto}
 #wukongGuide :is(.wgForms,.wgHero)::before{content:"";position:absolute;left:22%;width:58%;bottom:-2%;height:10%;border-radius:50%;background:radial-gradient(#070a03d0,#070a0370 45%,transparent 72%)}
-#wukongGuide .wgForms img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .5s}
+#wukongGuide .wgForms img{position:absolute;left:-5.55%;bottom:0;width:111.1%;height:100%;max-width:none;opacity:0;transition:opacity .5s}
 #wukongGuide .wgForms img.on{opacity:1}
 #wukongGuide .wgForm{margin:14px 0 0;text-align:center;color:var(--hs-on);font:400 24px/1.2 var(--hs-title);text-shadow:0 1px 4px #000c}
-#wukongGuide .wgPose{position:relative;height:100%;aspect-ratio:1;background:url("art/home-awakening.webp") 0 0/400% 400% no-repeat}
+#wukongGuide .wgPose{position:relative;height:100%;aspect-ratio:1;background:url("art/opening-poses.webp") 0 0/400% 100% no-repeat}
 #wukongGuide .wgSay{order:0;min-height:118px}
 #wukongGuide .wgSay :is(h2,.wgGain){font-size:clamp(32px,9.6vw,44px)}
 #wukongGuide .wgHero{order:1}
 
-/* The habits: one bamboo scroll, a slat each; the seal is stamped on a chosen or kept one */
+/* The habits: one bamboo scroll, a slat each; a brush tick on a picked one, the red seal on a kept one */
 #wukongGuide .wgList{order:2;position:relative;flex:none;display:grid;margin:18px -11px 0}
 #wukongGuide .wgHero~.wgList{margin-top:10px}
 #wukongGuide .wgList::after{content:"";height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/home-roll4.webp) 0 0/100% 400% no-repeat}
@@ -64,7 +64,10 @@
 #wukongGuide .wgRow::before,#wukongGuide .wgRow::after{content:"";position:absolute;z-index:1;top:0;bottom:0;left:calc(9.2% - 10px);width:20px;background:url(art/home-cord0.webp) 0 0/100% 100%}
 #wukongGuide .wgRow::after{left:auto;right:calc(9.2% - 10px);background-image:url(art/home-cord1.webp)}
 #wukongGuide .wgRow i{position:absolute;right:calc(9.2% + 9px);top:50%;width:50px;height:50px;margin-top:-25px;background:var(--seal) center/contain no-repeat;transform:rotate(var(--turn));opacity:0}
-#wukongGuide .wgRow[aria-pressed=true] i{opacity:1;animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
+#wukongGuide .wgRow[data-pick] i{width:62px;height:56px;margin-top:-30px;background:url(art/opening-tick.webp) center/contain no-repeat;transform:none}   /* picked: a brush tick. The seal is only for done */
+#wukongGuide .wgRow[data-pick][aria-pressed=true] i{opacity:1;animation:wgTick .28s ease-out}
+@keyframes wgTick{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#wukongGuide .wgRow[data-tick][aria-pressed=true] i{opacity:1;animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
 #wukongGuide .wgRow:disabled{opacity:1}
 #wukongGuide .wgRow:disabled span{opacity:.5}
 
@@ -103,7 +106,7 @@
 
   const hook = () => `
     <h2 tabindex="-1">Your habits make Wukong stronger</h2>
-    <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/portrait-${n}.webp" alt="">`).join('')}</div>
+    <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/opening-wukong-${n}.webp" alt="">`).join('')}</div>
     <div class="wgForm" aria-hidden="true"></div>
     <div class="wgFoot"><button type="button" class="wgMain" data-act="next">Start</button></div>`
 
@@ -129,7 +132,7 @@
     root.scrollTop = 0
     if (page === 0) playForms()
     if (page === 1) paintPicks()
-    if (page === 2) { pose(1, 1); paintTicks() }
+    if (page === 2) { pose('worried'); paintTicks() }
     root.querySelector('h2')?.focus({ preventScroll: true })
   }
 
@@ -154,10 +157,11 @@
     next.textContent = left ? `${left} to go` : 'Next'
   }
 
-  // Painted headband poses, the same sheet the Today card uses: [row, column].
-  function pose(row, col) {
+  // Painted headband poses, big and sharp, in one row (tools/sharp-wukong.py).
+  const STEPS = ['worried', 'loosens', 'relief', 'happy']
+  function pose(name) {
     const el = root?.querySelector('.wgPose')
-    if (el) el.style.backgroundPosition = `${col * 100 / 3}% ${row * 100 / 3}%`
+    if (el) el.style.backgroundPosition = `${STEPS.indexOf(name) * 100 / 3}% 0`
   }
   const isDone = t => demo ? ticked.includes(t) : day.done.includes(t)
 
@@ -181,10 +185,10 @@
     paintTicks()
     if (now === before) return
     stop()
-    if (!now) return pose(1, 1)
-    pose(3, 1)
-    later(() => pose(3, 3), still.matches ? 0 : 500)
-    later(() => pose(0, 1), 2600)
+    if (!now) return pose('worried')
+    pose('loosens')
+    later(() => pose('relief'), still.matches ? 0 : 500)
+    later(() => pose('happy'), 2600)
   }
 
   function next() {

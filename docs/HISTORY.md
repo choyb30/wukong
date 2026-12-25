@@ -1132,3 +1132,5 @@ Ability symbols: Hayden asked for calligraphy style drawings, so all 14 (and the
 ## Tutorial in the Home Screen look (v129, 2026-12-25)
 - Hayden: "Tutorial screen needs changing too". The three opening screens leave the jade: the Home Screen painting, ink titles, habits on the bamboo scroll with a red seal, the red plaque button. Words and steps are the same. Misty Ravine's lesson card is paper with the game's own text font. art/opening-jade.webp is no longer used or cached.
 - ravine-test part 3 opens "More ways to play" first; the replay button moved there in v118.
+- Hayden: "Previously the tutorial pictures was blurry". Wukong's drawings there were 420 and 360 px stretched to about 1000 on a phone; tools/sharp-wukong.py makes bigger copies with tight lines. The four grown forms use the paintings they were drawn after (tools/art-src/form-*.webp), because the 420 px portraits are soft even at their own size.
+- A picked habit gets a brush tick (Hayden: "Like a calligraphy tick Chinese writing art"); the red seal is only for a habit that is done.
