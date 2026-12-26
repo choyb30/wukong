@@ -35,13 +35,24 @@ def clean(A):
     z=(q>0)&(q<1.03)&(off<np.where(q<.42,8,24))&(al>20)&(R>Gr*1.1);z&=(q>.42)|((R-Gr>40)&(L<135))|(off<3)
     s=np.clip((L-50)/125,0,1)[...,None];col=np.array([74,48,24])*(1-s)+np.array([226,184,100])*s;A[z,:3]=col[z];return A
 looks=[Image.fromarray(clean(a).clip(0,255).astype(np.uint8)) for a in looks];b=looks[0].getbbox();b=(0,b[1],W,b[3])
+# a looser stance: the painting stands square to the viewer, so the head tips one way, the shoulders the other, and the hips
+# go out over one leg. Feet stay where they are. TIP = degrees and OUT = how far sideways, at each height HT.
+HT,TIP,OUT=[0,250,330,430,650,760,900,1060,1190,H],[9,9,1,-8,6,8,4,1,0,0],[24,6,2,8,42,44,32,13,0,0]
+def stance(im):
+    from scipy.interpolate import PchipInterpolator as C
+    a=np.asarray(im).astype(np.float32);a=np.pad(a,((0,0),(0,60),(0,0)));a[...,:3]*=a[...,3:]/255
+    Y,X=np.mgrid[:H,:W+60].astype(np.float32);tip,out=C(HT,np.radians(TIP)),C(HT,OUT);x,y=X.copy(),Y.copy()
+    for _ in range(25):
+        q=np.clip(y,0,H-1);t=tip(q);r=np.clip(x-242,-250,250);x,y=X-out(q)+r*(1-np.cos(t)),Y-r*np.sin(t)
+    o=np.dstack([nd.map_coordinates(a[...,i],[y,x],order=3 if i<3 else 1,prefilter=i<3) for i in range(4)]);o[...,:3]=o[...,:3]*255/np.maximum(o[...,3:],1);return Image.fromarray(o.clip(0,255).astype(np.uint8))
+square=looks;looks=[stance(i) for i in looks]
 def lay(big,size,height,cx,foot,sq=1):   # cx = where the middle of his body goes (242 in the painting)
-    k=height/(b[3]-b[1]);i=big.convert('RGBa').resize((round(W*k),round(H*k*sq)),Image.LANCZOS).convert('RGBA');o=Image.new('RGBA',size);o.alpha_composite(i,(round(cx-242*k),max(0,round(foot-b[3]*k*sq))));return o
+    k=height/(b[3]-b[1]);i=big.convert('RGBa').resize((round(big.width*k),round(H*k*sq)),Image.LANCZOS).convert('RGBA');o=Image.new('RGBA',size);o.alpha_composite(i,(round(cx-242*k),max(0,round(foot-b[3]*k*sq))));return o
 if __name__=='__main__':
     for j,big in enumerate(looks):
         p=[lay(big,(840,840),824,430,836),lay(big,(840,840),824,430,836,.985)]
         p[0].save(G+f'art/portrait-second-{j}.webp',save_all=True,append_images=p[1:],duration=700,loop=0,quality=88,method=6)
-        lay(big,(420,420),412,215,418).save(G+f'art/face-second-{j}.webp',quality=88,method=6)
+
     lay(looks[0],(1400,1260),1228,604,1245).save(G+'art/opening-wukong-second.webp',quality=86,method=6)
     w=Image.new('RGB',(1720,1000),'#8a9a5b')
     for j,big in enumerate(looks):
