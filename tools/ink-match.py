@@ -21,7 +21,7 @@ def pull(lab,place,k=PULL,reach=None):
     w=(k*np.exp(-(d.min(0)/(reach or REACH))**2))[...,None].astype(np.float32)
     lab[...,1:]+=(c[n]-lab[...,1:])*w
 SNOWY=('snow','guard','valley-snow','ledge-snow','lookout-snow','wolf','frost','havoc','hare','north')
-def place_of(n):return 'palace' if n.startswith(('palace','inside','sea-')) or 'crab' in n or 'serpent' in n else 'underworld' if n.startswith('underworld') or n in ('mob-ghost','mob-white','mob-black','mob-ox') else 'gorge' if 'bamboo' in n or 'briar' in n or n in ('animal-panda','animal-pheasant') else 'peach' if 'peach' in n else 'snow' if any(q in n for q in SNOWY) else 'foothills'
+def place_of(n):return 'palace' if n.startswith(('palace','inside','sea-')) or 'crab' in n or 'serpent' in n else 'underworld' if n.startswith('underworld') or n in ('mob-ghost','mob-white','mob-black','mob-ox','mob-horse') else 'gorge' if 'bamboo' in n or 'briar' in n or n in ('animal-panda','animal-pheasant') else 'peach' if 'peach' in n else 'snow' if any(q in n for q in SNOWY) else 'foothills'
 def save(res,name):Image.fromarray(res).save(OUTDIR+name+'.webp',quality=92,method=2)
 def tint(name,k=.6,reach=None,ink=.8):
     """Colours only, for places that already have a drawn line and flat shading: the pull, and black lines turned ink brown."""
