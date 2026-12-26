@@ -268,7 +268,8 @@ function fullStreak(offset=0){
 // A vow record (habits-first-w25-addon.js) may carry pillar:'body'|'mind'|'spirit'
 // and sched:{type:'days',days:[0-6]} or {type:'week',times:3}. Missing = daily, no pillar.
 const vowIcon=name=>'<img class=vowIcon src="art/vow-'+name+'.webp" alt="">'   // art cut by tools/cut-vow-icons.py
-const PILLARS={body:{name:'Body',icon:vowIcon('body'),gain:'+HP & Armour'},mind:{name:'Mind',icon:vowIcon('mind'),gain:'+Crit & Staff DMG'},spirit:{name:'Spirit',icon:vowIcon('spirit'),gain:'+Brew charge'}}
+const pillarInk=name=>'<img class=vowIcon src="art/pillar-'+name+'.webp" alt="">'   // brush characters: tools/make-pillar-ink.py
+const PILLARS={body:{name:'Body',icon:pillarInk('body'),gain:'+HP & Armour'},mind:{name:'Mind',icon:pillarInk('mind'),gain:'+Crit & Staff DMG'},spirit:{name:'Spirit',icon:pillarInk('spirit'),gain:'+Brew charge'}}
 function vowRecords(){try{return habitAdapter.getRecords()}catch{return []}}
 function dateOf(k){return new Date(k+'T12:00:00')}
 function keyOf(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}

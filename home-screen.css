@@ -91,7 +91,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits:not(.editing) .vowMat>.row:has(.vowTools){background-size:100% 50%;background-repeat:repeat-y}
 #habits:not(.editing) .vowMat>.row:has(.vowTools)::before,#habits:not(.editing) .vowMat>.row:has(.vowTools)::after{background-size:100% 50%}
 #habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px calc(9.2% + 12px) 5px calc(9.2% + 15px);overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
-#habits .vowMat:has(.vowPic)>.row:not(:has(.vowPic)) .vowName{padding-left:42px}   /* a vow without a pillar has no picture: keep the names in one line */
+#habits .vowMat:has(.vowPic)>.row:not(:has(.vowPic)) .vowName{padding-left:46px}   /* a vow without a pillar has no picture: keep the names in one line */
 #habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
 #habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
 #habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
@@ -99,8 +99,8 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits:not(.editing) .vowMat>.row:has(.vowTools){align-items:flex-start}
 #habits:not(.editing) .vowMat>.row:has(.vowTools) .vowPic{align-self:flex-start;margin-top:4px}
 #habits:not(.editing) .vowMat>.row:has(.vowTools) .vowXP{align-self:flex-start;margin-top:18px}
-/* pictures and words are inked into the bamboo */
-#habits .vowPic{flex:none;width:32px;height:32px;object-fit:contain;filter:grayscale(1) sepia(.75) contrast(1.5) brightness(.92);mix-blend-mode:multiply}
+/* characters and words are inked into the bamboo */
+#habits .vowPic{flex:none;width:36px;height:36px;object-fit:contain;opacity:.92}
 #habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
 #habits .vowMat label::before{content:"";position:absolute;inset:0}
 #today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:400 var(--hs-name)/1.05 var(--hs-title);text-decoration:none}
