@@ -45,7 +45,7 @@ body:not(.playing) #profileBtn .pfAv{width:44px;height:44px;position:relative;bo
 body:not(.playing) #profileBtn .pfAv img{--z:2.9;--x:.585;--y:.16;position:absolute;max-width:none;width:calc(40px*var(--z));height:calc(40px*var(--z))!important;left:calc(20px - 40px*var(--z)*var(--x));top:calc(20px - 40px*var(--z)*var(--y))}
 body:not(.playing) #profileBtn .pfAv img[src*=awakening]{--z:1.8;--x:.437;--y:.24}
 /* --x --y = where the middle of his head is in each form's picture */
-body:not(.playing) #profileBtn .pfAv img[src*=infant]{--x:.566;--y:.14}
+body:not(.playing) #profileBtn .pfAv img[src*=second]{--z:2.5;--x:.512;--y:.145}
 body:not(.playing) #profileBtn .pfAv img[src*=disciple]{--x:.572;--y:.145}
 body:not(.playing) #profileBtn .pfAv img[src*=warrior]{--x:.594;--y:.21}
 body:not(.playing) #profileBtn .pfAv img[src*=monkeyking]{--x:.599;--y:.215}

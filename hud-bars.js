@@ -78,6 +78,6 @@
   const mayStaff=StaffMoves.canToggle(r)
   if(staffBtn.hidden===mayStaff)staffBtn.hidden=!mayStaff
   if(mayStaff){const out=StaffMoves.carrying(r);if(out!==staffOut){staffOut=out;staffBtn.classList.toggle('out',out);staffBtn.textContent=out?'Put the staff away':'Take out the staff'}}
-  if(form!==formStage){form=formStage;medal.firstChild.src=WukongForms.face(formStage)}
+  const mine=WukongForms.face(formStage);if(form!==mine)medal.firstChild.src=form=mine
  }
 })()
