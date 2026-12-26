@@ -9478,7 +9478,7 @@ function strikeUp(e){
  combatTouch.second=null
  if(run&&!run.travel&&!run.dying&&e.type==='pointerup'){
   if(s.mode==='charge')triggerHeavyRelease(run,run.charging||0)
-  else if(s.mode==='pending')triggerBasicTap(run)
+  else if(s.mode==='pending'){triggerBasicTap(run);run.movedHit=true}   // movedHit: he knows how, no tip needed
  }
  if(run)run.charging=0
  return true

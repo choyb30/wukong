@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v150 · Hitting on the move (2026-12-26)
+Hayden: "i would like to be able to move while attacking". Cause: while a thumb steered, the game ignored every other finger in a fight, so he had to stop to hit. Now a second finger taps (Basic), holds (Heavy) or flicks (Dodge): `strikeDown`, `strikeMove`, `strikeUp`, kept in `combatTouch.second`. On a keyboard he could already hit at full speed; now everywhere basic hits slow him to `ATTACK_MOVE` (.5) and a Heavy holds him on the spot (`HEAVY_MOVE`). Simulated players who circle and never dodge: above about .6 they hardly get hit in camp 3, at .5 they still do. He keeps facing his enemy, and the attack pictures get walking legs (`onTheMove` in wukong-forms.js). Test: tools/move-attack-test.js.
+
 ## v149 · Used brews stay used after a defeat (2026-12-26)
 Hayden: dying gave every brew back, so they never ran out. A defeat, a retreat and closing the game now all keep used brews used, in the foothills (`fighter.drinks`) and in every later fight (`db.brewsUsed`, new). All come back when a camp is cleared, a quest fight is won or a new habit is kept; a beaten patrol gives one (`PATROL_BREWS`). The defeat card says so. Helpers: `brewsLeft`, `setBrewsUsed`, `refillBrews`, `fightWon` in app.js. Test: tools/brews-test.js.
 
