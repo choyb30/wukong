@@ -183,8 +183,13 @@ const StaffMoves=(()=>{
   }
   // The four hits: 1 thrust, 2 slash from his shoulder down, 3 the staff whirls around his fist, 4 over his head and down.
   if(p&&!p.heavy)s.hit={at:t-p.t,id:p.id%4}
-  const young=form<2&&s.hit&&!r.walk?t-s.hit.at:9
-  if(young<YOUNG.long)return hit(s.hit.id,young<YOUNG.land?HIT_LAND*young/YOUNG.land:HIT_LAND+(1-HIT_LAND)*(young-YOUNG.land)/(YOUNG.long-YOUNG.land),step)
+  const moving=r.legs&&!r.travel&&t<(r.hitUntil||0)&&!r.hitAnim?r.legs:0   // hits on the move: his legs keep walking (onTheMove in wukong-forms.js)
+  const young=form<2&&s.hit&&(!r.walk||moving)?t-s.hit.at:9
+  if(moving){
+   const p=young<YOUNG.long?youngHit(s.hit.id,young,step):r.swing>0&&form>1?hit((r.combo||0)%4,1-Math.min(1,r.swing),step):{key:'half'}
+   return {...p,key:(WukongForms.STAND_IN['s_'+p.key]||'s_'+p.key).slice(2),legs:moving}
+  }
+  if(young<YOUNG.long)return youngHit(s.hit.id,young,step)
   if(r.swing>0)return hit((r.combo||0)%4,1-Math.min(1,r.swing),step)
   if(r.hitAnim)return {key:r.hitAnim.t<r.hitAnim.dur*.7?'hurt':'guard'}
   if(r.walk)return {back:true}
@@ -192,6 +197,7 @@ const StaffMoves=(()=>{
   const breathe={sy:1+.012*Math.sin(t*2.8)}
   return {...breathe,key:r.hp>0&&r.hp<=maxHp*.25?'rest':'guard'}      // worn out: he leans on it
  }
+ const youngHit=(id,t,step)=>hit(id,t<YOUNG.land?HIT_LAND*t/YOUNG.land:HIT_LAND+(1-HIT_LAND)*(t-YOUNG.land)/(YOUNG.long-YOUNG.land),step)
  // Smoothly from one [part, value] to the next, starting and ending each stretch gently.
  function along(list,q){
   let i=1;while(i<list.length-1&&list[i][0]<q)i++
@@ -259,7 +265,8 @@ const StaffMoves=(()=>{
  }
  function figure(ctx,form,key){const [x,y,w,h,fx,fy]=table[names[form]][key],k=size(form);ctx.drawImage(art[form],x,y,w,h,-fx*k,-fy*k,w*k,h*k)}
  function frame(ctx,form,p){
-  const k=size(form),fist=table[names[form]].fist
+  const k=size(form),fist=table[names[form]].fist,shift=p.legs&&WukongForms.hipShift(form,'s_'+p.key,p.legs)
+  if(shift){ctx.save();ctx.translate(...shift)}   // on the move his upper body and the staff ride on his walking legs
   const [,,,,,,gx,gy,wide]=table[names[form]][p.key]
   if(gx!=null){
    ctx.save();ctx.translate(gx*k,gy*k)
@@ -276,7 +283,8 @@ const StaffMoves=(()=>{
    if(p.spin>0)for(let j=5;j>0;j--){ctx.globalAlpha=.13*(1-j/7);rod(ctx,form,1,spin-j*.24*Math.sin(p.spin*Math.PI))}
    ctx.globalAlpha=1;rod(ctx,form,p.long,spin,Math.min(1,.55+.45*p.long));ctx.restore()
   }
-  figure(ctx,form,p.key)
+  if(shift){ctx.restore();WukongForms.onTheMove(ctx,form,'s_'+p.key,p.legs,()=>figure(ctx,form,p.key))}
+  else figure(ctx,form,p.key)
   if(p.glint!=null){
    ctx.save();ctx.translate(NEEDLE[form][0]*k,NEEDLE[form][1]*k);const h=2.5+4*p.glint
    glow(ctx,7+7*Math.sin(p.glint*Math.PI),.9);ctx.fillStyle='#fff0b4'
