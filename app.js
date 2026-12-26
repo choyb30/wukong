@@ -554,7 +554,7 @@ function walletView(){
 function copperHelp(){
  popup('<h2>Habit rewards</h2><p>Each habit earns 10 XP. The first five checks each day earn 5 copper each. Extra checks earn 2 each.</p><p>Finish the full list for an extra 25 XP and 20 copper. Your first completed list sets today’s target.</p><h3>Perfect-day milestones</h3>'+
  [[3,30],[7,75],[14,150],[30,300]].map(([n,v])=>'<div class="track">'+n+' days <b>+'+v+' XP · +'+v+' copper</b></div>').join('')+
- '<p>Perfect days require all habits. The regular streak also counts sleep XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Satchel.</p>')
+ '<p>Perfect days require all habits. The regular streak also counts sleep XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Rucksack.</p>')
 }
 function habitPowerHTML(){
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
@@ -10264,7 +10264,7 @@ const satchel=(()=>{
   kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+'</b>'+
     '<p>Battle heals · '+Math.max(0,cap-r.healsUsed)+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
   const stock=inventory().filter(o=>o.heal&&o.count)
-  if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Satchel.</span>')
+  if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Rucksack.</span>')
   for(const o of stock){
    const b=document.createElement('button')
    b.textContent=o.name+' ×'+o.count+' · +'+o.heal+' HP'

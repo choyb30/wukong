@@ -79,7 +79,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000',shots=process.env.SHOTS
   await p.tap('#attack');await p.waitForFunction(()=>db.tips.includes('wind'),null,{timeout:4000})
   // Hurt while exploring with food in the bag.
   await p.evaluate(()=>{db.satchel.berries=2;run.hp=Math.round(stats.hp*.4)})
-  await waitTip(p,'Satchel');await p.shot('tip-satchel');await p.tap('#firstTip button')
+  await waitTip(p,'Rucksack');await p.shot('tip-satchel');await p.tap('#firstTip button')
   assert.equal(await tip(p),'');assert(await p.evaluate(()=>db.tips.includes('satchel')))
   // New gear at a Camp Shrine.
   await p.evaluate(()=>{run.hp=stats.hp;LoadoutSheet.canUpgrade=()=>true;LoadoutSheet.atShrine=()=>true})
