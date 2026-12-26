@@ -1,4 +1,5 @@
-# Makes art/home-chars.webp: the red stamps with one Chinese character under the vows on Today.
+# Not used any more: the stamps are Hayden's own painting now, see tools/cut-red-square.py.
+# Makes art/stamp-chars-old.webp: the red stamps with one Chinese character under the vows on Today.
 # In a row: vow, change, done, pillar, put away. Brush font: Ma Shan Zheng (free, OFL), from
 # npm pack @fontsource/ma-shan-zheng, its chinese-simplified-400 file saved as a .ttf.
 # Run: python3 tools/make-char-stamps.py FONT.ttf
@@ -17,4 +18,4 @@ def icon(c,S):
   b=d.textbbox((0,0),c,font=f,stroke_width=3);d.text((S/2-(b[0]+b[2])/2,S/2-(b[1]+b[3])/2),c,font=f,fill=255,stroke_width=3,stroke_fill=255);return m
 row=Image.new('RGBA',(SIZE*len(CHARS),SIZE))
 for i,c in enumerate(CHARS):row.paste(stamp(c,i+21),(i*SIZE,0))
-row.save(HERE+'/../art/home-chars.webp',quality=90)
+row.save(HERE+'/../art/stamp-chars-old.webp',quality=90)
