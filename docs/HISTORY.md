@@ -1129,8 +1129,14 @@ Ability symbols: Hayden asked for calligraphy style drawings, so all 14 (and the
 - `dropTouches` lets go of held fingers on pause (Resume ignored the first tap). Retrying a fight resets brews and Qi in the test links too. Logbook: quest 1 in So far, distance to the camps. Map: names for the three shrines he can travel to.
 - Every dark box with gold lines over the game (warning, defeat, talks, quest offers, rewards, pause, village games) is now the paper sheet of menus.css with bamboo buttons and one red plaque (Hayden: "the box design we dont want").
 
+
+## Horse-Face (v130)
+Ox-Head's partner, drawn by Hayden (head) and finished in Flow. One sheet of 12 poses (art-src/mob-horse.jpg), cut by tools/cut-underworld-mobs.py; `trot` makes his eight walking steps with bending knees. Moves in underworld-mobs.js: notice, stab, slam (a low sweep), charge (a leap), hit, fall.
+His fight: on the road at 1262, 1489, between the gate patrol (moved east to 1338) and Ox-Head. Spear, low sweep, leap; from half health faster, three jabs, three leaps. A missed leap leaves his spear stuck (OPEN damage). Link #underworld-horse.
+
 ## Tutorial in the Home Screen look (v129, 2026-12-25)
 - Hayden: "Tutorial screen needs changing too". The three opening screens leave the jade: the Home Screen painting, ink titles, habits on the bamboo scroll with a red seal, the red plaque button. Words and steps are the same. Misty Ravine's lesson card is paper with the game's own text font. art/opening-jade.webp is no longer used or cached.
 - ravine-test part 3 opens "More ways to play" first; the replay button moved there in v118.
 - Hayden: "Previously the tutorial pictures was blurry". Wukong's drawings there were 420 and 360 px stretched to about 1000 on a phone; tools/sharp-wukong.py makes bigger copies with tight lines. The four grown forms use the paintings they were drawn after (tools/art-src/form-*.webp), because the 420 px portraits are soft even at their own size.
 - A picked habit gets a brush tick (Hayden: "Like a calligraphy tick Chinese writing art"); the red seal is only for a habit that is done.
+

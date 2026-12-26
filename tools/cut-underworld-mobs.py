@@ -1,9 +1,11 @@
-"""Cuts the Underworld's fighters (ghost soldier, White and Black Summoner, Ox-Head) and their three talk portraits.
+"""Cuts the Underworld's fighters (ghost soldier, White and Black Summoner, Ox-Head, Horse-Face) and their three talk portraits.
 Usage: python3 -I tools/cut-underworld-mobs.py folder-with-the-sheets   (wukong/underworld/art-src in the project files)
 Two painted sheets each, 4 by 3 poses on magenta: mob-NAME.jpg (the main poses) and mob-NAME-2.jpg (the poses between them).
 Writes art/mob-ghost.webp, mob-white.webp, mob-black.webp, mob-ox.webp (cells CELL, feet on FOOT) and underworld-faces.webp.
 Rows of a finished sheet: 0 stand, wind-up, strike, hit; 1 raise, slam or reach, beaten, gone; 2 to 4 the poses between;
-5 and 6 the walk in eight steps (the ghost has only row 5, four drifting pictures). Clips are in underworld-mobs.js.
+5 and 6 the walk in eight steps (the ghost has only row 5, four drifting pictures).
+Horse-Face has one sheet, mob-horse.jpg (Hayden's own design): rows 0 and 1 as above (a sweep for the slam, a leap in the third place),
+2 the painted walk poses, the first is his guard, 3 and 4 the walk in eight steps. Clips are in underworld-mobs.js.
 WALK TUNING: STRIDE dots from the middle to a foot at its furthest, LIFT how high a foot swings, SWAY of the cloth, BOB of the body.
 The walk is made here, not painted: one painted lower leg is swung under the robe, the other leg is the same one, darker."""
 import os, sys
@@ -14,7 +16,7 @@ from PIL import Image, ImageDraw
 SRC = sys.argv[1]
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art')
 CELL, FOOT = (440, 330), (205, 306)
-MARKS = {'ghost': 60, 'white': 60, 'black': 60, 'ox': 60}     # small loose strokes under this many dots (surprise lines) go
+MARKS = {'ghost': 60, 'white': 60, 'black': 60, 'ox': 60, 'horse': 60}     # small loose strokes under this many dots (surprise lines) go
 
 
 def key(a):
@@ -127,6 +129,45 @@ def walk(cell, k):
     return out
 
 
+# Horse-Face's legs show from the knee down, so each is cut in shin and hoof and bends at knee and ankle. Dots on his guard picture (one cell).
+TROT = dict(hip=(203, 178), thigh=72, STRIDE=50, LIFT=16, SWAY=4, BOB=5, gone=[[(138, 244), (146, 233), (160, 246), (166, 250), (172, 262), (215, 264), (215, 330), (90, 330), (90, 264), (128, 262)], [(222, 250), (227, 240), (247, 240), (245, 252), (290, 264), (290, 330), (215, 330), (215, 262)]], thighs=[(226, 200), (252, 215), (253, 241), (226, 241)],
+            near=dict(shin=[(146, 232), (152, 240), (156, 246), (156, 257), (148, 270), (143, 289), (124, 289), (122, 280), (134, 248)], hoof=[(125, 283), (143, 283), (144, 310), (116, 310), (118, 294)],
+                      knee=(154, 241), ankle=(133, 285), heel=(121, 304), toe=(141, 304)),
+            far=dict(shin=[(224, 239), (249, 239), (245, 250), (262, 276), (262, 287), (246, 289), (240, 276), (234, 284), (228, 266), (220, 262), (224, 252)], hoof=[(245, 280), (262, 280), (278, 298), (274, 304), (249, 304), (249, 290)],
+                     knee=(236, 239), ankle=(253, 284), heel=(253, 299), toe=(274, 298)))
+
+
+def trot(cell):
+    """Eight steps for Horse-Face out of his guard picture: the feet move as in swing(), the knee follows from the length of the leg."""
+    k, size, F = TROT, cell.size, FINE; a = np.asarray(cell).astype(np.float32)
+    piece = lambda poly, dark: Image.fromarray(np.dstack([a[..., :3] * dark, a[..., 3] * shape(size, [poly])]).clip(0, 255).astype(np.uint8), 'RGBA').resize((size[0] * F, size[1] * F), Image.LANCZOS)
+    legs = [(k['far'], .7, .5), (k['near'], 1, 0)]; art = [(piece(q['shin'], d), piece(q['hoof'], d)) for q, d, _ in legs]
+    body = a.copy(); off = shape(size, k['gone']); body[..., 3] *= ~off
+    under = shape(size, [k['thighs']]); body[under & (a[..., :3].max(-1) < 118), :3] *= .45                                # the painted thigh sinks into the shade of the skirt
+    body[ndimage.binary_dilation(off, iterations=2), :3] *= .4
+    body = np.asarray(Image.fromarray(body.clip(0, 255).astype(np.uint8), 'RGBA').resize((size[0] * F, size[1] * F), Image.LANCZOS)); out = []
+    turn = lambda img, deg, frm, to: img.rotate(deg, Image.BICUBIC, center=(frm[0] * F, frm[1] * F), translate=((to[0] - frm[0]) * F, (to[1] - frm[1]) * F))
+    way = lambda p, q: np.degrees(np.arctan2(p[1] - q[1], q[0] - p[0]))
+    for s in range(STEPS):
+        f = s / STEPS; pic = Image.new('RGBA', body.shape[1::-1]); rise = k['BOB'] * (.5 - .5 * np.cos(4 * np.pi * f)); hip = np.array([k['hip'][0], k['hip'][1] - rise])
+        for (q, dark, ph), (shin, hoof) in zip(legs, art):
+            x, up, tip = swing(f + ph, dict(k, heel=q['heel'], toe=q['toe'])); tip *= .8
+            heel = np.array([hip[0] - 8 + x, FOOT[1] - 1 - up]); r = np.radians(tip); d = np.subtract(q['ankle'], q['heel'])
+            ankle = heel + [d[0] * np.cos(r) + d[1] * np.sin(r), d[1] * np.cos(r) - d[0] * np.sin(r)]
+            A, B = k['thigh'], np.hypot(*np.subtract(q['knee'], q['ankle'])); v = ankle - hip; L = min(np.hypot(*v), A + B - .5); v = v / np.hypot(*v)
+            along = (A * A - B * B + L * L) / (2 * L); knee = hip + v * along + np.array([v[1], -v[0]]) * np.sqrt(max(0, A * A - along * along))
+            g = ImageDraw.Draw(pic); n = np.array([-(knee - hip)[1], (knee - hip)[0]]) / np.hypot(*(knee - hip))
+            for w, c in ((0, (28, 21, 18, 255)), (-2, tuple(int(v * dark * .8) for v in (72, 60, 50)) + (255,))):            # the thigh, mostly hidden by the skirt
+                g.polygon([tuple(p * F) for p in (hip + n * (17 + w), knee + n * (11 + w), knee - n * (11 + w), hip - n * (17 + w))], fill=c)
+                g.ellipse([*((knee - 11 - w) * F), *((knee + 11 + w) * F)], fill=c)
+            pic.alpha_composite(turn(hoof, tip, q['ankle'], ankle)); pic.alpha_composite(turn(shin, way(knee, ankle) - way(q['knee'], q['ankle']), q['ankle'], ankle))
+        lean = np.zeros_like(body)
+        for y in range(len(body)): lean[y] = np.roll(body[y], int(round(k['SWAY'] * F * np.clip((y / F - 170) / 90, 0, 1) ** 1.6 * np.sin(2 * np.pi * f - .6))), 0)
+        pic.alpha_composite(Image.fromarray(lean).transform(pic.size, Image.AFFINE, (1, 0, 0, 0, 1, (rise - 1) * F)))
+        out.append(pic.resize(size, Image.LANCZOS))
+    return out
+
+
 def aside(cells):
     """The thrown loop and the falling hat are pieces of their own: both go to the spare cell (loop on the right, hat on the left)."""
     spare = Image.new('RGBA', CELL)
@@ -181,6 +222,16 @@ for name in ('ghost', 'white', 'black', 'ox'):
     for i, cell in enumerate(cells): out.paste(cell, (i % 4 * CELL[0], i // 4 * CELL[1]))
     out.save(os.path.join(ART, f'mob-{name}.webp'), quality=88, method=6)
     print(name, out.size)
+
+im = Image.open(os.path.join(SRC, 'mob-horse.jpg')).convert('RGB'); im = im.resize((round(im.width * .7), round(im.height * .7)), Image.LANCZOS)
+p = key(np.asarray(im).astype(np.float32)); p[:3] = p[-9:] = 0      # the bottom edge of the painting has scraps of a fourth row
+main = cut(p, 'horse', False)
+leap = Image.new('RGBA', CELL); leap.paste(main[(2, 2)], (0, -26)); main[(2, 2)] = leap                  # both hooves off the ground
+cells = [main[(r, c)] for r in (0, 2, 1) for c in range(4)] + trot(main[(1, 0)])
+print('SHIFT horse', plant(cells[:12]))
+out = Image.new('RGBA', (CELL[0] * 4, CELL[1] * 5))
+for i, cell in enumerate(cells): out.paste(cell, (i % 4 * CELL[0], i // 4 * CELL[1]))
+out.save(os.path.join(ART, 'mob-horse.webp'), quality=88, method=6)
 
 a = load('faces')[54:862, 47:1130]; p = key(a); p[:3] = p[-3:] = 0; p[:, :3] = p[:, -3:] = 0
 p[:12, :12, 3] = p[:12, -12:, 3] = p[-12:, :12, 3] = p[-12:, -12:, 3] = 0

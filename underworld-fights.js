@@ -1,5 +1,5 @@
-// The fights of Yellow Springs: patrols of ghost soldiers, the White and the Black Summoner as a pair, and Ox-Head, the boss at
-// the Ghost Gate, in three phases. They stand on the map (POSTS); coming near starts the fight in a ring of mist, like the
+// The fights of Yellow Springs: patrols of ghost soldiers, the White and the Black Summoner as a pair, Horse-Face on
+// the road (two phases), and Ox-Head, the boss at the Ghost Gate, in three phases. They stand on the map (POSTS); coming near starts the fight in a ring of mist, like the
 // mountain's patrols. Every move is a small script (function*) that runs once a frame, as in snow-guards.js: warning pictures,
 // the blow, then an opening. Pictures and how they flow: underworld-mobs.js. Nothing is saved yet: no quests down here.
 const UnderworldFights=(()=>{
@@ -8,9 +8,10 @@ const UnderworldFights=(()=>{
   ghost:{hits:9,speed:[92],near:74,pause:[.8]},
   white:{hits:38,speed:[88,118],near:88,pause:[.8,.4]},
   black:{hits:38,speed:[88,118],near:88,pause:[.8,.4]},
+  horse:{hits:74,speed:[112,142],near:128,pause:[.5,.26]},
   ox:{hits:95,speed:[82,102,122],near:118,pause:[.6,.4,.22]}}
  const BLOW={   // share of Wukong's full health a blow costs, before his armour
-  thrust:.13,chop:.17,rope:.07,grab:.2,stab:.18,slam:.24,ring:.13,charge:.24,hand:.12}
+  thrust:.13,chop:.17,rope:.07,grab:.2,stab:.18,slam:.24,ring:.13,charge:.24,hand:.12,spear:.19,sweep:.2,leap:.25}
  const LANE=27,TRACK=78,LOCK=.17                 // blows go sideways in a lane this wide (half); he shifts up and down with Wukong this fast, until this long before the blow
  const HURRY=1.7                                 // how much faster they close in from far away
  const BACKING=.3                                 // and how much slower they step back from him, so a fight stays in the middle
@@ -21,25 +22,29 @@ const UnderworldFights=(()=>{
  const ROPE={warn:[.8,.6],reach:265,pull:.4,bound:.75,rest:.9},GRAB={warn:[.56,.44],reach:112,lunge:38,rest:.8}
  const STAB={warn:[.62,.54,.46],again:.34,reach:172,lunge:34,rest:.75},SLAM={warn:[.85,.74,.62],at:84,size:66,rest:.95,ring:[40,230],time:.75}
  const CHARGE={warn:.62,again:.36,speed:470,size:50,runs:[1,2,3],dizzy:1.9}
+ // Horse-Face: quick, with a long spear. The sweep reaches behind him too, so step away or dodge; after a missed leap his spear is stuck.
+ const SPEAR={warn:[.58,.46],again:.32,more:[1,2],reach:196,lunge:40,rest:.6},SWEEP={warn:[.74,.6],reach:138,back:56,lane:62,rest:.8}
+ const LEAP={warn:[.6,.5],again:.26,time:.44,at:72,size:60,jumps:[1,3],stuck:1.7}
  const HANDS={count:[0,3,5],gap:.42,warn:.72,up:.8,size:34,bound:.6,tall:62}   // the dead reach up under Wukong's feet
- const PHASE=[.68,.35],ROAR=1.2                  // Ox-Head's health left when phases two and three start
+ const PHASE={ox:[.68,.35],horse:[.5]},ROAR=1.2   // health left when the next phase starts
  const CALLED=[2,4]                              // ghosts he calls up for phase two, and how many hits each takes
  const TURNS=[2,.75]                             // how many may strike at once, and the least time between two blows of a group
  const RING=300,ROOM=.8,NOTICE=165,GRACE=4,BACK=150      // size of the ring, and how much of it can be walked (its rim is thick mist); how near starts a fight; seconds of peace after leaving; seconds until a beaten patrol is back
  const HEAL=.35,FEET=22                          // health won back after a fight; from a fighter's middle down to his feet
- const GLOW={ghost:[95,'#78ffb0'],white:[120,'#cfd8ff'],black:[120,'#cfd8ff'],ox:[190,'#ffb27a']}   // the light round each in a fight, so nobody is lost in the dark
+ const GLOW={ghost:[95,'#78ffb0'],white:[120,'#cfd8ff'],black:[120,'#cfd8ff'],ox:[190,'#ffb27a'],horse:[190,'#ffb27a']}   // the light round each in a fight, so nobody is lost in the dark
  const LOAD=1500                                 // their pictures are loaded when he is this near
  // Where they stand, in metres, and the way a patrol walks.
  const POSTS=[
   {id:'ghosts',name:'Ghost patrol',sub:'Soldiers of the Ghost Gate',at:[1532,1552],again:true,who:[['ghost',-7,-3],['ghost',7,3]],walk:[-9,-7]},
   {id:'summoners',name:'White and Black Summoners',sub:'They came to fetch you',at:[1395,1500],who:[['white',-6,-3],['black',6,-3]],walk:[0,0]},
-  {id:'guard',name:'Gate patrol',sub:'Soldiers of the Ghost Gate',at:[1280,1490],again:true,who:[['ghost',-8,0],['ghost',2,-4],['ghost',9,3]],walk:[8,0]},
+  {id:'guard',name:'Gate patrol',sub:'Soldiers of the Ghost Gate',at:[1338,1490],again:true,who:[['ghost',-8,0],['ghost',2,-4],['ghost',9,3]],walk:[8,0]},
+  {id:'horse',name:'Horse-Face',sub:'Spear of the Ghost Gate',at:[1262,1489],who:[['horse',0,-6]],walk:[0,0]},
   {id:'ox',name:'Ox-Head',sub:'Keeper of the Ghost Gate',at:[1190,1452],who:[['ox',0,-7]],walk:[0,0]}]
  // =======================================
  const K=SnowGuards.kit,{wait,shake}=K,M=UnderworldMobs,KINDS=M.KINDS,U=unitsPerMetre
  let posts=null,fell=[],turn=-9
  const on=r=>r?.subzone==='underworld'
- const alive=r=>r.foes||[],own=f=>!!f?.uw
+ const alive=r=>r.foes||[],own=f=>!!f?.uw,big=f=>f.uw==='ox'||f.uw==='horse'   // big: the generals of the gate, who fight alone
  const far=(g,x=g.r.x,y=g.r.y)=>Math.hypot(x-g.f.x,y-g.f.y)
  const kindsOf=o=>[...new Set(o.who.map(w=>w[0]).concat(o.id==='ox'?['ghost']:[]))]
 
@@ -57,7 +62,7 @@ const UnderworldFights=(()=>{
  const still=g=>{g.m.clip=null;g.m.list=null}
  const look=g=>{g.m.face=g.r.x<g.f.x?-1:1}
  function shift(g,x,y){   // moves him, inside the ring; true when the ring stopped him
-  const o=getCampArena(g.r),far=o.r*ROOM+(g.f.uw==='ox'?-32:6),d=Math.hypot(x-o.x,y-o.y),k=d>far?far/d:1
+  const o=getCampArena(g.r),far=o.r*ROOM+(big(g.f)?-32:6),d=Math.hypot(x-o.x,y-o.y),k=d>far?far/d:1
   g.f.x=o.x+(x-o.x)*k;g.f.y=o.y+(y-o.y)*k;return k<1
  }
  function hurt(g,what,near){
@@ -92,14 +97,14 @@ const UnderworldFights=(()=>{
   while(true){
    const dt=yield;t+=dt;look(g)
    if(Math.hypot(g.r.x+side*near-o.x,g.r.y-o.y)>o.r*ROOM+16&&Math.hypot(g.r.x-side*near-o.x,g.r.y-o.y)<o.r*ROOM)side=-side   // no room between Wukong and the mist: he goes round
-   const mine=t>=time&&myTurn(g),gap=mine||g.f.uw==='ox'?near:near+34,want=crowd(g,{x:g.r.x+side*gap,y:g.r.y+(mine?0:(g.slot||0)*46)}),dx=want.x-g.f.x,dy=want.y-g.f.y,d=Math.hypot(dx,dy)
+   const mine=t>=time&&myTurn(g),gap=mine||big(g.f)?near:near+34,want=crowd(g,{x:g.r.x+side*gap,y:g.r.y+(mine?0:(g.slot||0)*46)}),dx=want.x-g.f.x,dy=want.y-g.f.y,d=Math.hypot(dx,dy)
    if(d>5){const a=Math.atan2(dy,dx),go=Math.min(d,g.k.speed[g.stage]*(d>150?HURRY:(g.f.x-g.r.x)*dx+(g.f.y-g.r.y)*dy>0?BACKING:1)*dt);shift(g,g.f.x+Math.cos(a)*go,g.f.y+Math.sin(a)*go);walkFeet(g,go,a)}else g.m.moving=0
    if(mine&&(d<9||t>time+.9||far(g)<near+14&&Math.abs(g.r.y-g.f.y)<26)){g.m.moving=0;turn=g.r.fxTime||0;return}
   }
  }
  // Two of them never stand in each other.
  function crowd(g,p){for(const f of alive(g.r))if(f!==g.f&&own(f)&&Math.hypot(f.x-p.x,f.y-p.y)<44)p.y+=(g.f.y<f.y?-1:1)*30;return p}
- const myTurn=g=>g.f.uw==='ox'||(g.r.fxTime||0)-turn>=TURNS[1]&&alive(g.r).filter(f=>f!==g.f&&f.gv?.busy).length<TURNS[0]
+ const myTurn=g=>big(g.f)||(g.r.fxTime||0)-turn>=TURNS[1]&&alive(g.r).filter(f=>f!==g.f&&f.gv?.busy).length<TURNS[0]
 
  // ---------- Ghost soldiers ----------
  const thrust=g=>blow(g,'thrust',4,{label:'Thrust',what:'thrust',warn:THRUST.warn,lunge:THRUST.lunge,hit:()=>lane(g,THRUST.reach)})
@@ -174,10 +179,43 @@ const UnderworldFights=(()=>{
  }
  const PLANS=[[[stab,45],[slam,35],[charge,20]],[[stab,30],[slam,25],[charge,20],[hands,25]],[[stab,28],[slam,22],[charge,28],[hands,22]]]
  function*ox(g){
-  yield*wait(.6)
+  yield*wait(.6);yield*choose(g,PLANS)
+ }
+ function*choose(g,plans){   // never the same move twice in a row
   while(true){
-   yield*stalk(g,g.k.pause[g.stage]);const list=PLANS[g.stage].filter(([m])=>m!==g.last);let k=Math.random()*list.reduce((s,[,w])=>s+w,0);g.last=list.find(([,w])=>(k-=w)<0)[0];yield*g.last(g)
+   yield*stalk(g,g.k.pause[g.stage]);const list=plans[g.stage].filter(([m])=>m!==g.last);let k=Math.random()*list.reduce((s,[,w])=>s+w,0);g.last=list.find(([,w])=>(k-=w)<0)[0];yield*g.last(g)
   }
+ }
+ // ---------- Horse-Face ----------
+ function*spear(g){
+  let hit=false
+  for(let n=0;n<=SPEAR.more[g.stage];n++){
+   hit=yield*blow(g,'stab',2,{label:n?'Again':'Spear',what:'spear',warn:n?SPEAR.again:SPEAR.warn[g.stage],lunge:SPEAR.lunge,hit:()=>lane(g,SPEAR.reach)});if(hit)break
+  }
+  yield*rest(g,SPEAR.rest*(hit?.6:1))
+ }
+ function*sweep(g){
+  const hit=yield*blow(g,'slam',2,{label:'Low sweep',what:'sweep',warn:SWEEP.warn[g.stage],strike:()=>shake(g,4),
+   hit:()=>{const d=(g.r.x-g.f.x)*g.m.face;return d>-SWEEP.back&&d<SWEEP.reach&&Math.abs(g.r.y-g.f.y)<SWEEP.lane}})
+  yield*rest(g,SWEEP.rest,!hit)
+ }
+ function*leap(g){   // he jumps to where Wukong was, spear first
+  let hit=false;g.busy=true
+  for(let n=0;n<LEAP.jumps[g.stage]&&!hit;n++){
+   const warn=n?LEAP.again:LEAP.warn[g.stage],from={},to={};pose(g,'charge',[[8,.08],[1,9,-20]]);g.label={label:n?'Again':'Leap'}
+   yield*wait(warn,q=>{if(warn*(1-q)>LOCK||to.x==null){look(g);to.x=g.r.x-g.m.face*LEAP.at;to.y=g.r.y}})
+   from.x=g.f.x;from.y=g.f.y;pose(g,'charge',[[6,LEAP.time,0,'leap']])
+   yield*wait(LEAP.time,q=>{shift(g,from.x+(to.x-from.x)*q,from.y+(to.y-from.y)*q);g.soon=LEAP.time*(1-q)<PERFECT_WINDOW&&far(g,g.r.x-g.m.face*LEAP.at)<LEAP.size+20})
+   g.label=null;g.soon=false;shake(g,6);pose(g,'charge',[[2,9,0,'dust']]);yield*wait(.12,()=>{if(!hit)hit=hurt(g,'leap',far(g,g.r.x-g.m.face*LEAP.at)<LEAP.size)});yield*wait(.16)
+  }
+  g.busy=false
+  if(hit){still(g);yield*rest(g,.5);return}
+  say(g,'SPEAR STUCK!');pose(g,'slam',[[5,9]]);yield*rest(g,LEAP.stuck,true);still(g)
+ }
+ const RIDES=[[[spear,45],[sweep,30],[leap,25]],[[spear,36],[sweep,28],[leap,36]]]
+ function*horse(g){yield*wait(.5);yield*choose(g,RIDES)}
+ function*bolt(g){   // phase two: he throws his head back, then comes leaping
+  g.safe=true;g.busy=true;look(g);pose(g,'notice',[[3,.3],[0,.3],[8,9]]);shake(g,7);yield*wait(ROAR*.8);clean(g);yield*leap(g);yield*choose(g,RIDES)
  }
  const clean=g=>{still(g);Object.assign(g,{label:null,soon:false,open:false,busy:false,safe:false,ring:null,hands:[]});g.m.moving=0;g.m.alpha=1}
  function*rage(g){   // a new phase: he cannot be hurt while he roars
@@ -185,7 +223,7 @@ const UnderworldFights=(()=>{
   if(g.stage===1)for(let i=0;i<CALLED[0];i++){const f=foe('ghost',o.x+(i?1:-1)*190,o.y+40,CALLED[1]);r.foes.push(f);const n=mind(f,r);n.m.alpha=0;n.slot=i?1:-1;n.rise=.8}
   yield*wait(ROAR);clean(g);yield*(g.stage===1?hands:charge)(g);yield*ox(g)
  }
- const BRAIN={ghost,white:summoner,black:summoner,ox}
+ const BRAIN={ghost,white:summoner,black:summoner,ox,horse}
  function start(g,script){clean(g);g.script=script;script.next()}
 
  // ---------- A step of one fighter ----------
@@ -196,7 +234,8 @@ const UnderworldFights=(()=>{
   if(g.rise>0){g.rise-=dt;g.m.alpha=1-Math.max(0,g.rise)/.8}
   if(!g.script)start(g,BRAIN[f.uw](g))
   g.poise-=dt;g.m.at+=dt
-  if(f.uw==='ox'&&g.stage<2&&f.hp<=f.max*PHASE[g.stage]){
+  if(f.uw==='horse'&&!g.stage&&f.hp<=f.max*PHASE.horse[0]){g.stage=1;f.phase2=true;g.last=null;start(g,bolt(g));r.message='“Hold still, little monkey!”';r.notice=(r.time||0)+2.8}
+  if(f.uw==='ox'&&g.stage<2&&f.hp<=f.max*PHASE.ox[g.stage]){
    g.stage++;f.phase2=true;g.last=null;start(g,rage(g));r.message=g.stage===1?'“You lot! Up! Hold him down!”':'“Nobody leaves the Underworld!”';r.notice=(r.time||0)+2.8
   }
   if(f.hp<g.hp-.5&&f.uw==='ghost'&&g.poise<=0&&!g.busy&&!g.safe){g.poise=POISE;start(g,(function*(){pose(g,'hit');yield*wait(.36);still(g);yield*ghost(g,true)})())}
@@ -223,7 +262,7 @@ const UnderworldFights=(()=>{
    if(o.uw==='white'||o.uw==='black')for(const e of alive(r))if(e!==o&&e.hp>0&&['white','black'].includes(e.uw)&&e.gv){e.gv.stage=1;e.phase2=true;r.message=e.uw==='white'?'“Brother! You will pay for that!”':'“He was the nice one.”';r.notice=(r.time||0)+2.8}
    if(o.uw==='ox')for(const e of alive(r))if(e.uw==='ghost')e.hp=0   // those he called go with him
   }
-  r.fallen=f;shake(mind(f,r),f.uw==='ox'?9:4)
+  r.fallen=f;shake(mind(f,r),big(f)?9:4)
  }
  function falling(r,dt){
   if(!r.foes.length){r.swing=Math.max(0,(r.swing||0)-dt/(r.swingDuration||.32));if(r.pop)r.pop.life-=dt;r.hurt=Math.max(0,(r.hurt||0)-dt);r.punch=null;r.walk=0;r.fxTime+=0}
@@ -250,7 +289,7 @@ const UnderworldFights=(()=>{
  // ---------- Drawing, called by Underworld.view ----------
  let sheet=null
  function body(g,x,y,t,r){
-  const f=g.f,m=g.m,flash=f.flash>.09?.32:0,lit=!flash&&dodgeOpens(f,r)?(f.uw==='ox'?.04:.06):0
+  const f=g.f,m=g.m,flash=f.flash>.09?.32:0,lit=!flash&&dodgeOpens(f,r)?(big(f)?.04:.06):0
   if(f.stunned>0||f.trap>0){const keep=[m.clip,m.list,m.at];m.clip='hit';m.list=null;m.at=.05;M.draw(c,m,x,y,t);[m.clip,m.list,m.at]=keep;return}
   M.draw(c,m,x,y,t);if(!flash&&!lit||m.alpha<.5)return
   // The same picture once more as one flat colour: white when he is hit, a faint jade while a dodge is perfect.
@@ -351,6 +390,6 @@ const UnderworldFights=(()=>{
  window.defeatRestAtShrine=function(){const r=run,uw=r?.roam?.pack?.uw;restWas.apply(this,arguments);if(uw&&run===r)r.message='You come round beside the road'}
  // Test links: straight into one fight.
  function preview(r,id){const o=posts.find(o=>o.id===id);people(o);Underworld.place(r,{x:o.x,y:o.y+190});sync(r);(function go(){if(run!==r||!r.travel)return;if(!kindsOf(o).every(M.ready)||!Underworld.ready())return void setTimeout(go,60);fight(r,o)})()}
- return {POSTS,WHO,enter,leave,paint,lights,fight,preview,sync,inRing:(r,x,y)=>!r.travel&&r.roam?.pack?.uw&&Math.hypot(x-r.roam.x,y-r.roam.y)<r.roam.r,get posts(){return posts},moves:{thrust,chop,fade,rope,grab,stab,slam,charge,hands},start,mind}
+ return {POSTS,WHO,enter,leave,paint,lights,fight,preview,sync,inRing:(r,x,y)=>!r.travel&&r.roam?.pack?.uw&&Math.hypot(x-r.roam.x,y-r.roam.y)<r.roam.r,get posts(){return posts},moves:{thrust,chop,fade,rope,grab,stab,slam,charge,hands,spear,sweep,leap},start,mind}
 })()
 window.UnderworldFights=UnderworldFights
