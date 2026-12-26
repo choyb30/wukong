@@ -360,7 +360,7 @@ const WolfCave=(()=>{
   }
   g.fillStyle='#58789270'
   for(const [u,v,t] of prints){
-   const x=u+ox,y=v+oy;if(x<-60||x>460||y<-20||y>900||v<M.y+16)continue
+   const x=u+ox,y=v+oy;if(x<-60-gameHUD.wing||x>460+gameHUD.wing||y<-20||y>900||v<M.y+16)continue
    g.save();g.translate(x,y);g.rotate(t);g.beginPath();g.ellipse(0,0,4.8,3.9,0,0,7);g.fill();for(const [a,b] of [[6,-4],[8.1,-1.4],[8.1,1.6],[6,4.2]]){g.beginPath();g.ellipse(a,b,1.8,1.4,0,0,7);g.fill()}g.restore()
   }
  }

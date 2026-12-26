@@ -12,6 +12,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v161: night walk and sideways view (2026-12-26)
+Quest 8: caught past the first stairs, he starts again on the stairs instead of in bed, with the lantern just gone by. The lantern pupil stops and looks (`NOTICE`) before he is sure. The stick is the wide one of quest 9, because walking softly needed a push under 19 px. He walks through the back gate by himself: players stood in the doorway not knowing it went on.
+Sideways: enemies, patrols, quest marks and other things were skipped at a fixed 260 steps from Wukong, though a sideways phone shows about 584. All such limits in app.js now add `gameHUD.wing`.
+
 ## v155: Hayden's crown logo
 - App icon, launch screen crown and the small headband icon are Hayden's own drawing. An iPhone keeps the old icon until it is added again, and removing it wipes the save.
 

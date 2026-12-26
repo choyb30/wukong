@@ -303,7 +303,7 @@ const VillageGames=(()=>{
   }
   if(m.kind==='race'){
    for(let i=1;i<m.flags.length;i++){const f=m.flags[i],side=i===m.flags.length-1?0:36,x=f.x-Math.sin(f.a)*-side+ox,y=f.y+Math.cos(f.a)*-side+oy
-    if((y>cy)!==front||x<-90||x>490||y<-20||y>gameHUD.height+90)continue
+    if((y>cy)!==front||x<-90-gameHUD.wing||x>490+gameHUD.wing||y<-20||y>gameHUD.height+90)continue
     if(i===m.goal){g.save();g.strokeStyle='#fff0b8';g.lineWidth=3;g.globalAlpha=.55+.35*Math.sin(t*6);g.beginPath();g.ellipse(f.x+ox,f.y+oy,46,24,0,0,7);g.stroke();g.restore()}
     art(g,'flag',x+12,y-(i===m.goal?Math.abs(Math.sin(t*5))*5:0),62,{alpha:i<m.goal?.4:1})}
    for(const p of m.peaches)if(p.up&&(p.y>r.py)===front)art(g,'peach',p.x+ox,p.y+oy-4-Math.abs(Math.sin(t*4+p.x))*7,26)

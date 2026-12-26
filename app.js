@@ -734,7 +734,7 @@ function giverBody(r,x,y,left){
  return !!who
 }
 function drawOffer(r,q,x,y){
- if(x< -40||x>440||y<70||y>gameHUD.height+42)return
+ if(x< -40-gameHUD.wing||x>440+gameHUD.wing||y<70||y>gameHUD.height+42)return
  c.save()
  if(r.subzone==='lingtai');   // he is drawn with everybody else there (lingtai-quests.js)
  else if(r.wave===5||r.wave===6){
@@ -1576,7 +1576,7 @@ function openingPacks(m,r){
 const patrolOffsets=[[-35,-32],[29,-42],[36,27],[-27,40]]
 function areaPatrol(p,r,dt){
  // Freeze offscreen groups. Restore fresh combat state on a normal pack respawn.
- if(p.foes[0].homeX&&(Math.abs(r.px-p.cx)>540||Math.abs(r.py-p.cy)>800)){
+ if(p.foes[0].homeX&&(Math.abs(r.px-p.cx)>540+gameHUD.wing||Math.abs(r.py-p.cy)>800)){
   // Out of sight: a patrol of the next part of the map takes over.
   if(onFirstMap()&&!p.gone&&p.step!==patrolStep(r)){p.step=patrolStep(r);p.foes=enlist(r,roamFoes(4,24),0,p.name)}
   return
@@ -2090,7 +2090,7 @@ function folkView(m,r,cy){
  }
  if(has(64)&&!has(65)){
   const x=f.net.x+ox,y=f.net.y+oy
-  if(x>-60&&x<460&&y>-60&&y<620){
+  if(x>-60-gameHUD.wing&&x<460+gameHUD.wing&&y>-60&&y<gameHUD.height+60){
    const l=c.createRadialGradient(x,y-8,2,x,y-8,34);l.addColorStop(0,'#fff3a088');l.addColorStop(1,'#fff3a000');c.fillStyle=l;c.fillRect(x-34,y-42,68,68)
    c.strokeStyle='#d8c08a';c.lineWidth=1.5;c.beginPath()
    for(let i=-2;i<=2;i++){c.moveTo(x-18,y-8+i*5);c.lineTo(x+18,y-8+i*5);c.moveTo(x+i*7,y-20);c.lineTo(x+i*7,y+4)}
@@ -4633,7 +4633,7 @@ function peachLight(o,r,cy,strength){
 function trailLifeView(r,cy,h){
  for(const o of r.land.wild.life){
   const x=o.x-r.px+200,y=o.y-r.py+cy
-  if(x< -160||x>560||y< -100||y>h+160)continue
+  if(x< -160-gameHUD.wing||x>560+gameHUD.wing||y< -100||y>h+160)continue
   const t=r.time+o.seed,age=o.start==null?-1:r.time-o.start
   if(o.story){
    if(r.collected.includes(o.story.id))continue
@@ -4795,7 +4795,7 @@ const PICKUPS=['herb','chest','bundle','fruit']
 function drawTrailStops(r,cy,h){
  for(const o of r.stops){
   const x=o.x-r.px+200,y=o.y-r.py+cy
-  if(has(o.id)||x< -48||x>448||y<30||y>h+65)continue
+  if(has(o.id)||x< -48-gameHUD.wing||x>448+gameHUD.wing||y<30||y>h+65)continue
   const t=r.time*2+o.id,bob=Math.sin(t)*3
   c.save();c.translate(x,y)
   if(o.kind!=='bells'){c.fillStyle='#1c311d55';c.beginPath();c.ellipse(0,0,25,6,0,0,Math.PI*2);c.fill()}
@@ -5484,20 +5484,20 @@ function childrenView(r,cy){
  const [start,end]=r.land.route.children
  const ox=200-r.px,oy=cy-r.py
  function child(who,x,y,face,walk,special){Troop.draw(c,who,x+ox,y+oy+2,{face,walk,special,time:r.time})}
- if(!has(111)&&inReach(r,start,480)){
+ if(!has(111)&&inReach(r,start,480+gameHUD.wing)){
   sprite(c,'pinkflowers',start.x+ox-12,start.y+oy+6,36)
   child('brown',start.x,start.y,1,0,true)
  }else if(r.littleGuide){
   const p=r.littleGuide
   child('brown',p.x,p.y,p.x<r.px?1:-1,r.walk)
  }
- if(!inReach(r,end,480))return
+ if(!inReach(r,end,480+gameHUD.wing))return
  child('pale',end.x,end.y,-1,0,true)
  sprite(c,'log',end.x+ox+6,end.y+oy+13,33)
 }
 function drawRaft(r,dock,cy,built){
  const x=dock.x-r.px+200,y=dock.y-r.py+cy
- if(x< -90||x>490||y< -70||y>gameHUD.height+70)return
+ if(x< -90-gameHUD.wing||x>490+gameHUD.wing||y< -70||y>gameHUD.height+70)return
  const bob=built?Math.sin(r.time*2.4)*1.8:0
  c.save();c.translate(x,y+bob)
  if(!built){
@@ -5530,7 +5530,7 @@ function objectiveView(r,q,cy){
   for(const item of k.materials){
    if(has(item.id))continue
    const mx=item.x+ox,my=item.y+oy
-   if(mx< -50||mx>450||my<0||my>gameHUD.height+50)continue
+   if(mx< -50-gameHUD.wing||mx>450+gameHUD.wing||my<0||my>gameHUD.height+50)continue
    if(item.kind==='timber'){
     sprite(c,'log',mx,my+10,44)
    }else{
@@ -5547,7 +5547,7 @@ function objectiveView(r,q,cy){
  }
  if(q.type==='escort'&&has(84)&&!has(113)){
   const ax=k.bridgeAmbush.x+ox,ay=k.bridgeAmbush.y+oy
-  if(ax>-80&&ax<480&&ay>-60&&ay<gameHUD.height+60){
+  if(ax>-80-gameHUD.wing&&ax<480+gameHUD.wing&&ay>-60&&ay<gameHUD.height+60){
    for(const dx of [-34,34])drawFoe({x:ax+dx,y:ay-12,region:0,slot:1,hp:1,max:1,heading:dx>0?-1:1,seed:2},{x:200,fxTime:r.fxTime,buff:r.buff})
   }
  }
@@ -5555,7 +5555,7 @@ function objectiveView(r,q,cy){
   for(const d of k.dummies){
    if(r.dummyHits?.includes(d.i))continue
    const dx=d.x+ox,dy=d.y+oy
-   if(dx>-40&&dx<440&&dy>0&&dy<gameHUD.height+40){
+   if(dx>-40-gameHUD.wing&&dx<440+gameHUD.wing&&dy>0&&dy<gameHUD.height+40){
     c.lineWidth=2;circle(dx,dy-18,22+2*Math.sin(r.time*5+d.i),'#9ef6ff',true)
    }
   }
@@ -5570,7 +5570,7 @@ function objectiveView(r,q,cy){
  if(r.companion&&q.type==='escort'){
   Troop.draw(c,'pale',r.companion.x+ox,r.companion.y+oy+15,{face:r.companion.x<r.px?1:-1,walk:r.walk,time:r.time})
  }
- if(q.type!=='fight'&&!r.trial&&x>-50&&x<450&&y>0&&y<gameHUD.height+50){
+ if(q.type!=='fight'&&!r.trial&&x>-50-gameHUD.wing&&x<450+gameHUD.wing&&y>0&&y<gameHUD.height+50){
   if(q.type==='escort'&&!r.collected.includes(83)){
    Troop.draw(c,'pale',x,y+15,{face:r.px<q.point.x?-1:1,time:r.time})
   }
@@ -5839,12 +5839,12 @@ function puzzleView(w,r,cy){
  // The ridge foreground already carries the tablet, lanterns and cave mouth.
  for(const o of w.lost){
   if(has(o.id)||r.mini)continue
-  const x=o.x+ox,y=o.y+oy+Math.sin(r.time*3+o.id)*3;if(x<-40||x>440||y<-40||y>620)continue
+  const x=o.x+ox,y=o.y+oy+Math.sin(r.time*3+o.id)*3;if(x<-40-gameHUD.wing||x>440+gameHUD.wing||y<-40||y>gameHUD.height+40)continue
   glow(x,y-14,30,'#ffe26a99');sprite(c,8,x,y,30);glint(r,o,x+9,y-24)
  }
  const playing=p.show>=0&&r.time-p.show<w.order.length*.8+.4,k=Math.floor((r.time-p.show-.2)/.8)
  for(const m of w.marks){
-  const x=m.x+ox,y=m.y+oy;if(x<-60||x>460||y<-60||y>620)continue
+  const x=m.x+ox,y=m.y+oy;if(x<-60-gameHUD.wing||x>460+gameHUD.wing||y<-60||y>gameHUD.height+60)continue
   const done=has(46)||p.steps?.includes(m.i),flash=playing&&k>=0&&w.order[k]===m.i
   c.fillStyle='#00000030';c.beginPath();c.ellipse(x,y+4,36,14,0,0,7);c.fill()
   sprite(c,'step2',x,y+13,27)
@@ -6227,10 +6227,10 @@ function waterLife(w,r,cy,h){
  c.save();c.lineCap='round'
  for(let i=0;i<w.pts.length-1;i++){
   const a=w.pts[i],b=w.pts[i+1],len=Math.hypot(b.x-a.x,b.y-a.y)
-  if(Math.max(a.x,b.x)+ox<-300||Math.min(a.x,b.x)+ox>700||Math.max(a.y,b.y)+oy<-300||Math.min(a.y,b.y)+oy>h+300)continue
+  if(Math.max(a.x,b.x)+ox<-300-gameHUD.wing||Math.min(a.x,b.x)+ox>700+gameHUD.wing||Math.max(a.y,b.y)+oy<-300||Math.min(a.y,b.y)+oy>h+300)continue
   for(let s=0;s<len;s+=46){
    const t=s/len,x=a.x+(b.x-a.x)*t+ox,y=a.y+(b.y-a.y)*t+oy
-   if(x<-20||x>420||y<30||y>h+20)continue
+   if(x<-20-gameHUD.wing||x>420+gameHUD.wing||y<30||y>h+20)continue
    const k=Math.sin(r.time*2.2+s*.07+i*3)
    for(const side of [-1,0,1]){
     const px=x+side*Math.sin(i+s)*44,py=y+34+side*24+Math.sin(s+i)*9   // the far wall hides the upper half
@@ -6298,7 +6298,7 @@ function mountainLight(m,r,cy,h){
   c.restore();return
  }
  const w=m.wild,p=r.puzzle,has=id=>r.collected.includes(id)
- if(Math.abs(r.px-w.stone.x)<390&&Math.abs(r.py-w.stone.y)<h+180){
+ if(Math.abs(r.px-w.stone.x)<390+gameHUD.wing&&Math.abs(r.py-w.stone.y)<h+180){
   const step=p&&p.show>=0?Math.floor((r.time-p.show-.2)/.8):-1
   for(const o of w.marks){
    const lit=!has(46)&&w.order[step]===o.i
@@ -6324,7 +6324,7 @@ function mountainLight(m,r,cy,h){
  }
  // Broken reflections run along the water, below the three puzzle lanterns.
  const fx=w.falls.x-r.px+200,fy=w.falls.y-r.py+cy
- if(fx>-170&&fx<570&&fy>-105&&fy<h+240){
+ if(fx>-170-gameHUD.wing&&fx<570+gameHUD.wing&&fy>-105&&fy<h+240){
   glow(w.falls,42,103,spiritLight,.53)
   c.lineWidth=1.6
   for(const lamp of w.lanterns){
@@ -6347,7 +6347,7 @@ function mountainLight(m,r,cy,h){
  for(const o of w.lost)if(!has(o.id))glow(o,14,51,goldLight,.7)
  for(const o of w.secrets)if(!has(o.id)&&o.need.every(has))glow(o,20,104,spiritLight,.74)
  if(r.travel&&!r.travel.full)for(const o of w.life){
-  if(Math.abs(o.x-r.px)>330||Math.abs(o.y-r.py)>h+100)continue
+  if(Math.abs(o.x-r.px)>330+gameHUD.wing||Math.abs(o.y-r.py)>h+100)continue
   if(o.story&&!has(o.story.id))peachLight(o,r,cy,strength)
   if(o.kind==='wings')glow(o,23,49,goldLight,.37)
  }
@@ -6467,24 +6467,24 @@ function walkView(r){
  }
  for(const [i,o] of (r.fighter?m.wild.forts:m.nodes).entries()){
   const x=o.x-r.px+200,y=o.y-r.py+cy
-  if(i!==r.wave&&(x< -180||x>580||y< -120||y>h+150))continue
+  if(i!==r.wave&&(x< -180-gameHUD.wing||x>580+gameHUD.wing||y< -120||y>h+150))continue
   if(i<(r.fighter?Fighter.index(r.fighter):r.wave)){placeLabel(x,y,'✓ Cleared','#9cffa9');continue}
   if(i===(r.fighter?Fighter.index(r.fighter):r.wave)&&q&&q.type!=='fight')continue
   if(i===(r.fighter?Fighter.index(r.fighter):r.wave)){
    c.save();c.translate(200-r.px,cy-r.py)
    const viewer={x:r.px,fxTime:r.fxTime,buff:r.buff}
-   for(const f of o.pack)if(Math.abs(f.x-r.px)<260&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
+   for(const f of o.pack)if(Math.abs(f.x-r.px)<260+gameHUD.wing&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
    c.restore()
   }else placeLabel(x,y,'◇ '+(i+1),'#e4dcc1')
  }
  if(r.roamers){
   c.save();c.translate(200-r.px,cy-r.py)
   const viewer={x:r.px,fxTime:r.fxTime,buff:r.buff}
-  for(const p of r.roamers)if(!p.gone)for(const f of p.foes)if(Math.abs(f.x-r.px)<260&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
+  for(const p of r.roamers)if(!p.gone)for(const f of p.foes)if(Math.abs(f.x-r.px)<260+gameHUD.wing&&Math.abs(f.y-r.py)<520)drawFoe(f,viewer)
   c.restore()
  }
  const guide=guidePoint(r);guide.y+=cy-260
- if(!(q?.type==='offer'&&r.wave===5)&&guide.x>-50&&guide.x<450&&guide.y>35&&guide.y<450){
+ if(!(q?.type==='offer'&&r.wave===5)&&guide.x>-50-gameHUD.wing&&guide.x<450+gameHUD.wing&&guide.y>35&&guide.y<450){
   const face=castPortrait(m.id,0)
   if(face)c.drawImage(face,guide.x-36,guide.y-41+Math.sin(r.time*3)*2,72,72)
   mapLabel(guide.x,guide.y+47,'Talk · '+atlas[m.id][3].split('|')[0],'#92ffdc')
@@ -6517,7 +6517,7 @@ function walkView(r){
   r.stepPrints=r.stepPrints.filter(p=>r.time-p.t<p.life)
   for(const p of r.stepPrints){
    const age=r.time-p.t,fade=Math.max(0,1-age/p.life),sx=p.x-r.px+200,sy=p.y-r.py+cy
-   if(sx<-30||sx>430||sy<30||sy>h+30)continue
+   if(sx<-30-gameHUD.wing||sx>430+gameHUD.wing||sy<30||sy>h+30)continue
    c.save();c.translate(sx,sy);c.rotate(p.ang)
    if(p.surface==='snowstone'){
     // Deep powder monkey-paw footprint (sunlit white rim + cool ice-blue pocket + refreeze glisten).

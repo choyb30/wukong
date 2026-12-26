@@ -13,16 +13,21 @@ const LingtaiQuests=(()=>{
  const TOUCH=26,WAKE=.7                                    // this close always wakes him; seconds of noise until he is awake
  const SLEEPERS=[[1276,1764],[1432,1400],[1080,948],[724,938]]      // all in front of the walls, so he can see who is snoring
  const LAMP={speed:62,sees:150,half:.7,near:34}            // the pupil with the lantern: pace, how far and how wide he sees
+ const NOTICE=.9                                           // seconds in the light until he is sure; he stops to look, so a quick player can step out of it
+ const STAIRS={y:1540,xs:[902,1352],from:1560}              // caught north of `from`, he starts again on the stairs he came up, not in bed
+ const DOOR={x:902,y:868+72,half:34,to:800}                // the step of the back gate: from here he walks through by himself, as far as `to`
  const ROUND={x0:560,x1:1244,y0:958,y1:1370,r:200}         // his way round the loop
  // ================================
  const WATCHES=['First watch','Second watch','Third watch','Fourth watch','Fifth watch'],HOURS=['7 to 9 in the evening','9 to 11 at night','11 at night to 1','1 to 3 in the morning','3 to 5 in the morning']
  const GATES=[{name:'Front gate',x:902,y:2500},{name:'West gate',x:206,y:1906},{name:'East gate',x:1622,y:1160},{name:'Back gate',x:902,y:956}]
- const CLOCK={x:1440,y:1156},TABLE={x:690,y:1362},RING={x:905,y:1915},BED={x:1500,y:1906},COURT={x:905,y:560},MASTER={x:900,y:398},LEDGE={x:1606,y:444},COOK={x:470,y:1916},THROUGH={x:902,y:868}   // THROUGH = just behind the back gate, so the mark is only reached by walking through
+ const CLOCK={x:1440,y:1156},TABLE={x:690,y:1362},RING={x:905,y:1915},BED={x:1500,y:1906},COURT={x:905,y:560},MASTER={x:900,y:398},LEDGE={x:1606,y:444},COOK={x:470,y:1916},THROUGH={x:902,y:868}   // THROUGH = just behind the back gate; from the step in front he goes through by himself (DOOR)
  const id=k=>run?.collected?.includes(k),on=r=>r?.subzone==='lingtai',mind=r=>r.ling||(r.ling={watch:-1,wrong:0,leaves:null,lamp:0,noise:0})
  const open=r=>on(r)&&r.wave===7&&(r.collected.includes(134)||r.collected.includes(107)&&thirdWatch())
  const hallShut=r=>on(r)&&(r.wave===6&&r.collected.includes(106)&&!shown(r,'taps')||r.wave===7&&!r.collected.includes(134))
  const shown=(r,scene)=>StoryScenes.busy&&StoryScenes.id===scene&&!r.ling?.shut
  const night=r=>on(r)&&r.wave===7&&r.collected.includes(107)&&!r.collected.includes(134)
+ const softly=()=>navigator.maxTouchPoints?'keep your thumb inside the ring':'hold C to walk'
+ const sneaking=r=>night(r)&&!!r.travel&&r.py>=900
  const task=(title,point,label,detail,more)=>({lingtai:true,type:'lingtai',title,point,label,detail,via:[],route:null,...more})
 
  function objective(r){
@@ -37,7 +42,7 @@ const LingtaiQuests=(()=>{
   }
   if(!id(134)){
    const inside=r.py<900
-   return inside?task(title,MASTER,'Go to the master','He is sitting in front of the moon shrine.'):task(title,THROUGH,'Slip out through the back gate','Push the stick only a little to walk softly: running wakes the sleepers. Stay behind the pupil with the lantern.')
+   return inside?task(title,MASTER,'Go to the master','He is sitting in front of the moon shrine.'):task(title,THROUGH,'Slip out through the back gate','Running wakes the sleepers, so '+softly()+'. If the lantern finds you, step out of its light.')
   }
   return task(title,LEDGE,'Fly home from the cloud ledge','Follow the path east from the moon shrine to the rock that sticks out over the clouds.')
  }
@@ -48,7 +53,6 @@ const LingtaiQuests=(()=>{
   const g=mind(r),near=(p,d=REACH)=>Math.hypot(r.px-p.x,r.py-p.y)<d,a=r.travel
   const at=(p,label,d)=>{if(!near(p,d))return false;a.auto=false;a.path=null;r.action=label;return true}
   const pace=dt>0?Math.hypot(r.px-sx,r.py-sy)/dt:0;sx=r.px;sy=r.py
-  g.lamp+=dt*LAMP.speed
   if(r.wave===5)return void at(RING,'Fight',92)
   if(r.wave===6){
    if(g.leaves?.length){
@@ -64,20 +68,47 @@ const LingtaiQuests=(()=>{
   }
   if(id(134))return void at(LEDGE,'Ride the cloud home',70)
   if(!thirdWatch())mountainTime.set('third watch')
+  if(g.slip)return slip(r,g,dt)
   if(r.py<900){at(MASTER,'Kneel before the master',74);return}
+  if(!g.told){g.told=true;say(r,'Walk softly · '+softly()[0].toUpperCase()+softly().slice(1),6)}
   a.auto=false                                              // nobody runs by himself at night
+  if(!g.fade&&r.py<DOOR.y&&Math.abs(r.px-DOOR.x)<DOOR.half){g.slip={walk:r.walk};g.noise=g.seen=0;return slip(r,g,dt)}
+  if(r.py<STAIRS.from&&!g.fade)g.stairs??=STAIRS.xs.reduce((m,x)=>Math.abs(r.px-x)<Math.abs(r.px-m)?x:m)
+  const lit=!g.calm&&sees(r,lampAt(g.lamp))
+  if(!lit)g.lamp+=dt*LAMP.speed                             // he stands still while he looks
   g.calm=Math.max(0,(g.calm||0)-dt)
-  let noise=0
-  if(!g.calm)for(const [x,y] of SLEEPERS){const d=Math.hypot(r.px-x,r.py-y);if(d<TOUCH+14)noise=9;else if(d<LOUD&&pace>WALKED&&pace<900)noise=Math.max(noise,1);if(noise&&d<LOUD)g.ear={x,y}}
+  let noise=0;if(!g.noise)g.steps=false
+  if(!g.calm)for(const [x,y] of SLEEPERS){const d=Math.hypot(r.px-x,r.py-y);if(d<TOUCH+14)noise=9;else if(d<LOUD&&pace>WALKED&&pace<900){noise=Math.max(noise,1);g.steps=true};if(noise&&d<LOUD)g.ear={x,y}}
   g.noise=Math.max(0,Math.min(1,g.noise+(noise?noise*dt/WAKE:-dt*.8)))
-  if(g.noise>=1)return caught(r,'“Mm? Who’s there? Back to bed!”')
-  if(!g.calm&&sees(r,lampAt(g.lamp)))return caught(r,'“You there! Back to bed!”')
+  const p=lampAt(g.lamp),close=Math.hypot(r.px-p.x,r.py-p.y)<LAMP.near
+  g.seen=Math.max(0,Math.min(1,(g.seen||0)+(lit?close?1:dt/NOTICE:-dt)))
+  if(g.noise>=1)return caught(r,'“Mm? Who’s there?”',g.steps)
+  if(g.seen>=1)return caught(r,'“You there!”')
+ }
+ // Through the open back gate: the last steps go by themselves, and nobody can catch him any more.
+ function slip(r,g,dt){
+  r.px+=(DOOR.x-r.px)*Math.min(1,dt*8);r.py-=MAP_WALK*dt
+  r.heading=-Math.PI/2;r.walk=g.slip.walk+=dt*9;r.dodge=null;r.action='';sx=r.px;sy=r.py
+  if(r.py<=DOOR.to){g.slip=null;say(r,'You are out · The master waits up the stairs',4);saveQuest(r)}
  }
  const say=(r,text,s=2.8)=>{r.message=text;r.notice=r.time+s}
- function caught(r,words){
-  const g=mind(r);g.noise=0;g.calm=2;active=false;drag=null;keys.clear();deck()
+ function caught(r,words,heard){
+  const g=mind(r),stairs=g.stairs,to=stairs?{x:stairs,y:STAIRS.y}:BED
+  g.noise=g.seen=0;g.calm=2;g.fade=true;active=false;drag=null;keys.clear();deck()
   const black=document.createElement('div');black.className='lingFade';document.body.append(black);say(r,words,4)
-  setTimeout(()=>{if(run===r&&on(r)){r.px=r.x=BED.x;r.py=r.y=BED.y;r.lastStepX=r.lastStepY=null;sx=r.px;sy=r.py;g.lamp=0;r.notice=r.time+3.4;startFight();saveQuest(r)}black.classList.add('gone');setTimeout(()=>black.remove(),500)},navigator.webdriver?0:650)
+  setTimeout(()=>{
+   g.fade=false
+   if(run===r&&on(r)){
+    r.px=r.x=to.x;r.py=r.y=to.y;r.lastStepX=r.lastStepY=null;sx=r.px;sy=r.py;g.lamp=stairs?passed(stairs):0
+    startFight();say(r,(stairs?'You hid on the stairs. ':'Back in bed. ')+(heard?'Running woke him: '+softly()+'.':stairs?'The lantern has just gone by.':'Everyone is asleep again.'),4.5);saveQuest(r)
+   }
+   black.classList.add('gone');setTimeout(()=>black.remove(),500)
+  },navigator.webdriver?0:650)
+ }
+ // Where the lantern is on its round when it has just gone past the top of these stairs.
+ function passed(x){
+  const {x0,x1,r}=ROUND,w=x1-x0-2*r,arc=Math.PI*r,all=2*w+2*arc
+  return ((w+arc+Math.max(0,x1-r-x)-w-arc*1.4)%all+all)%all
  }
  // The lantern pupil's place and direction after walking s steps round the loop.
  function lampAt(s){
@@ -288,14 +319,16 @@ const LingtaiQuests=(()=>{
   c.beginPath();c.moveTo(p.x,p.y+8);c.arc(p.x,p.y+8,LAMP.sees,p.a-LAMP.half,p.a+LAMP.half);c.closePath();c.fill()
   const s=c.createRadialGradient(p.x,p.y,2,p.x,p.y,56);s.addColorStop(0,'#ffd98ac0');s.addColorStop(1,'#ffb04000');c.fillStyle=s;c.fillRect(p.x-56,p.y-56,112,112);c.restore()
   c.save();c.textAlign='center';c.lineJoin='round'
+  const huh=(x,y,k)=>{c.font='800 '+(18+k*10)+'px system-ui';c.lineWidth=4;c.strokeStyle='#26140a';c.fillStyle=k>.6?'#ff9b62':'#ffe08a';c.strokeText('?',x,y);c.fillText('?',x,y)}
+  if(g.seen>.02)huh(p.x,p.y-62,g.seen)
   for(const [n,[x,y]] of SLEEPERS.entries()){
    const awake=g.noise>.05&&g.ear?.x===x
-   if(awake){c.font='800 '+(18+g.noise*10)+'px system-ui';c.lineWidth=4;c.strokeStyle='#26140a';c.fillStyle=g.noise>.6?'#ff9b62':'#ffe08a';c.strokeText('?',x,y-66);c.fillText('?',x,y-66);continue}
+   if(awake){huh(x,y-66,g.noise);continue}
    for(let i=0;i<3;i++){const q=(t*.45+i/3+n*.21)%1;c.globalAlpha=Math.sin(q*Math.PI)*.8;c.font='700 '+(9+q*8)+'px Georgia';c.fillStyle='#dfeaff';c.fillText('z',x+14+q*16,y-54-q*30)}
    c.globalAlpha=1
   }
   c.restore()
  }
- return {open,hallShut,objective,tick,act,cast,floor,glow,setWatch,tryGate,answer,heart,mind,night,lampAt,GATES,CLOCK,TABLE,RING,MASTER,LEDGE,COURT,BED,SLEEPERS,get wrong(){return run&&mind(run).wrong}}
+ return {open,hallShut,objective,tick,act,cast,floor,glow,setWatch,tryGate,answer,heart,mind,night,sneaking,lampAt,GATES,CLOCK,TABLE,RING,MASTER,LEDGE,COURT,BED,SLEEPERS,STAIRS,get wrong(){return run&&mind(run).wrong}}
 })()
 window.LingtaiQuests=LingtaiQuests
