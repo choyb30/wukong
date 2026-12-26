@@ -84,6 +84,8 @@ const AbilityArt=(()=>{
   cell(g,fx,n,-s*.55,-s/2,s)
   g.restore();g.globalAlpha=old
  }
+ // The flying cloud alone, for a picture outside the fights.
+ function ride(g,x,y,size){if(fx.naturalWidth)cell(g,fx,2,x-size*.55,y-size/2,size)}
  function pillar(g,p){
   if(!fx.naturalWidth)return false
   const broken=p.shatter>0,n=broken?7:p.t<PILLAR_RISE[0]?4:p.t<PILLAR_RISE[1]?5:6,s=PILLAR_SIZE
@@ -106,6 +108,6 @@ const AbilityArt=(()=>{
   }
   g.globalAlpha=1
  }
- return {ready,hawk,cloud,pillar,cracks}
+ return {ready,hawk,cloud,ride,pillar,cracks}
 })()
 window.AbilityArt=AbilityArt
