@@ -7,6 +7,7 @@ const StoryScenes=(()=>{
  const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23,white:.34,black:.34,ox:.33,horse:.33,old:.32,registrar:.35,seller:.27,soldier:.28,merchant:.3,granny:.27,monk:.29,bride:.29,girl:.25,scholar:.3}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
+ const CLOUD_MAX=6                             // never longer in the cloud than this many seconds
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
  const DUSK=19.8           // hour of the day in the two scenes after the raid
  const TAP_GAP=180         // a second tap this soon (ms) is ignored, so a double tap never skips a line
@@ -491,15 +492,25 @@ const StoryScenes=(()=>{
    if(j.tile){const q=j.tile.it.next();if(q.done){if(!m.tiles.has(j.tile.key))m.tiles.set(j.tile.key,q.value);j.tile=null}continue}
    const f=j.scene.steps.slice(Math.max(0,j.i)).find(q=>q[0]==='fly');if(!f)return true
    const key=missing(f);if(!key)return true
-   if(m.tiles.size>=(m.cacheLimit||20)+8)return false
+   if(m.tiles.size>=(m.cacheLimit||20)+8&&!forget(f))return false
    const [i,n]=key.split(',').map(Number);j.tile={key,it:m.paintTile(i*512,n*512)}
   }while(performance.now()-began<ms)
   return false
  }
- function missing(f){
+ function needed(f){
   const p=job.stage.spots[f[1]],cy=gameHUD.center(),m=job.r.land,back=calm()?0:FLY_FAR
   const x0=Math.min(p.x,p.x-f[2]*back),x1=Math.max(p.x,p.x-f[2]*back),y0=Math.min(p.y,p.y-f[3]*back),y1=Math.max(p.y,p.y-f[3]*back)
-  for(let n=Math.floor((y0-cy)/512);n*512<y1-cy+gameHUD.height;n++)for(let i=Math.floor((x0-200-gameHUD.wing)/512);i*512<x1+200+gameHUD.wing;i++)if(!m.tiles.has(i+','+n))return i+','+n
+  const need=[]
+  for(let n=Math.floor((y0-cy)/512);n*512<y1-cy+gameHUD.height;n++)for(let i=Math.floor((x0-200-gameHUD.wing)/512);i*512<x1+200+gameHUD.wing;i++)need.push(i+','+n)
+  return need
+ }
+ const missing=f=>needed(f).find(k=>!job.r.land.tiles.has(k))
+ // Memory for the ground is full: let go of the piece seen longest ago, but none this flight needs.
+ // Without this the cloud waited forever for ground that had no room (v151 and before, every new player).
+ function forget(f){
+  const tiles=job.r.land.tiles,need=new Set(needed(f))
+  for(const [k,tile] of tiles)if(!need.has(k)){tile.width=0;tiles.delete(k);return true}
+  return false
  }
  // One flight: off through the cloud, wait there until the ground is painted, then glide in.
  function fly(f,dt){
@@ -509,7 +520,7 @@ const StoryScenes=(()=>{
    g.k=Math.min(1,g.k+dt/FLY_OUT);r.px=g.x+f[2]*far*g.k*g.k;r.py=g.y+f[3]*far*g.k*g.k;job.mist=ease(span(g.k,.35,1))
    if(g.k>=1)g.part=1
   }else if(g.part===1){
-   if(!lookAhead(24))return
+   if(!lookAhead(24)&&(g.wait=(g.wait||0)+dt)<CLOUD_MAX)return   // what is still missing is painted on arrival
    g.part=2;g.k=0;r.px=to.x-f[2]*far;r.py=to.y-f[3]*far
   }else{
    g.k=Math.min(1,g.k+dt/FLY_IN);const q=(1-g.k)**2;r.px=to.x-f[2]*far*q;r.py=to.y-f[3]*far*q;job.mist=1-ease(span(g.k,0,.6))
@@ -734,7 +745,8 @@ const StoryScenes=(()=>{
   box.querySelector('.ssSkip').onclick=finish
   for(const t of ['pointerdown','touchmove'])box.addEventListener(t,e=>{e.stopPropagation();if(t==='touchmove')e.preventDefault()},{passive:false})
   addEventListener('hashchange',leave);document.body.append(box);film=box
-  v.muted=!(window.GameMusic?.on()??true);v.src=f.src
+  v.muted=!(window.GameMusic?.on()??true);v.poster=f.src.replace('.mp4','-first.webp')   // its first picture, so the scroll is never empty while the film loads
+  v.src=f.src
   v.play().catch(()=>{v.muted=true;v.play().catch(finish)})
   return true
  }

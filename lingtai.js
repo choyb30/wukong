@@ -18,7 +18,7 @@ const lingtai=(()=>{
  const THINGS=[
   ['pagoda',900,330,70],['altar',1040,352,20],['house',300,396,60],
   ['lantern',600,360,14],['lantern',1210,360,14],['lantern',620,610,14],['lantern',1190,610,14],
-  ['hall',PATH,1262,84],['table',690,1318,26],['clock',1440,1116,34],['gate',1628,1112,24],
+  ['hall',PATH,1262,150],['table',690,1318,26],['clock',1440,1116,34],['gate',1628,1112,24],
   ['herbs',1560,1290,30],['herbs',1700,1290,30],['herbs',1560,1370,30],['herbs',1700,1370,30],
   ['lantern',830,1420,14],['lantern',980,1420,14],
   ['kitchen',384,1866,64],['gate',196,1868,24],['well',300,2030,30],['jars',520,1868,16],['logs',250,1874,14],
@@ -135,7 +135,7 @@ const lingtai=(()=>{
   if(!card)return false
   r.journeyCard=null;active=false;drag=null;keys.clear();deck();paint()
   const away=card.targetSubzone===layout.id
-  panel.innerHTML='<div class="journeyCard"><small>'+(away?'MOUNT LINGTAI FANGCUN':'THE NIGHT WALK · COMPLETE')+'</small><h2>'+esc(card.title)+'</h2><canvas width="600" height="202" aria-hidden="true"></canvas><p>'+esc(card.caption)+'</p>'+(reward?'<b>'+esc(reward)+'</b>':'')+(away?'':Abilities.card(6))+'<button class="gold" onclick="startFight()">'+(away?'Climb the mountain path':'Find Monkey Scout')+'</button></div>'
+  panel.innerHTML='<div class="journeyCard"><small>'+(away?'MOUNT LINGTAI FANGCUN':'THE NIGHT WALK · COMPLETE')+'</small><h2>'+esc(card.title)+'</h2><canvas width="600" height="202" aria-hidden="true"></canvas><p>'+esc(card.caption)+'</p>'+(reward?'<b>'+esc(reward)+'</b>':'')+(away?'':Abilities.card(6))+'<button class="gold" onclick="startFight()">'+(away?'Climb the mountain':'Find Monkey Scout')+'</button></div>'
   // Reuse the living player sprite and raft drawing. The blueprint's two
   // storyboard WebPs are not shipped with Wukong 23.
   const g=panel.querySelector('canvas').getContext('2d')

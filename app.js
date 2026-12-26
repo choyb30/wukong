@@ -558,7 +558,8 @@ function checkHabit(i){
  if(adding&&n>day.paid){
   day.paid=n;coins=copperRate(n);db.habitQi+=10
   refillBrews()
-  if(db.shaken){delete db.shaken;if(run?.travel)run.hp=stats.hp;else if(db.checkpoint)db.checkpoint.hp=stats.hp}
+  if(db.shaken){delete db.shaken;if(run?.message?.startsWith('Shaken'))run.notice=0;   // the banner must not come back after the habit cured it
+   if(run?.travel)run.hp=stats.hp;else if(db.checkpoint)db.checkpoint.hp=stats.hp}
   const due=dueVows()
   if(due.length&&n>=due.length&&due.every(r=>day.done.includes(r.title))&&!day.full){
    day.full=n
@@ -1847,6 +1848,7 @@ function saveQuest(r){
  persist()
 }
 function storyNote(r,h){
+ if(panel.querySelector('.journeyCard'))return   // it would stick out from behind the scroll
  const [title,body]=r.localGoal?[r.localGoal.name,southCamp.detail(r,r.localGoal)]:quest(r)
  c.save();c.font='13px system-ui';c.textAlign='left'
  const lines=['']
@@ -4949,7 +4951,7 @@ function mission(r){
   const name=storySpeaker(r)[0],point=k.offers[i]
   if(i===1)return {type:'offer',title,label:'Find Old Fisher',point,via:[],route:k.openingPaths[2],
    detail:inReach(r,point,93)?'Tap Talk to ask Old Fisher about building the raft.':'Leave the courtyard by the south path. Take the northeast trail and look for Old Fisher beside the road.'}
-  return {type:'offer',title,label:'Talk to '+name,point,via:[],detail:'Follow the gold ! to '+name+'. Tap Talk and accept the quest.'}
+  return {type:'offer',title,label:'Talk to '+name,point,via:[],detail:'Look for the red ! above '+name+'. Tap Talk and accept the quest.'}
  }
  if(r.subzone==='lingtai'){const q=LingtaiQuests.objective(r);if(q)return q}
  if(r.legacyFight===i)return {point:n[i],label:'Finish the camp fight',type:'fight',title:'Unfinished battle',detail:'Defeat the remaining guards to continue your journey.',via:[]}
@@ -5647,7 +5649,7 @@ function mapSpeed(r,push,touch){
 function explore(r,dt,x,y){
  if(r.den)return WolfCave.explore(r,dt,x,y)   // inside the ice cave (wolf-cave.js)
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
- if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Math.hypot(r.px-goal(r).x,r.py-goal(r).y)>268)return Fighter.leave(r,true);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
+ if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Fighter.walkedOut(r))return Fighter.leave(r,true);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
  r.time+=dt;r.fxTime+=dt
  ArenaMist.tick(r,dt)
@@ -10254,7 +10256,7 @@ const satchel=(()=>{
   get('money').textContent=wallet().copper
   ui.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-selected',i===tab))
   grid.innerHTML=(now.length?head('Needed now')+now.map(q=>row(q,q===o)).join(''):!tab?head('Needed now')+'<p class="calm">Your quest needs no items right now.</p>':'')+
-   (bag.length?head('In your bag'):'')+bag.map(q=>'<button class="item" aria-pressed="'+(q===o)+'" data-key="'+q.key+'" aria-label="'+q.name+', '+q.count+'">'+tile(q,true)+'<span class="name">'+({shard:'Stone Shard',tablet:'Tablet Note'}[q.key]||q.name)+'</span></button>').join('')+
+   (bag.length?head('In your bag'):'')+bag.map(q=>'<button class="item" aria-pressed="'+(q===o)+'" data-key="'+q.key+'" aria-label="'+q.name+', '+q.count+'">'+tile(q,true)+'<span class="name">'+({shard:'Stone Shard',tablet:'Tablet Note'}[q.key]||q.name.replace('Waterproof','Water\u00adproof'))+'</span></button>').join('')+
    (rest.length?head(['','Next','Get more','Still to find'][tab])+rest.map(q=>row(q,q===o)).join(''):'')+
    (more?'<button class="row more" data-tab="3"><span class="say"><b>Still to find on the mountain</b></span><span class="count">'+more+' ›</span></button>':'')
   grid.scrollTop=reset?0:oldY
