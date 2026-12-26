@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v139 · New foothills painting on the Home Screen (2026-12-26)
+The first painting matches the other six now: lighter, thin outlines, open sky (art/home-scene-foothills.webp, tools/make-home-areas.py). `--hs-x` = which part of its width the Game tab shows. The old art/home-scene.webp is only the source for the hanging scroll (tools/make-home-hang.py).
+
 ## v138 · The painting fills the Home Screen (2026-12-26)
 Behind the iPhone's clock was one flat colour: the page starts below it there, and only scrolled content shows through. Today and Game now rest scrolled down by the height of that strip (`strip`, `rest` in home-screen.js), with a light shade so the white clock stays readable. Behind the vows the area's painting goes on faintly instead of a flat colour.
 
