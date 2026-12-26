@@ -451,6 +451,7 @@
   const BELL_LOUD = 0.05;                                        // 0 = silent, 1 = full
   const BELL = [[1, 1, 1.1], [2.76, 0.32, 0.5], [5.4, 0.1, 0.2]]; // pitch, loudness and seconds of each part of the ring
   function playChime(isFullDay = false) {
+    window.HomeSounds?.keep();                                   // two bamboo knocks under the bell, own switch
     if (window.FightSounds && !FightSounds.on()) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
