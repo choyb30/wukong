@@ -135,6 +135,7 @@ window.PaintedGround=(()=>{
   if(w.stone)list.push({x:w.stone.x,y:w.stone.y+44,rx:186,ry:142,ring:[132,92,20]})
   for(const [i,o] of (w.forts||[]).entries())list.push({x:o.x,y:o.y-4,rx:338,ry:264,tint:[null,'#6f6a3c40','#8f887a4c','#a8442a8c'][o.id??i]})
   list.push(...(window.MonkeyVillage?.yards?.(w)||[{x:w.village.x,y:w.village.y,rx:345,ry:240}]),...(w.peachValley?PeachValley.yards(w.peachValley):[]),...(w.gorge?.yards||[]))
+  list.push(...PrayerShrines.yards(w))
   // A yard by the river stops at the top of its bank.
   if(w.riverLine)for(const o of list){
    const near=SunkWater.nearest(w.riverLine,o.x,o.y);if(near.d>o.rx+200)continue
