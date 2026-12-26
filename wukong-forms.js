@@ -309,8 +309,12 @@ const WukongForms=(()=>{
   ctx.restore()
   return true
  }
- const portrait=form=>'art/portrait-'+names[form]+'.webp'
- const face=form=>'art/face-'+names[form]+'.webp'   // still picture for the small round frames
+ // The second form's big pictures follow the story: 0 plain, 1 his master's name on the belt (after quest 8, he was told
+ // never to say it), 2 claw marks on his face (the Frost Wolf King beaten), 3 on his arm too (the scrap with the wolf).
+ const look=()=>db.wolf?.won?(db.scenes?.includes('scrap')?3:2):window.Abilities&&Abilities.quests()>=8?1:0
+ const big=(form,at)=>form===1?'second-'+(at??look()):names[form]
+ const portrait=(form,at)=>'art/portrait-'+big(form,at)+'.webp'
+ const face=form=>'art/face-'+big(form)+'.webp'   // still picture for the small round frames
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
  return {pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,face,HEIGHT,packed,running,stepsTaken}

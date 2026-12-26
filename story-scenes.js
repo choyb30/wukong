@@ -17,11 +17,11 @@ const StoryScenes=(()=>{
   kid_scared:[0,2744,324,440],kid:[328,2744,340,440],scout:[672,2744,367,493],scout_sad:[1043,2744,329,493],scout_urgent:[0,3241,430,493],subhuti:[434,3241,378,567],subhuti_stern:[816,3241,376,567],
   subhuti_bye:[1196,3241,411,567],havoc_beaten:[0,3812,491,472],
   pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
- // Once Wukong evolves, his own portrait is used: [file, the part of it to show].
- const FORMS=[null,['infant',[48,11,333,235]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
+ // Once Wukong evolves, his own portrait is used: [file, the part of it to show, a close look at his belt].
+ const FORMS=[null,['second',[262,0,420,370],[300,330,260,222]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
  // (The waiting souls lose their lowest dots: the ragged edge of the painting.)
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
- const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den],
+ const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den||!!db.wolf?.won||!!mountainReplay],
   pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai'],
   king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace'],
   white:['art/underworld-faces.webp',[40,8,322,430],r=>r.uq],black:['art/underworld-faces.webp',[424,8,272,430],r=>r.uq],ox:['art/underworld-faces.webp',[868,8,460,430],r=>r.uq],horse:['art/horse-face.webp',[0,0,386,470],r=>r.uq],
@@ -263,7 +263,10 @@ const StoryScenes=(()=>{
     ['say','hero','hero_scared','Master, they asked to see it.'],
     ['say','subhuti','subhuti_stern','And tomorrow they will ask how it is done. Go home, Wukong.'],
     ['say','hero','hero_sad','I still owe you everything.'],
-    ['say','subhuti','subhuti_bye','Then owe me this. Whatever trouble you make, never say who taught you.']
+    ['say','subhuti','subhuti_bye','Then owe me this. Whatever trouble you make, never say who taught you.'],
+    ['act',1.4,(k,s)=>{const a=s.actors.master,q=ease(k);a.y=mix(-46,-170,q);a.a=1-span(k,.6,1)}],
+    ['say','hero','hero','I won’t say it. I swear.'],
+    ['say','hero','hero_belt','You never said anything about writing it on my belt.']
    ]},
   // He comes home to an empty cave, and the view goes straight on to the burnt village (next).
   empty:{title:'The empty cave',next:'ruins',
@@ -431,7 +434,7 @@ const StoryScenes=(()=>{
  },true)
  function face(name,who){
   const form=who==='hero'&&own?.naturalWidth?FORMS[formStage]:null,more=EXTRA[who],pic=form?own:more?extra[who]:faces
-  const cv=el.querySelector('canvas'),box=form?form[1]:more?more[1][name]||more[1]:FACES[name],left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
+  const cv=el.querySelector('canvas'),box=form?name==='hero_belt'&&form[2]||form[1]:more?more[1][name]||more[1]:FACES[name]||FACES.hero,left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
   const h=Math.round(Math.max(120,innerHeight*(innerHeight<520?1.7:1)*FACE[who])),w=Math.round(h*box[2]/box[3])
   cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px'
   const g=cv.getContext('2d');g.imageSmoothingQuality='high'
@@ -451,7 +454,8 @@ const StoryScenes=(()=>{
   if(job||film||!scene||!r?.land?.route||(scene.here?r.travel||!foe:!r.travel)||(scene.zone||scene.lingtai?r.subzone!==(scene.zone||'lingtai'):!r.land.wild))return false
   build()
   const form=FORMS[formStage]?.[0]
-  if(!form)own=null;else if(own?.form!==form){own=SeaMemory.image();own.form=form;own.src='art/portrait-'+form+'.webp'}
+  if(!form)own=null;else if(own?.form!==form){own=SeaMemory.image();own.form=form;own.src=''}
+  if(form)own.src=WukongForms.portrait(formStage,id==='farewell'?1:undefined)
   job={id,r,then,must,scene,bonus:r.land.tileBonus,home:{px:r.px,py:r.py,face:r.face,auto:r.travel?.auto},stage:scene.stage(r,foe),i:-1,t:0,phase:'in',black:0,letters:0,text:'',who:'',tapped:0}
   if(job.stage.leave)Object.assign(job.home,job.stage.leave)   // where he stands afterwards
   if(scene.here){
