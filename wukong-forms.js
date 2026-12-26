@@ -265,7 +265,7 @@ const WukongForms=(()=>{
    if(r.carved){shade(ctx,form);ctx.scale(r.face||1,1);frame(ctx,form,'stone');return true}
    const armed=window.StaffMoves?.pose(r,form,maxHp),p=armed&&!armed.back?armed:pose(r,form,maxHp)   // with the staff: staff-moves.js
    if(r.charging>0)chargeGlow(ctx,r.charging,r.time||0)
-   shade(ctx,form)
+   if(!r.aloft)shade(ctx,form)   // no shadow while he rides a cloud in a picture
    if(p===armed)ctx.scale(r.face||1,1)
    else if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
    const legs=form&&!r.travel&&!r.dodge&&!r.punch?.heavy&&!(r.charging>0)&&!r.qiCast&&!r.hitAnim&&r.legs||0

@@ -49,14 +49,14 @@ const LingtaiInterlude = (() => {
       id: 'depart_raft',
       title: 'Across the Eastern Sea',
       caption: 'Even a Monkey King must one day face King Yama. Wukong sets sail on a bamboo raft to seek immortality.',
-      image: 'art/story-04-raft.webp',
+      image: 'art/story-raft.webp',
       targetSubzone: 'lingtai'
     },
     returnToMountain: {
       id: 'return_cloud',
       title: 'Subhuti’s Farewell',
       caption: 'Sworn never to speak his master’s name, Wukong rides the Somersault Cloud home—just as danger strikes.',
-      image: 'art/story-06-cloud.webp',
+      image: 'art/story-farewell.webp',
       targetSubzone: null
     }
   };

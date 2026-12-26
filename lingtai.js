@@ -135,37 +135,32 @@ const lingtai=(()=>{
   if(!card)return false
   r.journeyCard=null;active=false;drag=null;keys.clear();deck();paint()
   const away=card.targetSubzone===layout.id
-  panel.innerHTML='<div class="journeyCard"><small>'+(away?'MOUNT LINGTAI FANGCUN':'THE NIGHT WALK · COMPLETE')+'</small><h2>'+esc(card.title)+'</h2><canvas width="600" height="202" aria-hidden="true"></canvas><p>'+esc(card.caption)+'</p>'+(reward?'<b>'+esc(reward)+'</b>':'')+(away?'':Abilities.card(6))+'<button class="gold" onclick="startFight()">'+(away?'Climb the mountain':'Find Monkey Scout')+'</button></div>'
-  // Reuse the living player sprite and raft drawing. The blueprint's two
-  // storyboard WebPs are not shipped with Wukong 23.
-  const g=panel.querySelector('canvas').getContext('2d')
-  g.scale(2,2)
-  const sky=g.createLinearGradient(0,0,0,101)
-  sky.addColorStop(0,away?'#87c6cc':'#544d82');sky.addColorStop(.72,away?'#ffe4aa':'#ffb583');sky.addColorStop(1,'#96c5bd')
-  g.fillStyle=sky;g.fillRect(0,0,300,101)
-  g.fillStyle='#fff4c9';g.beginPath();g.arc(218,29,16,0,7);g.fill()
-  for(let i=0;i<3;i++){
-   g.fillStyle=['#68849377','#455d7177','#274e56bb'][i]
-   g.beginPath();g.moveTo(0,102)
-   for(let x=0;x<=300;x++)g.lineTo(x,46+i*17+Math.sin(x*.05+i*4)*11+Math.cos(x*.13+i)*4+Math.sin(x*.34)*1.4)
-   g.lineTo(300,102);g.fill()
-  }
-  g.globalAlpha=.6;art(g,1,66,88,135,82);g.globalAlpha=1
-  if(away){
-   g.fillStyle='#437b85';g.fillRect(0,73,300,28)
-   for(let j=0;j<42;j++){g.fillStyle='#ffe6a577';g.fillRect(j*71%300,74+j*13%26,8+j%8,1)}
-  }else{
-   for(let j=0;j<26;j++){
-    g.fillStyle='#fff4cfcc';g.beginPath();g.arc(31+5*j,72+Math.sin(j*.46)*6,3+j*.42,0,7);g.fill()
-   }
-  }
-  // Game sprite helpers use the main canvas. Copy just the vignette and
-  // restore the world immediately, without retaining a second animation loop.
-  c.save();c.beginPath();c.rect(0,0,128,104);c.clip();c.clearRect(0,0,128,104)
-  if(away)drawRaft({...r,px:200,py:0},pt(64,83),0,true)
-  heroSprite({...r,x:64,y:away?61:49,face:1,walk:0})
-  c.restore();g.drawImage(canvas,0,0,256,208,86,0,128,104);paint()
+  panel.innerHTML='<div class="journeyCard"><small>'+(away?'MOUNT LINGTAI FANGCUN':'THE NIGHT WALK · COMPLETE')+'</small><h2>'+esc(card.title)+'</h2><canvas width="936" height="516" aria-hidden="true"></canvas><p>'+esc(card.caption)+'</p>'+(reward?'<b>'+esc(reward)+'</b>':'')+(away?'':Abilities.card(6))+'<button class="gold" onclick="startFight()">'+(away?'Climb the mountain':'Find Monkey Scout')+'</button></div>'
+  journeyPicture(panel.querySelector('canvas'),r,away)
+  paint()   // again, now without the quest note behind the scroll
   return true
+ }
+ // The painting on the journey card. Wukong is drawn on top in the form the player has now,
+ // on the raft on the way there and on his cloud on the way home. JOURNEY CARD TUNING:
+ const RIDE={
+  raft:{x:486,y:262,size:3.3,sway:3},                              // where his feet stand on the raft, how big he is, how far the sea lifts him
+  farewell:{x:610,y:240,size:3.1,sway:7,cloud:430,back:-62,drop:150}   // the cloud's size, how far its middle lies behind him and below him
+ }
+ function journeyPicture(cv,r,away){
+  const g=cv.getContext('2d'),key=away?'raft':'farewell',at=RIDE[key],im=SeaMemory.image()
+  im.src=spec.TRANSITIONS[away?'departToLingtai':'returnToMountain'].image
+  const frame=ms=>{
+   if(!cv.isConnected){im.src='';return}
+   requestAnimationFrame(frame)
+   if(!im.naturalWidth)return
+   const t=ms/1000,up=Math.sin(t*1.5)*at.sway
+   g.setTransform(1,0,0,1,0,0);g.drawImage(im,0,0,cv.width,cv.height)
+   g.translate(at.x,at.y+(away?0:up))
+   if(!away)AbilityArt.ride(g,at.back,at.drop,at.cloud)
+   g.scale(at.size,at.size)
+   WukongForms.draw(g,{...r,x:0,y:0,time:t,aloft:!away,face:1,walk:0,hit:0,flash:0},formStage,stats?.hp)
+  }
+  requestAnimationFrame(frame)
  }
  // ---- Finding the way: a grid over the map, made once, and again when the back gate opens ----
  const CELL=18,GW=W/CELL,GH=Math.ceil(H/CELL);let grid=null,gridOpen=null
@@ -202,14 +197,6 @@ const lingtai=(()=>{
  }
 
  // ---- Art ----
- // The old sheet is only used for the picture on the journey card now.
- const sheet=SeaMemory.image();sheet.src='art/lingtai.webp'
- function art(g,i,x,y,w,h,flip=false){
-  if(!sheet.naturalWidth)return
-  g.save();g.translate(x,y);if(flip)g.scale(-1,1)
-  g.drawImage(sheet,i%2*768,Math.floor(i/2)*512,768,512,-w/2,-h,w,h)
-  g.restore()
- }
  let pieces=null,sheets=null,began=0
  const cuts=new Map(),loaded=i=>i.complete&&i.naturalWidth>0
  function loadArt(){

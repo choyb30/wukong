@@ -5,7 +5,7 @@ art/opening-wukong-NAME.webp  1400x1260: the first form from art/portrait-awaken
                               paintings they were drawn after, tools/art-src/form-NAME.webp (TALL = how high each stands)
 art/opening-poses.webp        four poses in one row, 900 px each, from art/home-awakening.webp (POSES: row, column)
 art/opening-tick.webp         the brush tick on a picked habit, one ink stroke
-art/opening-scene.webp        the Home Screen's painting at its full size, from art/loading/foothills.webp
+art/opening-scene.webp        the Home Screen's painting at its full size, from art/loading/foothills-2.webp
 Run from the game folder: python3 tools/sharp-wukong.py"""
 import cv2
 import numpy as np
@@ -107,6 +107,6 @@ if __name__ == '__main__':
     for i, (r, c) in enumerate(POSES):
         row.paste(big(sheet.crop((c * 360, r * 360, c * 360 + 360, r * 360 + 360)), 900), (i * 900, 0))
     row.save('art/opening-poses.webp', quality=84, method=6)
-    scene = np.array(Image.open('art/loading/foothills.webp').convert('RGB').crop((0, 425, 1512, 2325)))
+    scene = np.array(Image.open('art/loading/foothills-2.webp').convert('RGB').crop((0, 425, 1512, 2325)))
     soft = cv2.GaussianBlur(scene, (0, 0), 1.2)
     Image.fromarray(cv2.addWeighted(scene, 1.4, soft, -.4, 0)).save('art/opening-scene.webp', quality=80, method=6)

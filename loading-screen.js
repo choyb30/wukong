@@ -24,9 +24,9 @@ const LoadingScreen=(()=>{
  const BAR={
   ravine:{x0:242,x1:1273,y:2332,fill:[0,0,600,50],orn:[0,52,60,60],oy:2327,left:150,right:1365},
   bamboo:{x0:279,x1:1239,y:2440,fill:[0,0,601,60],orn:[0,62,126,70],oy:2436,left:93,right:1420},
-  foothills:{x0:289,x1:1231,y:2370,fill:[0,0,589,62],orn:[0,64,126,66],oy:2369,left:105,right:1408},
-  lingtai:{x0:314,x1:1201,y:2522,fill:[0,0,554,58],orn:[0,60,118,62],oy:2521,left:145,right:1365},
-  frost:{x0:299,x1:1219,y:2327,fill:[0,0,611,63],orn:[0,65,109,156],oy:2294,left:120,right:1392},
+  foothills:{x0:289,x1:1231,y:2370,fill:[0,0,589,62],orn:[0,64,126,66],oy:2369,left:85,right:1408},
+  lingtai:{x0:314,x1:1201,y:2522,fill:[0,0,554,58],orn:[0,60,118,62],oy:2521,left:112,right:1365},
+  frost:{x0:299,x1:1219,y:2327,fill:[0,0,611,63],orn:[0,65,109,156],oy:2294,left:88,right:1392},
   peach:{x0:319,x1:1201,y:2437,fill:[0,0,586,63],orn:[0,65,102,99],oy:2412,left:145,right:1368}
  }
  // Off with ?noloading. Automated tests (navigator.webdriver) drive the game directly,
@@ -36,7 +36,7 @@ const LoadingScreen=(()=>{
  function load(key){
   if(!art[key]){
    const base=SeaMemory.image(),bar=SeaMemory.image()
-   base.src='art/loading/'+key+'.webp';bar.src='art/loading/'+key+'-bar.webp'
+   base.src='art/loading/'+key+'-2.webp';bar.src='art/loading/'+key+'-bar.webp'
    art[key]={base,bar}
   }
   return art[key]

@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 O='art/'
 # The Southern Foothills loading painting without its title and loading bar
-Image.open('art/loading/foothills.webp').convert('RGB').crop((0,425,1512,2325)).resize((1170,1470)).save(O+'home-scene.webp',quality=82)
+Image.open('art/loading/foothills-2.webp').convert('RGB').crop((0,425,1512,2325)).resize((1170,1470)).save(O+'home-scene.webp',quality=82)
 def noise(rng,w,h,sx,sy):
   a=rng.random((max(2,h//sy)+2,max(2,w//sx)+2))
   return np.asarray(Image.fromarray((a*255).astype('uint8')).resize((w,h),Image.BICUBIC)).astype(float)/255-.5
