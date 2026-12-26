@@ -31,8 +31,6 @@ const Abilities=(()=>{
   16:[[4.2,5,6],v=>v+' s'],
   17:[[3,3.75,4.5],v=>v+' s']
  }
- const CLONE_HIT=[.8,.67,.56]          // damage of each hair copy, as a share of his attack: more copies hit a little softer each
- const CLONE_SPOTS=[[-42,0],[42,0],[0,-44],[-74,-26],[74,-26]]   // where the copies stand around him
  // =========================
  // Before this, form and habit count unlocked abilities: [form, habits]. Only used to let older saves keep what they had.
  const BEFORE={5:[1,1],6:[2,3],7:[2,5],8:[3,8],9:[4,12],10:[4,15],11:[2,5],12:[3,8],13:[4,12]}
@@ -79,7 +77,7 @@ const Abilities=(()=>{
  // The next one the story will teach, for the ability picker.
  function next(){const o=LEARN.find(o=>o.how&&!knows(o.k));return o?{name:name(o.k),how:o.how}:null}
  const why=k=>knows(k)?'':at(k)?.how||'a later map'
- return {LEARN,RANK_HABITS,CLONE_SPOTS,knows,why,rank,value,keepOld,sync,name,about,now,nextRank,grows,card,next,
-  get cloneHit(){return CLONE_HIT[rank()]},get list(){return LEARN.map(o=>o.k)}}
+ return {LEARN,RANK_HABITS,knows,why,rank,value,keepOld,sync,name,about,now,nextRank,grows,card,next,
+  get list(){return LEARN.map(o=>o.k)}}
 })()
 window.Abilities=Abilities
