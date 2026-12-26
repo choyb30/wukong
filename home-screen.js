@@ -10,6 +10,19 @@ const HomeScreen=(()=>{
   ['Misty Ravine','Misty Ravine','The tutorial'],
   ['Walk the Underworld','Walk the Underworld','Map 2 so far, nothing is saved']
  ]
+ // AREAS · which painting stands behind him (colours in home-screen.css). It follows the story, not his feet: the main
+ // quest's number, 0 to 9, then the Dragon Palace and the Underworld. Nothing is saved for it.
+ const NAMES={lingtai:'Mount Lingtai',palace:'Dragon Palace',underworld:'The Underworld'}   // the others are Flower-Fruit Mountain
+ const AREAS=['foothills','peach','bamboo','bamboo','bamboo','lingtai','lingtai','lingtai','frost','frost']
+ function area(){
+  const cp=db.checkpoint
+  if(db.under&&(db.wins>0||db.palace?.step>6))return 'underworld'   // looking around there in practice doesn't count
+  if(db.palace?.step||db.palace?.in)return 'palace'
+  if(db.wins>0)return 'frost'          // Havoc is beaten, he is still on the mountain
+  if(!cp||cp.fighter)return 'foothills'
+  return cp.subzone==='lingtai'?'lingtai':AREAS[cp.wave]||'foothills'
+ }
+ const place=()=>{const a=area();if(document.body.dataset.area!==a)document.body.dataset.area=a}
  let open=false
  const el=(tag,cls,html='')=>{const n=document.createElement(tag);n.className=cls;n.innerHTML=html;return n}
 
@@ -21,7 +34,7 @@ const HomeScreen=(()=>{
   const head=el('div','homeTitle'),him=el('div','homeHim'+(formStage===0?' first':'')),go=el('div','homeGo'),more=el('div','homeMore'),mat=el('div','vowMat')
   // The big name is the place he is in. The old text here was the next camp or quest ("Smoldering Foothill"),
   // which read as a wrong place name; the Logbook has the next goal.
-  title.textContent=$('arenaTitle').textContent
+  title.textContent=!freeMode&&!mountainReplay&&NAMES[area()]||$('arenaTitle').textContent
   head.append(title)
   him.innerHTML='<img src="'+(formStage===0?'art/home-wukong.webp':WukongForms.portrait(formStage))+'" alt="'+names[formStage]+'">'
   const first=lines.find(p=>/^Demons/.test(p.textContent)),stat=lines[0]
@@ -71,8 +84,10 @@ const HomeScreen=(()=>{
   clearInterval(opened);later();if(!document.hidden)unroll($('habits'))
  },60)
  const was=menu
- menu=function(){was.apply(this,arguments);dress()}
+ menu=function(){place();was.apply(this,arguments);dress()}
+ const drew=draw
+ draw=function(){place();drew.apply(this,arguments)}
  addEventListener('hashchange',()=>{open=false})
- dress()
- return {dress,unroll}
+ place();dress()
+ return {dress,unroll,area}
 })()

@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Cuts the rucksack and the vest (Google Flow, 2026-12-26) into art/home-pack.webp: two square cells side by side, for the
+Rucksack and Equipment buttons on Today (home-screen.css).
+Run: python3 -I tools/cut-home-pack.py rucksack-from-flow.png (project files, wukong/home-screen)."""
+import sys, os
+import numpy as np
+from PIL import Image
+CELL = 260
+im = np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(np.float32)
+bg = np.median(im[8:24, 20:-20].reshape(-1, 3), axis=0)
+m = np.minimum(im[..., 0], im[..., 2]) - im[..., 1]
+a = 1 - np.clip((m - 14) / (min(bg[0], bg[2]) - bg[1] - 40), 0, 1)
+rgb = np.clip((im - (1 - a[..., None]) * bg) / np.maximum(a[..., None], .05), 0, 255)
+spill = np.maximum(0, np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1])
+rgb[..., 0] -= spill * .8; rgb[..., 2] -= spill
+a = np.clip((a - .15) / .8, 0, 1)
+rgba = np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8)
+out = Image.new('RGBA', (CELL * 2, CELL))
+for n, (x0, y0, x1, y1) in enumerate([(80, 25, 440, 392), (125, 412, 420, 785)]):
+    p = Image.fromarray(rgba[y0:y1, x0:x1]); p = p.crop(p.getchannel('A').point(lambda v: 255 * (v > 90)).getbbox())
+    k = min((CELL - 6) / p.width, (CELL - 6) / p.height)
+    p = p.convert('RGBa').resize((round(p.width * k), round(p.height * k)), Image.LANCZOS).convert('RGBA')
+    out.paste(p, (n * CELL + (CELL - p.width) // 2, CELL - 3 - p.height))
+out.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art', 'home-pack.webp'), quality=90, method=6)

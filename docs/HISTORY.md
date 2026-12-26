@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v137 · Home Screen follows the story (2026-12-26)
+Six new paintings (Peach Valley, Bamboo Gorge, snow, Mount Lingtai, Dragon Palace, Underworld), Flow; the old one stays for the foothills. Each has its own page colour. Wukong stands in the middle on Today and Game. The Game tab says Mount Lingtai, Dragon Palace or The Underworld there. Satchel is called Rucksack; rucksack and equipment pictures repainted in Wukong's style.
+
 ## v136: the bell shrine near camp 3 (2026-12-26)
 The shrine of Three echoes was the old corner-on picture with a code-drawn bell rack in front of it. It is now one painted shrine with the three bells hanging inside, a yard and a path to the road. Ribbons, candles and incense appear once the bells are rung in the right order. The riddle and its reward are unchanged.
 

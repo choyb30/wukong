@@ -4,6 +4,7 @@
 body{
  --hs-ground:#3f5b3c;--hs-ink:#2b1d14;--hs-on:#f3e6c8;--hs-soft:#e0d3b0;--hs-red:#b3261e;
  --hs-brown:#b8743a;--hs-slip:#2b1d14;--hs-slipsoft:#5b3f1f;--hs-cord:#b8743a;
+ --hs-pic:url(art/home-scene.webp);--hs-haze:247 227 184;   /* the painting behind him, and the light over it */
  --hs-scene:384px;        /* height of the painting on Today */
  --hs-him:206px;          /* Wukong on Today */
  --hs-name:22px;          /* names on the bamboo slips, in the title font */
@@ -11,6 +12,14 @@ body{
  --hs-unroll:.85s;        /* how long the bamboo takes to unroll when the page opens */
  --hs-wide:560px;         /* widest the vows get on a big screen */
  --hs-title:'Wukong Wei',Georgia,serif;--hs-text:'Loadout Sans',system-ui,sans-serif}
+/* One painting per area of the story; home-screen.js picks it (AREAS). The ground is the colour of the whole page
+   below the painting: keep it dark enough for the cream words. */
+body[data-area=peach]{--hs-pic:url(art/home-scene-peach.webp);--hs-haze:246 238 220;--hs-ground:#6b4a4a}
+body[data-area=bamboo]{--hs-pic:url(art/home-scene-bamboo.webp);--hs-haze:243 236 220;--hs-ground:#2f5344}
+body[data-area=lingtai]{--hs-pic:url(art/home-scene-lingtai.webp);--hs-haze:243 230 200;--hs-ground:#5a4f36}
+body[data-area=frost]{--hs-pic:url(art/home-scene-frost.webp);--hs-haze:249 244 229;--hs-ground:#43566a}
+body[data-area=palace]{--hs-pic:url(art/home-scene-palace.webp);--hs-haze:240 239 224;--hs-ground:#1f5a62}
+body[data-area=underworld]{--hs-pic:url(art/home-scene-underworld.webp);--hs-haze:225 221 230;--hs-ground:#45405a}
 
 /* Header and tabs: words, no boxes */
 body:not(.playing),body:not(.playing):has(#today:not([hidden])){background:var(--hs-ground);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
@@ -43,9 +52,9 @@ body #today:not([hidden]){display:flex;flex-direction:column;color:var(--hs-on);
 #today :is(#hero,#wallet,#cultivation)::before,#today :is(#hero,#wallet,#cultivation)::after{display:none}
 #today button{font-family:var(--hs-text)}
 #today #hero{position:relative;overflow:visible;display:block;width:100%;padding:var(--hs-scene) 0 0;text-align:left}
-#today #hero::before{display:block;content:"";position:absolute;inset:calc(0px - env(safe-area-inset-top,0px)) 0 auto;width:auto;height:calc(var(--hs-scene) + env(safe-area-inset-top,0px));opacity:1;background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),radial-gradient(ellipse 250px 200px at calc(max(0px,50% - 280px) + 70px) 130px,#f7e3b8e0,#f7e3b8a0 45%,transparent),linear-gradient(#f7e3b8e6,transparent 62%),url(art/home-scene.webp) 50% 0/cover}
+#today #hero::before{display:block;content:"";position:absolute;inset:calc(0px - env(safe-area-inset-top,0px)) 0 auto;width:auto;height:calc(var(--hs-scene) + env(safe-area-inset-top,0px));opacity:1;background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),radial-gradient(ellipse 250px 200px at calc(max(0px,50% - 280px) + 70px) 130px,rgb(var(--hs-haze)/.88),rgb(var(--hs-haze)/.63) 45%,transparent),linear-gradient(rgb(var(--hs-haze)/.9),transparent 62%),var(--hs-pic) 50% 0/cover}
 #today #hero[data-band=tight]{border:0;box-shadow:none}
-#today #hero[data-band=tight]::before{background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),linear-gradient(#f7d3a8e6,#7a1c1470 70%),url(art/home-scene.webp) 50% 0/cover}
+#today #hero[data-band=tight]::before{background:linear-gradient(transparent calc(100% - 70px),var(--hs-ground)),linear-gradient(#f7d3a8e6,#7a1c1470 70%),var(--hs-pic) 50% 0/cover}
 #today .homeTitle{position:absolute;z-index:2;top:74px;left:max(18px,calc(50% - 262px));width:auto;right:18px;color:var(--hs-ink)}
 #today .homeTitle h1{font:400 43px/1.02 var(--hs-title);margin:0;color:inherit}
 #today #hero .homeTitle p{margin:6px 0 0;color:inherit;font:500 17px/1.3 var(--hs-text)}
@@ -54,7 +63,7 @@ body #today:not([hidden]){display:flex;flex-direction:column;color:var(--hs-on);
 #today .homeTitle progress::-webkit-progress-value{background:var(--hs-brown);border-radius:0}
 #today .homeTitle progress::-moz-progress-bar{background:var(--hs-brown)}
 #today .homeTitle button{display:block;margin:0;padding:0;min-height:44px;background:none;border:0;box-shadow:none;color:inherit;font-weight:700;font-size:17px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-#today #hero .orbit{position:absolute;z-index:1;display:block;top:calc(var(--hs-scene) - var(--hs-him) - 4px);left:calc(50% - 86px);width:var(--hs-him);height:var(--hs-him);margin:0;border:0;border-radius:0;background:none;box-shadow:none}
+#today #hero .orbit{position:absolute;z-index:1;display:block;top:calc(var(--hs-scene) - var(--hs-him) - 4px);left:calc(50% - var(--hs-him)*var(--mid,.55));width:var(--hs-him);height:var(--hs-him);margin:0;border:0;border-radius:0;background:none;box-shadow:none}
 #today #hero .orbit::before,.homeHim::before{content:"";position:absolute;z-index:0;left:22%;top:auto;right:auto;inset-block-start:auto;margin:0;transform:none;animation:none;border:0;box-shadow:none;width:58%;bottom:-1%;height:11%;border-radius:50%;background:radial-gradient(#070a03e0,#070a0380 45%,transparent 72%)}
 #today #hero .orbit::after{display:none}
 #today #hero .orbit>img{position:relative;z-index:1;display:block;width:100%;height:100%;max-width:none;object-fit:contain;filter:sepia(.14) brightness(.96)}
@@ -170,13 +179,13 @@ body #today #homeScroll #wallet{display:contents}
 #homeScroll button.tag,#today #homeScroll #vowScrollTrigger{position:relative;cursor:pointer}
 #homeScroll button.tag::after,#today #homeScroll #vowScrollTrigger::after{content:"";position:absolute;inset:-17px -13px}      /* 44 px for a finger */
 #homeScroll button:active{transform:scale(.97)}
-/* Satchel and Equipment, side by side */
+/* Rucksack and Equipment, side by side */
 #homeScroll :is(#packToday,#gearSummary){order:2;grid-column:auto;margin-top:18px!important}
 body #today #homeScroll #packToday{margin:18px 0 0 11cqw!important;width:39cqw!important;justify-self:start}body #today #homeScroll #gearSummary{margin-left:0!important;margin-bottom:0!important;border:0;align-self:start;display:block;padding:0;min-height:0}
 #homeScroll:has(#packToday[hidden]) #gearSummary{grid-column:1/-1;margin-left:11cqw!important}
 body #today #homeScroll #packToday:not([hidden]),body #today #homeScroll #gearSummary button{display:grid;justify-items:center;align-content:start;gap:4px;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
-#homeScroll :is(#packToday,#gearSummary) i{display:block;width:74px;height:74px;margin:0;background:url(art/satchel.webp) 0 100%/400% 400%;filter:drop-shadow(0 2px 2px #33200f55)}
-#homeScroll #gearSummary i.vest{background-position:100% 66.667%}
+#homeScroll :is(#packToday,#gearSummary) i{display:block;width:74px;height:74px;margin:0;background:url(art/home-pack.webp) 0 0/200% 100%;filter:drop-shadow(0 2px 2px #33200f55)}
+#homeScroll #gearSummary i.vest{background-position:100% 0}
 #homeScroll #gearSummary small,#homeScroll #packToday small{letter-spacing:0;text-transform:none;font:500 15px/1.25 var(--hs-text);color:var(--soft);text-align:center;text-wrap:balance}
 body #today #homeScroll #packToday[hidden]{display:none}
 /* One row each: copper, sleep, streak */
@@ -206,15 +215,16 @@ body #today #homeScroll #health button{width:100%!important;max-width:none;margi
 
 /* Game: the same painting, full screen */
 #panel:has(#idleSpace){position:fixed;z-index:3;inset:0;display:block;padding:0;overflow:hidden;text-align:left;text-shadow:none;border-radius:0;
- background:linear-gradient(#f7e3b8e6,transparent 36%,transparent 58%,var(--hs-ground) 92%),url(art/home-scene.webp) 56% 0/cover;
+ background:linear-gradient(rgb(var(--hs-haze)/.9),transparent 36%,transparent 48%,var(--hs-ground) 82%),var(--hs-pic) 50% 0/cover;
  color:var(--hs-on);font:500 17px/1.3 var(--hs-text)}
 body:has(#idleSpace) #game{position:static}
 #panel #idleSpace{display:none}
 #panel:has(#idleSpace) .homeTitle{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 80px);left:max(18px,calc(50% - 262px));right:18px;color:var(--hs-ink)}
 #panel:has(#idleSpace) .homeTitle h2{margin:0;font:400 clamp(38px,12.6vw,52px)/.98 var(--hs-title);color:inherit;max-width:9em;text-wrap:balance}
 #panel:has(#idleSpace) .homeTitle p{margin:5px 0 0;font:500 17px/1.3 var(--hs-text);color:inherit}
-.homeHim{position:absolute;z-index:1;--s:min(270px,31dvh);width:var(--s);height:var(--s);left:calc(50% - var(--s)*.47);bottom:calc(env(safe-area-inset-bottom,0px) + 196px)}
+.homeHim{position:absolute;z-index:1;--s:min(270px,31dvh);width:var(--s);height:var(--s);left:calc(50% - var(--s)*var(--mid,.55));bottom:calc(env(safe-area-inset-bottom,0px) + 196px)}
 .homeHim img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;filter:sepia(.14) brightness(.96)}
+.homeHim.first{--mid:.52}
 .homeHim.first img{filter:none}
 #panel .homeGo{position:absolute;z-index:2;left:max(18px,calc(50% - 220px));right:max(18px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 #panel:has(#idleSpace) .homeGo p{margin:0 0 8px;text-align:center;font:500 17px/1.3 var(--hs-text);color:var(--hs-on);text-shadow:0 1px 4px #000c}
