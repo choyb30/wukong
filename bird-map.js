@@ -158,6 +158,8 @@ const BirdMap=(()=>{
   const height=side/ratio,left=b.x+(b.width-side)/2,top=b.y+(b.height-height)/2
   const scale=side/scope.w,px=x=>left+(x-scope.x)*scale,py=y=>top+(y-scope.y)*scale
   const project=o=>[px(o.x),py(o.y)]
+  // A mark near the edge moves in a little, or the frame cuts it in half.
+  const pin=(o,q=8)=>{const [x,y]=project(o);return [Math.max(left+q,Math.min(left+side-q,x)),Math.max(top+q,Math.min(top+height-q,y))]}
   const hero={x:r.px,y:r.py},q=mission(r),goal=r.localGoal||q.point
   const f=r.fighter||db.fighter||Fighter.normalize()
   const ready=r.fighter&&Fighter.ready(f),here=inside(hero,scope),onMap=inside(goal,scope)
@@ -203,7 +205,7 @@ const BirdMap=(()=>{
     ...(w.mapSites||[]).filter(t=>SITE_NAMES[t.id]).map(t=>({...at(t.pos),name:SITE_NAMES[t.id]})),...places.flatMap(f=>f(r))]
     for(const o of sites){
     if(!isSeen(o)&&!o.done||!inside(o,scope))continue
-    const [x,y]=project(o)
+    const [x,y]=pin(o)
     circle(x,y,5,ink);circle(x,y,3.4,o.done?mint:o.camp?'#ff7f6b':gold)
     keep(x,y,5);names.push({...o,x,y,col:o.done?mint:o.camp?'#ffc2b5':'#fff4da'})
    }
@@ -214,16 +216,16 @@ const BirdMap=(()=>{
    if(y+30<top+height)label(x,y+19,'Campfire',side>490?13:11)
    circle(x,y,4,ink);circle(x,y,2.5,'#ff9b43')
   }
-  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)&&!(scope===near&&SITE_NAMES[t.id])){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
+  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)&&!(scope===near&&SITE_NAMES[t.id])){circle(...pin(t.pos),4,'#993923');circle(...pin(t.pos),2,gold)}
   for(const o of r.stops||[])if(!has(o.id)&&inside(o,scope)&&(isSeen(o)||o===r.pin)){
-   const [x,y]=project(o)
+   const [x,y]=pin(o)
    circle(x,y,4,ink);circle(x,y,2.5,mint)
    if(o===r.pin){c.lineWidth=2;circle(x,y,8,mint,true)}
    keep(x,y,4)
   }
   for(const t of w.secrets)if(r.collected.includes(t.id)&&inside(t,scope))label(...project(t),'★',11,gold)
   for(const t of r.land.shrines)if(inside(t,scope)&&(isSeen(t)||r.collected.includes(t.id))){
-   const [x,y]=project(t)
+   const [x,y]=pin(t,12)
    shrines.push({x,y,t});keep(x,y,11)
    if(PRAYER_NAMES[t.id])names.push({x,y,name:PRAYER_NAMES[t.id],col:r.collected.includes(t.id)?mint:'#fff4da'})
    circle(x,y,9,ink);c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
