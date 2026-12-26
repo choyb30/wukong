@@ -37,6 +37,41 @@ const WukongForms=(()=>{
   warrior:{"walk0":[1389,0,201,262,128.0,264.0],"walk1":[914,0,173,266,120.0,265.0],"walk2":[938,274,205,260,127.0,262.0],"walk3":[776,274,160,261,117.0,260.0],"walkdown0":[0,0,150,272,90.0,271.0],"walkdown1":[152,0,152,272,90.0,271.0],"walkdown2":[306,0,155,272,91.0,271.0],"walkdown3":[463,0,156,272,93.0,271.0],"walkup0":[621,0,142,268,70.0,267.0],"walkup1":[1089,0,144,266,70.0,267.0],"walkup2":[765,0,147,268,68.0,267.0],"walkup3":[1235,0,152,266,69.0,267.0],"walkdownright0":[343,800,187,255,116.0,256.0],"walkdownright1":[167,800,174,256,112.0,256.0],"walkdownright2":[812,800,190,253,120.0,255.0],"walkdownright3":[0,800,165,257,112.0,255.0],"walkupright0":[717,538,154,259,90.0,257.0],"walkupright1":[1145,274,152,260,92.0,258.0],"walkupright2":[873,538,145,258,85.0,257.0],"walkupright3":[1299,274,152,260,92.0,258.0],"idle0":[1453,274,140,260,87.0,259.0],"idle1":[0,538,144,260,90.0,259.0],"idle2":[146,538,143,260,89.0,259.0],"idle3":[291,538,140,260,87.0,259.0],"run0":[814,1314,207,248,129.0,249.0],"run1":[1122,1059,207,250,130.0,249.0],"run2":[1233,1314,212,247,135.0,248.0],"run3":[402,1314,202,249,126.0,248.0],"rundown0":[0,274,146,262,82.0,261.0],"rundown1":[148,274,146,262,77.0,261.0],"rundown2":[296,274,144,262,64.0,261.0],"rundown3":[442,274,147,262,83.0,261.0],"runup0":[532,800,144,254,81.0,253.0],"runup1":[192,1059,139,251,61.0,253.0],"runup2":[678,800,132,254,63.0,253.0],"runup3":[333,1059,145,251,66.0,253.0],"rundownright0":[1023,1314,208,248,126.0,249.0],"rundownright1":[480,1059,197,251,120.0,251.0],"rundownright2":[0,1566,209,247,129.0,249.0],"rundownright3":[1004,800,196,253,120.0,251.0],"runupright0":[679,1059,202,251,119.0,257.0],"runupright1":[1020,538,178,258,99.0,256.0],"runupright2":[1331,1059,197,250,117.0,256.0],"runupright3":[1200,538,181,258,105.0,256.0],"hit0":[211,1566,193,243,108.0,242.0],"hit1":[606,1314,206,249,106.0,248.0],"hit2":[0,1314,160,250,109.0,249.0],"hit3":[1383,538,184,258,111.0,257.0],"ready0":[1202,800,192,253,117.0,252.0],"jab1":[162,1314,238,250,121.0,249.0],"hook":[883,1059,237,251,127.0,251.0],"jab0":[1396,800,189,253,118.0,252.0],"attack0":[406,1566,216,225,125.0,224.0],"attack1":[591,274,183,262,118.0,265.0],"attack2":[1055,1566,210,188,135.0,188.0],"attack3":[0,1059,190,253,116.0,252.0],"fall0":[624,1566,247,219,118.0,218.0],"fall1":[873,1566,180,204,125.0,202.0],"fall2":[1267,1566,237,167,135.0,165.0],"fall3":[0,1815,267,104,145.0,102.0],"stone":[433,538,140,260,87.0,259.0],"ghost":[575,538,140,260,87.0,259.0],"ready1":[1396,800,189,253,118.0,252.0]},
   monkeyking:{"walk0":[191,1313,194,254,113.0,255.0],"walk1":[626,533,168,259,109.0,257.0],"walk2":[387,1313,198,254,115.0,255.0],"walk3":[796,533,170,259,113.0,258.0],"walkdown0":[334,0,167,265,92.0,264.0],"walkdown1":[0,0,167,266,90.0,265.0],"walkdown2":[169,0,163,266,78.0,265.0],"walkdown3":[503,0,168,265,81.0,264.0],"walkup0":[639,268,160,261,71.0,260.0],"walkup1":[1311,533,152,258,89.0,261.0],"walkup2":[476,268,161,262,95.0,261.0],"walkup3":[0,533,151,260,87.0,261.0],"walkdownright0":[793,1055,194,255,113.0,256.0],"walkdownright1":[968,533,169,259,109.0,258.0],"walkdownright2":[989,1055,198,255,116.0,256.0],"walkdownright3":[1139,533,170,259,113.0,259.0],"walkupright0":[801,268,168,261,91.0,259.0],"walkupright1":[153,533,153,260,89.0,260.0],"walkupright2":[971,268,167,261,93.0,260.0],"walkupright3":[308,533,152,260,88.0,260.0],"idle0":[828,0,147,263,87.0,262.0],"idle1":[977,0,146,263,86.0,262.0],"idle2":[673,0,153,264,92.0,263.0],"idle3":[1125,0,147,263,87.0,262.0],"run0":[636,1570,205,248,119.0,252.0],"run1":[0,1055,183,256,112.0,255.0],"run2":[423,1570,211,249,120.0,253.0],"run3":[183,795,183,257,117.0,256.0],"rundown0":[1140,268,176,261,94.0,262.0],"rundown1":[1274,0,174,263,93.0,262.0],"rundown2":[1318,268,171,261,82.0,262.0],"rundown3":[0,268,176,263,85.0,262.0],"runup0":[368,795,159,257,72.0,256.0],"runup1":[529,795,153,257,88.0,257.0],"runup2":[462,533,162,260,96.0,258.0],"runup3":[684,795,155,257,88.0,257.0],"rundownright0":[1145,1313,210,251,119.0,252.0],"rundownright1":[217,1570,204,250,117.0,250.0],"rundownright2":[1357,1313,212,251,124.0,252.0],"rundownright3":[587,1313,198,253,120.0,252.0],"runupright0":[943,1313,200,252,107.0,256.0],"runupright1":[841,795,181,257,95.0,256.0],"runupright2":[1189,1055,197,255,108.0,256.0],"runupright3":[1024,795,184,257,99.0,256.0],"hit0":[843,1570,199,248,98.0,247.0],"hit1":[0,1570,215,251,102.0,250.0],"hit2":[787,1313,154,253,93.0,252.0],"hit3":[0,795,181,258,102.0,257.0],"ready0":[1388,1055,192,255,116.0,254.0],"jab1":[185,1055,239,256,118.0,255.0],"hook":[1210,795,225,257,116.0,257.0],"jab0":[0,1313,189,255,113.0,254.0],"attack0":[1044,1570,206,246,115.0,244.0],"attack1":[426,1055,185,256,114.0,265.0],"attack2":[0,1823,205,213,118.0,212.0],"attack3":[613,1055,178,256,101.0,255.0],"fall0":[1252,1570,249,224,116.0,223.0],"fall1":[207,1823,184,206,122.0,205.0],"fall2":[393,1823,231,162,130.0,160.0],"fall3":[626,1823,267,112,140.0,110.0],"stone":[178,268,147,263,87.0,262.0],"ghost":[327,268,147,263,87.0,262.0],"ready1":[0,1313,189,255,113.0,254.0]},
  }
+ // ===== HITTING ON THE MOVE =====
+ // The attack pictures stand still, so while he moves their legs are swapped for the legs of his side walk.
+ // The seam lies under the hem of his skirt. belt = middle of his belt in each picture, from his feet, in the
+ // pixels of the art: first the four walking pictures, then every attack picture. s_ = the staff sheet.
+ const LEGS_ART={
+  infant:{walk:[[5,-130],[7,-135],[10,-130],[3,-135]],jab0:[8,-125],jab1:[-2,-122],hook:[-4,-124],attack3:[5,-118],s_coil:[8,-107],s_half:[10,-107],s_thrust:[18,-110],s_sw1:[12,-100],s_sw2:[-2,-115],s_sw3:[0,-111],s_sm1:[0,-112],s_sm2:[0,-107],s_sm3:[5,-105],s_up:[-10,-124]},
+  disciple:{walk:[[5,-130],[7,-135],[10,-130],[3,-135]],jab0:[8,-125],jab1:[0,-122],hook:[-2,-125],attack3:[5,-122],s_coil:[5,-106],s_half:[5,-108],s_thrust:[15,-110],s_sw1:[12,-99],s_sw2:[-2,-115],s_sw3:[-2,-110],s_sm1:[0,-111],s_sm2:[0,-106],s_sm3:[0,-102],s_up:[-10,-123]},
+  warrior:{walk:[[8,-120],[13,-120],[15,-122],[15,-122]],jab0:[8,-119],jab1:[3,-117],hook:[10,-117],attack3:[5,-117],s_coil:[8,-101],s_half:[10,-105],s_thrust:[20,-107],s_sw1:[10,-99],s_sw2:[2,-113],s_sw3:[5,-108],s_sm1:[0,-111],s_sm2:[4,-107],s_sm3:[6,-105],s_up:[-8,-122]},
+  monkeyking:{walk:[[20,-122],[18,-123],[18,-123],[20,-123]],jab0:[18,-118],jab1:[15,-120],hook:[10,-120],attack3:[22,-118],s_coil:[22,-107],s_half:[18,-111],s_thrust:[28,-113],s_sw1:[18,-99],s_sw2:[10,-117],s_sw3:[10,-111],s_sm1:[8,-113],s_sm2:[10,-106],s_sm3:[15,-107],s_up:[-2,-124]},
+  awakening:{walk:[[5,-64],[8,-70],[5,-67],[-5,-72]],s_coil:[-2,-75],s_half:[15,-82],s_thrust:[10,-80],s_sw1:[13,-75],s_sw2:[0,-83],s_sw3:[5,-80],s_sm1:[0,-80],s_sm2:[-3,-80],s_sm3:[5,-78],s_up:[-10,-95]},
+ }
+ const HEM=[[30,26,30],[44,28,46],[48,30,46],[42,26,46],[50,30,46]]   // his skirt, from the middle: how wide to the left, to the right, and how far down the hem is
+ // How far below the belt the attack picture still counts behind his back: his cape and the Warrior's tail do, the tail
+ // of the others does not (it comes with the legs). One number per form, then the pictures that differ.
+ const LEFT_LOW=[8,4,4,24,34],LEFT_ODD=[{},{hook:-6},{hook:-8},{},{hook:24,s_coil:26,s_half:25,s_thrust:27,s_sw1:[17,-4],s_sm2:20,s_sm3:20,s_up:46}]
+ const STAND_IN={attack0:'jab0',s_guard:'s_half',s_sw4:'s_sw3',s_sm4:'s_sw3'}         // pictures whose arms hang over his legs: these take their place on the move
+ const legPicture=legs=>((Math.floor(legs/(Math.PI/2))%4)+4)%4
+ // How far the attack picture moves so that its belt sits on the walking legs, or null when it can't.
+ function hipShift(form,key,legs){
+  const art=LEGS_ART[names[form]],at=art[key],k=HEIGHT[form]/packed[form];if(!at||!sheet(form))return null
+  const hip=art.walk[legPicture(legs)];return [(hip[0]-at[0])*k,(hip[1]-at[1])*k]
+ }
+ // Picture `key` with walking legs, or false when it has none. torso() draws the whole attack picture.
+ function onTheMove(ctx,form,key,legs,torso){
+  const art=LEGS_ART[names[form]],at=art[key];if(!at||!sheet(form))return false
+  const i=legPicture(legs),hip=art.walk[i],k=HEIGHT[form]/packed[form],[w,v,h]=HEM[form]
+  const [low,near=low]=[].concat(LEFT_ODD[form][key]??(form===3&&key.startsWith('s_')&&key!=='s_up'?8:LEFT_LOW[form]))
+  const cut=(list,x,y)=>{ctx.beginPath();list.forEach(([a,b],j)=>ctx[j?'lineTo':'moveTo']((x+a)*k,(y+b)*k));ctx.closePath();ctx.clip()}
+  ctx.save();cut([[-300,h-10],[-w+8,h-10],[-w+8,12],[v-8,12],[v-8,h+8],[300,h+8],[300,300],[-300,300]],...hip)
+  frame(ctx,form,(form?'walk':'run')+i);ctx.restore()
+  ctx.save();ctx.translate(...hipShift(form,key,legs))
+  cut([[-300,-400],[400,-400],[400,4],[v+4,6],[v,h-14],[v-8,h],[-w-4,h],[-w-4,near],[-120,low],[-300,low]],...at)
+  torso();ctx.restore()
+  return true
+ }
  const sheets=[],idleSince=new WeakMap()
  function sheet(form){
   if(!sheets[form]){
@@ -138,6 +173,7 @@ const WukongForms=(()=>{
    if(has(form,'hook'))return q>PUNCH_AT[0]&&q<PUNCH_AT[1]?{key:r.hand<0?'hook':'jab1',x:LUNGE[form]}:{key:'jab0',x:q<.5?0:LUNGE[form]*.4}
    return {key:'attack'+(q<a?0:q<b?1:q<d?2:3),x:3*Math.sin(q*Math.PI)}
   }
+  if(form&&r.legs&&(r.time||0)<(r.hitUntil||0)&&!r.hitAnim)return {key:'jab0'}   // between two hits on the move: fists up
   if(r.hitAnim){
    const q=r.hitAnim.t/r.hitAnim.dur
    return {key:'hit'+(q<.3?0:q<.62?1:q<.85?2:3)}
@@ -232,8 +268,10 @@ const WukongForms=(()=>{
    shade(ctx,form)
    if(p===armed)ctx.scale(r.face||1,1)
    else if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
+   const legs=form&&!r.travel&&!r.dodge&&!r.punch?.heavy&&!(r.charging>0)&&!r.qiCast&&!r.hitAnim&&r.legs||0
    const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);
     if(p===armed)return StaffMoves.frame(ctx,form,p)
+    if(legs&&!armed){const key=STAND_IN[p.key]||p.key;if(onTheMove(ctx,form,key,legs,()=>frame(ctx,form,key)))return}
     const top=armed&&StaffMoves.onTop(r,form)
     if(armed&&!top)StaffMoves.slung(ctx,form)
     const carry=!armed&&window.StaffMoves?.carries(r)&&(p.run?'dash'+p.run.join('-'):p.key)   // the staff in his hand on the map
@@ -270,6 +308,6 @@ const WukongForms=(()=>{
  const face=form=>'art/face-'+names[form]+'.webp'   // still picture for the small round frames
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
- return {pose,draw,drawSea,statue,sheet,portrait,face,HEIGHT,packed,running,stepsTaken}
+ return {pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,face,HEIGHT,packed,running,stepsTaken}
 })()
 window.WukongForms=WukongForms
