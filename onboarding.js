@@ -36,7 +36,7 @@
 #wukongGuide .wgList~.wgFoot{margin-top:auto}
 #wukongGuide .wgHero~.wgFoot{margin-top:0}   /* the page does not jump when the button comes */
 #wukongGuide .wgFoot .wgLink{color:var(--hs-on)}
-#wukongGuide .wgMain{display:block;width:100%;height:78px;padding:3px 8px 0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;color:var(--hs-on);font:400 29px/1 var(--hs-title)}
+#wukongGuide .wgMain{display:block;width:100%;height:78px;padding:3px 8px 0;background:url(art/red-brush.webp) center/100% 100% no-repeat;color:var(--hs-on);font:400 29px/1 var(--hs-title)}
 #wukongGuide .wgMain:active{transform:scale(.98)}
 #wukongGuide .wgMain:disabled{background:none;color:var(--hs-on);opacity:1;cursor:default}
 

@@ -843,7 +843,7 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 #loadout .loActions{position:relative;display:flex;justify-content:space-between;margin-top:calc(1*var(--u))}
 #loadout .loActions button{display:grid;place-items:center;width:calc(39.4*var(--u));height:max(44px,calc(10.3*var(--u)));background:center/100% 100%;text-align:center;font-size:calc(4.1*var(--u));font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
 #loadout .loActions button:active{transform:translateY(1px)}
-#loadout .loActions .loAttune{background-image:url(art/loadout-ui/attune.webp)}
+#loadout .loActions .loAttune{background-image:url(art/red-brush.webp)}
 #loadout .loActions .loClose{background-image:url(art/loadout-ui/close.webp)}
 #loadout .loAttune span{color:#fdf0cd;text-shadow:0 1px 2px #4c0e07}
 #loadout .loClose span{color:var(--ink)}

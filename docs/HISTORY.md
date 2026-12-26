@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v140 · The red button is Hayden's own brush stroke (2026-12-26)
+art/red-brush.webp, cut from the drawing by tools/cut-red-brush.py, took the place of loadout-ui/attune.webp on every main button.
+
 ## v139 · New foothills painting on the Home Screen (2026-12-26)
 The first painting matches the other six now: lighter, thin outlines, open sky (art/home-scene-foothills.webp, tools/make-home-areas.py). `--hs-x` = which part of its width the Game tab shows. The old art/home-scene.webp is only the source for the hanging scroll (tools/make-home-hang.py).
 

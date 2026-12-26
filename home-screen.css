@@ -240,7 +240,7 @@ body:has(#idleSpace) #game{position:static}
 .homeHim.first img{filter:none}
 #panel .homeGo{position:absolute;z-index:2;left:max(18px,calc(50% - 220px));right:max(18px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 #panel:has(#idleSpace) .homeGo p{margin:0 0 8px;text-align:center;font:500 17px/1.3 var(--hs-text);color:var(--hs-on);text-shadow:0 1px 4px #000c}
-#panel .homeGo .gold{display:block;width:100%;max-width:none;height:78px;margin:0;padding:3px 8px 0;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;font:400 30px/1 var(--hs-title);color:var(--hs-on);text-shadow:none}
+#panel .homeGo .gold{display:block;width:100%;max-width:none;height:78px;margin:0;padding:3px 8px 0;border:0;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;box-shadow:none;font:400 30px/1 var(--hs-title);color:var(--hs-on);text-shadow:none}
 #panel .homeMore{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 7px calc(env(safe-area-inset-bottom,0px) + 8px);max-height:100%;overflow:auto}
 #panel .homeMore .vowMat{display:none;position:relative;max-width:var(--hs-wide);margin:0 auto}
 #panel .homeMore.open{padding-top:50px;background:linear-gradient(transparent,var(--hs-ground) 50px)}
@@ -284,5 +284,5 @@ body:has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{bottom:calc(env(safe-a
 body:not(.playing):not(:has(#idleSpace)) #game:not([hidden]){padding-top:76px;width:94%}
 body:not(.playing) #game .row h2#arenaTitle{font:400 25px/1.1 var(--hs-title);color:var(--hs-on);text-shadow:none}
 body:not(.playing) #panel:not(:has(#idleSpace,.campCard,.journeyCard,.vgCard))>h2{font:400 34px/1.05 var(--hs-title)}
-body:not(.playing) #panel:not(:has(#idleSpace,.campCard,.journeyCard,.vgCard))>.gold{min-width:220px;min-height:62px;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;color:var(--hs-on);font:400 25px/1 var(--hs-title);text-shadow:none}
+body:not(.playing) #panel:not(:has(#idleSpace,.campCard,.journeyCard,.vgCard))>.gold{min-width:220px;min-height:62px;border:0;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;box-shadow:none;color:var(--hs-on);font:400 25px/1 var(--hs-title);text-shadow:none}
 #today #notice b{color:inherit}

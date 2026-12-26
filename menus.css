@@ -43,7 +43,7 @@ body dialog:not(#satchel):not(#_) :is(.setGroup,.hpCard,.codexCard,.codexMeta,.c
 
 /* Buttons: bamboo for words, the red plaque for the main one, a red stamp to close */
 body dialog:not(#satchel):not(#_) button:not(.gold,[aria-label=Close],.evoRow,.vdClose),#vowSheet#vowSheet button:not(.gold,.vowLink,.vowPillars button,.vowSeg button,.vowDays button),#vowScrollSheet#vowScrollSheet .vsNav button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:46px;min-height:0;margin:10px auto 0;padding:0 4px 0 8px;border:solid transparent;border-width:14px 17px 14px 19px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/14px 17px 14px 19px;border-radius:0;background:none;box-shadow:none;font:400 18px/1 var(--hs-title);letter-spacing:0;color:var(--mn-ink);text-shadow:0 1px 0 #fbe8b8;white-space:nowrap;text-decoration:none;cursor:pointer}
-body dialog:not(#satchel):not(#_) button.gold,#vowSheet#vowSheet button.gold{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:62px;min-height:0;margin:14px auto 0;padding:2px 8px 0;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;font:400 22px/1 var(--hs-title);letter-spacing:0;color:var(--hs-on);text-shadow:none;cursor:pointer}
+body dialog:not(#satchel):not(#_) button.gold,#vowSheet#vowSheet button.gold{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:62px;min-height:0;margin:14px auto 0;padding:2px 8px 0;border:0;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;box-shadow:none;font:400 22px/1 var(--hs-title);letter-spacing:0;color:var(--hs-on);text-shadow:none;cursor:pointer}
 body :is(dialog:not(#satchel):not(#_),#vowSheet#vowSheet) button:active{transform:scale(.98)}
 body :is(dialog:not(#satchel):not(#_),#vowSheet#vowSheet) button:disabled{opacity:.5;cursor:default}
 body dialog:not(#satchel):not(#_) button:focus-visible,#vowSheet#vowSheet button:focus-visible{outline:2px solid var(--mn-pick);outline-offset:2px}
@@ -189,7 +189,7 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 #logbook#logbook .lbQuote i{background-color:#c9a978;box-shadow:0 0 0 2px var(--mn-ink)}
 #logbook#logbook .lbParts li{color:var(--mn-soft)}#logbook#logbook .lbParts li.got{color:var(--mn-ink)}
 #logbook#logbook .lbParts li:before{width:20px;height:20px;border-color:#33200f88;border-radius:4px 5px 4px 6px;color:var(--hs-on)}#logbook#logbook .lbParts li.got:before{border-color:#8d1c15;background:var(--hs-red)}
-#logbook#logbook .lbMain{min-height:62px;max-width:340px;margin-inline:auto;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;color:var(--hs-on);font-size:22px}
+#logbook#logbook .lbMain{min-height:62px;max-width:340px;margin-inline:auto;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;color:var(--hs-on);font-size:22px}
 #logbook#logbook .lbFinds li{border-color:var(--mn-line)}#logbook#logbook .lbFinds p{font-size:16.5px;color:var(--mn-ink)}
 #logbook#logbook .lbPin{min-width:74px;border:solid transparent;border-width:14px 14px 14px 16px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/14px 14px 14px 16px;border-radius:0;color:var(--mn-ink);font:400 17px/1 var(--hs-title)}
 
@@ -213,7 +213,7 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
 
 /* Their buttons */
 #game#game#game#game #panel:not(:has(#idleSpace)) button:not(.gold,.primary,.vgTile){box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:300px;min-height:46px;height:auto;margin:8px auto 0;padding:0 4px 0 8px;border:solid transparent;border-width:14px 17px 14px 19px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/14px 17px 14px 19px;border-radius:0;background:none;box-shadow:none;font:400 18px/1 var(--hs-title);letter-spacing:0;text-align:center;color:var(--mn-ink);text-shadow:0 1px 0 #fbe8b8}
-#game#game#game#game #panel:not(:has(#idleSpace)) button:is(.gold,.primary){box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:300px;min-width:0;height:auto;min-height:60px;margin:12px auto 0;padding:4px 20px 2px;border:0;border-radius:0;background:url(art/loadout-ui/attune.webp) center/100% 100% no-repeat;box-shadow:none;font:400 21px/1.05 var(--hs-title);letter-spacing:0;color:var(--hs-on);text-shadow:none}
+#game#game#game#game #panel:not(:has(#idleSpace)) button:is(.gold,.primary){box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:300px;min-width:0;height:auto;min-height:60px;margin:12px auto 0;padding:4px 20px 2px;border:0;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;box-shadow:none;font:400 21px/1.05 var(--hs-title);letter-spacing:0;color:var(--hs-on);text-shadow:none}
 #game#game #panel#panel button:active{transform:scale(.98)}
 #game#game #panel#panel button:disabled{opacity:.55}
 #panel#panel button:focus-visible{outline:2px solid var(--mn-pick);outline-offset:2px}
