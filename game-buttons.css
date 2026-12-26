@@ -29,8 +29,8 @@
 .playing #field:not(.special) #hud.crossing:not([hidden]){min-height:var(--gb-hit)}
 
 /* The staff stamp, above the wind: only once the staff is his. Red picture on paper = the staff is out. */
-.playing #field#field:not(.special) #hud.crossing>#staffBtn{--s:var(--gb-big);position:absolute;right:0;bottom:calc(var(--gb-hit) + 6px);box-sizing:border-box;display:grid;place-items:center;width:var(--gb-hit);min-width:0;height:var(--gb-hit);min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:0;color:transparent;touch-action:none}
-#field #hud#hud #staffBtn[hidden],#field.special #hud#hud #staffBtn,#field #hud#hud:not(.crossing) #staffBtn{display:none}
+.playing #field#field:not(.special) #hud.crossing>#staffBtn:not([hidden]){--s:var(--gb-big);position:absolute;right:0;bottom:calc(var(--gb-hit) + 6px);box-sizing:border-box;display:grid;place-items:center;width:var(--gb-hit);min-width:0;height:var(--gb-hit);min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:0;color:transparent;touch-action:none}
+#hud>#staffBtn{display:none}
 #field #staffBtn::before{content:"";width:var(--s);height:var(--s);background:url(art/staff-stamp.webp) 0 0/200% 100% no-repeat;filter:drop-shadow(0 1px 2px #0009)}
 #field #staffBtn.out::before{background-position:100% 0}
 #field #staffBtn:active::before{transform:scale(.92)}

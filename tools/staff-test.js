@@ -43,6 +43,10 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   mountainReplay={};StaffMoves.test();q=on({walk:1});StaffMoves.toggle(q);res.lent=[StaffMoves.carrying(q),StaffMoves.wants()];mountainReplay=null
   return res})
  assert.deepEqual(out,{before:[false,false],pillar:false,draw:[true,true],after:true,skip:true,putting:true,away:true,replay:false,lent:[true,true,false,false,false,true,false],blank:[],carry:[false,true,false],lost:[],button:[false,true,false,false],run:[true,false,true,true,true,false,true,false],stand:['reach',true,true,'up',true,false],lent:[true,false]})
+ // On the screen: hidden for a save without the staff, there once he has it, gone on the map screen
+ const seen=await p.evaluate(async()=>{const res=[],wait=()=>new Promise(r=>setTimeout(r,300)),look=()=>getComputedStyle(document.getElementById('staffBtn')).display!=='none'
+  run=null;db.checkpoint=null;db.palace={step:4};startFight();active=true;await wait();res.push(look());db.palace={step:5};await wait();res.push(look());toggleMap();await wait();res.push(look());return res})
+ assert.deepEqual(seen,[false,true,false])
  assert.deepEqual(errors,[]);console.log('PASS: staff owned from quest 13, draw, skip, put away, replays, every move of all five forms, carrying it on the map, the staff button')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
