@@ -6950,7 +6950,7 @@ function formBar(){
 function transform(i){
  if(!active||run.travel||run.animal||run.stone||run.cloudTarget||formLock(i)||run.formWait>0)return
  Object.assign(run,{animal:{i,left:Abilities.value(11+i),cd:[0,0,0]},formWait:unlimited()?0:18,punch:null,pending:false,swing:0,pulse:0})
- run.buff[4]=0;flare(run,forms72[i][1],36);deck()
+ run.buff[4]=0;if(i!==0||!AbilityArt.ready())flare(run,forms72[i][1],36);deck()
 }
 function revert(){run.animal=null;deck()}
 function flare(r,color,radius){
@@ -6961,7 +6961,7 @@ function animalMove(i){
  if(!active||!a||a.cd[i]||!r.foes.length)return
  const f=r.foes.reduce((a,b)=>dist(a,r)<dist(b,r)?a:b),power=stats.atk*r.power
  a.cd[i]=unlimited()?0:[3,5,6][i]
- const ox=r.x,oy=r.y
+ const ox=r.x,oy=r.y,to=Math.atan2(f.y-oy,f.x-ox)
  switch(a.i*3+i){
  case 0:{
  const angle=Math.atan2(f.y-r.y,f.x-r.x)
@@ -6979,8 +6979,9 @@ function animalMove(i){
  case 7:r.inv=Math.max(r.inv,3);r.bubble=3;break
  case 8:breakPlans(r);for(const e of r.foes)magicHit(e,power*2);break
  }
- flare(r,forms72[a.i][1],[50,180,55,230,145,48,40,38,240][a.i*3+i])
- Object.assign(r.flare,{ox,oy});skillbar()
+ a.act={k:i,t:0,ox,oy,a:to}
+ if(a.i!==0||!AbilityArt.ready()){flare(r,forms72[a.i][1],[50,180,55,230,145,48,40,38,240][a.i*3+i]);Object.assign(r.flare,{ox,oy})}   // the painted hawk shows its own move
+ skillbar()
 }
 function tickForms(r,dt){
  const a=r.animal
@@ -6994,7 +6995,7 @@ function tickForms(r,dt){
  if(e.venom&&(e.nextTick-=dt)<=0){e.venom--;e.nextTick=.7;magicHit(e,stats.atk*r.power*.8)}
  }
  if(a){
- const before=Math.ceil(a.left);a.left-=dt
+ const before=Math.ceil(a.left);a.left-=dt;if(a.act)a.act.t+=dt
  if(a.left<=0){revert();return}
  if(before!==Math.ceil(a.left))redraw=true
  a.cd=a.cd.map(v=>{const n=Math.max(0,v-dt);if(Math.ceil(n)!==Math.ceil(v))redraw=true;return n})
@@ -7002,6 +7003,7 @@ function tickForms(r,dt){
  if(redraw)skillbar()
 }
 function drawAnimal(r,t){
+ if(r.animal.i===0&&AbilityArt.hawk(c,r,t))return
  const i=r.animal.i,size=[70,56,62][i],beat=Math.sin(t*8)
  c.save();c.translate(r.x,r.y);c.scale(r.face||1,1)
  c.fillStyle='#17132855';c.beginPath();c.ellipse(0,20,21,5,0,0,7);c.fill()
@@ -7073,9 +7075,10 @@ function tickCloud(r){
 function drawCloud(r,burst){
  const q=Math.min(1,(.64-r.buff[0])/.34),fade=Math.min(1,r.buff[0]/.30)
  for(const l of [...r.cloud].reverse()){
- const pt=cloudPoint(r,l,q),color=l.i?'#abfaff':'#ffda68'
+ const pt=cloudPoint(r,l,q),color=l.i?'#abfaff':'#ffda68',art=AbilityArt.ready()
  c.save()
- for(let k=0;k<18;k++){
+ if(art)AbilityArt.cloud(c,u=>cloudPoint(r,l,u),q,fade,Math.cos(l.angle)<0?-1:1,l.i)
+ else for(let k=0;k<18;k++){
  const u=q-k/22;if(u<0)break
  const v=cloudPoint(r,l,u)
  c.globalAlpha=fade*(1-k/18)*.75
@@ -7088,7 +7091,7 @@ function drawCloud(r,burst){
  heroSprite({...r,x:0,y:0,walk:0,face,hand:-1,aim:Math.atan2(Math.sin(l.angle),Math.abs(Math.cos(l.angle))),swing:1-.5*q,punch:{a:l.angle,id:0,t:q*.08}})
  }
  c.restore()
- if(l.hit)burst(l.hit.x,l.hit.y,1-fade,color)
+ if(l.hit&&!art)burst(l.hit.x,l.hit.y,1-fade,color)
  }
 }
 
@@ -8111,13 +8114,13 @@ const HabitQi=(()=>{
    // Expanding shockwave dust & jade ring
    if(p<.42){
     const rp=p/.42,rad=16+cr.ringR*(1-Math.pow(1-rp,3))
-    ctx.strokeStyle='rgba(124,255,208,'+((1-rp)*.65).toFixed(3)+')';ctx.lineWidth=4.5*(1-rp)+1
+    ctx.strokeStyle='rgba('+(AbilityArt.ready()?'243,230,200,':'124,255,208,')+((1-rp)*.65).toFixed(3)+')';ctx.lineWidth=4.5*(1-rp)+1
     ctx.beginPath();ctx.ellipse(cr.x,cr.y,rad,rad*.56,0,0,Math.PI*2);ctx.stroke()
-    ctx.strokeStyle='rgba(255,228,128,'+((1-rp)*.78).toFixed(3)+')';ctx.lineWidth=2.4*(1-rp)+.6
+    ctx.strokeStyle='rgba('+(AbilityArt.ready()?'184,116,58,':'255,228,128,')+((1-rp)*.78).toFixed(3)+')';ctx.lineWidth=2.4*(1-rp)+.6
     ctx.beginPath();ctx.ellipse(cr.x,cr.y,rad*.82,rad*.46,0,0,Math.PI*2);ctx.stroke()
    }
    // Branching jagged cracks
-   if(cr.branches.length){
+   if(cr.branches.length&&!AbilityArt.ready()){
     const grow=Math.min(1,cr.t/.16)
     ctx.lineCap='round';ctx.lineJoin='round'
     for(const pts of cr.branches){
@@ -8143,7 +8146,7 @@ const HabitQi=(()=>{
    ctx.restore()
   }
   // 2. Jade Pillar glowing rotating emerald rune circle
-  if(r.qiPillar){
+  if(r.qiPillar&&!AbilityArt.ready()){
    const p=r.qiPillar,a=p.shatter>0?1-p.shatter/.32:Math.min(1,p.t/.18)
    ctx.save();ctx.translate(p.x,p.y+12)
    const rg=ctx.createRadialGradient(0,0,6,0,0,46)
@@ -8171,7 +8174,8 @@ const HabitQi=(()=>{
  function drawProps(ctx,r){
   const t=r.time||0
   // 1. Painted Jade Pillar (erupt -> standing -> shatter)
-  if(r.qiPillar&&qiPropsArt.naturalWidth){
+  if(r.qiPillar&&AbilityArt.pillar(ctx,r.qiPillar));
+  else if(r.qiPillar&&qiPropsArt.naturalWidth){
    const p=r.qiPillar,sz=104
    const frame=p.shatter>0?3:(p.t<.22?0:1)
    const pop=p.t<.24?(0.35+0.65*(1-Math.pow(1-p.t/.24,3))):1
@@ -9259,6 +9263,7 @@ function paint(){
  const camOn=ArenaMist.applyCam(c,r)
  walkView(r)
  c.save();c.translate(200-r.x,gameHUD.center()-r.y)
+ AbilityArt.cracks(c,r)   // on the ground, under everybody
  if(r.mobFX&&(!r.roam||r.roam.pack?.pvCamp))MobAnimator.effects(c,r,false);else warnings(r)
  HavocBoss.ground(c,r)
  if(r.dodgeTrail){
