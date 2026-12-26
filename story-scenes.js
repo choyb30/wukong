@@ -4,7 +4,7 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23,white:.34,black:.34,ox:.33,horse:.33}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23,white:.34,black:.34,ox:.33,horse:.33,old:.32,registrar:.35,seller:.27,soldier:.28,merchant:.3,granny:.27,monk:.29,bride:.29,girl:.25,scholar:.3}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
@@ -22,11 +22,13 @@ const StoryScenes=(()=>{
  const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den],
   pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai'],
   king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace'],
-  white:['art/underworld-faces.webp',[40,8,322,430],r=>r.uq],black:['art/underworld-faces.webp',[424,8,272,430],r=>r.uq],ox:['art/underworld-faces.webp',[868,8,460,430],r=>r.uq],horse:['art/horse-face.webp',[0,0,386,470],r=>r.uq]},extra={}
+  white:['art/underworld-faces.webp',[40,8,322,430],r=>r.uq],black:['art/underworld-faces.webp',[424,8,272,430],r=>r.uq],ox:['art/underworld-faces.webp',[868,8,460,430],r=>r.uq],horse:['art/horse-face.webp',[0,0,386,470],r=>r.uq],
+  ...Object.fromEntries(Object.entries({old:[0,0,298,430],seller:[302,0,260,333],soldier:[566,0,276,339],merchant:[846,0,269,400],granny:[1119,0,303,357],monk:[0,434,332,379],bride:[336,434,312,388],girl:[652,434,307,366],scholar:[963,434,296,393],registrar:[0,831,408,430]}).map(([k,b])=>[k,['art/underworld-faces-2.webp',[b[0],b[1],b[2],b[3]-({old:0,registrar:34}[k]??16)],r=>r.uq?.step>2]]))}   // the ragged lower edge of a painting stays behind the box,extra={}
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey',white:()=>'White Summoner',black:()=>'Black Summoner',ox:()=>'Ox-Head',horse:()=>'Horse-Face'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey',white:()=>'White Summoner',black:()=>'Black Summoner',ox:()=>'Ox-Head',horse:()=>'Horse-Face',old:()=>'Old Monkey',registrar:()=>'The Registrar',seller:()=>'Noodle Seller',soldier:()=>'Old Soldier',merchant:()=>'Merchant',granny:()=>'Grandmother',monk:()=>'Wandering Monk',bride:()=>'Bride',girl:()=>'Girl with the lantern',scholar:()=>'Scholar'}
+ const TURNED=new Set(['old','registrar'])   // painted looking left already
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
  const quiet=navigator.webdriver&&!/[?&]scenes\b/.test(location.search)
@@ -431,7 +433,7 @@ const StoryScenes=(()=>{
   const h=Math.round(Math.max(120,innerHeight*(innerHeight<520?1.7:1)*FACE[who])),w=Math.round(h*box[2]/box[3])
   cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px'
   const g=cv.getContext('2d');g.imageSmoothingQuality='high'
-  if(!left){g.translate(cv.width,0);g.scale(-1,1)}   // people on the right look left
+  if(!left&&!TURNED.has(who)){g.translate(cv.width,0);g.scale(-1,1)}   // people on the right look left
   if(pic.naturalWidth)g.drawImage(pic,...box,0,0,cv.width,cv.height)
   cv.className=left?'left':'right'
   if(job.who!==who){cv.style.animation='none';void cv.offsetWidth;cv.style.animation=''}

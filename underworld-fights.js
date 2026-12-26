@@ -39,7 +39,10 @@ const UnderworldFights=(()=>{
   {id:'summoners',name:'White and Black Summoners',sub:'They came to fetch you',at:[1395,1500],who:[['white',-6,-3],['black',6,-3]],walk:[0,0]},
   {id:'guard',name:'Gate patrol',sub:'Soldiers of the Ghost Gate',at:[1338,1490],again:true,who:[['ghost',-8,0],['ghost',2,-4],['ghost',9,3]],walk:[8,0]},
   {id:'horse',name:'Horse-Face',sub:'Spear of the Ghost Gate',at:[1262,1489],who:[['horse',0,-6]],walk:[0,0]},
-  {id:'ox',name:'Ox-Head',sub:'Keeper of the Ghost Gate',at:[1190,1452],who:[['ox',0,-7]],walk:[0,0]}]
+  {id:'ox',name:'Ox-Head',sub:'Keeper of the Ghost Gate',at:[1190,1452],who:[['ox',0,-7]],walk:[0,0]},
+  // Only there when quest 3 puts them there (old-monkey.js)
+  {id:'graveguard',quest:true,name:'The Registrar’s soldiers',sub:'They write, and these fetch',at:[540,1434],who:[['ghost',8,-4],['ghost',11,2],['ghost',-9,1]],walk:[0,0]},
+  {id:'cartguard',quest:true,name:'Black Summoner',sub:'On cart duty',at:[1333,1049],who:[['black',6,-2],['ghost',-8,3],['ghost',10,4]],walk:[0,0]}]
  // =======================================
  const K=SnowGuards.kit,{wait,shake}=K,M=UnderworldMobs,KINDS=M.KINDS,U=unitsPerMetre
  let posts=null,fell=[],turn=-9,guests=[]          // guests: people a quest has brought along (underworld-quests.js)
@@ -323,7 +326,7 @@ const UnderworldFights=(()=>{
  const lights=r=>everyone(r).filter(f=>f.gv?.m.alpha>.3).map(f=>{const [size,col]=GLOW[f.uw];return {x:f.x,y:f.y-12,size:size*f.gv.m.alpha,col}})
 
  // ---------- On the map ----------
- function enter(){fell=[];guests=[];posts=POSTS.map(o=>({...o,x:o.at[0]*U,y:o.at[1]*U,gone:false,back:0,crew:null}));M.post([])}
+ function enter(){fell=[];guests=[];posts=POSTS.map(o=>({...o,x:o.at[0]*U,y:o.at[1]*U,gone:!!o.quest,back:0,crew:null}));M.post([])}
  function leave(){posts=null;fell=[];if(sheet)sheet.width=0;sheet=null}
  function people(o){
   return o.crew=o.who.map(([k,x,y])=>{const a={x:o.x+x*U,y:o.y+y*U},w=o.walk,far=w[0]||w[1];return M.mob(k,a.x,a.y,far?[a,{x:a.x+w[0]*U,y:a.y+w[1]*U}]:[a])})

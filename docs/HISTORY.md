@@ -1168,3 +1168,7 @@ Before, form and habit count unlocked abilities, so Cloud Strike could come befo
 
 ## The Registrar (after v135, not live)
 Painted from Hayden's drawing (number 1, the cold stare), 20 poses, walk and run in art/mob-registrar.webp. He stands nowhere yet: he belongs to a later quest of the Underworld.
+
+## The old monkey (2026-12-26)
+Quest 3 of the Underworld, in old-monkey.js. Hayden: "go", then "jus draw the monkey wihtou tme", so he was painted without a sketch. In the town the noodle seller and the girl with the lantern know "another one with a tail"; peach stones lead up Grave hill to an old monkey of the troop who died in the winter. The Registrar takes him away; at the bone carters' camp the kings' seal holds and he sends Wukong after the book. Invented, except that all monkeys' names stand in the book (chapter 3). He is not Elder Gibbon.
+Ghosts can now be led in a scene too (their step was NaN without a stride).

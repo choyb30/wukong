@@ -109,6 +109,7 @@ const UnderworldMobs=(()=>{
   }
  }
  function draw(g,m,x,y,t){
+  if(m.paint)return m.paint(g,x,y,t)   // the quiet people of old-monkey.js
   if(!ready(m.kind)||m.alpha<=0)return
   const K=KINDS[m.kind],s=K.tall/K.body,ghost=m.kind==='ghost',o=m.clip&&frame(m),air=ghost?K.float*(1.1+Math.sin(t*2.1+m.seed)):0
   let n=0,forward=0,lean=0,sx=1,sy=1,alpha=m.alpha,hop=0   // hop: how high a leap is just now
@@ -146,7 +147,7 @@ const UnderworldMobs=(()=>{
  function keep(need){for(const k in KINDS)if(need.has(k))load(k);else if(art[k]){art[k].removeAttribute('src');delete art[k]}}
  function tick(r){const t=r.fxTime||r.time||0,dt=last?Math.min(.05,Math.max(0,t-last)):0;last=t;for(const m of crew||[])step(m,dt);return crew||[]}
  // Drawn a second time over the dark, faintly, or their dark armour is lost in the night.
- const glow=(g,m,x,y,t)=>{g.save();g.globalAlpha=LIGHT[m.kind];draw(g,m,x,y,t);g.restore()}
+ const glow=(g,m,x,y,t)=>{g.save();g.globalAlpha=m.light??LIGHT[m.kind];draw(g,m,x,y,t);g.restore()}
  const lights=()=>(crew||[]).filter(m=>m.kind==='ghost'&&m.alpha>.3).map(m=>({x:m.x,y:m.y-34,size:GHOST_LIGHT[0]*m.alpha,col:GHOST_LIGHT[1]}))
  return {rope,hung,KINDS,CLIPS,post,keep,free,tick,draw,glow,lights,play,mob,frame,ready,load,get crew(){return crew}}
 })()
