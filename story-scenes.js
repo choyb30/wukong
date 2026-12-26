@@ -18,7 +18,7 @@ const StoryScenes=(()=>{
   subhuti_bye:[1196,3241,411,567],havoc_beaten:[0,3812,491,472],
   pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
  // Once Wukong evolves, his own portrait is used: [file, the part of it to show, down to his belt, and how much bigger that is shown].
- const FORMS=[null,['second',[262,0,420,370],[262,0,420,560,1.7]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
+ const FORMS=[null,['second',[262,0,420,370],[262,0,420,560,1.7]],['third',[210,0,420,370],[210,0,420,560,1.7]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
  // (The waiting souls lose their lowest dots: the ragged edge of the painting.)
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
  const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den||!!db.wolf?.won||!!mountainReplay],
