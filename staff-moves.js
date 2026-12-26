@@ -79,10 +79,10 @@ const StaffMoves=(()=>{
  const image=src=>{const i=typeof SeaMemory!=='undefined'?SeaMemory.image():new Image();i.src=src;return i}
  const sheet=form=>{loose=loose||image('art/staff.webp');gripImg=gripImg||image('art/staff-hands.webp');art[form]=art[form]||image('art/staff-'+names[form]+'.webp');return art[form].naturalWidth&&loose.naturalWidth?art[form]:null}
  const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-(1-v)**3,size=form=>WukongForms.HEIGHT[form]/WukongForms.packed[form]
- let carryTest=null                // test links: true or false = the staff is out or away, null = as in his settings
- let always=false                  // test links: he has the staff whatever the save says
+ let lent=null,carryTest=null      // test links and the Underworld lend him the staff, for that one replay only: leaving it hands the staff back. carryTest: out or away there, null = as in his settings
+ const testing=()=>!!lent&&lent===mountainReplay
  function owns(r){
-  if(always)return true
+  if(testing())return true
   if(!r?.seaTest&&mountainReplay&&!mountainReplay.home)return false
   return ((r?.seaTest||db.palace)?.step||0)>=(window.PalaceQuests?.STEP.serpent??5)
  }
@@ -127,7 +127,7 @@ const StaffMoves=(()=>{
  function toggle(r){
   if(!canToggle(r))return false
   const out=!carrying(r)
-  if(always)carryTest=out;else setCarry(out)   // a test link never changes his real setting
+  if(testing())carryTest=out;else setCarry(out)   // a test link or the Unlimited Underworld never changes his real setting
   r.pull=null
   if(r.walk||r.dodge){r.staff=null;r.pull={t:0,out}}
   else r.staff=out?{t:0,put:null,pull:true}:{t:DRAW.spin,put:null,button:true}
@@ -290,7 +290,7 @@ const StaffMoves=(()=>{
  const wants=()=>{try{return localStorage.wukongCarry==='on'}catch{return false}}
  const setCarry=on=>{try{localStorage.wukongCarry=on?'on':'off'}catch{}}
  const has=()=>(db.palace?.step||0)>=(window.PalaceQuests?.STEP.serpent??5)   // is the staff his in the saved game: shows the switch in Settings
- const carrying=r=>(always?carryTest??wants():wants())&&owns(r)
+ const carrying=r=>(testing()?carryTest??wants():wants())&&owns(r)
  const carries=r=>!!r.travel&&!r.ravine&&!r.dodge&&(r.pull?owns(r)&&shown(r)>0:carrying(r))
  const slants=new WeakMap()
  // The staff turns to its new slant and grip smoothly instead of jumping.
@@ -353,6 +353,6 @@ const StaffMoves=(()=>{
   if(!sheet(form))return false
   ctx.save();ctx.translate(x,y);ctx.scale(face,1);frame(ctx,form,drawPose(t));ctx.restore();return true
  }
- return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,canToggle,toggle,carrying,needle,body,held,dropped,paint,giant,sheet,test(carry){always=true;carryTest=carry?true:null}}
+ return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,canToggle,toggle,carrying,needle,body,held,dropped,paint,giant,sheet,test(carry){lent=mountainReplay;carryTest=carry?true:null}}
 })()
 window.StaffMoves=StaffMoves
