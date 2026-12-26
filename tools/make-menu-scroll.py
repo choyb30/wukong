@@ -27,4 +27,4 @@ def icon(kind,S):
     d.line(p,fill=255,width=w)
     for x,y in (p[:2],p[2:]):d.ellipse((x-w//2,y-w//2,x+w//2,y+w//2),fill=255)
   return m
-stamp('close',9).save(OUT+'menu-close.webp',quality=90)
+# Hayden's painting now, see cut-red-square.py: stamp('close',9).save(OUT+'menu-close.webp',quality=90)
