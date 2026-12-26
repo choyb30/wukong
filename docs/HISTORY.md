@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v138 · The painting fills the Home Screen (2026-12-26)
+Behind the iPhone's clock was one flat colour: the page starts below it there, and only scrolled content shows through. Today and Game now rest scrolled down by the height of that strip (`strip`, `rest` in home-screen.js), with a light shade so the white clock stays readable. Behind the vows the area's painting goes on faintly instead of a flat colour.
+
 ## v137 · Home Screen follows the story (2026-12-26)
 Six new paintings (Peach Valley, Bamboo Gorge, snow, Mount Lingtai, Dragon Palace, Underworld), Flow; the old one stays for the foothills. Each has its own page colour. Wukong stands in the middle on Today and Game. The Game tab says Mount Lingtai, Dragon Palace or The Underworld there. Satchel is called Rucksack; rucksack and equipment pictures repainted in Wukong's style.
 

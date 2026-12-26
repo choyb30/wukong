@@ -59,6 +59,29 @@ const HomeScreen=(()=>{
   flip.onclick=()=>{open=!open;show();if(open)unroll(more)}
   more.append(mat,flip);show();panel.append(more)
  }
+ // ---- The strip behind the clock ----
+ // On an iPhone the app starts below the clock (see .strip in home-screen.css). Today and Game rest scrolled down by the
+ // height of that strip, so the painting shows behind the clock. #today?strip=62 in the address tries it on a computer.
+ const TRY=+(location.search.match(/strip=(\d+)/)||[])[1]||0
+ function strip(){
+  if(TRY)return TRY
+  if(!navigator.standalone||innerWidth>innerHeight)return 0
+  const probe=el('div','');probe.style.cssText='position:fixed;height:env(safe-area-inset-top,0px)'
+  document.body.append(probe);const room=probe.offsetHeight;probe.remove()
+  const gap=screen.height-innerHeight
+  return room<1&&gap>=20&&gap<=90?gap:0          // room: this phone already lets the page run up there
+ }
+ let held=false,wait=0
+ function rest(smooth){
+  const b=document.body,on=!b.classList.contains('playing')&&(!$('today').hidden||!!panel.querySelector('#idleSpace')),h=on?strip():0
+  b.classList.toggle('strip',h>0);b.style.setProperty('--strip',h+'px')
+  if(h&&!held&&scrollY<h)scrollTo({top:h,behavior:smooth?'smooth':'instant'})
+ }
+ const settle=()=>{clearTimeout(wait);wait=setTimeout(()=>rest(true),140)}
+ addEventListener('scroll',settle,{passive:true})
+ addEventListener('touchstart',()=>{held=true},{passive:true})
+ for(const e of ['touchend','touchcancel'])addEventListener(e,ev=>{held=ev.touches.length>0;settle()},{passive:true})
+ for(const e of ['hashchange','pageshow','resize'])addEventListener(e,()=>rest())
  // ---- The bamboo unrolls ----
  // As you scroll, the rolled-up end turns and gets thinner the more is open (numbers for home-screen.css).
  const TURN=9,THICK=.4   // pixels of scrolling for a quarter turn; how much thicker the roll is while a lot is still rolled up
@@ -84,10 +107,10 @@ const HomeScreen=(()=>{
   clearInterval(opened);later();if(!document.hidden)unroll($('habits'))
  },60)
  const was=menu
- menu=function(){place();was.apply(this,arguments);dress()}
+ menu=function(){place();was.apply(this,arguments);dress();rest()}
  const drew=draw
- draw=function(){place();drew.apply(this,arguments)}
+ draw=function(){place();drew.apply(this,arguments);rest()}
  addEventListener('hashchange',()=>{open=false})
- place();dress()
+ place();dress();rest()
  return {dress,unroll,area}
 })()
