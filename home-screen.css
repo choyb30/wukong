@@ -131,7 +131,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowMat label,#habits .vowSet{position:static;flex:1;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0;padding:0;border:0;color:inherit;text-decoration:none;text-align:left;cursor:pointer}
 #habits .vowMat label::before{content:"";position:absolute;inset:0}
 #today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:400 var(--hs-name)/1.05 var(--hs-title);text-decoration:none}
-/* Words cut into the bamboo: dark at the top edge, lighter below, a light rim under them */
+/* Words on the bamboo: plain ink */
 #today #habits .vowMat .vowName,#panel .homeMore .vowMat .cut{line-height:1.15;color:var(--hs-slip)}
 #panel .homeMore .vowMat .cut{display:block;font-weight:400}
 #habits .vowName small{display:block;margin:3px 0 0;font:500 15px/1.1 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--hs-slipsoft)}

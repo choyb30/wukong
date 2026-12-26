@@ -87,7 +87,11 @@ window.UnderworldMap=(()=>{
   // beside the inn, and at the start
   ['post',1455.5,1331.5,92],['tablet',1594,1581.6,78],
   // one soul by the first lantern, others where the light just reaches
-  ['hand',1549.5,1557,62],['hands',1583,1346.5,58,1],['hand',1256.5,1604.5,60]]
+  ['hand',1549.5,1557,62],['hands',1583,1346.5,58,1],['hand',1256.5,1604.5,60],
+  // the town: lanterns round the yard where the souls wait
+  ['lantern',781,1374,110],['lantern',819.5,1374.5,110],['lantern',775.5,1401,110],['lantern',811,1408,110],
+  // the carters' camp, where the prisoner cart stands
+  ['lantern',1346,1045,110]]
  const TERRACES=[[1430,1675,43]]   // the foot of the steps, and how wide
  // Which kind of bridge a road gets where it crosses the river: the nearest of these.
  const BRIDGES=[[464,853,'silver'],[1275,833,'gold'],[875,1130,'thin'],[640,412,'stone'],[600,163,'stone'],[383,1135,'wood'],[960,478,'stone']]

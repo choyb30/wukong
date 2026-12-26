@@ -12,10 +12,13 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v140 · Hayden's painted bamboo and rope on the vows (2026-12-26)
+Four slats and the rope of one drawing (tools/cut-slats.py, art/slat*.webp) replaced home-mat, home-cord and home-roll4 on Today, More ways to play and the opening. The words are plain ink, no carved effect. The in-game habits list still uses the old three pictures.
+
 ## v140 · The red button is Hayden's own brush stroke (2026-12-26)
 art/red-brush.webp, cut from the drawing by tools/cut-red-brush.py, took the place of loadout-ui/attune.webp on every main button.
 
-## v139 · New foothills painting on the Home Screen (2026-12-26)
+## v140 · New foothills painting on the Home Screen (2026-12-26)
 The first painting matches the other six now: lighter, thin outlines, open sky (art/home-scene-foothills.webp, tools/make-home-areas.py). `--hs-x` = which part of its width the Game tab shows. The old art/home-scene.webp is only the source for the hanging scroll (tools/make-home-hang.py).
 
 ## v138 · The painting fills the Home Screen (2026-12-26)
@@ -1171,3 +1174,10 @@ Quests 1 and 2 of the Underworld, in underworld-quests.js. The two Summoners dra
 
 ## Abilities come from the story (2026-12-26)
 Before, form and habit count unlocked abilities, so Cloud Strike could come before Subhuti taught it. Now: Sunder Slam from the start, Jade Pillar after camp 2, Stone Decoy with the raft, Stone form after the Jade Lion, Hawk, Cloud Strike and Hair Clones with quests 6, 7 and 8, the staff's own skill after the sea serpent. Carp, Immobilization, Fiery Eyes, Tiger and Serpent wait for later maps. Habits raise every ability to rank 2 (20) and 3 (45). Ruyi Jingu Bang shows his real staff (`StaffMoves.giant`).
+
+## The Registrar (after v135, not live)
+Painted from Hayden's drawing (number 1, the cold stare), 20 poses, walk and run in art/mob-registrar.webp. He stands nowhere yet: he belongs to a later quest of the Underworld.
+
+## The old monkey (2026-12-26)
+Quest 3 of the Underworld, in old-monkey.js. Hayden: "go", then "jus draw the monkey wihtou tme", so he was painted without a sketch. In the town the noodle seller and the girl with the lantern know "another one with a tail"; peach stones lead up Grave hill to an old monkey of the troop who died in the winter. The Registrar takes him away; at the bone carters' camp the kings' seal holds and he sends Wukong after the book. Invented, except that all monkeys' names stand in the book (chapter 3). He is not Elder Gibbon.
+Ghosts can now be led in a scene too (their step was NaN without a stride).

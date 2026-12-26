@@ -13,7 +13,7 @@ const UnderworldQuests=(()=>{
  const DRINK=90,REACH=70                          // seconds until the springs help again; how near he must be to use something
  const GUIDE=9                                    // seconds between two reminders to pull
  // ===================================
- const STEP={rope:0,road:1,gate:2,open:3},QUESTS=10
+ const STEP={rope:0,road:1,gate:2,open:3,girl:4,hill:5,camp:6,done:7},QUESTS=10
  const U=Underworld,D=UnderworldMap,F=UnderworldFights,M=UnderworldMobs,K=unitsPerMetre,ID=U.ID
  const pt=(x,y)=>({x,y}),at=(x,y)=>pt(x*K,y*K),site=id=>D.PLACES.find(o=>o.id===id).at
  const on=r=>r?.subzone===ID&&!!r.uq,post=id=>F.posts.find(o=>o.id===id)
@@ -21,10 +21,10 @@ const UnderworldQuests=(()=>{
  const mix=(a,b,k)=>a+(b-a)*k,ease=k=>k<.5?2*k*k:1-(2-2*k)**2/2,span=(k,a,b)=>Math.max(0,Math.min(1,(k-a)/(b-a)))
  const SPOTS={summoners:at(1395,1500),horse:at(1262,1489),ox:at(1190,1452),springs:at(1645,1401),mirror:at(...site('lookout')),inn:at(1480,1321)}
  // Where he comes back to, by step.
- const BACK=[at(...D.START),at(1385,1503),at(1262,1492),at(1190,1430)]
+ const BACK=[at(...D.START),at(1385,1503),at(1262,1492),at(1190,1430),at(800,1388),at(790,1388),at(546,1436),at(1331,1058)]
  let ghost=null
  const gate=()=>ghost||(ghost=U.plan().gates.slice().sort((a,b)=>Math.hypot(a.x-SPOTS.ox.x,a.y-SPOTS.ox.y)-Math.hypot(b.x-SPOTS.ox.x,b.y-SPOTS.ox.y))[0])
- const onward=r=>{if(r.uq.step===STEP.open)U.aim(r,D.PLACES.find(o=>o.id==='town'))}   // the wind leads on, through the gate
+ const onward=r=>{if(r.uq.step>=STEP.open)U.aim(r,D.PLACES.find(o=>o.id==='town'))}   // the wind leads on, through the gate
  function go(r,n){r.uq.step=n;r.uq.pin=null;r.travel&&(r.travel.path=null);onward(r);if(!r.uq.test){db.under={step:n};persist()}}
 
  // ---- Scenes and cards. Only automated tests skip the scenes ----
@@ -48,7 +48,7 @@ const UnderworldQuests=(()=>{
  const hold=(m,n)=>{if(n==null){m.clip=null;m.list=null}else{m.clip='hold';m.list=[[n,99]];m.at=1}}
  function stroll(m,x,y){   // one frame of walking to a place
   const s=M.KINDS[m.kind],d=Math.hypot(x-m.x,y-m.y);if(d<.01){m.moving=0;return}
-  if(Math.abs(x-m.x)>.05)m.face=Math.sign(x-m.x);m.x=x;m.y=y;m.moving=1;m.gait=(m.gait+d/(s.stride*s.tall/s.body))%1
+  if(Math.abs(x-m.x)>.05)m.face=Math.sign(x-m.x);m.x=x;m.y=y;m.moving=1;m.gait=(m.gait+(s.stride?d/(s.stride*s.tall/s.body):d/90))%1
  }
 
  // ---- Quest 1: on the rope ----
@@ -103,6 +103,7 @@ const UnderworldQuests=(()=>{
  F.hooks.before=(r,o)=>{
   if(!on(r))return false
   if(r.uq.wait)return true
+  const q=window.OldMonkey?.before(r,o);if(q!=null)return q
   const s={horse:[pt(o.x+150,o.y+14),['horse']],ox:[pt(o.x+20,o.y+120),['ox']]}[o.id];if(!s||r.uq.met[o.id])return false
   r.uq.met[o.id]=true
   scene(r,'uw-'+o.id,s[1],()=>{if(run!==r||!on(r)||!r.travel)return;place(r,s[0].x,s[0].y);wake();F.fight(r,o)})
@@ -118,7 +119,8 @@ const UnderworldQuests=(()=>{
    scene(r,'uw-horsedone',['horse'],()=>{if(run!==r)return;F.bring([]);wake();say(r,'The Ghost Gate is close. Follow the road',4)})}
   else if(id==='ox'&&r.uq.step===STEP.gate){go(r,STEP.open);r.hp=stats.hp;r.uq.open=0
    const g=gate();scene(r,'uw-open',['ox'],()=>{if(run!==r)return;F.bring([]);r.uq.open=1;place(r,g.x,g.y+190)
-    card('THE GHOST GATE · COMPLETE','Nobody has walked in here alive before','Past the gate lies the grey plain, and a town where the dead wait for a road that will take them. Somewhere behind it all sit ten kings with a book.<br><br><b>The next quest is still being made.</b> You can already walk the rest of the Underworld.','Go through')})}
+    card('THE GHOST GATE · COMPLETE','Nobody has walked in here alive before','Past the gate lies the grey plain, and a town where the dead wait for a road that will take them. Somewhere behind it all sit ten kings with a book.<br><br><b>Health full again</b>','Go through')})}
+  window.OldMonkey?.won(r,id)
   return out
  }
 
@@ -133,16 +135,17 @@ const UnderworldQuests=(()=>{
   case STEP.road:return task(2,'The Ghost Gate',SPOTS.horse,'Follow the road to the gate','A patrol walks the road, and somebody tall stands behind it. The springs in the east fill up your health.')
   case STEP.gate:return task(2,'The Ghost Gate',SPOTS.ox,'Get past Ox-Head','He keeps the Ghost Gate, and it only opens for the dead.')
   }
+  const t=window.OldMonkey?.task(r,task);if(t)return t
   const m=missionWas.apply(this,arguments);if(m)m.detail='The next quest is still being made. Tap Map, pick a place, and the wind shows the way.';return m
  }
  const inside=p=>p.y>gate().y||p.x>1330*K&&p.y>1230*K
  const shut=r=>on(r)&&r.uq.step<STEP.open
  // A tap on a place of the Map screen. True when it was dealt with here.
  function tapped(r,o){
-  if(!shut(r))return false
+  if(r.uq.step>=STEP.done)return false
   if(r.uq.rope){say(r,'You are on a rope');return true}
-  const p=at(...o.at);if(!inside(p)){say(r,'The Ghost Gate is shut');return true}
-  r.uq.pin=o.id==='gate'?null:{name:o.name,point:p,id:o.id};r.travel.path=null;return true
+  const p=at(...o.at);if(shut(r)&&!inside(p)){say(r,'The Ghost Gate is shut');return true}
+  r.uq.pin=shut(r)&&o.id==='gate'?null:{name:o.name,point:p,id:o.id};r.travel.path=null;return true
  }
 
  // ---- Every step on the road, and the button ----
@@ -151,11 +154,12 @@ const UnderworldQuests=(()=>{
  missionTick=function(r){
   if(!on(r))return tickWas.apply(this,arguments)
   const u=r.uq;if(!r.travel)return
-  if(u.step===STEP.open)tickWas.apply(this,arguments);else{r.action='';if(u.pin&&near(r,u.pin.point,60)){r.travel.auto=false;r.travel.path=null;u.pin=null}}
+  if(u.step===STEP.done)tickWas.apply(this,arguments);else{r.action='';if(u.pin&&near(r,u.pin.point,60)){r.travel.auto=false;r.travel.path=null;u.pin=null}}
   if(u.rope||u.wait)return
   if(near(r,SPOTS.springs,110))r.action='Drink'
   else if(near(r,SPOTS.mirror,120))r.action='Look into the mirror'
   else if(near(r,SPOTS.inn,80))r.action='Knock'
+  else window.OldMonkey?.tick(r)
  }
  const actWas=missionAction
  missionAction=function(r){
@@ -163,6 +167,7 @@ const UnderworldQuests=(()=>{
   const what=r.action;if(!what)return false
   if(what==='Pull!')return pull(r)
   r.travel.auto=false
+  if(what==='Talk')return OldMonkey.talk(r)
   if(what==='Drink'){
    if(r.uq.dry>r.time)say(r,'The spring is still filling up')
    else if(r.hp>=stats.hp)say(r,'Warm, and it tastes of pennies. You need no more')
@@ -281,12 +286,12 @@ const UnderworldQuests=(()=>{
  // ---- Coming in, and the pause menu ----
  // n: a step for a test link, which saves nothing. Without it the save says how far he is.
  function begin(r,n){
-  const test=n!=null,step=Math.max(0,Math.min(3,test?+n:db.under?.step||0))
+  const test=n!=null,step=Math.max(0,Math.min(STEP.done,test?+n:db.under?.step||0))
   r.uq={step,test,met:{},pin:null,rope:null,open:1,dry:0,wait:false}
   const solid=r.land.solid,g=gate()
-  r.land.solid=(x,y)=>shut(r)&&Math.abs(y+14-g.y)<34&&Math.abs(x-g.x)<260||solid(x,y)
+  r.land.solid=(x,y)=>shut(r)&&Math.abs(y+14-g.y)<34&&Math.abs(x-g.x)<260||!!window.OldMonkey?.solid(r,x,y)||solid(x,y)
   place(r,BACK[step].x,BACK[step].y);F.bring([])
-  post('summoners').gone=step>0;post('horse').gone=step>1;post('ox').gone=step>2;onward(r)
+  post('summoners').gone=step>0;post('horse').gone=step>1;post('ox').gone=step>2;window.OldMonkey?.begin(r);onward(r)
   if(step===STEP.rope){tie(r);scene(r,'uw-wake',['white','black'],()=>{if(run!==r)return;wake();say(r,'Tap Pull! to fight the rope',4)})}
   else F.sync(r)
  }
@@ -295,12 +300,13 @@ const UnderworldQuests=(()=>{
  menu=function(){
   menuWas.apply(this,arguments);const r=run;if(!on(r))return
   const h=panel.querySelector('h2');if(h)h.textContent=U.NAME+' · Paused'
-  const q=r.uq.step===0?'Quest 1 · The warrant':r.uq.step<3?'Quest 2 · The Ghost Gate':U.NAME
+  const q=r.uq.step===0?'Quest 1 · The warrant':r.uq.step<3?'Quest 2 · The Ghost Gate':r.uq.step<STEP.done?'Quest 3 · The old monkey':U.NAME
   for(const e of panel.querySelectorAll('small'))if(/^Ch\. /.test(e.textContent))e.textContent=q
   for(const e of panel.querySelectorAll('p'))if(/^10 stages/.test(e.textContent))e.remove()
   for(const b of panel.querySelectorAll('button'))if(/exitMountainReplay/.test(b.getAttribute('onclick')||''))b.textContent='Leave the Underworld'
   if(r.travel&&(r.uq.step||!r.uq.rope))panel.insertAdjacentHTML('beforeend','<button onclick="UnderworldQuests.restart()">Start again from the rope</button>')
  }
- return {STEP,begin,restart,tapped,whole,ropes,doors,pull,gate,shut,SPOTS}
+ const kit={STEP,pt,at,site,post,go,scene,card,led,hold,stroll,place,wake,cast,say,near,base,ease,mix,span,F,M,U,K,ID,on}
+ return {kit,STEP,begin,restart,tapped,whole,ropes,doors,pull,gate,shut,SPOTS}
 })()
 window.UnderworldQuests=UnderworldQuests
