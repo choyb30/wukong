@@ -1129,5 +1129,6 @@ Ability symbols: Hayden asked for calligraphy style drawings, so all 14 (and the
 - `dropTouches` lets go of held fingers on pause (Resume ignored the first tap). Retrying a fight resets brews and Qi in the test links too. Logbook: quest 1 in So far, distance to the camps. Map: names for the three shrines he can travel to.
 - Every dark box with gold lines over the game (warning, defeat, talks, quest offers, rewards, pause, village games) is now the paper sheet of menus.css with bamboo buttons and one red plaque (Hayden: "the box design we dont want").
 
-## Horse-Face (not live, stands nowhere yet)
-Ox-Head's partner, drawn by Hayden (head) and finished in Flow. One sheet of 12 poses (art-src/mob-horse.jpg), cut by tools/cut-underworld-mobs.py; `trot` makes his eight walking steps with bending knees. Moves in underworld-mobs.js: notice, stab, slam (a low sweep), charge (a leap), hit, fall. No fight yet.
+## Horse-Face (not live)
+Ox-Head's partner, drawn by Hayden (head) and finished in Flow. One sheet of 12 poses (art-src/mob-horse.jpg), cut by tools/cut-underworld-mobs.py; `trot` makes his eight walking steps with bending knees. Moves in underworld-mobs.js: notice, stab, slam (a low sweep), charge (a leap), hit, fall.
+His fight: on the road at 1262, 1489, between the gate patrol (moved east to 1338) and Ox-Head. Spear, low sweep, leap; from half health faster, three jabs, three leaps. A missed leap leaves his spear stuck (OPEN damage). Link #underworld-horse.

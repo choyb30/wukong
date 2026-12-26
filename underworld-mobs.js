@@ -1,4 +1,4 @@
-// The enemies of Yellow Springs: ghost soldier, White Summoner, Black Summoner, Ox-Head and Horse-Face (moves only, no fight yet): their pictures, how those flow
+// The enemies of Yellow Springs: ghost soldier, White Summoner, Black Summoner, Ox-Head and Horse-Face: their pictures, how those flow
 // into moves, and their walk up and down the road. The fights are in underworld-fights.js, which plays the same clips.
 // Art: tools/cut-underworld-mobs.py (its rows are explained there), loaded with the link and freed on leaving, so keep it out of sw.js.
 const UnderworldMobs=(()=>{
@@ -95,10 +95,10 @@ const UnderworldMobs=(()=>{
  function draw(g,m,x,y,t){
   if(!ready(m.kind)||m.alpha<=0)return
   const K=KINDS[m.kind],s=K.tall/K.body,ghost=m.kind==='ghost',o=m.clip&&frame(m),air=ghost?K.float*(1.1+Math.sin(t*2.1+m.seed)):0
-  let n=0,forward=0,lean=0,sx=1,sy=1,alpha=m.alpha
+  let n=0,forward=0,lean=0,sx=1,sy=1,alpha=m.alpha,hop=0   // hop: how high a leap is just now
   if(o){
    n=o.f[0];const from=o.before?o.before[2]||0:0,to=o.f[2]||0;forward=o.f[3]==='run'||o.f[3]==='leap'?mix(from,to,o.u):mix(from,to,1-(1-Math.min(1,o.t/Math.min(.14,o.f[1])))**3)
-   if(o.f[3]==='leap')y-=Math.sin(o.u*Math.PI)*K.tall*.16
+   if(o.f[3]==='leap')hop=Math.sin(o.u*Math.PI)*K.tall*.16
    const kick=Math.exp(-o.t*16);sy=1+(o.f[1]<.08?.035:-.022)*kick;sx=2-sy                       // a small squeeze as a pose lands
    if(o.f[1]>.28&&m.clip!=='fall'){const q=Math.sin(o.t*3.2);sy+=.008*q;lean=-.012*o.u}        // a long wind-up keeps breathing and leans back
    if(ghost&&m.clip==='fall'){alpha*=n===19?1-o.u*.95:1;y-=n===19?o.u*22:0}
@@ -108,7 +108,7 @@ const UnderworldMobs=(()=>{
   const wide=K.tall*(m.kind==='ox'?.34:.3)
   if(!(ghost&&n===19)){g.fillStyle='#120e1866';g.beginPath();g.ellipse(x+m.face*(forward+(SHIFT[m.kind]?.[n]||0)*(m.kind==='horse'?.35:1))*s,y-1,wide*(ghost?.8:1),wide*.24,0,0,7);g.fill()}
   if(o&&o.f[3]==='dust')dust(g,x+m.face*(forward+(m.clip==='slam'?150:0))*s,y+2,o.u,K.tall*(m.clip==='slam'?.5:.36))
-  g.translate(x,y-air);g.scale(m.face*s,s);if(o)throwRope(g,m,o,s,true);g.save();g.rotate(lean);g.scale(sx,sy);g.imageSmoothingQuality='high'
+  g.translate(x,y-air-hop);g.scale(m.face*s,s);if(o)throwRope(g,m,o,s,true);g.save();g.rotate(lean);g.scale(sx,sy);g.imageSmoothingQuality='high'
   // The pose before lingers for a moment, so quick moves flow into each other.
   const trail=K.trail;let old=null,k=0
   if(o&&o.before&&o.t<trail){old=o.before[0];k=1-o.t/trail}
