@@ -118,15 +118,21 @@ const gameHUD=(()=>{
  // plus Basic(0) & Stone(14) in the 5-slot array so Fighter.normalize never rejects saved loadouts!
  const QI_ABOUT={sunder:'Crack the ground ahead. Hits and stuns enemies in front of you.',pillar:'Raise a stone pillar that hurts and blocks enemies.',decoy:'Leave a stone copy that enemies attack instead of you.'}
  const CARD_GAP=16,CARD_MAX=1000 // start screen card: space left under it, tallest it may get
- const storage='wukong25_loadout_v1'
- let skillPair=[null,null],stamp='',lastAnimal,hold
- try{
-  const saved=JSON.parse(localStorage.getItem(storage))
-  if(Array.isArray(saved)){
-   const actives=saved.filter(k=>Number.isInteger(k)&&k>=5&&k<18&&k!==14)
-   skillPair=[actives[0]??null,actives[1]??null]
-  }
- }catch{}
+ const storage='wukong25_loadout_v1',PRACTICE_SLOTS='wukong25_loadout_practice_v1'
+ let stamp='',lastAnimal,hold
+ // Unlimited and replays (where every ability is open) have slots of their own, so trying a skill there never empties a slot of the story.
+ const readPair=name=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem(name))
+   if(Array.isArray(saved)){
+    const actives=saved.filter(k=>Number.isInteger(k)&&k>=5&&k<18&&k!==14)
+    return [actives[0]??null,actives[1]??null]
+   }
+  }catch{}
+  return null
+ }
+ const pairs={story:readPair(storage)||[null,null],practice:readPair(PRACTICE_SLOTS)}
+ const pair=()=>freeMode?pairs.practice??=pairs.story.slice():pairs.story   // the first visit starts with the story's two skills
 
  const namesForSlots=()=>[...moves,...arts.map(a=>a[1]),...forms72.map(f=>f[0]),'Stone',...QI.map(q=>q.name)]
  function requirement(k){
@@ -134,18 +140,18 @@ const gameHUD=(()=>{
   return Abilities.why(k)
  }
  function current(){
-  const clean=skillPair.map(k=>k!==null&&!requirement(k)?k:null)
+  const clean=pair().map(k=>k!==null&&!requirement(k)?k:null)
   return [0,1,14,clean[0],clean[1]]
  }
  function savePair(){
-  try{localStorage.setItem(storage,JSON.stringify(current()))}catch{}
+  try{localStorage.setItem(freeMode?PRACTICE_SLOTS:storage,JSON.stringify(current()))}catch{}
  }
  function close(){clearTimeout(hold);picker.hidden=true;row.inert=false}
 
  // Ability picker for Left (slotIdx 0) or Right (slotIdx 1) Diamond
  function pickSkill(slotIdx){
   // In a camp fight an empty slot can still be filled. A filled one stays until the fight ends.
-  const lockedIn=()=>run.fighter?.locked&&skillPair[slotIdx]!==null&&!requirement(skillPair[slotIdx])
+  const lockedIn=()=>run.fighter?.locked&&pair()[slotIdx]!==null&&!requirement(pair()[slotIdx])
   if(!active||!run||lockedIn()||run.animal)return
   picker.replaceChildren()
   const labels=namesForSlots()
@@ -155,7 +161,7 @@ const gameHUD=(()=>{
    if(k===15)heading('Slot '+(slotIdx+1)+' · Choose a skill')
    const b=document.createElement('button')
    if(requirement(k))return
-   const cur=skillPair[slotIdx]===k,other=skillPair[1-slotIdx]===k
+   const cur=pair()[slotIdx]===k,other=pair()[1-slotIdx]===k
    const qi=qiSkill(k),stuck=other&&!!run.fighter?.locked
    b.disabled=stuck
    b.innerHTML=ink(slotInk(k))
@@ -163,8 +169,8 @@ const gameHUD=(()=>{
    const s=document.createElement('small');s.textContent=Abilities.about(k)+' '+Abilities.now(k)+'.';b.append(s)
    b.onclick=()=>{
     if(lockedIn())return
-    if(other)skillPair[1-slotIdx]=skillPair[slotIdx]
-    skillPair[slotIdx]=cur?null:k
+    if(other)pair()[1-slotIdx]=pair()[slotIdx]
+    pair()[slotIdx]=cur?null:k
     savePair();close();stamp=''
     combat(run)
    }
@@ -176,10 +182,10 @@ const gameHUD=(()=>{
    note.textContent=(next?'Next: '+next.name+'. '+next.how+'. ':'')+(more?'All abilities grow stronger at '+more+' habits.':'')
    picker.append(note)
   }
-  if(skillPair[slotIdx]!==null&&!run.fighter?.locked){
+  if(pair()[slotIdx]!==null&&!run.fighter?.locked){
    const clr=document.createElement('button')
    clr.textContent='Unequip'
-   clr.onclick=()=>{skillPair[slotIdx]=null;savePair();close();stamp='';combat(run)}
+   clr.onclick=()=>{pair()[slotIdx]=null;savePair();close();stamp='';combat(run)}
    picker.append(clr)
   }
   const done=document.createElement('button')
@@ -200,7 +206,7 @@ const gameHUD=(()=>{
  ;[dSkill0,dSkill1].forEach((btn,idx)=>{
   btn.onpointerdown=e=>{
    e.stopPropagation()
-   if(run&&!run.fighter?.locked&&skillPair[idx]!==null)hold=setTimeout(()=>pickSkill(idx),420)
+   if(run&&!run.fighter?.locked&&pair()[idx]!==null)hold=setTimeout(()=>pickSkill(idx),420)
   }
   btn.onpointerup=btn.onpointercancel=btn.onpointerleave=()=>clearTimeout(hold)
   btn.onclick=e=>{
@@ -212,7 +218,7 @@ const gameHUD=(()=>{
     if(src)src.click()
     return
    }
-   const k=skillPair[idx]
+   const k=pair()[idx]
    if(k===null||requirement(k)){pickSkill(idx);return}
    if(qiSkill(k)){fireQi(k);return}
    const src=el('skills').children[k-5]
@@ -235,7 +241,7 @@ const gameHUD=(()=>{
  document.addEventListener('keydown',e=>{
   if(!active||!run||run.travel||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return
   const q=QI.find(q=>q.shortcut===e.key.toUpperCase())
-  if(q&&skillPair.includes(q.id)&&!requirement(q.id)){e.preventDefault();fireQi(q.id)}
+  if(q&&pair().includes(q.id)&&!requirement(q.id)){e.preventDefault();fireQi(q.id)}
  })
  // What a Qi diamond shows now. A low bar stays tappable, so the game can say NEED 25 QI.
  function qiView(r,q){
@@ -268,7 +274,7 @@ const gameHUD=(()=>{
   // Update 3 golden Focus Diamonds right below Staff Health Bar
   for(let i=0;i<3;i++)focusPips.children[i].classList.toggle('lit',i<focus)
 
-  const signature=[!!r.fighter?.locked,animal,Abilities.knows(14),formStage,stats.n,r.hp,stats.hp,leftBrews,brewWait,stoneLeft,stoneWait,...skillPair,...skillPair.map(k=>{const q=qiSkill(k);return q?Object.values(qiView(r,q)).join():''}),...sources.map(b=>b.textContent+b.disabled)].join('|')
+  const signature=[!!r.fighter?.locked,animal,Abilities.knows(14),formStage,stats.n,r.hp,stats.hp,leftBrews,brewWait,stoneLeft,stoneWait,...pair(),...pair().map(k=>{const q=qiSkill(k);return q?Object.values(qiView(r,q)).join():''}),...sources.map(b=>b.textContent+b.disabled)].join('|')
   if(signature===stamp)return
   stamp=signature
 
@@ -296,7 +302,7 @@ const gameHUD=(()=>{
     btn.disabled=!!src?.disabled
     btn.dataset.ability=move
    }else{
-    const k=skillPair[i]
+    const k=pair()[i]
     const empty=k===null||!!requirement(k)
     const q=empty?null:qiSkill(k),view=q&&qiView(r,q)
     const src=!empty&&!q?el('skills').children[k-5]:null
@@ -320,7 +326,7 @@ const gameHUD=(()=>{
  return {
   loadout:current,qiSkills:QI,qiAbout:QI_ABOUT,ink,slotInk,
   // Puts a skill into an empty slot; never replaces one the player chose.
-  lend(k){const i=skillPair.findIndex(s=>s===null||!!requirement(s));if(i>=0&&!skillPair.includes(k)){skillPair[i]=k;savePair();stamp=''}},
+  lend(k){const i=pair().findIndex(s=>s===null||!!requirement(s));if(i>=0&&!pair().includes(k)){pair()[i]=k;savePair();stamp=''}},
   live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,
   // The fight waits while you choose a skill.
   get picking(){return !picker.hidden&&!!run&&!run.travel},

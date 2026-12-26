@@ -172,7 +172,7 @@ const WukongProfile = (() => {
 
  // Erase all progress: two screens, so one stray tap can never wipe a save. Music and frame rate settings stay.
  const SAVE_KEYS = ['wukong1', 'wukong1_unreadable', 'wukong1_before_v2', 'wukongUnlimited', 'wukong25_habits_first_v1',
-  'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_onboarding_v1', STORE_KEY]
+  'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', STORE_KEY]
  const TRIP_KEYS = ['wukong.eastSea.trip', 'wukong.eastSea.trip.frames']
 
  function askErase() {

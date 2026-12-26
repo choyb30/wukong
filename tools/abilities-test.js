@@ -27,6 +27,13 @@ const oldSave=(perDay,days,wins=0)=>{const d={};for(let i=0;i<days;i++){const t=
    assert.equal(await p.evaluate(s=>{db=migrate(JSON.parse(s));draw();return db.learned.join()},oldSave(3,2)),'14,15,16,17')
    assert.equal(await p.evaluate(()=>{freeMode=true;refreshStats();return Abilities.list.every(Abilities.knows)}),true)
   })(),
+  (async()=>{const p=await open()   // a skill tried in Unlimited leaves the story's two slots alone, also after a reload
+   const pick=async()=>p.evaluate(()=>{active=true;document.querySelector('#jadeRow button.use').click();[...document.querySelectorAll('#choices button')].find(b=>/^Tiger/.test(b.textContent)).click();active=false;return gameHUD.loadout().join()})
+   await p.evaluate(()=>{db.learned=[14,15,16,17];persist();gameHUD.lend(15);gameHUD.lend(16)});assert.equal(await p.evaluate(()=>gameHUD.loadout().join()),'0,1,14,15,16')
+   await p.evaluate(()=>{startMountainReplay();active=false});assert.equal(await p.evaluate(()=>gameHUD.loadout().join()),'0,1,14,15,16');assert.equal(await pick(),'0,1,14,9,16')
+   assert.equal(await p.evaluate(()=>{exitMountainReplay();return gameHUD.loadout().join()}),'0,1,14,15,16')
+   await p.reload();await p.waitForTimeout(900);assert.deepEqual(await p.evaluate(()=>{const s=gameHUD.loadout().join();freeMode=true;return [s,gameHUD.loadout().join()]}),['0,1,14,15,16','0,1,14,9,16'])
+  })(),
   (async()=>{const p=await open(oldSave(3,40)),got=()=>p.evaluate(()=>[stage,db.learned.join(),db.tips.includes('art11')])   // an old save in Warrior form
    assert.deepEqual(await got(),[3,'14,15,16,17,5,6,7,8,11,12',true]);await p.reload();await p.waitForTimeout(900);assert.deepEqual(await got(),[3,'14,15,16,17,5,6,7,8,11,12',true])
   })()])
