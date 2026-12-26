@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Infant','Disciple','Warrior','Monkey King'],levels=[0,100,300,700,1500],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'],art=[0,1,2,3,4].map(WukongForms.portrait)
+const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Wanderer','Disciple','Warrior','Monkey King'],levels=[0,100,300,700,1500],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'],art=[0,1,2,3,4].map(WukongForms.portrait)
 // Save format. Version 2 adds a version number and backup reminder fields.
 // Older saves (no version) load unchanged apart from filling in missing fields.
 const SAVE_VERSION=2

@@ -314,7 +314,7 @@ const WukongForms=(()=>{
  const look=()=>db.wolf?.won?(db.scenes?.includes('scrap')?3:2):window.Abilities&&Abilities.quests()>=8?1:0
  const big=(form,at)=>form===1?'second-'+(at??look()):names[form]
  const portrait=(form,at)=>'art/portrait-'+big(form,at)+'.webp'
- const face=form=>'art/face-'+big(form)+'.webp'   // still picture for the small round frames
+ const face=form=>'art/head-'+(form===1?look()>1?'second-scar':'second':names[form])+'.webp'   // head and shoulders for the small round frames, from tools/make-heads.py
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
  return {pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,face,HEIGHT,packed,running,stepsTaken}

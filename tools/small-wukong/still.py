@@ -17,7 +17,7 @@ def lay(size,height,cx,foot,sq=1):
 p=[lay((420,420),412,176,418),lay((420,420),412,176,418,.985)]
 o=Image.open(G+'art/portrait-awakening.webp')
 p[0].save(G+'art/portrait-awakening.webp',save_all=True,append_images=p[1:],duration=700,loop=0,quality=90,method=6)
-f=lay((420,420),412,190,418);f.resize((216,216),Image.LANCZOS).save(G+'art/face-awakening.webp',quality=90,method=6)
+f=lay((420,420),412,190,418);   # the round portrait now comes from tools/make-heads.py
 lay((1400,1260),1228,604,1245).save(G+'art/opening-wukong-awakening.webp',quality=86,method=6)
 row=Image.new('RGBA',(3600,900))
 for i,n in enumerate(('H11','H31','H33','H01')):
@@ -29,5 +29,5 @@ s=open(G+'tools/make-home-screen.py').read();import os;os.chdir(G);O='art/'
 exec(s[s.index("h=Image.open('art/home-awakening.webp')"):])
 W=Image.new('RGB',(2000,1100),'#8a9a5b')
 def pp(i,x,y,h):i=i.convert('RGBA');i=i.resize((i.width*h//i.height,h));W.paste(i,(x,y),i)
-pp(p[0],0,0,500);pp(Image.open('art/face-awakening.webp'),520,0,300);pp(Image.open('art/home-wukong.webp'),850,0,500);pp(Image.open('art/opening-wukong-awakening.webp'),1400,0,500);pp(row,0,560,500)
+pp(p[0],0,0,500);pp(Image.open('art/home-wukong.webp'),850,0,500);pp(Image.open('art/opening-wukong-awakening.webp'),1400,0,500);pp(row,0,560,500)
 W.save('/tmp/w/look.jpg')

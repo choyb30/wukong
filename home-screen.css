@@ -42,13 +42,7 @@ body:not(.playing)>header nav button{background:none;border:0;box-shadow:none;bo
 body:not(.playing)>header #profileBtn{background:none;border:0;box-shadow:none;padding:0;color:inherit}
 body:not(.playing) #profileBtn .pfMeta{display:none}
 body:not(.playing) #profileBtn .pfAv{width:44px;height:44px;position:relative;border:2px solid var(--hs-head,var(--hs-on));background:#e9d3a0}
-body:not(.playing) #profileBtn .pfAv img{--z:2.9;--x:.585;--y:.16;position:absolute;max-width:none;width:calc(40px*var(--z));height:calc(40px*var(--z))!important;left:calc(20px - 40px*var(--z)*var(--x));top:calc(20px - 40px*var(--z)*var(--y))}
-body:not(.playing) #profileBtn .pfAv img[src*=awakening]{--z:1.8;--x:.437;--y:.24}
-/* --x --y = where the middle of his head is in each form's picture */
-body:not(.playing) #profileBtn .pfAv img[src*=second]{--z:2.5;--x:.512;--y:.145}
-body:not(.playing) #profileBtn .pfAv img[src*=disciple]{--x:.572;--y:.145}
-body:not(.playing) #profileBtn .pfAv img[src*=warrior]{--x:.594;--y:.21}
-body:not(.playing) #profileBtn .pfAv img[src*=monkeyking]{--x:.599;--y:.215}
+body:not(.playing) #profileBtn .pfAv img{display:block;max-width:none;width:100%;height:100%!important}
 body:not(.playing) main{width:100%;max-width:none}
 body:not(.playing) main>.tabs{position:absolute;z-index:7;top:calc(var(--hs-top) + 14px);left:max(72px,calc(50% - 448px));display:flex;gap:14px;margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;color:var(--hs-on)}
 body:not(.playing) .tabs a{flex:none;padding:0 3px;font:400 25px/44px var(--hs-title);color:inherit;opacity:.66;position:relative;border-radius:0;background:none;box-shadow:none}
@@ -274,6 +268,7 @@ body:not(.playing) #sandbox .row{display:grid;grid-template-columns:1.2fr 1fr;ga
 body:not(.playing) #sandbox :is(.pickForm,.pickLevel){box-sizing:border-box;position:relative;display:flex;align-items:center;gap:7px;min-width:0;height:50px;margin:0;padding:0 2px;border:solid transparent;border-width:14px 14px 14px 18px;border-image:var(--bamboo) 36 42 36 48 fill/14px 17px 14px 19px;color:var(--hs-slip);font:400 21px/1 var(--hs-title);text-shadow:none}
 body:not(.playing) #sandbox .pickLevel{--bamboo:url(art/btn-bamboo1.webp)}
 body:not(.playing) #sandbox :is(select,input){-webkit-appearance:none;appearance:none;-moz-appearance:textfield;box-sizing:border-box;flex:1;min-width:0;width:100%;height:44px;min-height:0;margin:-11px 0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:44px;text-align:left}
+#formPick{-webkit-appearance:none!important;appearance:none!important;background-image:none!important}#formPick::picker-icon{display:none}   /* one arrow only: ours */
 body:not(.playing) #sandbox select{padding-right:20px}
 body:not(.playing):not(:has(#idleSpace)) #sandbox .row{margin:6px 0 12px}
 body:not(.playing) #sandbox :is(select,input):focus{outline:0;box-shadow:none}

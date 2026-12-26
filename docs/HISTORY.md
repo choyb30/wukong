@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v164: Wanderer (2026-12-26)
+- The second form is called Wanderer instead of Infant (shown name only). Round portraits show head and shoulders on all forms (tools/make-heads.py), his big pictures stand less stiffly (`stance` in tools/second-wukong/big.py), the practice list can only show one arrow.
+
 ## v163: road events and the path north (2026-12-26)
 The walk from the village to the guard post had no road at all for long stretches: now a path runs to the main bridge and from there up into the snow, with stairs, and the guiding wind follows it. Beside the long roads four events, each once, about 10 to 30 seconds, free to pass (road-life.js).
 
