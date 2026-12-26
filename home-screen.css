@@ -9,6 +9,7 @@ body{
  --hs-scene:384px;        /* height of the painting on Today */
  --hs-him:206px;          /* Wukong on Today */
  --hs-name:22px;          /* names on the bamboo slips, in the title font */
+ --hs-tie:9.2%;--hs-tie-r:12.5%;   /* where the two ropes hang, from the left and the right end of a slat */
  --hs-stamp:46px;         /* the character stamps under the vows */
  --hs-unroll:.85s;        /* how long the bamboo takes to unroll when the page opens */
  --hs-wide:560px;         /* widest the vows get on a big screen */
@@ -97,26 +98,31 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .graceChip img{width:24px;height:24px}
 #habits .vowMat{position:relative;padding:0 7px}
 /* One bamboo scroll: slats tied by a cord (a piece per slat, so it follows every height), the rolled-up end below */
-:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:sticky;bottom:-3px;z-index:4;height:0;padding-bottom:min(11.6%,64px);margin-top:-2px;background:url(art/home-roll4.webp) 0 calc(var(--turn,0)*100%/3)/100% 400% no-repeat;transform-origin:50% 100%;transform:scaleY(var(--thick,1));pointer-events:none}
+:is(#habits,#panel .homeMore) .vowMat::after{content:"";display:block;position:sticky;bottom:-3px;z-index:4;height:0;padding-bottom:min(11.6%,64px);margin-top:-2px;background:url(art/slat-roll.webp) 0 calc(var(--turn,0)*100%/3)/100% 400% no-repeat;transform-origin:50% 100%;transform:scaleY(var(--thick,1));pointer-events:none}
 /* it unrolls: while you scroll the roll stays at the bottom of the screen (sticky) and turns, see HomeScreen.turn; once when the page opens, .unroll */
 :is(#habits,#panel .homeMore).unroll .vowMat{animation:matOpen var(--hs-unroll) cubic-bezier(.3,.1,.3,1) both}
 :is(#habits,#panel .homeMore).unroll .vowMat::after{animation:rollDown var(--hs-unroll) cubic-bezier(.3,.1,.3,1) both,rollTurn .16s steps(4,jump-none) 5}
 @keyframes matOpen{from{clip-path:inset(-9px -9px calc(var(--shut,0px) + var(--over,0px) + 3px) -9px)}to{clip-path:inset(-9px -9px calc(var(--over,0px) - 3px) -9px)}}
 @keyframes rollDown{from{transform:translateY(calc(-1*var(--shut,0px))) scaleY(1.5)}}
 @keyframes rollTurn{from{background-position-y:0}to{background-position-y:100%}}
-:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::before,:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::after{content:"";position:absolute;z-index:3;top:0;bottom:0;left:calc(9.2% - 10px);width:20px;pointer-events:none;background:url(art/home-cord0.webp) 0 0/100% 100%}
-:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::after{left:auto;right:calc(9.2% - 10px);background-image:url(art/home-cord1.webp)}
-:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):nth-child(2n)::before{background-image:url(art/home-cord2.webp)}
-:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):nth-child(2n)::after{background-image:url(art/home-cord0.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::before,:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::after{content:"";position:absolute;z-index:3;top:0;bottom:-7px;left:calc(var(--hs-tie) - 11px);width:22px;pointer-events:none;background:url(art/slat-rope0.webp) 0 0/100% 100%}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button)::after{left:auto;right:calc(var(--hs-tie-r) - 11px);background-image:url(art/slat-rope1.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):nth-child(2n)::before{background-image:url(art/slat-rope3.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):nth-child(2n)::after{background-image:url(art/slat-rope2.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):first-child::before{background-image:url(art/slat-bow0.webp)}
+:is(#habits .vowMat>.row,#panel .homeMore .vowMat>button):first-child::after{background-image:url(art/slat-bow1.webp)}
 /* a tall vow is written over two slats */
 #habits:not(.editing) .vowMat>.row:has(.vowTools){background-size:100% 50%;background-repeat:repeat-y}
 #habits:not(.editing) .vowMat>.row:has(.vowTools)::before,#habits:not(.editing) .vowMat>.row:has(.vowTools)::after{background-size:100% 50%}
-#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px calc(9.2% + 12px) 5px calc(9.2% + 15px);overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
+#habits .vowMat>.row{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:5px calc(var(--hs-tie-r) + 13px) 5px calc(var(--hs-tie) + 17px);overflow-wrap:anywhere;color:var(--hs-slip);background:url(art/slat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg}
 #habits .vowMat:has(.vowPic)>.row:not(:has(.vowPic)) .vowName{padding-left:46px}   /* a vow without a pillar has no picture: keep the names in one line */
-#habits .vowMat>.row:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
-#habits .vowMat>.row:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
-#habits .vowMat>.row:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
-#habits .vowMat>.row:nth-child(5n+5){background-image:url(art/home-mat4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
+#habits .vowMat>.row:nth-child(4n+2){background-image:url(art/slat1.webp)}
+#habits .vowMat>.row:nth-child(4n+3){background-image:url(art/slat2.webp)}
+#habits .vowMat>.row:nth-child(4n){background-image:url(art/slat3.webp)}
+#habits .vowMat>.row:nth-child(5n+2){--seal:url(art/home-seal1.webp);--turn:5deg}
+#habits .vowMat>.row:nth-child(5n+3){--seal:url(art/home-seal2.webp);--turn:-3deg}
+#habits .vowMat>.row:nth-child(5n+4){--seal:url(art/home-seal3.webp);--turn:10deg}
+#habits .vowMat>.row:nth-child(5n+5){--seal:url(art/home-seal4.webp);--turn:-6deg}
 #habits:not(.editing) .vowMat>.row:has(.vowTools){align-items:flex-start}
 #habits:not(.editing) .vowMat>.row:has(.vowTools) .vowPic{align-self:flex-start;margin-top:4px}
 #habits:not(.editing) .vowMat>.row:has(.vowTools) .vowXP{align-self:flex-start;margin-top:18px}
@@ -126,12 +132,12 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits .vowMat label::before{content:"";position:absolute;inset:0}
 #today #habits .vowMat .vowName{color:inherit;margin:0;flex:1;min-width:0;font:400 var(--hs-name)/1.05 var(--hs-title);text-decoration:none}
 /* Words cut into the bamboo: dark at the top edge, lighter below, a light rim under them */
-#today #habits .vowMat .vowName,#panel .homeMore .vowMat .cut{line-height:1.15;background:linear-gradient(#2a1507 20%,#8a5626 85%) 0 0/100% 1.15em;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #fbe8b8) drop-shadow(.6px 0 0 #fbe8b8)}
+#today #habits .vowMat .vowName,#panel .homeMore .vowMat .cut{line-height:1.15;color:var(--hs-slip)}
 #panel .homeMore .vowMat .cut{display:block;font-weight:400}
 #habits .vowName small{display:block;margin:3px 0 0;font:500 15px/1.1 var(--hs-text);letter-spacing:0;text-transform:none;color:var(--hs-slipsoft)}
 #today #habits .vowMat .vowXP{flex:none;width:46px;margin:0;font:500 16px/1 var(--hs-text);color:var(--hs-slipsoft);white-space:nowrap;text-align:center}
 /* The tick box is the seal */
-#habits .vowMat input[type=checkbox]{-webkit-appearance:none;appearance:none;position:absolute;right:calc(9.2% + 8px);top:50%;width:51px;height:51px;margin:-26px 0 0;border:0;background:var(--seal) center/contain no-repeat;opacity:0;transform:rotate(var(--turn));cursor:pointer}
+#habits .vowMat input[type=checkbox]{-webkit-appearance:none;appearance:none;position:absolute;right:calc(var(--hs-tie-r) + 9px);top:50%;width:51px;height:51px;margin:-26px 0 0;border:0;background:var(--seal) center/contain no-repeat;opacity:0;transform:rotate(var(--turn));cursor:pointer}
 #habits .vowMat input[type=checkbox]:checked{opacity:1}
 #habits .vowMat label:focus-within:has(:focus-visible)::before{outline:2px solid var(--hs-ink);outline-offset:-5px}
 #habits .kept .vowXP{visibility:hidden}
@@ -245,11 +251,10 @@ body:has(#idleSpace) #game{position:static}
 #panel .homeMore .vowMat{display:none;position:relative;max-width:var(--hs-wide);margin:0 auto}
 #panel .homeMore.open{padding-top:50px;background:linear-gradient(transparent,var(--hs-ground) 50px)}
 #panel .homeMore.open .vowMat{display:block}
-#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;position:relative;min-height:60px;margin:0;padding:6px calc(9.2% + 12px) 6px calc(9.2% + 16px);border:0;border-radius:0;background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
-#game #panel .homeMore .vowMat button:nth-child(5n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat1.webp)}
-#game #panel .homeMore .vowMat button:nth-child(5n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat2.webp)}
-#game #panel .homeMore .vowMat button:nth-child(5n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat3.webp)}
-#game #panel .homeMore .vowMat button:nth-child(5n+5):not(.gold):not(#stone):not(#attack){background-image:url(art/home-mat4.webp)}
+#game #panel .homeMore .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;width:100%;max-width:none;position:relative;min-height:60px;margin:0;padding:6px calc(var(--hs-tie-r) + 13px) 6px calc(var(--hs-tie) + 17px);border:0;border-radius:0;background:url(art/slat0.webp) 0 0/100% 100% no-repeat;box-shadow:none;text-align:left;color:var(--hs-slip);font:400 var(--hs-name)/1.05 var(--hs-title)}
+#game #panel .homeMore .vowMat button:nth-child(4n+2):not(.gold):not(#stone):not(#attack){background-image:url(art/slat1.webp)}
+#game #panel .homeMore .vowMat button:nth-child(4n+3):not(.gold):not(#stone):not(#attack){background-image:url(art/slat2.webp)}
+#game #panel .homeMore .vowMat button:nth-child(4n+4):not(.gold):not(#stone):not(#attack){background-image:url(art/slat3.webp)}
 #panel .homeMore .vowMat small{display:block;margin-top:3px;font:500 15px/1.1 var(--hs-text);letter-spacing:0!important;text-transform:none;color:var(--hs-slipsoft)}
 #game #panel .homeMore>button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){display:block;margin:12px auto 0;padding:0 20px;min-height:44px;border:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text);text-shadow:0 1px 4px #000a}
 /* Unlimited mode: form and level, just above the button */

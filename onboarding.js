@@ -54,15 +54,22 @@
 /* The habits: one bamboo scroll, a slat each; a brush tick on a picked one, the red seal on a kept one */
 #wukongGuide .wgList{order:2;position:relative;flex:none;display:grid;margin:18px -11px 0}
 #wukongGuide .wgHero~.wgList{margin-top:10px}
-#wukongGuide .wgList::after{content:"";height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/home-roll4.webp) 0 0/100% 400% no-repeat}
-#wukongGuide .wgRow{position:relative;display:flex;align-items:center;width:100%;min-height:var(--og-slat);padding:5px 76px 5px calc(9.2% + 17px);border-radius:0;background:url(art/home-mat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
-#wukongGuide .wgRow:nth-child(5n+2){background-image:url(art/home-mat1.webp);--seal:url(art/home-seal1.webp);--turn:5deg}
-#wukongGuide .wgRow:nth-child(5n+3){background-image:url(art/home-mat2.webp);--seal:url(art/home-seal2.webp);--turn:-3deg}
-#wukongGuide .wgRow:nth-child(5n+4){background-image:url(art/home-mat3.webp);--seal:url(art/home-seal3.webp);--turn:10deg}
-#wukongGuide .wgRow:nth-child(5n+5){background-image:url(art/home-mat4.webp);--seal:url(art/home-seal4.webp);--turn:-6deg}
+#wukongGuide .wgList::after{content:"";height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/slat-roll.webp) 0 0/100% 400% no-repeat}
+#wukongGuide .wgRow{position:relative;display:flex;align-items:center;width:100%;min-height:var(--og-slat);padding:5px 76px 5px calc(9.2% + 17px);border-radius:0;background:url(art/slat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
+#wukongGuide .wgRow:nth-child(4n+2){background-image:url(art/slat1.webp)}
+#wukongGuide .wgRow:nth-child(4n+3){background-image:url(art/slat2.webp)}
+#wukongGuide .wgRow:nth-child(4n){background-image:url(art/slat3.webp)}
+#wukongGuide .wgRow:nth-child(5n+2){--seal:url(art/home-seal1.webp);--turn:5deg}
+#wukongGuide .wgRow:nth-child(5n+3){--seal:url(art/home-seal2.webp);--turn:-3deg}
+#wukongGuide .wgRow:nth-child(5n+4){--seal:url(art/home-seal3.webp);--turn:10deg}
+#wukongGuide .wgRow:nth-child(5n+5){--seal:url(art/home-seal4.webp);--turn:-6deg}
 #wukongGuide .wgRow span{font:400 var(--og-name)/1.15 var(--hs-title);background:linear-gradient(#2a1507 20%,#8a5626 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #fbe8b8) drop-shadow(.6px 0 0 #fbe8b8)}
-#wukongGuide .wgRow::before,#wukongGuide .wgRow::after{content:"";position:absolute;z-index:1;top:0;bottom:0;left:calc(9.2% - 10px);width:20px;background:url(art/home-cord0.webp) 0 0/100% 100%}
-#wukongGuide .wgRow::after{left:auto;right:calc(9.2% - 10px);background-image:url(art/home-cord1.webp)}
+#wukongGuide .wgRow::before,#wukongGuide .wgRow::after{content:"";position:absolute;z-index:1;top:0;bottom:-7px;left:calc(9.2% - 11px);width:22px;background:url(art/slat-rope0.webp) 0 0/100% 100%}
+#wukongGuide .wgRow::after{left:auto;right:calc(12.5% - 11px);background-image:url(art/slat-rope1.webp)}
+#wukongGuide .wgRow:nth-child(2n)::before{background-image:url(art/slat-rope3.webp)}
+#wukongGuide .wgRow:nth-child(2n)::after{background-image:url(art/slat-rope2.webp)}
+#wukongGuide .wgRow:first-child::before{background-image:url(art/slat-bow0.webp)}
+#wukongGuide .wgRow:first-child::after{background-image:url(art/slat-bow1.webp)}
 #wukongGuide .wgRow i{position:absolute;right:calc(9.2% + 9px);top:50%;width:50px;height:50px;margin-top:-25px;background:var(--seal) center/contain no-repeat;transform:rotate(var(--turn));opacity:0}
 #wukongGuide .wgRow[data-pick] i{width:62px;height:56px;margin-top:-30px;background:url(art/opening-tick.webp) center/contain no-repeat;transform:none}   /* picked: a brush tick. The seal is only for done */
 #wukongGuide .wgRow[data-pick][aria-pressed=true] i{opacity:1;animation:wgTick .28s ease-out}
