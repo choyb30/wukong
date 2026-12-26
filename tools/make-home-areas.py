@@ -2,16 +2,17 @@
 """The Home Screen's paintings, one per area: art/home-scene-<area>.webp.
 
 Painted in Google Flow. Each source is four pieces of one painting (top left, top right, bottom left,
-bottom right), kept in the project files: python3 -I tools/make-home-areas.py FOLDER
+bottom right), kept in the project files: python3 -I tools/make-home-areas.py FOLDER [AREA ...]
 """
 import os, sys
 import numpy as np
 from PIL import Image
 
-AREAS = ['peach', 'bamboo', 'frost', 'lingtai', 'palace', 'underworld']
+AREAS = ['foothills', 'peach', 'bamboo', 'frost', 'lingtai', 'palace', 'underworld']
 SIZE = (1170, 1470)        # three times as wide as a phone's screen, so it stays sharp
 STEP = (575, 675)          # about how far the second piece starts from the first
 TRIM = 12                  # rounded corners and the rim of the viewer
+STRAY = {'foothills': [(660, 654, 32, 18)]}   # x, y, width, height in the finished picture
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 
@@ -32,7 +33,7 @@ def shift(a, b, guess):
     return best
 
 
-for area in AREAS:
+for area in sys.argv[2:] or AREAS:
     p = [np.asarray(Image.open(f'{sys.argv[1]}/{area}-{k}.jpg').convert('RGB')) for k in ('tl', 'tr', 'bl', 'br')]
     h, w = p[0].shape[:2]
     right, down = shift(p[0], p[1], (STEP[0], 0)), shift(p[0], p[2], (0, STEP[1]))
@@ -48,6 +49,8 @@ for area in AREAS:
     cut = (SIZE[0] / k, SIZE[1] / k)
     left, top = (pic.width - cut[0]) / 2, (pic.height - cut[1]) / 2
     pic = pic.resize(SIZE, Image.LANCZOS, box=(left, top, left + cut[0], top + cut[1]))
+    for x, y, w, h in STRAY.get(area, []):          # stray ink marks: the sky just above goes over them
+        pic.paste(pic.crop((x, y - h, x + w, y)), (x, y))
     out = f'{ROOT}/art/home-scene-{area}.webp'
     pic.save(out, quality=84, method=6)
     print(area, 'fit', [round(float(v), 1) for v in right + down], os.path.getsize(out) // 1024, 'KB')
