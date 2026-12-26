@@ -14,6 +14,7 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 ## v134: painted hawk and ability effects (2026-12-26)
 Hayden asked for art for the hawk and specific abilities. Painted in Flow in small Wukong's style: the hawk (12 poses, he changes in a puff of cloud, dives in from where he stood, gale with strokes of wind), the cloud for Cloud Strike, the Jade Pillar (rises, stands, breaks) and the cracked ground of Sunder Slam, which now lies under the fighters. No numbers changed. Code: ability-art.js.
+The hawk has poses for all eight directions (art/hawk-ways.webp, left is mirrored). He turns the way he flies and looks at the foe in reach, in a dive and in a gale. Upward dives use the wing beat seen from behind; there is no head-first picture for them.
 
 ## The ball on the first road
 The red and white ball was the fishing float of the village games, reused as the little monkeys' toy. It is now a ball woven from bamboo (tools/make-bamboo-ball.js, art/trail-signs2.webp). Same story, same places.

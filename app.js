@@ -6961,7 +6961,7 @@ function animalMove(i){
  if(!active||!a||a.cd[i]||!r.foes.length)return
  const f=r.foes.reduce((a,b)=>dist(a,r)<dist(b,r)?a:b),power=stats.atk*r.power
  a.cd[i]=unlimited()?0:[3,5,6][i]
- const ox=r.x,oy=r.y
+ const ox=r.x,oy=r.y,to=Math.atan2(f.y-oy,f.x-ox)
  switch(a.i*3+i){
  case 0:{
  const angle=Math.atan2(f.y-r.y,f.x-r.x)
@@ -6979,7 +6979,7 @@ function animalMove(i){
  case 7:r.inv=Math.max(r.inv,3);r.bubble=3;break
  case 8:breakPlans(r);for(const e of r.foes)magicHit(e,power*2);break
  }
- a.act={k:i,t:0,ox,oy}
+ a.act={k:i,t:0,ox,oy,a:to}
  if(a.i!==0||!AbilityArt.ready()){flare(r,forms72[a.i][1],[50,180,55,230,145,48,40,38,240][a.i*3+i]);Object.assign(r.flare,{ox,oy})}   // the painted hawk shows its own move
  skillbar()
 }
