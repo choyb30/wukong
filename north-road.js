@@ -126,7 +126,7 @@ const NorthRoad=(()=>{
   const seen=!grace&&!hidden&&(close||sees(g,u,v))
   if(seen){
    const d=Math.hypot(u-g.x,v-g.y)/SIGHT
-   g.seen+=dt/(NOTICE[0]+(NOTICE[1]-NOTICE[0])*d);g.last=[u,v];g.mood='stare';g.t=1.3
+   g.seen+=dt/(NOTICE[0]+(NOTICE[1]-NOTICE[0])*d)/RoadLife.sharp(run);g.last=[u,v];g.mood='stare';g.t=1.3
   }else g.seen=Math.max(0,g.seen-dt*.55)
   g.foe.moving=Math.max(0,g.foe.moving-8*dt)
   if(g.mood==='stare'||g.mood==='pebble'||g.mood==='heard'){
@@ -260,7 +260,7 @@ const NorthRoad=(()=>{
 
  // Walking and running inside the post. explore asks for the speed; the stick is drawn and held wider here.
  const creeping=r=>on(r)&&!!r.travel&&!!O&&r.px>O.x-120&&r.px<O.x+W+60&&r.py>O.y&&r.py<O.y+H
- const school=r=>!!window.LingtaiQuests?.sneaking(r)          // the night walk of quest 8 uses the same wide stick
+ const school=r=>!!window.LingtaiQuests?.sneaking(r)||RoadLife.sneaking(r)   // the night walk of quest 8 and the lookout by the path use the same wide stick
  const stick=r=>creeping(r)||school(r)?STICK:null
  const speed=(r,d,touch)=>creeping(r)||school(r)?(touch?d<=STICK.walk:keys.has('creep'))?creeping(r)?WALK:MAP_WALK:210:0
 
@@ -483,7 +483,7 @@ const NorthRoad=(()=>{
  }
  const offer=nodes=>{const o=corner(nodes);return {x:o.x+W+112,y:o.y+EAST-46}}   // where Elder Gibbon waits with quest 10
  run?.land?.relayout?.()
- return {setup,solid,clear,floor,draw,tick,act,objective,offer,on,stands,crew,sees,hideAt,stick,speed,HEAR,GUARDS,CAGES,HIDES,PEBBLES,DOWN,FREED,W,H,SHRINE,WEST,EAST,get at(){return O}}
+ return {setup,solid,clear,floor,draw,pose,tick,act,objective,offer,on,stands,crew,sees,hideAt,stick,speed,HEAR,GUARDS,CAGES,HIDES,PEBBLES,DOWN,FREED,W,H,SHRINE,WEST,EAST,get at(){return O}}
 })()
 window.NorthRoad=NorthRoad
 if(run?.land?.route&&run.land.nodes?.[8]&&run.land.route.offers)run.land.route.offers[9]=NorthRoad.offer(run.land.nodes)

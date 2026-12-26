@@ -160,6 +160,8 @@ function migrate(x){
  if(!(Array.isArray(x.seen)&&x.seen.length===30&&x.seen.every(v=>Number.isSafeInteger(v)&&v>=0&&v<2**30)))delete x.seen
  // Story scenes already watched (story-scenes.js). Older saves have none.
  x.scenes=[...new Set(words(x.scenes))].slice(0,60)
+ // Shrines he can travel to (shrine-travel.js, 2026-12-26). Older saves have none: it is worked out from the explored map.
+ if(Array.isArray(x.stops))x.stops=[...new Set(words(x.stops))].slice(0,40);else delete x.stops
  // First-time tips already shown (first-tips.js, 2026-12-23). Older saves know everything but the Guiding wind, which is new.
  x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,60):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
@@ -1699,6 +1701,7 @@ function roamDone(r,won){
    r.message='North bank cleared · Lead the young monkey to camp three'
   }else if(p.redSash)southCamp.afterFight(r,true)
   else if(p.stop)trailReward(r,p.stop)
+  else if(p.road)RoadLife.fought(r,true,p.road)
   else{
    const charm=[50,51,52].find(k=>!r.collected.includes(k))
    if(charm&&Math.random()<.4){r.collected.push(charm);r.power*=1.02;r.message='Pack defeated · Peach +35 HP · Monkey charm +2% power'}
@@ -1720,8 +1723,9 @@ function roamDone(r,won){
   p.gone=true;p.back=r.time+8
   if(p.pvCamp&&window.PeachValley)PeachValley.afterFight(r,false,p.pvCamp)
   else if(p.redSash)southCamp.afterFight(r,false)
+  else if(p.road)RoadLife.fought(r,false,p.road)
  }
- r.notice=r.time+3
+ r.notice=r.time+(p.road?4.5:3)
  saveQuest(r);deck()
 }
 function engage(r,n,follow){
@@ -3637,6 +3641,7 @@ function mapBuild(level,forts=false){
  if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild)MapMatch.tidy(wild)
+ if(wild)RoadLife.setup(wild)   // clearings for the small events beside the long roads
  if(wild)PrayerShrines.path(wild)   // a short path from the bell shrine to the nearest road
  if(wild)window.MonkeyVillage?.roads(wild)   // the monkey village: its lanes, floors and buildings
  if(wild)window.WolfCave?.roads(wild,nodes)   // the track from Havoc's broken back fence to the ice cave
@@ -4005,7 +4010,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y)||PrayerShrines.solid(wild,x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y)||PrayerShrines.solid(wild,x,y)||RoadLife.solid(x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -5390,6 +5395,7 @@ function missionAction(r){
  if(r.mini)return true
  if(window.NorthRoad?.act(r))return true
  if(r.fighter&&Fighter.ready(r.fighter)&&inReach(r,r.land.route.raftLanding,68))return Fighter.launch(r); if(window.PeachValley&&PeachValley.action(r))return true; if(southCamp.action(r))return true
+ if(!r.action&&RoadLife.act(r))return true
  const stop=trailNear(r)
  if(stop&&!r.action){trailVisit(stop);return true}
  if(!r.action&&!r.nearNpc&&window.VillageGames?.action(r))return true
@@ -5617,6 +5623,8 @@ function routeAim(r){
    u=e.x;v=e.y
   }
  }
+ // The paths to the bridge and up into the snow (road-life.js).
+ const path=w&&RoadLife.follow(r,u,v);if(path){u=path.x;v=path.y}
  // A cliff in the way: use the nearest stairs.
  const climb=w&&MountainLedge.around(r.px,r.py,u,v);if(climb){u=climb.x;v=climb.y}
  return [u-r.px,v-r.py]
@@ -5648,6 +5656,7 @@ function mapSpeed(r,push,touch){
 }
 function explore(r,dt,x,y){
  if(r.den)return WolfCave.explore(r,dt,x,y)   // inside the ice cave (wolf-cave.js)
+ if(ShrineTravel.tick(r,dt))return            // on the way to another shrine
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
  if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Fighter.walkedOut(r))return Fighter.leave(r,true);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
@@ -5745,13 +5754,13 @@ function explore(r,dt,x,y){
   missionTick(r,dt)
   if(a!==r.travel)return
  }
- if(r.land.wild){trailLifeTick(r);Wildlife.tick(r,dt)}
+ if(r.land.wild){trailLifeTick(r);Wildlife.tick(r,dt);if(RoadLife.tick(r,dt))return}
  if(r.stops)trailTick(r)
  const f=r.land.folk
  r.nearNpc=f&&!a.auto?f.npcs.find(o=>Math.hypot(r.px-o.x,r.py-o.y)<85):null
  if(f&&has(64)&&!has(65)&&Math.hypot(r.px-f.net.x,r.py-f.net.y)<50){r.collected.push(65);r.message='Found the fisher’s net · Take it back to him';r.notice=r.time+3;saveQuest(r);if(satchel.got('net'))r.notice=0}
  const action=r.trial?(r.trial.used?'Dodge the rings':'Stone · block once'):r.action
- const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
+ const label=window.JadeSeal?.prompt(r)||(window.PeachValley&&PeachValley.prompt(r))||southCamp.prompt(r)||action||RoadLife.prompt(r)||trailNear(r)?.action|| (r.nearNpc?'Talk · '+people[r.nearNpc.who].name:window.VillageGames?.prompt(r)?VillageGames.prompt(r):a.auto?'Stop walking':GuidingWind.LABEL)
  if($('attack').textContent!==label)$('attack').textContent=label
  if(active&&$('attack').disabled&&!r.stone)$('attack').disabled=false   // walking: the button (Guiding wind) always answers
 }
@@ -6389,6 +6398,7 @@ function propsView(m,r,cy,h,front){
  window.WolfCave?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
  PrayerShrines.draw(c,r,cy,front)
+ RoadLife.draw(c,r,cy,front)
  if(r.mini&&front!==undefined)VillageGames.draw(c,r,cy,front)
  if(front)window.MonkeyVillage?.haze(c,r,h)
 }
@@ -6600,7 +6610,7 @@ function walkView(r){
   c.restore()
  }
  if(r.trial?.stone>0)drawStone({...r,x:200,y:cy,stone:r.trial.stone})
- else heroSprite({...r,x:200,y:cy})
+ else{const up=ShrineTravel.lift(r,c,cy);heroSprite({...r,x:200,y:cy-up,aloft:up>0})}
  if(r.travel){
   if(r.charging>0){
    c.save();c.font='800 13px system-ui';c.textAlign='center';c.strokeStyle='#381a08';c.lineWidth=3.5
@@ -8316,7 +8326,11 @@ function spareImpSeed(foes){
 // (Camp Shrines in land.campShrines, the village, Whispering Spring and the shrines he has lit).
 function nearestShrine(r){
  const at=r.gorgeBattle?.site||(r.travel?{x:r.px,y:r.py}:{x:r.x,y:r.y})
- const best=LoadoutSheet.shrines(r).reduce((a,b)=>dist(b,at)<dist(a,at)?b:a),spot={x:best.x,y:best.y+58,name:best.name}
+ return shrineSpot(r,LoadoutSheet.shrines(r).reduce((a,b)=>dist(b,at)<dist(a,at)?b:a))
+}
+// Free ground in front of a shrine.
+function shrineSpot(r,best){
+ const spot={x:best.x,y:best.y+58,name:best.name}
  search:for(let d=0;d<=240;d+=12)for(let k=0;k<(d?24:1);k++){
   const x=clampX(best.x+Math.sin(k*Math.PI/12)*d),y=clampY(best.y+58+Math.cos(k*Math.PI/12)*d)
   if(!r.land.solid(x,y)){spot.x=x;spot.y=y;break search}
@@ -9424,7 +9438,8 @@ canvas.onpointerdown=e=>{
   const p=point(e)
   if(!run.land.wild&&run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
   const t=run.land.wild?BirdMap.shrine(e):run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
-  if(run.land.wild&&!t)return;if(!run.fighter?.locked&&t&&run.collected.includes(t.id)){
+  if(run.land.wild){if(!t)return;ShrineTravel.go(run,t);toggleMap();return}
+  if(!run.fighter?.locked&&t&&run.collected.includes(t.id)){
    southCamp.stop(run);run.travel.path=null;run.companion=null;run.trial=null;run.action=''
    run.px=t.x;run.py=t.y+50;run.message='☁ '+t.title;run.notice=run.time+2;saveQuest(run)
   }else if(t){run.message='Visit '+t.title+' to unlock travel';run.notice=run.time+2}

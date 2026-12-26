@@ -23,7 +23,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   })
   const hit=await p.evaluate(()=>window.hit)
   await p.touchscreen.tap(hit.clientX,hit.clientY)
-  assert(await p.evaluate(()=>!run.travel.full&&run.px===run.land.shrines[2].x))
+  await p.waitForFunction(()=>!run.travel.full&&!run.flight&&run.px===run.land.shrines[2].x)
   console.log('PASS full mountain shrine travel on the actual touch target')
   await p.evaluate(()=>{
    active=false   // stop the game first, so it cannot save over this one before the reload

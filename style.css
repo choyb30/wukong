@@ -1038,3 +1038,5 @@ body:not(.playing) #game>.row>button[onclick="pauseFight()"]{display:none}
 #gotItem .celestial{background:radial-gradient(#ffe66b,#96501b)}#gotItem .jade{background:radial-gradient(#92dfc8,#13453e 78%)}#gotItem .green{background:radial-gradient(#b8d370,#466733 84%)}
 #gotItem i{position:absolute;inset:3px;background-image:url(art/satchel.webp);background-size:400% 400%;background-position:var(--x) var(--y);background-repeat:no-repeat}
 #gotItem b{display:block;font-size:14px;color:#ffe194}#gotItem small{display:block;font-size:12.5px;line-height:1.3;font-weight:500;letter-spacing:0;color:#fff3d3;text-transform:none}
+/* The mist between two shrines (shrine-travel.js). Under the buttons' cards, over the game. */
+.travelMist{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;background:radial-gradient(120% 60% at 30% 35%,#f4f7f3,#dde7e2 60%,#cddbd6)}

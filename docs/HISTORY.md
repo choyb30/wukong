@@ -12,6 +12,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v163: road events and the path north (2026-12-26)
+The walk from the village to the guard post had no road at all for long stretches: now a path runs to the main bridge and from there up into the snow, with stairs, and the guiding wind follows it. Beside the long roads four events, each once, about 10 to 30 seconds, free to pass (road-life.js).
+
+## v163: travel between all shrines (2026-12-26)
+Every camp shrine and fire he has walked past is a travel stop on the Map, next to the three prayer shrines: mist closes and he is there, on his cloud once he has it from quest 8. Older saves get the places they had already uncovered, none beyond a sealed river. Why: walks back took up to 73 seconds. All in shrine-travel.js.
 ## v162: Hayden's second Wukong (2026-12-26)
 The teal robe is gone: 80 new poses in Hayden's own design (map, fights, staff), new big pictures. The story adds the details: he swears to Subhuti he won't say who taught him, then writes the name on his belt; the wolf fight leaves claw marks on his face, and a short scrap on the road (scene `scrap`) a scar on his arm. Forms 3 to 5 have no scars or name yet.
 
