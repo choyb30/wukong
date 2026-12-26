@@ -1,14 +1,14 @@
-// Bamboo sounds of the Home Screen (Today, the Game start screen and their menus). Buttons knock on bamboo, the scroll
+// Bamboo sounds of the Home Screen (Today, the Game start screen and their menus). Only what is painted as
+// bamboo makes a sound (Hayden's rule): bamboo buttons and slats knock, never a red button, a stamp, an X or plain words. The scroll
 // clacks slat by slat as it opens, a kept vow gets two rising knocks under the vow bell. Silent while playing.
 // Everything is made here in code: no sound files, so nothing to license and nothing to load.
 // Settings > Bamboo sounds turns them off; the choice is kept in localStorage.wukongHomeSounds, outside the save.
 const HomeSounds=(()=>{
  // HOME SOUND TUNING. Hayden wants every sound low, like background (0 = silent, 1 = full).
- const LOUD={tap:.08,big:.13,keep:.14,undo:.08,slat:.09,unroll:.11}
+ const LOUD={tap:.08,keep:.14,undo:.08,slat:.09,unroll:.11}
  // What each sound is made of: [seconds after the start, kind of knock, pitch in Hz, loudness]
  const HITS={
   tap:[[0,'hollow',620,1]],
-  big:[[0,'hollow',330,1],[.085,'hollow',440,.5]],          // the red button
   keep:[[0,'hollow',500,.8],[.095,'hollow',750,1]],         // a vow is kept; the bell rings over it (playChime in today-feedback.js)
   undo:[[0,'hollow',360,1]],                                // a vow is unticked
   slat:[[0,'slat',1150,1]],                                 // one slat while scrolling
@@ -22,10 +22,13 @@ const HomeSounds=(()=>{
  const VARY={pitch:.035,loud:.15}        // no two knocks quite the same
  const SLAT_GAP=.09                      // seconds between two slats, however fast you scroll
  const LATE=.35                          // a phone that needs longer than this to wake its sound skips the knock
+ const BAMBOO=/btn-bamboo|\/slat\d|home-mat/   // the pictures of bamboo; a new one must be added here
  let ctx=null,knocks={},slatAt=-9
  const counts={}
  const on=()=>{try{return localStorage.wukongHomeSounds!=='off'}catch{return true}}
  const home=()=>!document.body.classList.contains('playing')
+ // Is this button, or the label on it, painted as bamboo?
+ const bamboo=b=>[b,...b.querySelectorAll('.tag')].some(n=>{const s=getComputedStyle(n);return BAMBOO.test(s.borderImageSource+s.backgroundImage)})
  function knock(c,name){
   const k=KIND[name],rate=c.sampleRate,n=Math.ceil(rate*.26),b=c.createBuffer(1,n,rate),d=b.getChannelData(0);let top=0,soft=0
   for(let i=0;i<n;i++){
@@ -67,14 +70,12 @@ const HomeSounds=(()=>{
  for(const e of ['pointerdown','touchend','keydown'])window.addEventListener(e,wake,{passive:true,capture:true})
  // Before the button does its work, because that may redraw the page.
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('button,a[href],summary');if(!b||b.disabled)return
-  wake();play(b.matches('.gold')?'big':'tap')
+  const b=e.target.closest?.('button,a[href],summary');if(!b||b.disabled||!home())return
+  wake();if(ctx&&bamboo(b))play('tap')
  },true)
  document.addEventListener('change',e=>{
-  if(e.target.type!=='checkbox')return
-  wake()
-  if(!e.target.closest('#habits'))play('tap')
-  else if(!e.target.checked)play('undo')                    // ticking is heard from playChime, with every other way to finish a vow
+  if(e.target.type!=='checkbox'||!e.target.closest('#habits'))return
+  wake();if(!e.target.checked)play('undo')                  // ticking is heard from playChime, with every other way to finish a vow
  },true)
  document.addEventListener('visibilitychange',()=>{if(ctx&&document.hidden)ctx.suspend().catch(()=>{})})
  function set(value){try{localStorage.wukongHomeSounds=value?'on':'off'}catch{};if(value){wake();play('tap')}}
