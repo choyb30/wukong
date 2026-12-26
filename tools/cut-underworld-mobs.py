@@ -233,6 +233,16 @@ out = Image.new('RGBA', (CELL[0] * 4, CELL[1] * 5))
 for i, cell in enumerate(cells): out.paste(cell, (i % 4 * CELL[0], i // 4 * CELL[1]))
 out.save(os.path.join(ART, 'mob-horse.webp'), quality=88, method=6)
 
+# Horse-Face's talk face, art/horse-face.webp: the bust on the right of Hayden's design (art-src/horse-face-painted.png).
+im = np.asarray(Image.open(os.path.join(SRC, 'horse-face-painted.png')).convert('RGB'))[20:872, 440:1140].astype(np.float32)
+im[:420, :87] = im[:512, :60] = (255, 0, 255)                                                                                             # the spear of the figure beside it
+r, gr, b = im[..., 0], im[..., 1], im[..., 2]; pink = np.clip((np.minimum(r, b) - gr) / 255, 0, 1); al = np.clip(1 - pink * 1.25, 0, 1); al[al < .12] = 0
+rgb = np.clip((im - np.array([255, 0, 255.]) * (1 - al[..., None])) / np.maximum(al[..., None], .15), 0, 255)
+over = np.maximum(0, np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1] - 12); rgb[..., 0] -= over; rgb[..., 2] -= over      # no pink rims
+al *= np.clip((im.shape[0] - np.arange(im.shape[0])) / 90, 0, 1)[:, None]                                                  # the bust fades out below, like the others
+out = Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), 'RGBA'); out = out.resize((round(out.width * 470 / out.height), 470), Image.LANCZOS)
+out.save(os.path.join(ART, 'horse-face.webp'), quality=88, method=6); print('horse-face', out.size)
+
 a = load('faces')[54:862, 47:1130]; p = key(a); p[:3] = p[-3:] = 0; p[:, :3] = p[:, -3:] = 0
 p[:12, :12, 3] = p[:12, -12:, 3] = p[-12:, :12, 3] = p[-12:, -12:, 3] = 0
 W = [(0, 366), (370, 716)]; bottom = [520, 560]   # cut at the waist, above the rope's loop

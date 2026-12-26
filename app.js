@@ -165,6 +165,8 @@ function migrate(x){
  // The Frost Wolf King (2026-12-24): since when he walks with Wukong, and how many full days he has seen. Older saves have none.
  if(x.wolf)x.wolf={won:x.wolf.won===true,from:/^\d{4}-\d{2}-\d{2}$/.test(x.wolf.from)?x.wolf.from:key(0),trust:Number.isSafeInteger(x.wolf.trust)&&x.wolf.trust>0?x.wolf.trust:0,step:[1,2,3].includes(x.wolf.step)?x.wolf.step:1}
  // The Dragon Palace (2026-12-24): quest step, weapons tried, and whether he is down there and where. Older saves have none.
+ // The Underworld (2026-12-26): quest step. Older saves have none.
+ if(x.under)x.under={step:[1,2,3].includes(x.under.step)?x.under.step:0}
  if(x.palace)x.palace={step:Number.isInteger(x.palace.step)&&x.palace.step>=0&&x.palace.step<9?x.palace.step:0,in:x.palace.in===true,at:Number.isFinite(x.palace.at?.x)&&Number.isFinite(x.palace.at?.y)?{x:x.palace.at.x,y:x.palace.at.y}:null,tried:Array.isArray(x.palace.tried)?[0,1,2].filter(i=>x.palace.tried.includes(i)):[]}
  // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
  if(x.village)x.village=VillageGames.clean(x.village)
@@ -897,12 +899,12 @@ function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift(
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
    panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay(false,true)">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
-   if(freeMode&&!underLevel())panel.insertAdjacentHTML('beforeend','<button onclick="location.hash=\'underworld\'">Walk the Underworld</button><p>Map 2 so far · Nothing saved</p>')
+   if(freeMode&&!underLevel())panel.insertAdjacentHTML('beforeend','<button onclick="location.hash=\'underworld-story\'">Walk the Underworld</button><p>Map 2 so far · Its first two quests</p>')
   }else panel.insertAdjacentHTML('beforeend','<p>Demons have camped on your mountain. Drive them out of all four camps.</p>')
  }
  if(mountainReplay)panel.insertAdjacentHTML('beforeend','<button onclick="exitMountainReplay()">Leave quest replay</button>')
 }
-function startFight(challenge=false){if(!run&&underLevel()){location.hash='underworld';return}$('arenaTitle').textContent=locationName()
+function startFight(challenge=false){if(!run&&underLevel()){location.hash='underworld-story';return}$('arenaTitle').textContent=locationName()
  if(!run){const bonus=gift()?.index;run={subzone:null,challenge,guard:bonus===2,stone:0,rockWait:0,cd:Array(6).fill(0),buff:Array(6).fill(0),pulse:0,x:200,y:302,hp:stats.hp,wave:0,power:bonus===0?1.25:1,speed:bonus===1?1.25:1,foes:[],cool:0,inv:0}
  const cp=!freeMode&&db.checkpoint
  if(cp&&cp.level===db.wins&&Number.isInteger(cp.wave)&&cp.wave>=0&&cp.wave<=9)run.wave=cp.wave;if(!freeMode&&db.wins===0&&(!cp||cp.fighter))run.fighter=db.fighter=Fighter.normalize(db.fighter||{})
@@ -6613,7 +6615,7 @@ function travelHUD(r,m,n,h,cy,q){
  }
  const target=r.localGoal||q?.point||n,dx=target.x-r.px,dy=target.y-r.py,len=Math.hypot(dx,dy)
  // No arrow to the quest: the Guiding wind shows the way when asked (Hayden, 2026-12-23).
- if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(q?.type==='palace'?q.number:(r.wave+1)+' / 10'),234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
+ if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(q?.type==='palace'||r.uq?q.number.trim():(r.wave+1)+' / 10'),234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
  if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)

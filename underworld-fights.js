@@ -1,7 +1,7 @@
 // The fights of Yellow Springs: patrols of ghost soldiers, the White and the Black Summoner as a pair, Horse-Face on
 // the road (two phases), and Ox-Head, the boss at the Ghost Gate, in three phases. They stand on the map (POSTS); coming near starts the fight in a ring of mist, like the
 // mountain's patrols. Every move is a small script (function*) that runs once a frame, as in snow-guards.js: warning pictures,
-// the blow, then an opening. Pictures and how they flow: underworld-mobs.js. Nothing is saved yet: no quests down here.
+// the blow, then an opening. Pictures and how they flow: underworld-mobs.js. The quests around them: underworld-quests.js.
 const UnderworldFights=(()=>{
  // ===== YELLOW SPRINGS FIGHT TUNING (seconds, map steps) =====
  const WHO={   // hits: plain hits to beat one; speed per phase; near: how far beside Wukong he stands to strike; pause: between two moves, per phase
@@ -42,7 +42,8 @@ const UnderworldFights=(()=>{
   {id:'ox',name:'Ox-Head',sub:'Keeper of the Ghost Gate',at:[1190,1452],who:[['ox',0,-7]],walk:[0,0]}]
  // =======================================
  const K=SnowGuards.kit,{wait,shake}=K,M=UnderworldMobs,KINDS=M.KINDS,U=unitsPerMetre
- let posts=null,fell=[],turn=-9
+ let posts=null,fell=[],turn=-9,guests=[]          // guests: people a quest has brought along (underworld-quests.js)
+ const hooks={before:null}                         // before(r,post): true when a quest has something to say first
  const on=r=>r?.subzone==='underworld'
  const alive=r=>r.foes||[],own=f=>!!f?.uw,big=f=>f.uw==='ox'||f.uw==='horse'   // big: the generals of the gate, who fight alone
  const far=(g,x=g.r.x,y=g.r.y)=>Math.hypot(x-g.f.x,y-g.f.y)
@@ -322,7 +323,7 @@ const UnderworldFights=(()=>{
  const lights=r=>everyone(r).filter(f=>f.gv?.m.alpha>.3).map(f=>{const [size,col]=GLOW[f.uw];return {x:f.x,y:f.y-12,size:size*f.gv.m.alpha,col}})
 
  // ---------- On the map ----------
- function enter(){fell=[];posts=POSTS.map(o=>({...o,x:o.at[0]*U,y:o.at[1]*U,gone:false,back:0,crew:null}));M.post([])}
+ function enter(){fell=[];guests=[];posts=POSTS.map(o=>({...o,x:o.at[0]*U,y:o.at[1]*U,gone:false,back:0,crew:null}));M.post([])}
  function leave(){posts=null;fell=[];if(sheet)sheet.width=0;sheet=null}
  function people(o){
   return o.crew=o.who.map(([k,x,y])=>{const a={x:o.x+x*U,y:o.y+y*U},w=o.walk,far=w[0]||w[1];return M.mob(k,a.x,a.y,far?[a,{x:a.x+w[0]*U,y:a.y+w[1]*U}]:[a])})
@@ -334,11 +335,12 @@ const UnderworldFights=(()=>{
    const d=Math.hypot(o.x-r.px,o.y-r.py);if(o.gone&&o.again&&o.back<(r.time||0)&&d>900)o.gone=false
    if(d<LOAD&&!o.gone||r.roam?.pack?.uw===o.id)for(const k of kindsOf(o))need.add(k)
   }
-  M.keep(need);M.post(r.travel?posts.filter(o=>!o.gone&&Math.hypot(o.x-r.px,o.y-r.py)<LOAD).flatMap(o=>o.crew||people(o)):[])
+  for(const m of guests)need.add(m.kind)
+  M.keep(need);M.post(r.travel?guests.concat(posts.filter(o=>!o.gone&&Math.hypot(o.x-r.px,o.y-r.py)<LOAD).flatMap(o=>o.crew||people(o))):[])
  }
  function near(r){
   if((r.time||0)<(r.uwGrace||0)||r.travel.full||window.StoryScenes?.busy)return
-  for(const o of posts)if(!o.gone&&o.crew?.some(m=>Math.hypot(m.x-r.px,m.y-r.py)<NOTICE)&&kindsOf(o).every(M.ready))return fight(r,o)
+  for(const o of posts)if(!o.gone&&o.crew?.some(m=>Math.hypot(m.x-r.px,m.y-r.py)<NOTICE)&&kindsOf(o).every(M.ready))return hooks.before?.(r,o)||fight(r,o)
  }
  function fight(r,o){
   fell=[];turn=-9;const crew=o.crew||people(o),keep=r.travel&&Math.hypot(o.x-r.px,o.y-r.py)
@@ -390,6 +392,6 @@ const UnderworldFights=(()=>{
  window.defeatRestAtShrine=function(){const r=run,uw=r?.roam?.pack?.uw;restWas.apply(this,arguments);if(uw&&run===r)r.message='You come round beside the road'}
  // Test links: straight into one fight.
  function preview(r,id){const o=posts.find(o=>o.id===id);people(o);Underworld.place(r,{x:o.x,y:o.y+190});sync(r);(function go(){if(run!==r||!r.travel)return;if(!kindsOf(o).every(M.ready)||!Underworld.ready())return void setTimeout(go,60);fight(r,o)})()}
- return {POSTS,WHO,enter,leave,paint,lights,fight,preview,sync,inRing:(r,x,y)=>!r.travel&&r.roam?.pack?.uw&&Math.hypot(x-r.roam.x,y-r.roam.y)<r.roam.r,get posts(){return posts},moves:{thrust,chop,fade,rope,grab,stab,slam,charge,hands,spear,sweep,leap},start,mind}
+ return {hooks,bring:list=>{guests=list},POSTS,WHO,enter,leave,paint,lights,fight,preview,sync,inRing:(r,x,y)=>!r.travel&&r.roam?.pack?.uw&&Math.hypot(x-r.roam.x,y-r.roam.y)<r.roam.r,get posts(){return posts},moves:{thrust,chop,fade,rope,grab,stab,slam,charge,hands,spear,sweep,leap},start,mind}
 })()
 window.UnderworldFights=UnderworldFights

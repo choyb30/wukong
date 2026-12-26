@@ -4,7 +4,7 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23,white:.34,black:.34,ox:.33,horse:.33}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
@@ -21,11 +21,12 @@ const StoryScenes=(()=>{
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
  const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den],
   pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai'],
-  king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace']},extra={}
+  king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace'],
+  white:['art/underworld-faces.webp',[40,8,322,430],r=>r.uq],black:['art/underworld-faces.webp',[424,8,272,430],r=>r.uq],ox:['art/underworld-faces.webp',[868,8,460,430],r=>r.uq],horse:['art/horse-face.webp',[0,0,386,470],r=>r.uq]},extra={}
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey',white:()=>'White Summoner',black:()=>'Black Summoner',ox:()=>'Ox-Head',horse:()=>'Horse-Face'}
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
  const quiet=navigator.webdriver&&!/[?&]scenes\b/.test(location.search)
@@ -448,6 +449,7 @@ const StoryScenes=(()=>{
   const form=FORMS[formStage]?.[0]
   if(!form)own=null;else if(own?.form!==form){own=SeaMemory.image();own.form=form;own.src='art/portrait-'+form+'.webp'}
   job={id,r,then,must,scene,bonus:r.land.tileBonus,home:{px:r.px,py:r.py,face:r.face,auto:r.travel?.auto},stage:scene.stage(r,foe),i:-1,t:0,phase:'in',black:0,letters:0,text:'',who:'',tapped:0}
+  if(job.stage.leave)Object.assign(job.home,job.stage.leave)   // where he stands afterwards
   if(scene.here){
    // Whatever was in the air is gone. Taps from the fight must not skip the first line.
    for(const n of ['punch','pop','callout','slashFX','dodge','dodgeTrail','hitAnim','tapQueued'])r[n]=null
