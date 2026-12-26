@@ -2405,11 +2405,11 @@ function setup(w,n,a){
   zones.push(scene)
  }
  zone(A,341,[
- ['pine',-207,-61,151],['env_redpine',151,-97,143],[0,-77,-73,135],['env_wisteriarock',92,-47,70],
+ ['pine',-207,-61,151],['env_redpine',151,-97,143],[0,-77,-73,135],
  ['fernrock',-119,-51,51],
- ['env_cherry',-156,-32,125],['env_peach',205,4,146],[7,-60,-34,62],[7,60,-34,62],
+ ['env_cherry',-156,-32,125],['env_peach',290,-40,146],[7,-60,-34,62],[7,214,-7,62],
  ['env_jujube',-103,64,37],['flowerrock',-72,63,28],['pinkflowers',-62,68,16],['env_silvergrass',-144,62,40],
- ['env_jujube',171,40,41],['env_petals',94,55,41],['pinkflowers',82,43,18],
+ ['env_jujube',262,52,41],
  ['env_bamboofence',-122,148,69,1],['env_silvergrass',-98,160,51],['fernrock',-151,181,37],
  ['yellowflowers',-118,177,22],['yellowflowers',-76,151,12],['env_jujube',-194,159,55],
  ['env_terracewall',146,191,68],['peach',164,134,101],['env_wisteriarock',86,163,57],
@@ -2507,17 +2507,6 @@ function* slope(g,X,Y,w,a){
     let R=seed(31,sign)
     for(let i=0;i<167;i++)dot(g,sign*(R()*147+62),-226+R()*290,1.2+R()*1.6,.65+R(),R()>.4?'#f998a0cd':'#fff2eaca',R()*5)
    }
-  }
-  if(ref===a[0]){
-   if(!painted)glow(g,0,16,98,66,'#8a6347ef')
-   for(let i=0;i<5;i++){
-    let y=i*9+3,width=80-i*6
-    g.lineWidth=1;g.fillStyle='#685c4d';g.beginPath();g.roundRect(-width/2,y,width,11,3);g.fill()
-    g.fillStyle=i%2?'#b4ac8e':'#c9b99e';g.beginPath();g.roundRect(-width/2,y,width,7,3);g.fill()
-    g.fillStyle='#f9e2af';g.fillRect(-width/2+1,y,width-2,1.5)
-    g.fillStyle='#71625087';g.fillRect(i%2?-11:13,y,1.5,8)
-   }
-   if(!painted)for(let [x,y] of [[0,84],[1,115],[2,145],[4,178],[8,214],[12,244],[12,276],[17,311]])sprite(g,'step'+(Math.floor(y/17)%4+1),x+(y%3-1)*5,y,12+y%7)
   }
   if(ref===w.stone&&painted)sprite(g,4,-18,-4,85)
   else if(ref===w.stone){
@@ -2828,8 +2817,8 @@ function firstMapFeatures(nodes,path,shrines){
  }
  for(const t of shrines){
   if(t===shrines[0])continue // red lamps are part of Flower-Fruit Hill
-  // Frame the altar from behind, leaving the approach and activation circle clear.
-  for(const dx of [-136,136])put({x:t.x+dx,y:t.y-152},'lantern',54,['verge','open'])
+  // One on each side of the building.
+  for(const [dx,dy] of PrayerShrines.lamps(shrines.indexOf(t)))features.push({x:t.x+dx,y:t.y+dy,kind:'lantern',size:54})
  }
  const trail=spurs.find(sp=>sp.to==='village').path
  // Fords: where a spur crosses the stream, stepping stones run straight across it.
@@ -3605,7 +3594,7 @@ function mapBuild(level,forts=false){
  pen.lineWidth=125
  for(const n of nodes)peaches.push({x:n.x-187,y:n.y+103})
  const wild=id===0&&level===0?firstMapFeatures(nodes,path,shrines):null
- if(wild){foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0]);if(window.PeachValley)PeachValley.setup(wild,nodes)};if(wild&&forts)Fighter.install(wild,nodes)
+ if(wild){PrayerShrines.setup(wild,shrines);foothills.setup(wild,nodes,shrines);southCamp.setup(wild,nodes[0]);if(window.PeachValley)PeachValley.setup(wild,nodes)};if(wild&&forts)Fighter.install(wild,nodes)
  if(wild)MapMatch.setup(wild,nodes)   // streams, paths, bridges and placeholders from the painting
  if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
@@ -3977,7 +3966,7 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y)||PrayerShrines.solid(wild,x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
@@ -4430,8 +4419,7 @@ function mapBuild(level,forts=false){
  }
  yield tile
  if(wild)mountainArt.ground(g,wild.falls,X,Y)
- for(const t of shrines){
-  if(wild&&t===shrines[0]){sprite(g,'shrine',t.x,t.y,87);continue}
+ if(!wild)for(const t of shrines){   // on the first map they are in prayer-shrines.js
   g.fillStyle='#c1ac70';g.beginPath();g.ellipse(t.x,t.y,56,22,0,0,7);g.fill()
   sprite(g,themes[id][5],t.x,t.y,107)
  }
@@ -6294,9 +6282,10 @@ function mountainLight(m,r,cy,h){
   glow(o,y,97,fireLight,.81+.04*Math.sin(r.fxTime*4+o.x))
   glow(o,y,19,goldLight,.98)
  }
- for(const o of m.shrines)if(has(o.id)){
-  glow(o,54,142,spiritLight,.63)
-  glow(o,35,68,goldLight,.65)
+ for(const [i,s] of m.shrines.entries())if(has(s.id)){
+  const o=PrayerShrines.at(s,i)
+  glow(o,34,120,fireLight,.7)
+  glow(o,30,44,goldLight,.8)
  }
  for(const o of w.lanterns){
   const lit=has(45)||p?.lit.includes(o.i)
@@ -6368,6 +6357,7 @@ function propsView(m,r,cy,h,front){
  window.NorthRoad?.draw(c,r,cy,h,front)
  window.WolfCave?.draw(c,r,cy,h,front)
  window.LoadoutSheet?.drawWorld(r,cy,front)
+ PrayerShrines.draw(c,r,cy,front)
  if(r.mini&&front!==undefined)VillageGames.draw(c,r,cy,front)
  if(front)window.MonkeyVillage?.haze(c,r,h)
 }
@@ -6416,8 +6406,10 @@ function walkView(r){
   waterLife(m.wild,r,cy,h);puzzleView(m.wild,r,cy)
   if(m.route&&has(112))drawRaft(r,m.route.raftDock,cy,true)
  }
- for(const t of m.shrines){
+ for(const [i,s] of m.shrines.entries()){
+  const t=m.wild?{...s,...PrayerShrines.at(s,i)}:s
   const x=t.x-r.px+200,y=t.y-r.py+cy,lit=r.collected.includes(t.id)
+  if(m.wild&&lit)continue   // a lit one has its candles; the light only calls him to one he hasn't prayed at
   if(x< -gameHUD.wing-70||x>470+gameHUD.wing||y< -60||y>h+210)continue
   if(m.wild)MountainRender.shrine(c,x,y,lit)
   else{

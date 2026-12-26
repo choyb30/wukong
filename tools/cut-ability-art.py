@@ -2,7 +2,7 @@
 """Cuts the painted hawk and the ability effects (Google Flow, 2026-12-26) into
 art/hawk-form.webp and art/ability-fx.webp. Run: python3 -I tools/cut-ability-art.py FOLDER
 FOLDER holds the *-from-flow.png sheets (project files, wukong/abilities/art-src).
-Both sheets are 4 by 3. art/hawk-ways.webp has the hawk seen from the front, from behind and on both slants. The hawk is lined up on its red scarf, so the body stays still while the wings beat.
+Both sheets are 4 by 3. art/hawk-ways2.webp has the hawk seen from the front, from behind and on both slants. The hawk is lined up on its red scarf, so the body stays still while the wings beat.
 The sizes and cells here must match ability-art.js."""
 import sys, os
 from collections import deque
@@ -79,6 +79,9 @@ WAYS = {  # sheet: list of (row, column, box to look in, where the scarf goes)
   (0, 0, (60, 0, 470, 385), (170, 180)), (0, 1, (530, 40, 1075, 385), (170, 180)), (0, 2, (1075, 130, 1605, 335), (160, 180)),
   (1, 0, (50, 352, 475, 745), (170, 150)), (1, 1, (520, 420, 1085, 745), (171, 150)), (1, 2, (1100, 450, 1590, 745), (170, 150))],
  'hawk-strikes-from-flow.png': [(0, 3, (0, 15, 588, 490), (170, 170)), (4, 0, (588, 10, 990, 450), (170, 150)), (1, 3, (992, 10, 1545, 480), (170, 150))],
+ # Row 5: head up before the dive (front, back, front slant, back slant). Row 4: the steep dives, down, up and up on the slant.
+ 'hawk-head-up-front-from-flow.png': [(5, 0, (10, 12, 545, 400), (170, 135)), (5, 2, (550, 12, 1040, 402), (186, 135))],
+ 'hawk-head-up-back-from-flow.png': [(5, 1, (6, 12, 545, 372), (170, 125)), (5, 3, (550, 12, 1072, 385), (178, 125)), (4, 1, (190, 415, 350, 797), (170, 105)), (4, 2, (635, 440, 975, 760), (212, 110))],
  'hawk-front-slant-from-flow.png': [(2, 0, (70, 8, 395, 365), (196, 192)), (2, 1, (535, 100, 1074, 315), (181, 192)), (2, 2, (75, 480, 505, 797), (180, 172)), (2, 3, (565, 415, 955, 775), (190, 180))],
  'hawk-back-slant-from-flow.png': [(3, 0, (85, 6, 480, 365), (184, 130)), (3, 1, (545, 75, 1074, 355), (170, 130)), (3, 2, (70, 470, 512, 765), (184, 130)), (3, 3, (575, 410, 1068, 760), (178, 150))]}
 SCARF = (150, 52, 46)
@@ -99,7 +102,7 @@ def biggest(a):
     a[np.asarray(Image.fromarray(keep).filter(ImageFilter.MaxFilter(5))) == 0] = 0
     return a
 
-ways = Image.new('RGBA', (WAY_W * 4, WAY_H * 5))
+ways = Image.new('RGBA', (WAY_W * 4, WAY_H * 6))
 for name, birds in WAYS.items():
     sheet = key(os.path.join(SRC, name))
     for r, c, (x0, y0, x1, y1), at in birds:
@@ -119,7 +122,7 @@ for name, birds in WAYS.items():
         o = np.asarray(one)[..., 3] > 60; ox = np.nonzero(o.any(0))[0]; oy = np.nonzero(o.any(1))[0]
         print('way', r, c, 'scarf', foot, len(xs), 'cell', ox[0], ox[-1], oy[0], oy[-1])
         ways.paste(one, (c * WAY_W, r * WAY_H))
-ways.save(os.path.join(OUT, 'hawk-ways.webp'), quality=88, method=6)
+ways.save(os.path.join(OUT, 'hawk-ways2.webp'), quality=88, method=6)
 
 fx = Image.new('RGBA', (FX_CELL * 4, FX_CELL * 3))
 src = key(os.path.join(SRC, 'effects-from-flow.png'), True)
