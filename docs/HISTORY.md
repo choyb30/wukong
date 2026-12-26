@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v136: the bell shrine near camp 3 (2026-12-26)
+The shrine of Three echoes was the old corner-on picture with a code-drawn bell rack in front of it. It is now one painted shrine with the three bells hanging inside, a yard and a path to the road. Ribbons, candles and incense appear once the bells are rung in the right order. The riddle and its reward are unchanged.
+
 ## v135: prayer shrines and the hawk's dive (2026-12-26)
 Hayden sent a picture of the Flower-Fruit Hill shrine: "Fix this shrine". The old picture was drawn corner-on in the middle of the road, with loose steps and a light beam over it; the other two used a small waterfall island. All three are now one front-facing stone shrine beside the road with a yard and two lanterns, dark until he prays, then lit with candles (prayer-shrines.js). The beam only stands over a shrine he has not lit.
 The hawk rears up with his head high before a dive (Hayden's idea) and dives head-first up the screen too. The hit lands when it did.
