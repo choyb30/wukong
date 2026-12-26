@@ -108,7 +108,7 @@ const GOT_SHOWS=3.8               // seconds the "+1" card stays after a pickup
 const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
-function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[]}}
+function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[]}}
 function migrate(x){
  const base=freshSave()
  if(!x||typeof x!=='object'||Array.isArray(x))return base
@@ -154,8 +154,10 @@ function migrate(x){
  // Story scenes already watched (story-scenes.js). Older saves have none.
  x.scenes=[...new Set(words(x.scenes))].slice(0,60)
  // First-time tips already shown (first-tips.js, 2026-12-23). Older saves know everything but the Guiding wind, which is new.
- x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,20):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
+ x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,60):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
+ // Abilities learned from the story (abilities.js, 2026-12-26). Older saves have none, and Abilities.keepOld gives them what they had.
+ if(Array.isArray(x.learned))x.learned=[...new Set(x.learned)].filter(k=>Number.isInteger(k)&&k>4&&k<18);else delete x.learned
  // The day he was told that Red Ridge is too hard for now (2026-12-25). Older saves have none.
  if(typeof x.havocTold!=='string')delete x.havocTold
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
@@ -224,6 +226,7 @@ habitAdapter.syncDay()
 persist()
 xp=Object.values(db.days).reduce((s,d)=>s+score(d),db.wins*25)
 stage=levels.filter(x=>x<=xp).length-1
+Abilities.keepOld(stage,habitsDone())
 let next=levels[stage+1],s=activeStreak()
 earnGrace(s)
 $('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div class=homeTitle><h1>'+names[stage]+'</h1><p>'+(next?xp+' of '+next+' XP to '+names[stage+1]:xp+' XP, fully evolved')+'</p><progress aria-label="XP to the next form" value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><button onclick="evolution()">Evolution</button></div>'
@@ -5008,7 +5011,7 @@ function buildRaftComplete(r){
  r.hp+=healed
  completeStory(r)
  active=false;drag=null;keys.clear();deck();paint()
- panel.innerHTML='<div class="journeyCard"><small>BUILD THE RAFT · COMPLETE</small><h2>Raft lashed and moored</h2><p>“Sturdy logs and tight reed bindings! The raft is moored at the south bank for when you sail beyond the mountain. A young monkey is waiting by the trail ahead.”</p><p>Fisher’s thanks · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Young Monkey</button><button onclick="startFight()">Explore on foot</button></div>'
+ panel.innerHTML='<div class="journeyCard"><small>BUILD THE RAFT · COMPLETE</small><h2>Raft lashed and moored</h2><p>“Sturdy logs and tight reed bindings! The raft is moored at the south bank for when you sail beyond the mountain. A young monkey is waiting by the trail ahead.”</p>'+Abilities.card(17)+'<p>Fisher’s thanks · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight();run.travel.auto=true">Find Young Monkey</button><button onclick="startFight()">Explore on foot</button></div>'
  return true
 }
 function startCrossingAmbush(r){
@@ -5043,7 +5046,7 @@ function leaveHall(r,won=false){
  const healed=Math.min(20,Math.max(0,stats.hp-r.hp))
  r.hp+=healed;completeStory(r)
  active=false;deck();paint()
- panel.innerHTML='<small>WATER CURTAIN CAVE · COMPLETE</small><h2>Handsome Monkey King</h2><p>The Jade Lion bows. Your troop has its home behind the falls again, and the stone throne is yours.</p><p>Cave sanctuary · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight()">Continue journey</button>'
+ panel.innerHTML='<small>WATER CURTAIN CAVE · COMPLETE</small><h2>Handsome Monkey King</h2><p>The Jade Lion bows. Your troop has its home behind the falls again, and the stone throne is yours.</p>'+Abilities.card(14)+'<p>Cave sanctuary · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight()">Continue journey</button>'
 }
 function hallGoal(){
  return hallStops[!has(117)?0:!has(119)?1:2]
@@ -5202,7 +5205,7 @@ function hallView(r){
  c.fillStyle=fight?'#f89158':'#f9d477'
  c.fillRect(12,27,215*(fight?(foe?Math.max(0,foe.hp/foe.max):0):[117,118,119,114].filter(has).length/4),6)
  if(r.hurt>0){c.strokeStyle='#ff674b';c.lineWidth=5;c.strokeRect(2,45,396,viewHeight-4)}
- const message=h.until>r.time?h.note:fight?(foe?.plan?.label||'Dodge or use Stone. Attack to close in.'):
+ const message=h.until>r.time?h.note:fight?(foe?.plan?.label||'Dodge his claws, then attack.'):
   has(119)?'Climb the steps and claim your throne.':has(117)?'Find the hearth west of the throne.':'Cross the bridge and inspect the stonework.'
  c.font='bold 12px system-ui';c.textAlign='center'
  const pos=fight?64:Math.min(44+viewHeight+18,gameHUD.height-69)
@@ -6927,28 +6930,25 @@ const beasts=SeaMemory.image(),demons=SeaMemory.image()
 beasts.src='art/beasts.webp'
 demons.src='art/demons.webp'
 const forms72=[
- ['Hawk',2,5,'#ffdc76',['Dive','Rush the closest foe for triple damage.'],['Gale','Blow enemies back and interrupt enemy attacks.'],['Slipstream','Evade for 2 seconds and attack 50% faster for 4 seconds.']],
- ['Serpent',3,8,'#96ff93',['Venom','Poison all foes for four ticks.'],['Coil','Trap nearby enemies for 3 seconds.'],['Fang','Bite the nearest foe for double damage, doubled again against poisoned foes.']],
- ['Carp',4,12,'#7afaff',['Spring','Recover 25% of maximum health.'],['Bubble','Block damage for 3 seconds.'],['Tide','Interrupt enemy attacks and hit every enemy twice as hard.']]
+ ['Hawk','#ffdc76',['Dive','Rush the closest foe for triple damage.'],['Gale','Blow enemies back and interrupt enemy attacks.'],['Slipstream','Evade for 2 seconds and attack 50% faster for 4 seconds.']],
+ ['Serpent','#96ff93',['Venom','Poison all foes for four ticks.'],['Coil','Trap nearby enemies for 3 seconds.'],['Fang','Bite the nearest foe for double damage, doubled again against poisoned foes.']],
+ ['Carp','#7afaff',['Spring','Recover 25% of maximum health.'],['Bubble','Block damage for 3 seconds.'],['Tide','Interrupt enemy attacks and hit every enemy twice as hard.']]
 ]
 const clampX=x=>Math.max(0,Math.min(edge,x)),clampY=y=>Math.max(0,Math.min(edge,y))
-function formLock(i){
- const [,stage,count]=forms72[i]
- return formStage<stage?names[stage]:stats.n<count?many(count,'habit'):''
-}
+const formLock=i=>Abilities.why(i+11)
 function formBar(){
  const r=run
  if(r?.animal){
   const a=r.animal,d=forms72[a.i]
-  $('skills').innerHTML=d.slice(4).map(([name,desc],i)=>'<button title="'+desc+'" onclick="animalMove('+i+')" '+(!active||a.cd[i]>0?'disabled':'')+'>'+name+'<br>'+ (a.cd[i]?Math.ceil(a.cd[i])+'s':'Ready')+'</button>').join('')+'<button style="grid-column:1/-1" onclick="revert()" '+(!active?'disabled':'')+'>Return to Wukong · '+d[0]+' '+Math.ceil(a.left)+'s</button>'
+  $('skills').innerHTML=d.slice(2).map(([name,desc],i)=>'<button title="'+desc+'" onclick="animalMove('+i+')" '+(!active||a.cd[i]>0?'disabled':'')+'>'+name+'<br>'+ (a.cd[i]?Math.ceil(a.cd[i])+'s':'Ready')+'</button>').join('')+'<button style="grid-column:1/-1" onclick="revert()" '+(!active?'disabled':'')+'>Return to Wukong · '+d[0]+' '+Math.ceil(a.left)+'s</button>'
   return true
  }
  return false
 }
 function transform(i){
  if(!active||run.travel||run.animal||run.stone||run.cloudTarget||formLock(i)||run.formWait>0)return
- Object.assign(run,{animal:{i,left:10,cd:[0,0,0]},formWait:unlimited()?0:18,punch:null,pending:false,swing:0,pulse:0})
- run.buff[4]=0;flare(run,forms72[i][3],36);deck()
+ Object.assign(run,{animal:{i,left:Abilities.value(11+i),cd:[0,0,0]},formWait:unlimited()?0:18,punch:null,pending:false,swing:0,pulse:0})
+ run.buff[4]=0;flare(run,forms72[i][1],36);deck()
 }
 function revert(){run.animal=null;deck()}
 function flare(r,color,radius){
@@ -6977,7 +6977,7 @@ function animalMove(i){
  case 7:r.inv=Math.max(r.inv,3);r.bubble=3;break
  case 8:breakPlans(r);for(const e of r.foes)magicHit(e,power*2);break
  }
- flare(r,forms72[a.i][3],[50,180,55,230,145,48,40,38,240][a.i*3+i])
+ flare(r,forms72[a.i][1],[50,180,55,230,145,48,40,38,240][a.i*3+i])
  Object.assign(r.flare,{ox,oy});skillbar()
 }
 function tickForms(r,dt){
@@ -7006,7 +7006,7 @@ function drawAnimal(r,t){
  c.translate(Math.max(0,r.pulse-.18)*42,[-10,0,-4][i]+beat*[5,1,3][i])
  c.rotate(beat*[.13,.045,.17][i])
  if(beasts.naturalWidth)c.drawImage(beasts,i*724,0,724,724,-size/2,-size/2,size,size)
- if(r.pulse>.21&&r.foes.some(f=>dist(f,r)<66)){c.strokeStyle=forms72[i][3];c.lineWidth=3;c.beginPath();c.arc(10,0,27,-1,1);c.stroke()}
+ if(r.pulse>.21&&r.foes.some(f=>dist(f,r)<66)){c.strokeStyle=forms72[i][1];c.lineWidth=3;c.beginPath();c.arc(10,0,27,-1,1);c.stroke()}
  c.restore()
 }
 const foesArt=[[73,88,450,499],[570,0,684,586],[0,631,609,619],[613,598,641,650]]
@@ -7066,7 +7066,7 @@ function tickCloud(r){
  }
  Object.assign(r,cloudPoint(r,r.cloud[0],q))
  r.face=Math.cos(r.cloud[0].angle)<0?-1:1
- if(q===1){r.swing=.5;r.swingDuration=.25;r.aim=Math.atan2(Math.sin(r.cloud[0].angle),Math.abs(Math.cos(r.cloud[0].angle)));r.cloudTarget=null;r.haste=4;r.cool=.13;skillbar()}
+ if(q===1){r.swing=.5;r.swingDuration=.25;r.aim=Math.atan2(Math.sin(r.cloud[0].angle),Math.abs(Math.cos(r.cloud[0].angle)));r.cloudTarget=null;r.haste=Abilities.value(5);r.cool=.13;skillbar()}
 }
 function drawCloud(r,burst){
  const q=Math.min(1,(.64-r.buff[0])/.34),fade=Math.min(1,r.buff[0]/.30)
@@ -7091,12 +7091,12 @@ function drawCloud(r,burst){
 }
 
 const arts=[
- ['☁','Cloud','Cloud Strike','Dash to the nearest foe. Two cloud doubles strike nearby foes. Gain 50% attack speed for 4 seconds.',1,7],
- ['毛','Clones','Hair Clones','Summon two copies to strike nearby foes for 6 seconds.',3,14],
- ['❄','Bind','Immobilization','Freeze enemies and their attacks for 3 seconds.',5,13],
- ['◉','Sight','Fiery Eyes','Expose weaknesses for double damage for 7 seconds.',8,16],
- ['虎','Tiger','72 Transformations','Take tiger form for 8 seconds for speed and contact damage.',12,18],
- ['✦','Pillar','Ruyi Jingu Bang','Grow the magic staff and strike every foe.',15,16]
+ ['☁','Cloud','Cloud Strike','Dash to the nearest foe. Two cloud doubles strike nearby foes. You attack 50% faster for a while.',7],
+ ['毛','Clones','Hair Clones','Pluck a few hairs. Copies of you strike nearby foes for 6 seconds.',14],
+ ['❄','Bind','Immobilization','Freeze enemies and their attacks.',13],
+ ['◉','Sight','Fiery Eyes','Expose weaknesses for double damage.',16],
+ ['虎','Tiger','72 Transformations','Take tiger form for speed and contact damage.',18],
+ ['✦','Pillar','Ruyi Jingu Bang','Grow the magic staff and strike every foe.',16]
 ]
 function stoneButton(){
  const b=$('stone'),left=Math.ceil(run?.stone||0),wait=Math.ceil(run?.rockWait||0)
@@ -7104,13 +7104,13 @@ function stoneButton(){
  b.innerHTML='<b>'+(left?left+'s':wait?wait+'s':'◆')+'</b>'+(left?'Break':'Stone')
 }
 function stoneForm(){
- if(!active||run.travel||run.cloudTarget||(!run.stone&&run.rockWait))return
+ if(!active||run.travel||run.cloudTarget||(!run.stone&&(run.rockWait||!Abilities.knows(14))))return
  if(run.stone){
   run.stone=0;run.shatter=.4
   if(typeof HabitQi!=='undefined')HabitQi.stoneShellBurst(run)
  }
  else{
- run.bound=0;run.animal=null;run.stone=3;run.rockWait=unlimited()?0:12*(run.combat?.cooldownMult??1)
+ run.bound=0;run.animal=null;run.stone=run.stoneFull=Abilities.value(14);run.rockWait=unlimited()?0:12*(run.combat?.cooldownMult??1)
  run.chase=false;run.punch=null;run.buff[4]=0
  }
  deck()
@@ -7140,15 +7140,10 @@ function drawStone(r){
  facet('#485264',-22,12,-9,9,22,9,13,21,-14,21)
  facet('#ffd570',-7,-25,0,-11,-4,-5,6,8,0,-5,4,-11)
  }
- c.strokeStyle='#ffda75';c.lineWidth=3;c.beginPath();c.arc(0,0,32,-Math.PI/2,Math.PI*2*r.stone/3-Math.PI/2);c.stroke()
+ c.strokeStyle='#ffda75';c.lineWidth=3;c.beginPath();c.arc(0,0,32,-Math.PI/2,Math.PI*2*Math.min(1,r.stone/(r.stoneFull||3))-Math.PI/2);c.stroke()
  c.restore()
 }
-const requiredStage=[1,2,2,3,4,4]
-function lockReason(i){
- const min=requiredStage[i]
- if(formStage<min)return names[min]
- return stats.n<arts[i][4]?many(arts[i][4],'habit'):''
-}
+const lockReason=i=>Abilities.why(i+5)   // when each ability is learned: abilities.js
 function skillbar(){
  stoneButton()
  if(formBar())return
@@ -7158,7 +7153,7 @@ function skillbar(){
  return '<button style="--tint:'+color+'" title="'+(lock?'Requires '+lock:info)+'" onclick="'+action+'" '+(!active||r?.stone||r?.cloudTarget||lock||wait?'disabled':'')+'><b>'+note+'</b>'+name+'</button>'
  }
  $('skills').innerHTML=arts.map(([icon,name,title,desc],i)=>keyButton(name,icon,lockReason(i),r?.cd[i],'cast('+i+')',title+' — '+desc,['#9eeaff','#ffe3a8','#ace0ff','#ffad82','#ffbc72','#ffd067'][i])).join('')+
- forms72.map(([name,,,color],i)=>keyButton(name,['羽','蛇','魚'][i],formLock(i),r?.formWait,'transform('+i+')','Transform into '+name,color)).join('')
+ forms72.map(([name,color],i)=>keyButton(name,['羽','蛇','魚'][i],formLock(i),r?.formWait,'transform('+i+')','Transform into '+name,color)).join('')
 }
 function layoutHUD(){
  const field=$('field'),hud=$('hud')
@@ -7196,9 +7191,13 @@ function watchResolution(){
 watchResolution()
 function codex(){
  if(active)pauseFight()
- const guide='<section class="codexCard"><small class="codexTag">SEVENTY-TWO FORMS</small><h3>72 Transformations</h3><p>Each new form lasts 10 seconds and shares an 18-second cooldown in normal play. Tap Return to change back.</p><div class="codexGrid">'+forms72.map(([name,st,n,color,...mvs],i)=>'<article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(8+i)+' '+name+'</b><span>'+names[st]+' · '+n+' habits</span></div>'+mvs.map(([label,text])=>'<p><strong>'+label+'</strong> — '+text+'</p>').join('')+'</article>').join('')+'</div></section>'
- const artsHtml='<section class="codexCard"><small class="codexTag">IMMORTAL TECHNIQUES</small><h3>Wukong’s Arts</h3><p class="codexSub">'+(freeMode?'Choose a higher form to unlock more powers. Challenge uses normal health and cooldowns.':'Reach the listed stage and habit count. Cooldowns reset each level.')+'</p><div class="codexGrid"><article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(0)+' Stone Form</b><span>Starter · 12s CD</span></div><p>Block all damage for 3 seconds. Tap again to break free.</p></article>'+arts.map(([icon,name,title,desc,n,cd],i)=>'<article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(2+i)+' '+title+'</b><span>'+names[requiredStage[i]]+' · '+n+' habits · '+cd+'s CD</span></div><p>'+desc+'</p></article>').join('')+'</div></section>'
- popup('<div class="codexModal"><h2>Road to the Boss</h2><section class="codexCard"><p>Explore the mountain and follow ten story quests. Battles are game trials inspired by the novel. Choose blessings after stages 5 and 10 — the boss blessing lasts through the next level, and your health carries forward.</p><div class="codexChips"><span>Tap: Basic Combo</span><span>Hold: Heavy Slam</span><span>Drag: Dodge Roll</span><span>Enrage at 50% HP</span></div></section>'+loreGuide()+guide+artsHtml+'</div>')
+ // One tile per ability, in the order the story teaches them.
+ const tile=k=>{
+  const known=Abilities.knows(k),form=k>10&&k<14&&forms72[k-11],wait=k===14?12:k>14?HabitQi.SKILLS[gameHUD.qiSkills[k-15].key].cd:form?18:arts[k-5][4]
+  return '<article class="codexTile"><div class="codexTileHead"><b>'+gameHUD.ink(k===14?0:gameHUD.slotInk(k))+' '+Abilities.name(k)+'</b><span>'+(known?'Rank '+(Abilities.rank()+1)+' of 3 · '+wait+'s rest':'Not learned yet')+'</span></div><p>'+(known?Abilities.about(k)+' '+Abilities.grows(k):Abilities.why(k)==='a later map'?'Taught on a later map.':Abilities.why(k)+' to learn it.')+'</p>'+(form&&known?form.slice(2).map(([label,text])=>'<p><strong>'+label+'</strong> — '+text+'</p>').join(''):'')+'</article>'
+ }
+ const artsHtml='<section class="codexCard"><small class="codexTag">IMMORTAL TECHNIQUES</small><h3>Wukong’s abilities</h3><p class="codexSub">'+(freeMode?'Practice has every ability open.':'The story teaches them. Habits make them stronger, at '+Abilities.RANK_HABITS.slice(1).join(' and ')+' habits kept. You have kept '+many(stats.n,'habit','habits')+'.')+'</p><div class="codexGrid">'+Abilities.list.map(tile).join('')+'</div></section>'
+ popup('<div class="codexModal"><h2>Road to the Boss</h2><section class="codexCard"><p>Explore the mountain and follow ten story quests. Battles are game trials inspired by the novel. Choose blessings after stages 5 and 10 — the boss blessing lasts through the next level, and your health carries forward.</p><div class="codexChips"><span>Tap: Basic Combo</span><span>Hold: Heavy Slam</span><span>Drag: Dodge Roll</span><span>Enrage at 50% HP</span></div></section>'+loreGuide()+artsHtml+'</div>')
 }
 function protection(f){
  const guarded=f.slot===2&&((f.region===1&&f.plan)||(f.region===7&&Math.sin(run.fxTime*2)>0))
@@ -7215,7 +7214,7 @@ function magicHit(f,amount,basic=false){
 function cast(i){
  let r=run
  if(!active||!r.foes.length||r.animal||r.cloudTarget||r.stone||lockReason(i)||r.cd[i]>0)return
- r.cd[i]=unlimited()?0:arts[i][5];r.buff[i]=[.64,6,3,7,8,.85][i]
+ r.cd[i]=unlimited()?0:arts[i][4];r.buff[i]=[.64,6,Abilities.value(7),Abilities.value(8),Abilities.value(9),.85][i]
  if(i===0)launchCloud(r)
  if(i===5)r.sweep=true
  skillbar()
@@ -7232,14 +7231,14 @@ function tickArts(r,dt){
  }
  tickForms(r,dt)
  if(r.cloudTarget)tickCloud(r)
- if(r.sweep&&r.buff[5]<=.60){r.foes.forEach(f=>magicHit(f,stats.atk*r.power*2));r.sweep=false}
+ if(r.sweep&&r.buff[5]<=.60){r.foes.forEach(f=>magicHit(f,stats.atk*r.power*Abilities.value(10)));r.sweep=false}
  r.pulse-=dt
  if(r.pulse<=0){
  r.pulse=(r.animal?.i===0 ? .32 : .42)/(r.haste>0?1.5:1)/(r.animal?r.speed:1)
- if(r.buff[1]>0)for(let k of [-1,1]){
- let copy={x:r.x+42*k,y:r.y}
+ if(r.buff[1]>0)for(const [dx,dy] of Abilities.CLONE_SPOTS.slice(0,Abilities.value(6))){
+ let copy={x:r.x+dx,y:r.y+dy}
  let target=r.foes.find(f=>f.hp>0&&dist(copy,f)<70)
- if(target)magicHit(target,stats.atk*.8)
+ if(target)magicHit(target,stats.atk*Abilities.cloneHit)
  }
  if(r.animal||r.buff[4]>0)for(let f of r.foes)if(dist(f,r)<66){
  magicHit(f,stats.atk*r.power*(r.animal?[1.1,1.3,.9][r.animal.i]:1.6))
@@ -7348,14 +7347,15 @@ function showArts(r){
  if(r.bubble>0){circle(r.x,r.y,38,'#5fdaff44');circle(r.x,r.y,38,'#b7ffff',true)}
  if(b[1]>0){
  let q=Math.min(1,(6-b[1])*4,b[1]*4)
- for(let k of [-1,1]){
- let x=r.x+42*k*q,y=r.y-17*Math.sin(q*Math.PI)+3*Math.sin(7*t+k)
+ for(const [n,[dx,dy]] of Abilities.CLONE_SPOTS.slice(0,Abilities.value(6)).entries()){
+ const k=dx<0?-1:1
+ let x=r.x+dx*q,y=r.y+dy*q-17*Math.sin(q*Math.PI)+3*Math.sin(7*t+n*2)
  c.save();c.globalAlpha=.76*q;c.shadowBlur=7;c.shadowColor='#abffff'
  let f=r.foes.find(e=>dist(e,{x,y})<70)
- heroSprite({...r,x,y,face:f?Math.sign(f.x-x)||k:k,aim:f?Math.atan2(f.y-y,Math.abs(f.x-x)):0,swing:f?r.pulse/.42:0,time:t+k})
+ heroSprite({...r,x,y,face:f?Math.sign(f.x-x)||k:k,aim:f?Math.atan2(f.y-y,Math.abs(f.x-x)):0,swing:f?r.pulse/.42:0,time:t+n})
  c.restore();burst(x,y,(6-b[1])*2,'#a5fffe')}}
  if(b[2]>0){
- burst(r.x,r.y,(3-b[2])*1.8,'#c1ffff')
+ burst(r.x,r.y,(Abilities.value(7)-b[2])*1.8,'#c1ffff')
  for(let f of r.foes){
  c.save();c.translate(f.x,f.y);c.rotate(t*.8)
  let d=(f.boss?36:26)+2*Math.sin(t*7)
@@ -7372,24 +7372,27 @@ function showArts(r){
  if(typeof HabitQi!=='undefined')HabitQi.drawGround(c,r)
  if(r.dying)heroSprite(r)
  else if(r.stone)drawStone(r)
- else if(b[4]>0){tiger(r,t);burst(r.x,r.y,(8-b[4])*2,gold);burst(r.x,r.y,1-b[4]*3,gold)}
+ else if(b[4]>0){tiger(r,t);burst(r.x,r.y,(Abilities.value(9)-b[4])*2,gold);burst(r.x,r.y,1-b[4]*3,gold)}
  else if(r.animal)drawAnimal(r,t)
  else if(!r.cloudTarget)heroSprite(MobAnimator.hero(r))
  if(typeof HabitQi!=='undefined')HabitQi.drawProps(c,r)
- if(r.stone)burst(r.x,r.y,(3-r.stone)*2.7,'#afbdc8')
+ if(r.stone)burst(r.x,r.y,((r.stoneFull||3)-r.stone)*2.7,'#afbdc8')
  if(r.shatter>0)burst(r.x,r.y,1-r.shatter/.4,'#e3e4d7')
  if(b[5]>0){
  let p=1-b[5]/.85,len=30+490*Math.min(1,p*4,(1-p)*4)
  c.save();c.translate(r.x,r.y);c.rotate(-1+p*tau)
+ if(!StaffMoves.giant(c,Math.min(330,len*2),Math.min(1,p*4,(1-p)*4))){   // his own staff, grown; the drawn bar is the backup until its picture has loaded
  for(let j=0;j<5;j++){c.rotate(-.045);c.fillStyle='#ffd95527';c.fillRect(-len,-5,len*2,10)}
  c.shadowColor=gold;c.shadowBlur=9;c.fillStyle=gold;c.fillRect(-len,-7,len*2,14)
  c.fillStyle='#b52211';c.fillRect(-len+19,-5,len*2-38,10)
  c.fillStyle='#fff7b0';c.fillRect(-len,-5,2*len,2)
  for(let i=-len+20;i<len;i+=38)c.fillRect(i,-6,3,12)
+ }
  c.restore();for(let f of r.foes)burst(f.x,f.y,(p-.26)*2,gold)}
  c.restore()
 }
 function deck(){
+ Abilities.sync()
  window.VillageGames?.sync(run)
  southCamp.sync(run)
  if(window.PeachValley)PeachValley.sync(run)
@@ -7872,8 +7875,8 @@ const qiPropsArt=SeaMemory.image();qiPropsArt.src='art/qi-stone-props.webp?v=47'
 const HabitQi=(()=>{
  const SKILLS={
   sunder:{cost:25,cd:8,dur:.56,hitAt:.26},
-  pillar:{cost:30,cd:10,dur:.48,life:4.2},
-  decoy:{cost:20,cd:9,dur:.46,life:3.0}
+  pillar:{cost:30,cd:10,dur:.48},
+  decoy:{cost:20,cd:9,dur:.46}
  }
  function max(r){
   if(freeMode||mountainReplay||r?.pvPreview||r?.ravine?.vow)return 100
@@ -7934,7 +7937,7 @@ const HabitQi=(()=>{
    if(f.unit==='Vanguard')f.broken=Math.max(f.broken||0,4.5)
    if(f.plan&&!f.boss)f.plan=null
    f.stunned=Math.max(f.stunned||0,f.boss?.65:1.25)
-   let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*2.15*HavocBoss.taken(f))
+   let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*Abilities.value(15)*HavocBoss.taken(f))
    if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
    f.hp-=dmg;f.flash=.22;r.damage=(r.damage||0)+dmg
    const kb=d>1?28/d:0
@@ -7969,7 +7972,7 @@ const HabitQi=(()=>{
   }else if(keyName==='pillar'){
    const px=clampX(r.x+Math.cos(a)*66),py=clampY(r.y+Math.sin(a)*54)
    const arena=!r.hall?getCampArena(r):null
-   const pObj={x:px,y:py,t:0,life:spec.life,r:32,shatter:0}
+   const pObj={x:px,y:py,t:0,life:Abilities.value(16),r:32,shatter:0}
    if(arena)leash(pObj,arena,arena.r*ARENA_CLAMP_RATIO*.92)
    r.qiCast={kind:'pillar',t:0,dur:spec.dur,a}
    r.qiPillar=pObj
@@ -7991,7 +7994,7 @@ const HabitQi=(()=>{
    }
   }else if(keyName==='decoy'){
    const dx=-Math.cos(a),dy=-Math.sin(a)
-   r.qiDecoy={x:r.x,y:r.y,t:0,life:spec.life,hp:3,shatter:0,pulse:0}
+   r.qiDecoy={x:r.x,y:r.y,t:0,life:Abilities.value(17),hp:3,shatter:0,pulse:0}
    r.qiCast={kind:'decoy',t:0,dur:spec.dur,a,dx,dy}
    r.inv=Math.max(r.inv||0,.44)
    r.dodgeTrail={ox:r.x,oy:r.y,dx,dy,t:.42}
@@ -9330,7 +9333,7 @@ function paint(){
  c.fillStyle='#fff1cb';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,14,21);c.fillText('Lv '+(arenaWins()+1)+'    Stage '+r.wave+'/10',180,21)
  for(let j=0;j<10;j++){c.fillStyle=j<r.wave-1||r.travel&&j===r.wave-1?'#60e3ad':j===r.wave-1?'#ffd474':'#465059';c.fillRect(180+j*16,29,13,5)}
  mapLabel(122,64,r.roam?(r.roam.pack.name||'Wandering pack'):r.wave===themes[r.land.id][6]?atlas[r.land.id][3].split('|')[3].replace('*',''):volume()[2+r.wave].split('|')[0])}
- if(r.haste>0||r.animal){c.fillStyle='#112636da';c.fillRect(110,438,180,26);c.fillStyle='#fff3bb';c.fillText(r.animal?forms72[r.animal.i][0]+' · '+Math.ceil(r.animal.left)+'s':'+50% attack speed · '+Math.ceil(r.haste)+'s',130,456)}
+ if(r.haste>0||r.animal){mapLabel(200,Math.round(gameHUD.height*.73),r.animal?forms72[r.animal.i][0]+' · '+Math.ceil(r.animal.left)+'s':'Fast attacks · '+Math.ceil(r.haste)+'s')}
  if(r.travel)return
  if(r.haze>0){
   const smoke=c.createRadialGradient(200,260,62,200,260,240)

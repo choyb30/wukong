@@ -186,6 +186,23 @@ const StaffMoves=(()=>{
   ctx.drawImage(loose,0,223,13,43,-W/2,H/2-cap,W,cap)
   ctx.restore()
  }
+ // Ruyi Jingu Bang (showArts in app.js): the same staff, lying flat and as long as `length`, with a streak behind each half.
+ const GIANT=30                        // how thick it gets
+ function giant(ctx,length,grown){
+  loose=loose||image('art/staff.webp')
+  if(!loose.naturalWidth)return false
+  const W=GIANT*(.35+.65*grown),cap=Math.min(length*.12,W*3.3),R=length/2
+  ctx.save()
+  for(const side of [0,Math.PI])for(let j=0;j<7;j++){
+   ctx.fillStyle='rgba(243,230,200,'+(.2*(1-j/7)*grown).toFixed(3)+')'
+   ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,side-(j+1)*.055,side-j*.055);ctx.fill()
+  }
+  ctx.rotate(Math.PI/2)
+  ctx.drawImage(loose,0,0,13,43,-W/2,-R,W,cap)
+  ctx.drawImage(loose,0,43,13,180,-W/2,-R+cap,W,length-2*cap)
+  ctx.drawImage(loose,0,223,13,43,-W/2,R-cap,W,cap)
+  ctx.restore();return true
+ }
  function glow(ctx,r,a){
   const g=ctx.createRadialGradient(0,0,0,0,0,r)
   g.addColorStop(0,'rgba(255,246,196,'+a+')');g.addColorStop(.35,'rgba(255,205,90,'+a*.45+')');g.addColorStop(1,'rgba(255,190,60,0)')
@@ -295,6 +312,6 @@ const StaffMoves=(()=>{
   if(!sheet(form))return false
   ctx.save();ctx.translate(x,y);ctx.scale(face,1);frame(ctx,form,drawPose(t));ctx.restore();return true
  }
- return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,body,held,dropped,paint,sheet,test(carry){always=true;carryTest=!!carry}}
+ return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,body,held,dropped,paint,giant,sheet,test(carry){always=true;carryTest=!!carry}}
 })()
 window.StaffMoves=StaffMoves

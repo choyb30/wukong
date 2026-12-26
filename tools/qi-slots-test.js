@@ -17,7 +17,7 @@ let failed=0
   try{
    await page.goto(URL+'?nosplash#game');await page.waitForTimeout(1000)
    // A real first camp: enough habits for 60 Qi, then walk Wukong into the fight.
-   await page.evaluate(()=>{db.days[key()]={...(db.days[key()]||{}),done:[1,2,3,4,5]};startFight();const n=goal(run);run.px=n.x;run.py=n.y+89;step(.01);run.inv=1e4});await page.waitForTimeout(500)
+   await page.evaluate(()=>{habitAdapter.setRecords([1,2,3,4,5].map(i=>({title:'Habit '+i,type:'check',target:1,pillar:'body'})));habitAdapter.syncDay=()=>{};draw();db.days[key()].done=['a','b','c','d','e'];db.learned=[14,15,16,17];db.fighter=Fighter.normalize({});db.fighter.taste=true;startFight();const n=goal(run);run.px=n.x;run.py=n.y+89;step(.01);run.inv=1e4;run.qi=100});await page.waitForTimeout(500)
    check('in a locked camp fight',await page.evaluate(()=>!run.travel&&!!run.fighter?.locked))
    check('left buttons are gone, both slots empty',await page.evaluate(()=>!document.querySelector('#qiSkills')&&dSkill0.dataset.ability==='empty'&&dSkill1.dataset.ability==='empty'))
    check('Qi bar does not glow with nothing equipped',await page.evaluate(()=>!$('qiBar').classList.contains('ready')))
@@ -29,7 +29,7 @@ let failed=0
    await pick('Sunder Slam');await tap('#dSkill1')
    check('a used skill cannot be added twice',await page.locator('#choices button').filter({hasText:'Sunder Slam'}).isDisabled())
    await pick('Stone Decoy');await page.waitForTimeout(200);await shot('equipped')
-   check('both skills show',await page.evaluate(()=>dSkill0.dataset.ability==='Sunder Slam'&&dSkill1.dataset.ability==='Stone Decoy'&&!!dSkill0.querySelector('svg')&&/25 Qi/.test(dSkill0.textContent)),await page.evaluate(()=>[dSkill0.outerHTML]))
+   check('both skills show',await page.evaluate(()=>dSkill0.dataset.ability==='Sunder Slam'&&dSkill1.dataset.ability==='Stone Decoy'&&!!dSkill0.querySelector('.ink')&&/25 Qi/.test(dSkill0.textContent)),await page.evaluate(()=>[dSkill0.outerHTML]))
    check('Qi bar glows',await page.evaluate(()=>$('qiBar').classList.contains('ready')))
    await page.evaluate(()=>{run.qi=100;run.foes.forEach(f=>f.hp=f.max=1e6)});await page.waitForTimeout(100)
    await tap('#dSkill0');await page.waitForTimeout(150)

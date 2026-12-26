@@ -240,7 +240,8 @@ const StoryScenes=(()=>{
     ['say','hero','hero','You told me to come. Three taps, the third watch. Hands behind your back, the back gate.'],
     ['say','subhuti','subhuti','Nobody else saw it. Sit down. What I say now is for you alone.'],
     ['act',2.2,(k,s)=>{s.glow=Math.sin(k*Math.PI)}],
-    ['say','subhuti','subhuti','Seventy-two ways to change your shape. And a cloud that crosses the sea in one leap.'],
+    ['say','subhuti','subhuti','The hawk was one shape. There are seventy-one more. And your little cloud can cross the sea in one leap.'],
+    ['say','subhuti','subhuti','Now pluck a hair and blow on it. Every hair on your body can be you.'],
     ['say','hero','hero','And living forever?'],
     ['say','subhuti','subhuti_stern','That too. Heaven will not like it. So learn to hide before you learn to boast.']
    ]},

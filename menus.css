@@ -271,3 +271,11 @@ body dialog:not(#satchel):not(#_) button.pfDanger{background:none!important;colo
  #field#field #birdAtlas#birdAtlas button{font-size:15px}#field#field #birdAtlas#birdAtlas #birdJournal{min-width:0;width:80px}#birdAtlas .surveyHead strong{font-size:15.5px}#birdAtlas .surveyHead span{font-size:13px}#vowSheet#vowSheet .vowDays button{width:34px;height:38px}}
 @media(max-height:500px) and (orientation:landscape){body{--mn-peaks:26px}body dialog:not(#satchel):not(#_){max-height:96dvh;background-position:0 -70px,0 100%}#vowSheet .vowGrab,#vowScrollSheet#vowScrollSheet .vsHandle{margin-bottom:12px}}
 #satchel#satchel::backdrop{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* A new ability on a quest card (Abilities.card in abilities.js): its brush drawing, the name and what it does. */
+#panel#panel .newArt{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px 12px;text-align:left;border:1.6px solid var(--mn-ink);border-radius:4px;background:#fff8e459}
+#panel#panel .newArt .ink{flex:none;width:44px;height:44px;color:var(--mn-red,#9b2b1f)}
+#panel#panel#panel .newArt p{margin:0;display:grid;gap:2px}
+#panel#panel .newArt :is(small,b,span){display:block;margin:0;text-align:left}
+#panel#panel .newArt b{font:400 20px/1.15 var(--hs-title);color:var(--mn-ink)}
+#panel#panel .newArt span{font-size:14px;line-height:1.35}
+#diamondHud .d-btn[hidden]{display:none}

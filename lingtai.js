@@ -135,7 +135,7 @@ const lingtai=(()=>{
   if(!card)return false
   r.journeyCard=null;active=false;drag=null;keys.clear();deck();paint()
   const away=card.targetSubzone===layout.id
-  panel.innerHTML='<div class="journeyCard"><small>'+(away?'MOUNT LINGTAI FANGCUN':'THE NIGHT WALK · COMPLETE')+'</small><h2>'+esc(card.title)+'</h2><canvas width="600" height="202" aria-hidden="true"></canvas><p>'+esc(card.caption)+'</p>'+(reward?'<b>'+esc(reward)+'</b>':'')+'<button class="gold" onclick="startFight()">'+(away?'Climb the mountain path':'Find Monkey Scout')+'</button></div>'
+  panel.innerHTML='<div class="journeyCard"><small>'+(away?'MOUNT LINGTAI FANGCUN':'THE NIGHT WALK · COMPLETE')+'</small><h2>'+esc(card.title)+'</h2><canvas width="600" height="202" aria-hidden="true"></canvas><p>'+esc(card.caption)+'</p>'+(reward?'<b>'+esc(reward)+'</b>':'')+(away?'':Abilities.card(6))+'<button class="gold" onclick="startFight()">'+(away?'Climb the mountain path':'Find Monkey Scout')+'</button></div>'
   // Reuse the living player sprite and raft drawing. The blueprint's two
   // storyboard WebPs are not shipped with Wukong 23.
   const g=panel.querySelector('canvas').getContext('2d')

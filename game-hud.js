@@ -131,7 +131,7 @@ const gameHUD=(()=>{
  const namesForSlots=()=>[...moves,...arts.map(a=>a[1]),...forms72.map(f=>f[0]),'Stone',...QI.map(q=>q.name)]
  function requirement(k){
   if(k<5)return retiredMove(k)?'Retired':formStage>=2&&k?'Early forms only':stats.n<cost[k]?many(cost[k],'habit'):''
-  return k<11?lockReason(k-5):k<14?formLock(k-11):''   // Stone and Qi skills are always open
+  return Abilities.why(k)
  }
  function current(){
   const clean=skillPair.map(k=>k!==null&&!requirement(k)?k:null)
@@ -150,19 +150,17 @@ const gameHUD=(()=>{
   picker.replaceChildren()
   const labels=namesForSlots()
   const heading=t=>{const h=document.createElement('strong');h.textContent=t;picker.append(h)}
-  const later=[],choices=[...QI.map(q=>q.id),5,6,7,8,9,10,11,12,13]
+  const choices=[...QI.map(q=>q.id),5,6,7,8,9,10,11,12,13]
   choices.forEach(k=>{
    if(k===15)heading('Slot '+(slotIdx+1)+' · Choose a skill')
    const b=document.createElement('button')
-   const why=requirement(k)
-   if(why){later.push(labels[k]+' ('+why+')');return}
+   if(requirement(k))return
    const cur=skillPair[slotIdx]===k,other=skillPair[1-slotIdx]===k
    const qi=qiSkill(k),stuck=other&&!!run.fighter?.locked
    b.disabled=stuck
    b.innerHTML=ink(slotInk(k))
    b.append(labels[k]+(cur?' ✓':stuck?' · In use':other?' ⇄':qi?' · '+qi.cost+' Qi':''))
-   const about=qi?QI_ABOUT[qi.key]:k<11?arts[k-5]?.[3]:'Take animal form for 10 seconds.'
-   if(about){const s=document.createElement('small');s.textContent=about;b.append(s)}
+   const s=document.createElement('small');s.textContent=Abilities.about(k)+' '+Abilities.now(k)+'.';b.append(s)
    b.onclick=()=>{
     if(lockedIn())return
     if(other)skillPair[1-slotIdx]=skillPair[slotIdx]
@@ -172,9 +170,10 @@ const gameHUD=(()=>{
    }
    picker.append(b)
   })
-  if(later.length){
+  const next=Abilities.next(),more=Abilities.nextRank()
+  if(next||more){
    const note=document.createElement('small')
-   note.textContent='Unlocks later: '+later.join(', ')
+   note.textContent=(next?'Next: '+next.name+'. '+next.how+'. ':'')+(more?'All abilities grow stronger at '+more+' habits.':'')
    picker.append(note)
   }
   if(skillPair[slotIdx]!==null&&!run.fighter?.locked){
@@ -236,7 +235,7 @@ const gameHUD=(()=>{
  document.addEventListener('keydown',e=>{
   if(!active||!run||run.travel||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return
   const q=QI.find(q=>q.shortcut===e.key.toUpperCase())
-  if(q&&skillPair.includes(q.id)){e.preventDefault();fireQi(q.id)}
+  if(q&&skillPair.includes(q.id)&&!requirement(q.id)){e.preventDefault();fireQi(q.id)}
  })
  // What a Qi diamond shows now. A low bar stays tappable, so the game can say NEED 25 QI.
  function qiView(r,q){
@@ -269,11 +268,12 @@ const gameHUD=(()=>{
   // Update 3 golden Focus Diamonds right below Staff Health Bar
   for(let i=0;i<3;i++)focusPips.children[i].classList.toggle('lit',i<focus)
 
-  const signature=[!!r.fighter?.locked,animal,formStage,stats.n,r.hp,stats.hp,leftBrews,brewWait,stoneLeft,stoneWait,...skillPair,...skillPair.map(k=>{const q=qiSkill(k);return q?Object.values(qiView(r,q)).join():''}),...sources.map(b=>b.textContent+b.disabled)].join('|')
+  const signature=[!!r.fighter?.locked,animal,Abilities.knows(14),formStage,stats.n,r.hp,stats.hp,leftBrews,brewWait,stoneLeft,stoneWait,...skillPair,...skillPair.map(k=>{const q=qiSkill(k);return q?Object.values(qiView(r,q)).join():''}),...sources.map(b=>b.textContent+b.disabled)].join('|')
   if(signature===stamp)return
   stamp=signature
 
-  // TOP Diamond: Stone
+  // TOP Diamond: Stone, once he has learned it
+  dStone.hidden=!Abilities.knows(14)
   dStone.disabled=!active||!!r.cloudTarget||(!stoneLeft&&stoneWait>0)
   dStone.classList.toggle('active',stoneLeft>0)
   text(dStone.querySelector('.d-lbl'),stoneLeft?'Break '+stoneLeft+'s':stoneWait?stoneWait+'s':'Stone')
@@ -289,7 +289,7 @@ const gameHUD=(()=>{
    const glyphEl=btn.querySelector('.d-glyph'),lblEl=btn.querySelector('.d-lbl')
    if(animal){
     const src=el('skills').children[i]
-    const move=forms72[r.animal.i]?.[4+i]?.[0]||'Skill'
+    const move=forms72[r.animal.i]?.[2+i]?.[0]||'Skill'
     glyph(glyphEl,8+r.animal.i)
     text(lblEl,r.animal.cd[i]>0?Math.ceil(r.animal.cd[i])+'s':move)
     btn.classList.remove('qiLow')
@@ -318,7 +318,7 @@ const gameHUD=(()=>{
  }
 
  return {
-  loadout:current,qiSkills:QI,ink,slotInk,
+  loadout:current,qiSkills:QI,qiAbout:QI_ABOUT,ink,slotInk,
   // Puts a skill into an empty slot; never replaces one the player chose.
   lend(k){const i=skillPair.findIndex(s=>s===null||!!requirement(s));if(i>=0&&!skillPair.includes(k)){skillPair[i]=k;savePair();stamp=''}},
   live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,

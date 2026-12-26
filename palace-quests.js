@@ -159,7 +159,7 @@ const PalaceQuests=(()=>{
   scene('armour',()=>{
    if(run!==r)return
    go(r,STEP.home)
-   card('THE IRON PILLAR · COMPLETE','The As-You-Will Gold-Banded Staff','Thirteen thousand five hundred pounds, and it shrinks to a needle behind his ear. The dragon kings gave him cloud-walking shoes, golden chain mail and a cap with phoenix feathers, mostly so that he would leave.<br><br><b>Dragon blessing · +2% power when you get home</b>',again('Take the current home'))
+   card('THE IRON PILLAR · COMPLETE','The As-You-Will Gold-Banded Staff','Thirteen thousand five hundred pounds, and it shrinks to a needle behind his ear. The dragon kings gave him cloud-walking shoes, golden chain mail and a cap with phoenix feathers, mostly so that he would leave.<br><br><b>Dragon blessing · +2% power when you get home</b>',Abilities.card(10)+again('Take the current home'))
   })
  }
 
