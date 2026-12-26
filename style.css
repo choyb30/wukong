@@ -904,7 +904,7 @@ body.storyOn .tabs,body.storyOn #field>:not(canvas){visibility:hidden!important}
 #storyScene .ssBox p span{opacity:0}
 #storyScene .ssBox i{position:absolute;right:26px;bottom:9px;border:7px solid transparent;border-top-color:#8e2a1c;border-bottom:0;opacity:0}
 #storyScene.done .ssBox i{opacity:1;animation:ssBob .7s infinite alternate}
-#storyScene .ssSkip,#storyFilm .ssSkip{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:auto;margin:0;min-height:44px;padding:0 18px;font:700 15px 'Loadout Sans',Georgia,serif;color:#ffeec2;background:#16352ce0;border:1.5px solid #d9ae54;border-radius:22px}
+#storyScene .ssSkip,#storyFilm .ssSkip{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:auto;margin:0;min-height:44px;padding:0 18px;font:700 15px 'Loadout Sans',Georgia,serif;color:#ffeec2;background:#16352ce0;border:1.5px solid #d9ae54;border-radius:22px}
 @keyframes ssUp{from{transform:translateY(46px);opacity:0}}
 @keyframes ssBob{to{transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){#storyScene canvas,#storyScene.done .ssBox i{animation:none}}
