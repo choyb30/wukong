@@ -12,7 +12,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
-## Night walk and sideways view (2026-12-26)
+## v162: travel between all shrines (2026-12-26)
+Every camp shrine and fire he has walked past is a travel stop on the Map, next to the three prayer shrines: mist closes and he is there, on his cloud once he has it from quest 8. Older saves get the places they had already uncovered, none beyond a sealed river. Why: walks back took up to 73 seconds. All in shrine-travel.js.
+
+## v161: night walk and sideways view (2026-12-26)
 Quest 8: caught past the first stairs, he starts again on the stairs instead of in bed, with the lantern just gone by. The lantern pupil stops and looks (`NOTICE`) before he is sure. The stick is the wide one of quest 9, because walking softly needed a push under 19 px. He walks through the back gate by himself: players stood in the doorway not knowing it went on.
 Sideways: enemies, patrols, quest marks and other things were skipped at a fixed 260 steps from Wukong, though a sideways phone shows about 584. All such limits in app.js now add `gameHUD.wing`.
 
@@ -1244,3 +1247,6 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 - Unlimited practice: form and level sit on Hayden's bamboo buttons, same height, the phone's own boxes switched off.
 - Map: marks near the edge move in a little (`pin` in bird-map.js), so the frame no longer cuts them in half.
 - Not bugs: #lingtai, #underworld-story and #palace start their place and then show #game in the address on purpose. The loading stamps were already fixed in v156.
+
+## v159: the current map everywhere on Map 1 (2026-12-26)
+- Replay the quests and Unlimited practice show the painted map (bird-map.js) too, without camps to track. The old numbered `drawAtlas` is only left for the other old maps. Unlimited's form and level also wear bamboo on the pause screen.

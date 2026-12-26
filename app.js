@@ -9429,9 +9429,9 @@ canvas.onpointerdown=e=>{
  if(run?.travel?.full){
   if(run.subzone){if(!zoneMap(run).tap?.(run,point(e)))toggleMap();return}
   const p=point(e)
-  if(!run.land.wild?.forts&&run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
-  const t=run.land.wild?.forts?BirdMap.shrine(e):run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
-  if(run.land.wild?.forts){if(!t)return;ShrineTravel.go(run,t);toggleMap();return}
+  if(!run.land.wild&&run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
+  const t=run.land.wild?BirdMap.shrine(e):run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
+  if(run.land.wild){if(!t)return;ShrineTravel.go(run,t);toggleMap();return}
   if(!run.fighter?.locked&&t&&run.collected.includes(t.id)){
    southCamp.stop(run);run.travel.path=null;run.companion=null;run.trial=null;run.action=''
    run.px=t.x;run.py=t.y+50;run.message='☁ '+t.title;run.notice=run.time+2;saveQuest(run)

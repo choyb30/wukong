@@ -12,18 +12,18 @@ const ShrineTravel=(()=>{
  // Short names for the map; a place without one shows only its mark.
  const SHORT={'the Hollow Grove Shrine':'Grove Shrine','the Red Ridge Shrine':'Ridge Shrine','the Waterfall Shrine':'Waterfall Shrine','the Lingtai Path Shrine':'Path Shrine','the Snowline Shrine':'Snowline Shrine','the North Road Shrine':'North Road Shrine','the Snow Camp Shrine':'Snow Camp Shrine','the Ice Cave Shrine':'Ice Cave Shrine'}
  // ================================
- const here=r=>!!r?.land?.wild?.forts&&r.land.id===0&&!r.ravine&&!r.hall&&!r.subzone&&!r.den&&!r.mini
+ const here=r=>!!r?.land?.wild&&r.land.id===0&&!r.ravine&&!r.hall&&!r.subzone&&!r.den&&!r.mini
  const prayer=(r,s)=>r.land.shrines.some(t=>t.x===s.x&&t.y===s.y)
  // Everything he can travel to besides the prayer shrines, with the names LoadoutSheet gives them.
  const list=r=>here(r)?LoadoutSheet.shrines(r).filter(s=>!prayer(r,s)):[]
  // A finished mountain has every shrine open. Replays and test links keep their own list and save nothing.
  const all=()=>db.wins>0||!!mountainReplay?.home
- const own=r=>freeMode||mountainReplay?r.beenTo||=[]:db.stops||=[]
+ const own=r=>{if(freeMode||mountainReplay)return r.beenTo||=[];older(r);return db.stops||[]}
  const open=(r,s)=>all()||own(r).includes(s.name)
  const count=r=>list(r).filter(s=>open(r,s)).length+r.land.shrines.filter(t=>r.collected.includes(t.id)).length
  // A save from before this: places he has already uncovered on the map count, but nothing beyond a sealed river.
  function older(r){
-  if(freeMode||mountainReplay||db.stops)return
+  if(freeMode||mountainReplay||db.stops||!db.seen)return   // the explored map comes first (bird-map.js)
   const river=r.land.wild.bridge.y
   db.stops=list(r).filter(s=>BirdMap.seen(s)&&(db.bridges||s.y>river)).map(s=>s.name)
  }
@@ -32,7 +32,7 @@ const ShrineTravel=(()=>{
  function tick(r,dt){
   if(r.flight)return fly(r,dt)
   if(!here(r)||(wait-=dt)>0)return false
-  wait=.25;older(r)
+  wait=.25;if(!own(r)||!db.seen&&!freeMode&&!mountainReplay)return false
   for(const s of list(r))if(!open(r,s)&&Math.hypot(s.x-r.px,s.y-r.py)<NEAR){
    own(r).push(s.name)
    if(!(r.notice>r.time)){r.message=s.name[0].toUpperCase()+s.name.slice(1)+' · Travel unlocked';r.notice=r.time+3}

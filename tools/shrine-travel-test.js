@@ -16,9 +16,11 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  await E(()=>{const t=ShrineTravel.list(run).find(s=>/Hollow/.test(s.name));active=false;run.px=t.x+200;run.py=t.y+200;for(let i=0;i<20;i++)ShrineTravel.tick(run,.05);active=true})
  assert(await E(()=>db.stops.includes('the Hollow Grove Shrine')&&JSON.parse(localStorage.wukong1).stops.length>=1),'opened and saved')
  // Story save after quest 8, from before this version: the uncovered places count.
- await E(()=>{delete db.stops;db.seen=null;delete db.seen;db.bridges=true;db.fighter=null;db.alternateStory=null;db.checkpoint={level:0,world:4,wave:8,hp:100,power:1,speed:1,collected:[99,100,101,102,103,104,105,106,107,108,80,81,82,112,10],survivors:Array(7).fill(0),px:15000,py:5300};persist()})
+ await E(()=>{delete db.stops;db.seen=Array(30).fill(2**30-1);db.bridges=true;db.fighter=null;db.alternateStory=null;db.checkpoint={level:0,world:4,wave:8,hp:100,power:1,speed:1,collected:[99,100,101,102,103,104,105,106,107,108,80,81,82,112,10],survivors:Array(7).fill(0),px:15000,py:5300};persist()})
  await begin();await p.waitForTimeout(600)
  s=await E(()=>({open:db.stops,n:ShrineTravel.count(run),fly:Abilities.knows(6)}));console.log(s);assert(s.n>=5&&s.fly)
+ // The same save with the bridges still sealed: nothing beyond the river opens.
+ assert(await E(()=>{const all=db.stops;delete db.stops;db.bridges=false;ShrineTravel.count(run);const river=run.land.wild.bridge.y,names=db.stops,ok=names.length<all.length&&ShrineTravel.list(run).every(s=>!names.includes(s.name)||s.y>river);db.stops=all;db.bridges=true;return ok}),'sealed river')
  // Every stop puts him on free ground, with room to walk away, in one piece of land with the others.
  const land=await E(()=>ShrineTravel.list(run).map(s=>{const q=shrineSpot(run,s);return [s.name,run.land.solid(q.x,q.y),Math.round(Math.hypot(q.x-s.x,q.y-s.y))]}));console.log(land.join(' | '));assert(land.every(l=>!l[1]&&l[2]<200))
  // The tap on the map

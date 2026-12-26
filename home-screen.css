@@ -269,20 +269,21 @@ body:has(#idleSpace) #game{position:static}
 body:has(#idleSpace) #sandbox:not([hidden]){position:fixed;z-index:4;left:max(18px,calc(50% - 220px));right:max(18px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom,0px) + 182px);margin:0}
 body:has(#idleSpace):has(.homeMore.open) #sandbox{visibility:hidden}
 body:has(#idleSpace) #sandbox small{display:none}
-body:has(#idleSpace) #sandbox .row{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:0}
+body:not(.playing) #sandbox .row{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:0}
 /* two of Hayden's bamboo buttons; the phone's own box around a list and a number is switched off, or they get different heights */
-body:has(#idleSpace) #sandbox :is(.pickForm,.pickLevel){box-sizing:border-box;position:relative;display:flex;align-items:center;gap:7px;min-width:0;height:50px;margin:0;padding:0 2px;border:solid transparent;border-width:14px 14px 14px 18px;border-image:var(--bamboo) 36 42 36 48 fill/14px 17px 14px 19px;color:var(--hs-slip);font:400 21px/1 var(--hs-title);text-shadow:none}
-body:has(#idleSpace) #sandbox .pickLevel{--bamboo:url(art/btn-bamboo1.webp)}
-body:has(#idleSpace) #sandbox :is(select,input){-webkit-appearance:none;appearance:none;-moz-appearance:textfield;box-sizing:border-box;flex:1;min-width:0;width:100%;height:44px;min-height:0;margin:-11px 0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:44px;text-align:left}
-body:has(#idleSpace) #sandbox select{padding-right:20px}
-body:has(#idleSpace) #sandbox :is(select,input):focus{outline:0;box-shadow:none}
-body:has(#idleSpace) #sandbox option{color:#2b1d14;background:#f3e6c8}
-body:has(#idleSpace) #sandbox input::-webkit-inner-spin-button{display:none}
-body:has(#idleSpace) #sandbox .pickForm::after{content:"";position:absolute;right:3px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
-body:has(#idleSpace) #sandbox :is(.pickForm,.pickLevel):focus-within{outline:2px solid var(--hs-on);outline-offset:3px;border-radius:4px}
+body:not(.playing) #sandbox :is(.pickForm,.pickLevel){box-sizing:border-box;position:relative;display:flex;align-items:center;gap:7px;min-width:0;height:50px;margin:0;padding:0 2px;border:solid transparent;border-width:14px 14px 14px 18px;border-image:var(--bamboo) 36 42 36 48 fill/14px 17px 14px 19px;color:var(--hs-slip);font:400 21px/1 var(--hs-title);text-shadow:none}
+body:not(.playing) #sandbox .pickLevel{--bamboo:url(art/btn-bamboo1.webp)}
+body:not(.playing) #sandbox :is(select,input){-webkit-appearance:none;appearance:none;-moz-appearance:textfield;box-sizing:border-box;flex:1;min-width:0;width:100%;height:44px;min-height:0;margin:-11px 0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:44px;text-align:left}
+body:not(.playing) #sandbox select{padding-right:20px}
+body:not(.playing):not(:has(#idleSpace)) #sandbox .row{margin:6px 0 12px}
+body:not(.playing) #sandbox :is(select,input):focus{outline:0;box-shadow:none}
+body:not(.playing) #sandbox option{color:#2b1d14;background:#f3e6c8}
+body:not(.playing) #sandbox input::-webkit-inner-spin-button{display:none}
+body:not(.playing) #sandbox .pickForm::after{content:"";position:absolute;right:3px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
+body:not(.playing) #sandbox :is(.pickForm,.pickLevel):focus-within{outline:2px solid var(--hs-on);outline-offset:3px;border-radius:4px}
 body:has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{bottom:calc(env(safe-area-inset-bottom,0px) + 238px);--s:min(250px,29dvh)}
 @media(max-width:374px){
- body:has(#idleSpace) #sandbox .row{grid-template-columns:1fr 1fr;gap:8px}body:has(#idleSpace) #sandbox :is(.pickForm,.pickLevel){font-size:17px;gap:5px;padding:0}body:has(#idleSpace) #sandbox select{padding-right:14px}body:has(#idleSpace) #sandbox .pickForm::after{right:0}
+ body:not(.playing) #sandbox .row{grid-template-columns:1fr 1fr;gap:8px}body:not(.playing) #sandbox :is(.pickForm,.pickLevel){font-size:17px;gap:5px;padding:0}body:not(.playing) #sandbox select{padding-right:14px}body:not(.playing) #sandbox .pickForm::after{right:0}
  body:not(.playing)>header{padding:14px 10px}body:not(.playing) #profileBtn .pfAv{width:40px;height:40px}
  body:not(.playing) main>.tabs{left:57px;gap:5px}body:not(.playing) .tabs a{font-size:20px}
  body:not(.playing)>header nav button{padding:0 4px;font-size:14px}
