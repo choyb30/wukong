@@ -1258,3 +1258,7 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 
 ## v159: the current map everywhere on Map 1 (2026-12-26)
 - Replay the quests and Unlimited practice show the painted map (bird-map.js) too, without camps to track. The old numbered `drawAtlas` is only left for the other old maps. Unlimited's form and level also wear bamboo on the pause screen.
+
+## v165: Hayden's third Wukong, the Disciple (2026-12-26)
+- All 83 pictures of the third form repainted from Hayden's drawing: walk, run, hits, dodge, falling, staff. Big pictures with arms crossed, in the same four story looks as the second form. Old bronze-armour art is gone.
+- Fixed: the Today page always showed the second form with his master's name on the belt, whatever the story said (`[0,1,2,3,4].map(WukongForms.portrait)` passed the list number as the look).

@@ -108,7 +108,7 @@ const LoadoutSheet=(()=>{
  function ready(){return sheetArt.complete&&sheetArt.naturalWidth>0}
  // Wukong himself: the painting of his present form (wukong-forms.js), the same one the game uses.
  // Space is 400 x 620. His armour is part of the painting, so gear shows in the slots beside him, not on his body.
- const BODY=[1.16,1.18,1.06,1.1,1.1],MIDDLE=[.507,.511,.519,.523,.496],GROUND=592   // per form: size, and where his middle is in the painting; then where he stands
+ const BODY=[1.16,1.18,1.06,1.1,1.1],MIDDLE=[.507,.511,.5,.523,.496],GROUND=592   // per form: size, and where his middle is in the painting; then where he stands
  const bodyArt=SeaMemory.image();let bodySrc=''
  function loadBody(){const src=WukongForms.portrait(formStage);if(bodySrc!==src)bodyArt.src=bodySrc=src}
  function drawBody(c,t,o={}){

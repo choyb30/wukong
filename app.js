@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Wanderer','Disciple','Warrior','Monkey King'],levels=[0,100,300,700,1500],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)'],art=[0,1,2,3,4].map(WukongForms.portrait)
+const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Wanderer','Disciple','Warrior','Monkey King'],levels=[0,100,300,700,1500],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)']
 // Save format. Version 2 adds a version number and backup reminder fields.
 // Older saves (no version) load unchanged apart from filling in missing fields.
 const SAVE_VERSION=2
@@ -208,7 +208,7 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 function rewards(d){return [d.done.length*10,d.log[0]>=d.goals[0]?20:0,d.log.slice(1).reduce((s,v,i)=>s+(Math.abs(v/d.goals[i+1]-1)<=.101?5:0),0)]}
 const score=d=>d?rewards(d).reduce((a,b)=>a+b)+(fullDay(d)?d.bonus:0):0
 function popup(html){$('body').innerHTML=html;if(!modal.open)modal.showModal()}
-function picture(i){return '<img src="'+art[i]+'" alt="'+names[i]+'">'}
+function picture(i){return '<img src="'+WukongForms.portrait(i)+'" alt="'+names[i]+'">'}
 // Story cultivation is separate from the five existing XP sprite forms.
 function cultivationView(){
  const box=$('cultivation'),level=db.wins
@@ -803,7 +803,7 @@ function refreshStats(inBag=false){
  $('stats').innerHTML=habitPowerHTML();$('stats').hidden=true
  if(run?.animal&&formLock(run.animal.i))run.animal=null
  if(run)for(let i=0;i<arts.length;i++)if(lockReason(i))run.buff[i]=0
- deck();$('player').src=art[formStage]
+ deck();$('player').src=WukongForms.portrait(formStage)
  $('hint').textContent=formStage<2?'Pick a move and tap Attack to rush the nearest monster. Drag to steer. Punches repeat in reach. Hook hits nearby enemies.':'Tap Attack to rush in or drag to move. Wukong strikes automatically in reach.';$('player').className=formStage===2?'third':''
  if(location.hash==='#game'&&!active&&!inBag)menu()
 }
