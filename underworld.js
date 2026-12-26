@@ -494,7 +494,7 @@ const Underworld=(()=>{
   terrain(m,-ox,-oy,h)
   const {list,lamps}=around(ox,oy,box),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
   const troop=y=>{while(mobs.length&&mobs[0].y<=y){const m=mobs.shift();UnderworldMobs.draw(c,m,m.x+ox,m.y+oy,t);shut.push(m)}}   // enemies stand among the props
-  for(const o of list)if(FLAT.includes(o.k)){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>top-8&&y-o.h<low)thing(c,o,x,y)}
+  for(const o of list)if(FLAT.includes(o.k)&&!(o.k==='rope'&&window.UnderworldQuests?.whole())){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>top-8&&y-o.h<low)thing(c,o,x,y)}
   const thick=landAt(r.px,r.py).mist?FOGGY:1;dense+=(thick-dense)*.03;fog(r,cy,box,t,FOG.low*dense,false)
   for(const o of list){
    if(FLAT.includes(o.k))continue
@@ -505,10 +505,12 @@ const Underworld=(()=>{
    if(o.y>line&&o.h>60&&o.y-r.py<o.h+14&&Math.abs(o.x-r.px)<o.w*.46&&!NOSHADE.slice(3,7).includes(o.k)&&(o.k!=='gate'||o.y-r.py>o.h*.3))c.globalAlpha=FADE
    if(o.h>70&&UnderworldFights.inRing(r,o.x,o.y))c.globalAlpha=Math.min(c.globalAlpha,FADE)   // nothing hides a fight
    if(o.k==='hand'||o.k==='hands')reach(c,o,x,y,r,t);else thing(c,o,x,y)
+   if(o.k==='gate')window.UnderworldQuests?.doors(c,o,x,y)
    c.globalAlpha=1
    if(o.k==='spring')smoke(x,y-o.h*.5,o.w*.3,4,30,t+o.x,.2);else if(o.k==='burner')smoke(x,y-o.h*.95,4,5,13,t+o.x,.26)
   }
   troop(done?1e9:line);if(!done)hero(r,cy);troop(1e9)
+  window.UnderworldQuests?.ropes(r,ox,oy)
   night(r,ox,oy,box,[...lamps,...UnderworldMobs.lights(),...UnderworldFights.lights(r)].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>top-o.size&&o.y+oy<low+o.size),t)
   if(r.travel)fog(r,cy,box,t,FOG.high*dense,true)   // not in a fight: he must see the blows, and it saves drawing
   for(const m of shut)UnderworldMobs.glow(c,m,m.x+ox,m.y+oy,t)
@@ -590,6 +592,7 @@ const Underworld=(()=>{
   if(!box)return false
   let best=null,d=26;for(const o of D.PLACES){const e=Math.hypot(box.x+o.at[0]*M*box.k-p.x,box.y+o.at[1]*M*box.k-p.y);if(e<d){d=e;best=o}}
   if(!best)return false
+  if(window.UnderworldQuests?.tapped(r,best))return true
   aim(r,best);return true
  }
  const aim=(r,o)=>{r.under={goal:o.id,point:pt(o.at[0]*M,o.at[1]*M),name:o.name};r.travel.path=null}
@@ -630,7 +633,9 @@ const Underworld=(()=>{
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route$();startMountainReplay()
   const r=run;r.collected=[...new Set([...r.collected,...Array.from({length:10},(_,i)=>100+i),45,110,190,191,192])];r.message=''
-  StaffMoves.test();enter(r,o.at);active=true;if(UnderworldFights.POSTS.some(q=>q.id===id))UnderworldFights.preview(r,id);return r
+  StaffMoves.test();enter(r,o.at);active=true;if(UnderworldFights.POSTS.some(q=>q.id===id))UnderworldFights.preview(r,id)
+  const story=/^story(\d)?$/.exec(id);if(story)UnderworldQuests.begin(r,story[1])
+  return r
  }
  // What his feet stand on, for footsteps.js: the paved courts are stone, all the rest is dust.
  const underfoot=(x,y)=>P?.layers.paved.some(o=>((x-o.x)/o.a)**2+((y-o.y)/o.b)**2<1)?'stone':'dirt'

@@ -48,6 +48,7 @@ const UnderworldMobs=(()=>{
  const pic=(k,n)=>[n%4*CW,Math.floor(n/4)*CH]
  // ---------- One step of time, on the map: they only walk up and down ----------
  function step(m,dt){
+  if(m.led)return   // underworld-quests.js moves him
   const K=KINDS[m.kind];m.moving=0;m.rest-=dt;if(m.way.length<2)return
   const goal=m.way[m.to];if(Math.hypot(goal.x-m.x,goal.y-m.y)<4){m.to=(m.to+1)%m.way.length;m.rest=1.2+Math.random()*1.6}if(m.rest>0)return
   const a=Math.atan2(goal.y-m.y,goal.x-m.x),go=K.speed*dt,nx=m.x+Math.cos(a)*go,ny=m.y+Math.sin(a)*go
@@ -130,6 +131,6 @@ const UnderworldMobs=(()=>{
  // Drawn a second time over the dark, faintly, or their dark armour is lost in the night.
  const glow=(g,m,x,y,t)=>{g.save();g.globalAlpha=LIGHT[m.kind];draw(g,m,x,y,t);g.restore()}
  const lights=()=>(crew||[]).filter(m=>m.kind==='ghost'&&m.alpha>.3).map(m=>({x:m.x,y:m.y-34,size:GHOST_LIGHT[0]*m.alpha,col:GHOST_LIGHT[1]}))
- return {KINDS,CLIPS,post,keep,free,tick,draw,glow,lights,play,mob,frame,ready,load,get crew(){return crew}}
+ return {rope,hung,KINDS,CLIPS,post,keep,free,tick,draw,glow,lights,play,mob,frame,ready,load,get crew(){return crew}}
 })()
 window.UnderworldMobs=UnderworldMobs

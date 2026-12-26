@@ -1142,3 +1142,6 @@ His fight: on the road at 1262, 1489, between the gate patrol (moved east to 133
 
 ## Body, Mind and Spirit in brush ink (v131, 2026-12-26)
 - Hayden: "The mind body spirit logos need to be redesigned". The armour, staff and gourd pictures are now the characters 身, 心 and 神 in brush ink, on the vows, in Stat Pillars and in New vow: art/pillar-*.webp from tools/make-pillar-ink.py. The old art/vow-body, -mind and -spirit are no longer used.
+
+## The Warrant and The Ghost Gate (2026-12-26)
+Quests 1 and 2 of the Underworld, in underworld-quests.js. The two Summoners drag Wukong along on a rope, Pull! tears it, both fight him, he finds the warrant. Then the road past the patrol and Horse-Face to Ox-Head, and the gate with its new doors opens. Horse-Face got a talk face (art/horse-face.webp, cut from Hayden's design). Springs heal, the mirror and the inn's door can be used. Progress is in `db.under`. Opened from Unlimited level 2 and "Walk the Underworld"; story mode still has the old map 2. In the novel (chapter 3) the rope, the warrant and the runaway horse-faces are real; the fight with the guards and the shut gate are ours.
