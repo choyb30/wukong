@@ -35,8 +35,18 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    g.clearRect(0,0,300,300);WukongForms.draw(g,q,form,100);const d=g.getImageData(0,0,300,300).data;let c=0;for(let k=3;k<d.length;k+=4)if(d[k]>200)c++;return c}
   res.lost=[];const dash=()=>{for(let form=0;form<5;form++)for(let h=0;h<8;h++)for(let i=0;i<4;i++)for(const fast of [false,true]){let ok=false;try{ok=shot(form,h,i,fast,true)>shot(form,h,i,fast,false)-150}catch(e){res.error=e.message}if(!ok)res.lost.push([form,h,i,fast])}}
   dash();StaffMoves.setCarry(false)
+  // The staff button: only where it may be used, on the run it grows in his hand, standing still he does the whole draw, a test link leaves his setting alone
+  const on=q=>{const d={...go,travel:{},walk:0,...q};return d},spend=(q,s)=>{for(let t=0;t<s;t+=.02)StaffMoves.tick(q,.02)};db.palace={step:4};res.button=[StaffMoves.canToggle(on({}))];db.palace={step:5}
+  res.button.push(StaffMoves.canToggle(on({})),StaffMoves.canToggle(on({travel:null})),StaffMoves.canToggle(on({travel:{full:true}})))
+  let q=on({walk:1});StaffMoves.toggle(q);res.run=[StaffMoves.wants(),StaffMoves.carries(q),!q.staff];spend(q,.6);res.run.push(StaffMoves.carries(q),!q.pull);StaffMoves.toggle(q);res.run.push(StaffMoves.wants(),StaffMoves.carries(q));spend(q,.4);res.run.push(StaffMoves.carries(q))
+  q=on({});StaffMoves.toggle(q);spend(q,.1);res.stand=[StaffMoves.pose(q,4,100)?.key];spend(q,1.2);res.stand.push(!q.staff,StaffMoves.carries(q));StaffMoves.toggle(q);spend(q,.1);res.stand.push(StaffMoves.pose(q,4,100)?.key);spend(q,.5);res.stand.push(!q.staff,StaffMoves.carries(q))
+  mountainReplay={};StaffMoves.test();q=on({walk:1});StaffMoves.toggle(q);res.lent=[StaffMoves.carrying(q),StaffMoves.wants()];mountainReplay=null
   return res})
- assert.deepEqual(out,{before:[false,false],pillar:false,draw:[true,true],after:true,skip:true,putting:true,away:true,replay:false,lent:[true,true,false,false,false,true,false],blank:[],carry:[false,true,false],lost:[]})
- assert.deepEqual(errors,[]);console.log('PASS: staff owned from quest 13, draw, skip, put away, replays, every move of all five forms, carrying it on the map')
+ assert.deepEqual(out,{before:[false,false],pillar:false,draw:[true,true],after:true,skip:true,putting:true,away:true,replay:false,lent:[true,true,false,false,false,true,false],blank:[],carry:[false,true,false],lost:[],button:[false,true,false,false],run:[true,false,true,true,true,false,true,false],stand:['reach',true,true,'up',true,false],lent:[true,false]})
+ // On the screen: hidden for a save without the staff, there once he has it, gone on the map screen
+ const seen=await p.evaluate(async()=>{const res=[],wait=()=>new Promise(r=>setTimeout(r,300)),look=()=>getComputedStyle(document.getElementById('staffBtn')).display!=='none'
+  run=null;db.checkpoint=null;db.palace={step:4};startFight();active=true;await wait();res.push(look());db.palace={step:5};await wait();res.push(look());toggleMap();await wait();res.push(look());return res})
+ assert.deepEqual(seen,[false,true,false])
+ assert.deepEqual(errors,[]);console.log('PASS: staff owned from quest 13, draw, skip, put away, replays, every move of all five forms, carrying it on the map, the staff button')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

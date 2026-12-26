@@ -1,12 +1,13 @@
 // The iron staff: he pulls it out of his ear as a needle, it grows to full size, and he fights with it.
 // He owns it from the moment he shrinks the pillar in the Dragon Palace (quest 13). Before that, in replays of
-// the older quests, and whenever he walks about on the map, he stays bare-handed. Damage and reach are the same.
+// the older quests, he stays bare-handed. On the map he has it in his hand or in his ear: the staff button (hud-bars.js) or Settings. Damage and reach are the same.
 // It only draws and keeps the clock of the draw; wukong-forms.js asks it for a pose. Art: tools/cut-staff.py.
 const StaffMoves=(()=>{
  // ===== STAFF TUNING =====
  const DRAW={reach:.12,ear:.32,needle:.52,small:.62,grow:.84,spin:1.12} // seconds: when each part of the draw ends (hand up, hand in his ear, needle, small staff, growing, one spin)
  const OVERSHOOT=1.16              // how far the staff grows past its size before it settles
  const PUT={shrink:.24,ear:.42}    // seconds after a fight: the staff shrinks, then goes back in his ear
+ const ON_THE_RUN={ear:.18,grow:.3,shrink:.24} // seconds, the staff button while he walks or runs: the needle leaves his ear, it grows in his hand; putting it away
  const SKIP_AFTER=.2               // seconds before a tap can skip the draw
  const LUNGE=[3,4,6,8,10]          // how far he steps into a thrust, per form
  const HIT_LAND=.45                // part of a basic attack (0-1) when the blow lands: the pictures below are timed to it
@@ -78,7 +79,7 @@ const StaffMoves=(()=>{
  const image=src=>{const i=typeof SeaMemory!=='undefined'?SeaMemory.image():new Image();i.src=src;return i}
  const sheet=form=>{loose=loose||image('art/staff.webp');gripImg=gripImg||image('art/staff-hands.webp');art[form]=art[form]||image('art/staff-'+names[form]+'.webp');return art[form].naturalWidth&&loose.naturalWidth?art[form]:null}
  const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-(1-v)**3,size=form=>WukongForms.HEIGHT[form]/WukongForms.packed[form]
- let lent=null,carryTest=false     // test links and the Underworld lend him the staff, for that one replay only: leaving it hands the staff back
+ let lent=null,carryTest=null      // test links and the Underworld lend him the staff, for that one replay only: leaving it hands the staff back. carryTest: out or away there, null = as in his settings
  const testing=()=>!!lent&&lent===mountainReplay
  function owns(r){
   if(testing())return true
@@ -92,12 +93,23 @@ const StaffMoves=(()=>{
   if(!sheet(formStage))return false
   const s=r.staff
   if(r.travel){
+   const q=r.pull;if(q&&(q.t+=dt)>=(q.out?ON_THE_RUN.ear+ON_THE_RUN.grow:ON_THE_RUN.shrink))r.pull=null
    if(!s||s.show)return false
+   if(s.pull){   // the staff button, standing still: the whole draw. If he sets off, the rest happens in his hand
+    s.t+=dt
+    if(r.walk||s.t>=DRAW.spin){
+     if(s.t<DRAW.small)r.pull={t:s.t<DRAW.ear?0:ON_THE_RUN.ear,out:true}
+     r.staff=null
+    }
+    return false
+   }
    if(carrying(r)){r.staff=null;return false}
    s.put=(s.put??-dt)+dt
+   if(s.button&&r.walk&&s.put<PUT.shrink)r.pull={t:ON_THE_RUN.shrink*s.put/PUT.shrink,out:false}
    if(s.put>=PUT.ear||r.walk||r.travel.full||s.t<DRAW.spin)r.staff=null
    return false
   }
+  r.pull=null
   if(!r.foes.length)return false
   if(!s||s.put!=null){
    if(carrying(r)){begin(r,DRAW.spin);return false}   // already in his hand
@@ -109,6 +121,32 @@ const StaffMoves=(()=>{
   s.t+=dt;r.time=(r.time||0)+dt
   if(s.t>SKIP_AFTER&&(r.tapQueued||r.punch||r.dodge||r.charging>0||r.qiCast||r.hitAnim||r.stone||r.animal||r.cloudTarget))s.t=DRAW.spin
   return s.t<DRAW.spin
+ }
+ // ---- The staff button on the map (hud-bars.js): out of his ear, or back in. ----
+ const canToggle=r=>!!r?.travel&&!r.travel.full&&!r.ravine&&!r.hall&&!r.vista&&!r.mini&&!r.dying&&owns(r)
+ function toggle(r){
+  if(!canToggle(r))return false
+  const out=!carrying(r)
+  if(testing())carryTest=out;else setCarry(out)   // a test link or the Unlimited Underworld never changes his real setting
+  r.pull=null
+  if(r.walk||r.dodge){r.staff=null;r.pull={t:0,out}}
+  else r.staff=out?{t:0,put:null,pull:true}:{t:DRAW.spin,put:null,button:true}
+  return true
+ }
+ // How much of the staff shows in his hand on the map: 1 = all of it, 0 = still in his ear.
+ function shown(r){
+  const q=r.pull;if(!q)return 1
+  if(!q.out)return Math.max(.04,1-ease(clamp(q.t/ON_THE_RUN.shrink)))
+  const k=(q.t-ON_THE_RUN.ear)/ON_THE_RUN.grow
+  return k<=0?0:k<.7?.06+(OVERSHOOT-.06)*ease(k/.7):OVERSHOOT-(OVERSHOOT-1)*clamp((k-.7)/.3)
+ }
+ // On the run: the needle flies from his ear to his hand.
+ function needle(ctx,r,form){
+  const q=r.pull;if(!q?.out||q.t>=ON_THE_RUN.ear)return
+  const k=ease(q.t/ON_THE_RUN.ear)**2,H=WukongForms.HEIGHT[form],h=5
+  const side=Math.sin(r.heading||0)<-.4?1:-1   // from behind, his right hand is on the right
+  ctx.save();ctx.translate(side*H*(.12+.16*k),-H*(.74-.36*k));glow(ctx,9,.9);ctx.rotate(.5+2*k);ctx.fillStyle='#fff0b4'
+  ctx.beginPath();ctx.moveTo(0,-h);ctx.lineTo(1,0);ctx.lineTo(0,h);ctx.lineTo(-1,0);ctx.closePath();ctx.fill();ctx.restore()
  }
  // ---- Which picture ----
  function drawPose(t){
@@ -123,6 +161,7 @@ const StaffMoves=(()=>{
  // Null: nothing to do with the staff. {back:true}: his usual picture, with the staff across his back.
  function pose(r,form,maxHp){
   const s=r.staff;if(!s||r.carved||!sheet(form))return null
+  if(r.travel&&s.button&&s.put==null)return null
   if(s.put!=null)return s.put<PUT.shrink?{key:'up',long:Math.max(.06,1-ease(s.put/PUT.shrink))}:{key:'reach'}
   if(s.t<DRAW.spin)return drawPose(s.t)
   const t=r.time||0,p=r.punch,step=LUNGE[form]
@@ -246,13 +285,13 @@ const StaffMoves=(()=>{
  }
  // Across his back while he runs or dodges. Seen from behind it lies over him, otherwise under him.
  const onTop=(r,form)=>!r.dodge&&Math.sin(r.heading||0)<(form?-.4:-.92)   // Awakening shows his face on the slant
- function slung(ctx,form){ctx.save();ctx.translate(BACK.x,-WukongForms.HEIGHT[form]*BACK.y);rod(ctx,form,1,BACK.turn);ctx.restore()}
+ function slung(ctx,form,part=1){ctx.save();ctx.translate(BACK.x,-WukongForms.HEIGHT[form]*BACK.y);rod(ctx,form,part,BACK.turn,Math.min(1,.55+.45*part));ctx.restore()}
  // Out of fights: does he carry it, and how it lies in his hand. `figure(clip)` paints his picture again, only inside the clip.
  const wants=()=>{try{return localStorage.wukongCarry==='on'}catch{return false}}
  const setCarry=on=>{try{localStorage.wukongCarry=on?'on':'off'}catch{}}
  const has=()=>(db.palace?.step||0)>=(window.PalaceQuests?.STEP.serpent??5)   // is the staff his in the saved game: shows the switch in Settings
- const carrying=r=>(testing()&&carryTest||wants())&&owns(r)
- const carries=r=>!!r.travel&&!r.ravine&&!r.dodge&&carrying(r)
+ const carrying=r=>(testing()?carryTest??wants():wants())&&owns(r)
+ const carries=r=>!!r.travel&&!r.ravine&&!r.dodge&&(r.pull?owns(r)&&shown(r)>0:carrying(r))
  const slants=new WeakMap()
  // The staff turns to its new slant and grip smoothly instead of jumping.
  function settle(r,want,low,long,turned){
@@ -273,7 +312,8 @@ const StaffMoves=(()=>{
  function held(ctx,r,form,key,again,under){
   const swap=arm(form,key),own=hands[names[form]][swap?.[0]||key];if(!sheet(form))return
   const hand=swap&&own?[own[0]+swap[1],own[1]+(swap[3]||0)]:own
-  if(!hand){if(under)slung(ctx,form);return}
+  const part=shown(r)
+  if(!hand){if(under)slung(ctx,form,part);return}
   const left=/left\d$/.test(key),row=/^dash(\d)/.exec(key)?.[1],fast=row!=null||form>0&&key.startsWith('run')
   const kind=row!=null?['side','down','up','downright','upright'][row]:key.replace(/^(walk|run)|\d$/g,'').replace('left','right')||'side'
   const away=kind.startsWith('up'),across=away||fast&&OVER_LEG[form]&&kind!=='down',halves=fast&&!across,slant=fast&&OVER_LEG[form]&&kind==='upright',R=slant?RUN_SLANT:form?RUN:RUN_SMALL
@@ -284,7 +324,8 @@ const StaffMoves=(()=>{
   const s=settle(r,want+(r.walk?side*ARM*Math.sin(r.walk*.75):0),low,fast?R.long:1,(r.face||1)*side)
   ctx.save();ctx.translate(hand[0]*k,hand[1]*k)
   if(halves&&!under){ctx.beginPath();ctx.rect(-400,-400,400,800);ctx.clip()}   // the end behind him passes in front of his cape
-  rod(ctx,form,s.long,s.at*RAD,1,s.grip);ctx.restore()
+  if(part!==1)glow(ctx,10+20*Math.min(1,part),.6*(r.pull.out?1-clamp((r.pull.t-ON_THE_RUN.ear)/ON_THE_RUN.grow):1-part))
+  rod(ctx,form,s.long*part,s.at*RAD,Math.min(1,.55+.45*part),s.grip);ctx.restore()
   if(under)return
   ctx.save();ctx.beginPath();ctx.arc((hand[3]??hand[0])*k,(hand[4]??hand[1])*k,FINGERS[form]*k,0,7);ctx.clip();again();ctx.restore()
   const lean=(slant?-1:1)*(GRASP.lean[kind]||0)*RAD,tilt=(s.at-(slant?-1:1)*GRASP.behind)*RAD   // the smallest form's hand turns with the staff, the others' runs on from the forearm
@@ -312,6 +353,6 @@ const StaffMoves=(()=>{
   if(!sheet(form))return false
   ctx.save();ctx.translate(x,y);ctx.scale(face,1);frame(ctx,form,drawPose(t));ctx.restore();return true
  }
- return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,body,held,dropped,paint,giant,sheet,test(carry){lent=mountainReplay;carryTest=!!carry}}
+ return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,canToggle,toggle,carrying,needle,body,held,dropped,paint,giant,sheet,test(carry){lent=mountainReplay;carryTest=carry?true:null}}
 })()
 window.StaffMoves=StaffMoves
