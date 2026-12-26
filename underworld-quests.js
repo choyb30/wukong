@@ -231,7 +231,9 @@ const UnderworldQuests=(()=>{
    ['say','hero','hero','Why am I on a rope?'],
    ['act',.5,(k,s)=>{hold(s.o.black,19)}],
    ['say','black','black','Name on the warrant. Time is up. Walk.'],
-   ['say','white','white','Everybody asks. Nobody likes the answer. This way, please.']]},
+   ['say','hero','hero_scared','Am I dead?'],
+   ['say','white','white','Everybody asks. Not yet, dear guest. You are only asleep.'],
+   ['say','white','white','But once the kings stamp your page, you never wake up. This way, please.']]},
   'uw-snap':{title:'It has held emperors',zone:ID,stage(r){const o=r.uq.rope;o.tug=0;o.white.face=o.black.face=1;return {...base,x:r.px,y:r.py,hero:{x:0,y:0},o,r}},steps:[
    ['act',.4,()=>{}],
    ['say','black','black','Stop pulling.'],
@@ -263,7 +265,7 @@ const UnderworldQuests=(()=>{
   'uw-ox':{title:'Ox-Head',zone:ID,stage:boss('ox',62,118),steps:[
    ['act',.5,()=>{}],
    ['say','ox','ox','This gate opens for the dead. Are you dead?'],
-   ['say','hero','hero','That’s what I came to ask.'],
+   ['say','hero','hero','Not yet. I came to keep it that way.'],
    ['say','ox','ox','I can settle that.'],
    ['act',.7,(k,s)=>{M.play(s.who,'notice');s.who.at=k*.7;s.shake=k>.4?(1-k)*12:0}]]},
   'uw-open':{title:'The gate opens',zone:ID,stage(r){const g=gate(),who=led('ox',g.x-120,g.y+196,1,7);cast(r,[who]);r.uq.open=0;return {...base,x:g.x,y:g.y+190,hero:{x:0,y:0},who,r,leave:{px:g.x,py:g.y+190,face:-1}}},
