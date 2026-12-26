@@ -11,13 +11,13 @@ const LingtaiQuests=(()=>{
  // The night walk
  const LOUD=150,WALKED=165                                 // steps from a sleeper where running wakes him; pace above which he is running
  const TOUCH=26,WAKE=.7                                    // this close always wakes him; seconds of noise until he is awake
- const SLEEPERS=[[1276,1764],[1432,1400],[1080,948],[742,880]]
+ const SLEEPERS=[[1276,1764],[1432,1400],[1080,948],[724,938]]      // all in front of the walls, so he can see who is snoring
  const LAMP={speed:62,sees:150,half:.7,near:34}            // the pupil with the lantern: pace, how far and how wide he sees
  const ROUND={x0:560,x1:1244,y0:958,y1:1370,r:200}         // his way round the loop
  // ================================
  const WATCHES=['First watch','Second watch','Third watch','Fourth watch','Fifth watch'],HOURS=['7 to 9 in the evening','9 to 11 at night','11 at night to 1','1 to 3 in the morning','3 to 5 in the morning']
  const GATES=[{name:'Front gate',x:902,y:2500},{name:'West gate',x:206,y:1906},{name:'East gate',x:1622,y:1160},{name:'Back gate',x:902,y:956}]
- const CLOCK={x:1440,y:1156},TABLE={x:690,y:1362},RING={x:905,y:1915},BED={x:1500,y:1906},COURT={x:905,y:560},MASTER={x:900,y:398},LEDGE={x:1606,y:444},COOK={x:470,y:1916}
+ const CLOCK={x:1440,y:1156},TABLE={x:690,y:1362},RING={x:905,y:1915},BED={x:1500,y:1906},COURT={x:905,y:560},MASTER={x:900,y:398},LEDGE={x:1606,y:444},COOK={x:470,y:1916},THROUGH={x:902,y:868}   // THROUGH = just behind the back gate, so the mark is only reached by walking through
  const id=k=>run?.collected?.includes(k),on=r=>r?.subzone==='lingtai',mind=r=>r.ling||(r.ling={watch:-1,wrong:0,leaves:null,lamp:0,noise:0})
  const open=r=>on(r)&&r.wave===7&&(r.collected.includes(134)||r.collected.includes(107)&&thirdWatch())
  const hallShut=r=>on(r)&&(r.wave===6&&r.collected.includes(106)&&!shown(r,'taps')||r.wave===7&&!r.collected.includes(134))
@@ -37,7 +37,7 @@ const LingtaiQuests=(()=>{
   }
   if(!id(134)){
    const inside=r.py<900
-   return inside?task(title,MASTER,'Go to the master','He is sitting in front of the moon shrine.'):task(title,GATES[3],'Slip out to the back gate','Push the stick only a little to walk softly: running wakes the sleepers. Stay behind the pupil with the lantern.')
+   return inside?task(title,MASTER,'Go to the master','He is sitting in front of the moon shrine.'):task(title,THROUGH,'Slip out through the back gate','Push the stick only a little to walk softly: running wakes the sleepers. Stay behind the pupil with the lantern.')
   }
   return task(title,LEDGE,'Fly home from the cloud ledge','Follow the path east from the moon shrine to the rock that sticks out over the clouds.')
  }

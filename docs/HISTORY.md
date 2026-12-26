@@ -12,6 +12,14 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v153 · The rest of the fourth playtest (2026-12-26)
+- Camps: leaving between two waves was measured with a fixed 268 steps, less than the ring, so a wave won near the edge threw him out and restarted the camp. Now `Fighter.walkedOut` measures from the ring.
+- Mountain map: skill slots in quest mode too (`editor` in game-hud.js), full names, the same bamboo Close.
+- Quest 8: the mark stands behind the back gate (`THROUGH`), the fourth sleeper sits in front of the wall. The teaching hall's foot is deeper.
+- loading-screen.js drops a screen when he was already taken to another map. Films show their first picture while loading (art/film/*-first.webp).
+- Small: no tip over the skill list, Qi cost on every Qi skill, red ! in the text, Shaken banner gone after a habit, slots hidden behind the defeat card, quest box hidden behind scrolls, "Waterproof" breaks properly.
+- Test for the two blockers: tools/arrival-test.js.
+
 ## v152 · The arrival scene no longer sticks in the cloud (2026-12-26)
 After Misty Ravine the loading screen fills the ground memory, and the second flight of the `seal` scene then waited forever for ground that had no room: every new player was stuck. `forget` in story-scenes.js lets go of old ground, `CLOUD_MAX` ends the wait in any case, Skip stands above the cloud.
 

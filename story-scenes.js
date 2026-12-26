@@ -745,7 +745,8 @@ const StoryScenes=(()=>{
   box.querySelector('.ssSkip').onclick=finish
   for(const t of ['pointerdown','touchmove'])box.addEventListener(t,e=>{e.stopPropagation();if(t==='touchmove')e.preventDefault()},{passive:false})
   addEventListener('hashchange',leave);document.body.append(box);film=box
-  v.muted=!(window.GameMusic?.on()??true);v.src=f.src
+  v.muted=!(window.GameMusic?.on()??true);v.poster=f.src.replace('.mp4','-first.webp')   // its first picture, so the scroll is never empty while the film loads
+  v.src=f.src
   v.play().catch(()=>{v.muted=true;v.play().catch(finish)})
   return true
  }

@@ -48,7 +48,7 @@ const FirstTips=(()=>{
   if(!seen(now.id)){db.tips=db.tips.concat(now.id);persist()}
   now=null;card.hidden=true
  }
- const covered=()=>!!document.querySelector('dialog[open],#vowSheet,#wukongGuide,#wukongSplash,#loadScreen')||StoryScenes.busy||StoryScenes.filming
+ const covered=()=>!!document.querySelector('dialog[open],#vowSheet,#wukongGuide,#wukongSplash,#loadScreen')||StoryScenes.busy||StoryScenes.filming||!$('choices').hidden   // never over the list of skills
  function look(){
   if(freeMode||mountainReplay||document.hidden)return
   const r=active?run:null,ok=t=>t.today?t.when():!!r&&!$('game').hidden&&t.when(r)

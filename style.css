@@ -661,6 +661,7 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
  justify-content:space-between!important;align-items:center!important;
  animation:defeatFadeIn .45s ease-out both
 }
+#field:has(.defeatOverlay) #hud,
 #field:has(.defeatOverlay) #diamondHud,
 #field:has(.defeatOverlay) #focusPips,
 #field:has(.defeatOverlay) #staffRow,
@@ -872,6 +873,13 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 .playing #field.special #hud.editKit #jadeRow .use small{align-self:start;font-size:10.5px;line-height:1.15}
 .playing #field.special #hud.editKit #mapBtn{grid-row:1;grid-column:3;height:50px;min-width:74px}
 .playing #field.special #hud.editKit #choices:not([hidden]){bottom:calc(100% + 10px)}
+/* Phones: the whole name on two lines if it needs them, instead of "Sunder Sla..." */
+@media(max-width:480px){
+ .playing #field.special #hud.editKit #jadeRow .use{grid-template-rows:1fr;column-gap:7px;padding:4px 7px}
+ .playing #field.special #hud.editKit #jadeRow .use b{grid-row:1}
+ .playing #field.special #hud.editKit #jadeRow .use span{align-self:center;white-space:normal;line-height:1.05}
+ .playing #field.special #hud.editKit #jadeRow .use small{display:none}
+}
 /* Start screen: the text starts below Wukong's feet, however many buttons follow. */
 #panel:has(#idleSpace){justify-content:flex-start}
 #panel:has(#idleSpace) #idleSpace{height:auto;width:100%;aspect-ratio:400/132;flex:none}
