@@ -78,10 +78,10 @@ const StaffMoves=(()=>{
  const image=src=>{const i=typeof SeaMemory!=='undefined'?SeaMemory.image():new Image();i.src=src;return i}
  const sheet=form=>{loose=loose||image('art/staff.webp');gripImg=gripImg||image('art/staff-hands.webp');art[form]=art[form]||image('art/staff-'+names[form]+'.webp');return art[form].naturalWidth&&loose.naturalWidth?art[form]:null}
  const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-(1-v)**3,size=form=>WukongForms.HEIGHT[form]/WukongForms.packed[form]
- let carryTest=false
- let always=false                  // test links: he has the staff whatever the save says
+ let lent=null,carryTest=false     // test links and the Underworld lend him the staff, for that one replay only: leaving it hands the staff back
+ const testing=()=>!!lent&&lent===mountainReplay
  function owns(r){
-  if(always)return true
+  if(testing())return true
   if(!r?.seaTest&&mountainReplay&&!mountainReplay.home)return false
   return ((r?.seaTest||db.palace)?.step||0)>=(window.PalaceQuests?.STEP.serpent??5)
  }
@@ -251,7 +251,7 @@ const StaffMoves=(()=>{
  const wants=()=>{try{return localStorage.wukongCarry==='on'}catch{return false}}
  const setCarry=on=>{try{localStorage.wukongCarry=on?'on':'off'}catch{}}
  const has=()=>(db.palace?.step||0)>=(window.PalaceQuests?.STEP.serpent??5)   // is the staff his in the saved game: shows the switch in Settings
- const carrying=r=>(carryTest||wants())&&owns(r)
+ const carrying=r=>(testing()&&carryTest||wants())&&owns(r)
  const carries=r=>!!r.travel&&!r.ravine&&!r.dodge&&carrying(r)
  const slants=new WeakMap()
  // The staff turns to its new slant and grip smoothly instead of jumping.
@@ -312,6 +312,6 @@ const StaffMoves=(()=>{
   if(!sheet(form))return false
   ctx.save();ctx.translate(x,y);ctx.scale(face,1);frame(ctx,form,drawPose(t));ctx.restore();return true
  }
- return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,body,held,dropped,paint,giant,sheet,test(carry){always=true;carryTest=!!carry}}
+ return {DRAW,owns,has,wants,setCarry,begin,tick,pose,frame,slung,onTop,carries,body,held,dropped,paint,giant,sheet,test(carry){lent=mountainReplay;carryTest=!!carry}}
 })()
 window.StaffMoves=StaffMoves

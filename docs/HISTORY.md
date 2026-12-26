@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v146 · The staff no longer follows him out of the Underworld (2026-12-26)
+Hayden had the staff in his foothills save after a visit in Unlimited mode. `StaffMoves.test` (Underworld, #staff, #carry) switched it on until the app was closed; now it is tied to that one `mountainReplay` and ends with it. The save was never changed. Checked by tools/staff-test.js (`lent`).
+
 ## v145 · Bamboo sounds on the Home Screen (2026-12-26)
 - Hayden: "Can we add some sound effects on Home Screen like Bamboo sounds". home-sounds.js makes them in code: a knock on bamboo buttons and slats only (Hayden: "Only for actual bamboo not other buttons"), two rising knocks under the vow bell, a clack per slat while scrolling, a short rattle when More ways to play opens. Levels: a tap is just under the vow bell. The scroll that unrolls as the app opens stays silent on a phone, sound needs a tap first.
 
