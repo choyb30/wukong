@@ -116,8 +116,8 @@ const RoadLife=(()=>{
    const pace=g.at&&dt>0?Math.hypot(u-g.at[0],v-g.at[1])/dt:0;g.at=[u,v];g.grace=Math.max(0,g.grace-dt)
    const loud=!g.grace&&(r.dodge||pace>LOUD&&pace<900)&&Math.hypot(u,v)<HEAR
    if(!g.down){
-    // He watches the road for a while, then turns to the fire.
-    g.t=(g.t+dt)%(LOOK+AWAY);const to=g.seen>.4?Math.atan2(v-WATCH[1],u-WATCH[0]):g.t<LOOK?Math.PI+Math.sin(g.t*2.6)*.5:-.35
+    // He watches the road for a while, then turns south, past the fire. The chest is behind his back.
+    g.t=(g.t+dt)%(LOOK+AWAY);const to=g.seen>.4?Math.atan2(v-WATCH[1],u-WATCH[0]):g.t<LOOK?Math.PI+Math.sin(g.t*2.6)*.5:1.1
     let turn=to-g.look;turn=Math.atan2(Math.sin(turn),Math.cos(turn));g.look+=Math.sign(turn)*Math.min(Math.abs(turn),dt*4)
     let off=Math.atan2(v-WATCH[1],u-WATCH[0])-g.look;off=Math.abs(Math.atan2(Math.sin(off),Math.cos(off)))
     const sees=!g.grace&&d<SIGHT&&off<HALF
