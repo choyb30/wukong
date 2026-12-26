@@ -29,7 +29,7 @@
 .playing #field:not(.special) #hud.crossing:not([hidden]){min-height:var(--gb-hit)}
 
 /* Bamboo for words: the quest, what he can do here, Leave cave */
-.playing #field#field:not(.special) :is(#taskToggle,#hud.crossing:not(.follow)>#attack,#hud.crossing #mapBtn:not(.stamp)){box-sizing:border-box;height:36px;min-height:36px;min-width:104px;padding:0 5px 0 8px;border:solid transparent;border-width:12px 14px 12px 16px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/12px 14px 12px 16px;border-radius:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center;overflow:visible;white-space:nowrap;font:400 var(--gb-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8;filter:drop-shadow(0 1px 2px #0009)}
+.playing #field#field:not(.special) :is(#taskToggle,#hud.crossing:not(.follow)>#attack,#hud.crossing #mapBtn:not(.stamp)){box-sizing:border-box;height:36px;min-height:36px;min-width:104px;padding:0 5px 0 8px;border:solid transparent;border-width:12px 14px 12px 16px;border-image:var(--bamboo) 36 42 36 48 fill/12px 14px 12px 16px;border-radius:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center;overflow:visible;white-space:nowrap;font:400 var(--gb-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8;filter:drop-shadow(0 1px 2px #0009)}
 .playing #field#field:not(.special) :is(#attack,#mapBtn)[hidden]{display:none}
 .playing #field#field:not(.special) .crossing #taskCard{bottom:4px;max-width:calc(100% - 2*var(--gb-hit) - 12px)}
 .playing #field#field:not(.special) #hud.crossing:not(.follow)>#attack{position:absolute;bottom:48px;max-width:100%}

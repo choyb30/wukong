@@ -191,7 +191,11 @@ body #today #homeScroll #wallet{display:contents}
 #homeScroll progress::-webkit-progress-value{background:var(--hs-brown);border-radius:0}
 #homeScroll progress::-moz-progress-bar{background:var(--hs-brown)}
 /* What can be tapped wears a small bamboo tag */
-#homeScroll .tag,#today #homeScroll #vowScrollTrigger{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:34px;min-height:0;margin:0;padding:0 2px 0 5px;border:solid transparent;border-width:11px 13px 11px 15px;border-image:url(art/btn-tag.webp) 36 42 36 48 fill/11px 13px 11px 15px;border-radius:0;background:none;box-shadow:none;font:400 16px/1 var(--hs-title);font-style:normal;color:var(--ink);text-shadow:0 1px 0 #fbe8b8;white-space:nowrap;text-decoration:none}
+/* The small bamboo buttons, painted by Hayden (tools/cut-bamboo-buttons.py), used by game-buttons.css,
+   menus.css and the Rucksack too. Every second one takes the other painting. */
+:root{--bamboo:url(art/btn-bamboo0.webp)}
+button:nth-of-type(even),button:nth-of-type(even) .tag{--bamboo:url(art/btn-bamboo1.webp)}
+#homeScroll .tag,#today #homeScroll #vowScrollTrigger{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:34px;min-height:0;margin:0;padding:0 2px 0 5px;border:solid transparent;border-width:11px 13px 11px 15px;border-image:var(--bamboo) 36 42 36 48 fill/11px 13px 11px 15px;border-radius:0;background:none;box-shadow:none;font:400 16px/1 var(--hs-title);font-style:normal;color:var(--ink);text-shadow:0 1px 0 #fbe8b8;white-space:nowrap;text-decoration:none}
 #today #homeScroll #vowScrollTrigger span{font:inherit;color:inherit;text-shadow:inherit}
 #today .vsSealMini{display:none!important}
 #homeScroll button.tag,#today #homeScroll #vowScrollTrigger{position:relative;cursor:pointer}

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The small red stamps, painted by Hayden: art/stamp-chars.webp (Today: vow, change, done,
-pillar, put away) and art/btn-stamps.webp (in the game: map, wind, menu, pause).
+pillar, put away) and art/btn-stamps.webp (in the game: map, wind, menu, pause) and art/menu-close.webp (the X of the menus).
 
 The red square with its cream edge is lifted off the white page and set level. The characters
-and pictures come from tools/art-src/stamp-marks.png, nine in a row, white on black.
+and pictures come from tools/art-src/stamp-marks.png, ten in a row, white on black.
 python3 tools/cut-red-square.py DRAWING     (drawing: project files, wukong/buttons/hayden-red-square.jpg)
 """
 import os
@@ -45,7 +45,7 @@ def stamp(mark, size, turn):
 
 
 marks = Image.open(HERE + '/art-src/stamp-marks.png').convert('L')
-marks = [marks.crop((i * 150, 0, i * 150 + 150, 150)) for i in range(9)]
-for name, size, some in (('stamp-chars', TODAY, marks[:5]), ('btn-stamps', GAME, marks[5:])):
+marks = [marks.crop((i * 150, 0, i * 150 + 150, 150)) for i in range(10)]
+for name, size, some in (('stamp-chars', TODAY, marks[:5]), ('btn-stamps', GAME, marks[5:9]), ('menu-close', GAME, marks[9:])):
     row = np.hstack([stamp(m, size, t) for m, t in zip(some, (0, 2, 3, 1, 0))])
     Image.fromarray(row).save(HERE + '/../art/' + name + '.webp', quality=90, method=6)
