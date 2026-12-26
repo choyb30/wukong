@@ -24,7 +24,7 @@
  const list=pills.lastChild,toggle=pills.firstChild
  const habitsPill=make('button','habitsPill','Habits')
  habitsPill.onclick=()=>{releaseInput();location.hash='today'}
- $('packField').textContent='Satchel'
+ $('packField').textContent='Rucksack'
  list.append($('packField'))
  list.append(habitsPill)
  function expand(on){

@@ -554,7 +554,7 @@ function walletView(){
 function copperHelp(){
  popup('<h2>Habit rewards</h2><p>Each habit earns 10 XP. The first five checks each day earn 5 copper each. Extra checks earn 2 each.</p><p>Finish the full list for an extra 25 XP and 20 copper. Your first completed list sets today’s target.</p><h3>Perfect-day milestones</h3>'+
  [[3,30],[7,75],[14,150],[30,300]].map(([n,v])=>'<div class="track">'+n+' days <b>+'+v+' XP · +'+v+' copper</b></div>').join('')+
- '<p>Perfect days require all habits. The regular streak also counts sleep XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Satchel.</p>')
+ '<p>Perfect days require all habits. The regular streak also counts sleep XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Rucksack.</p>')
 }
 function habitPowerHTML(){
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
@@ -2730,11 +2730,10 @@ function firstMapFeatures(nodes,path,shrines){
  for(let n=1;n<nodes.length;n++){const a=nodes[n-1],b=nodes[n],l=Math.hypot(b.x-a.x,b.y-a.y);if(l<700)continue;for(const o of [-1,1])put(seg(n-1,l-300,o*122),'lantern',50,['verge'])}
  // (Signposts for the spurs are placed once every spur is known; see below.)
 
- // The painted roadside shrine stands above the trail at the edge of camp 3's clearing.
+ // The small bell shrine stands above the trail at the edge of camp 3's clearing (drawn in prayer-shrines.js).
  const altar=seg(2,0,north(2)*-365)
  reserved.push({...altar,r:100})
- put(altar,'shrine',64)
- for(const dx of [-64,64])put({x:altar.x+dx,y:altar.y+24},'lantern',45)
+ for(const l of PrayerShrines.bellLamps(altar))put(l,'lantern',45)
  for(const n of nodes)clearings.push({x:n.x,y:n.y,r:250})
  // Central Water Curtain Falls approach from Camp 4. It passes north of the hall beside the main road.
  spurs.push({to:'falls',pts:curve(nodes[3],{x:(nodes[3].x+F.x)/2-200,y:nodes[3].y-790},{x:F.x+68,y:F.y+175})})
@@ -2908,7 +2907,7 @@ function firstMapFeatures(nodes,path,shrines){
  }
  features.push(...terraceProps)
  const outletLine=[];for(let k=0;k<=80;k++){const t=k/80,s=1-t,[a,b,c]=outletPts;outletLine.push({x:s*s*a.x+2*s*t*b.x+t*t*c.x,y:s*s*a.y+2*s*t*b.y+t*t*c.y})}
- return {dock:null,courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
+ return {dock:null,courts,yard,stairs,river,outlet,riverLine,outletLine:SunkWater.even(outletLine),pts,inWater,bridge,westBridge,mapSites,village:V,falls:F,stone:S,bells:altar,features,trail,spurs,fords,clearings,reserved,secrets,lanterns,tablet,lost,marks,order:[2,0,3,1],keep,npcs,net}
 }
 // First-map ground in the style of Hayden's reference paintings: pale sage grass with
 // soft blotches, leaf flecks, tufts, petals and small flowers; a sandy trail with a
@@ -3599,6 +3598,7 @@ function mapBuild(level,forts=false){
  if(wild)MountainLedge.setup(wild,nodes)   // cliff ledges with stairs, and two lookouts
  if(wild)window.SnowCamp?.roads(wild,nodes)   // the last stretch goes round to the camp's gate
  if(wild)MapMatch.tidy(wild)
+ if(wild)PrayerShrines.path(wild)   // a short path from the bell shrine to the nearest road
  if(wild)window.MonkeyVillage?.roads(wild)   // the monkey village: its lanes, floors and buildings
  if(wild)window.WolfCave?.roads(wild,nodes)   // the track from Havoc's broken back fence to the ice cave
  if(wild?.mainLine)drawRoad(wild.mainLine)   // the main road as drawn: it curves on to each staircase, quests keep the straight one
@@ -4612,7 +4612,7 @@ function trailLifeView(r,cy,h){
 const jadeIds=[120,124,129,130]
 function trailStops(m){
  const w=m.wild,peach=w.courts[0],[bamboo,pine,cherry]=w.courts.slice(6,9)   // the halls beside the main road
- const altar=w.features.find(o=>o.kind==='shrine')
+ const altar=w.bells
  const sign=w.features.find(o=>o.kind==='signpost'&&dist(o,m.nodes[4])<700)||{x:m.nodes[4].x-160,y:m.nodes[4].y+80}
  const spots=[]
  function add(id,base,dx,dy,kind,name,action,hint){
@@ -4623,7 +4623,7 @@ function trailStops(m){
  add(122,w.bridge,-207,-108,'herb','North bank mint','Gather mint','Cross the bridge and follow the north bank west, below the cherry tree.')
  add(123,w.bridge,175,184,'patient','The limping scout','Help scout','A scout rests on the south bank, just east of the main bridge.')
  add(124,bamboo,-138,-66,'chest','Bamboo Court','Open chest','At the bamboo hall south-east of Jade Falls. Look by its west wall.')
- add(125,altar,0,73,'bells','Three echoes','Ring chimes','At the small lantern shrine beside the road, north of the main bridge.')
+ add(125,altar,0,36,'bells','Three echoes','Ring chimes','At the small bell shrine beside the road, north of the main bridge.')
  add(126,w.stone,94,-29,'spirit','The moon’s guest','Visit spirit','At the stone you were born from, west of Smoldering Foothill. Visit after dusk.')
  add(127,sign,-54,26,'bundle','The rustling pack','Inspect pack','A traveller dropped a pack by a signpost, south-west of Jade Falls.')
  add(128,w.yard,-45,136,'walker','The orchard keeper','Talk to keeper','He walks along the south side of the Bamboo Dojo.')
@@ -4759,7 +4759,7 @@ function drawTrailStops(r,cy,h){
   if(has(o.id)||x< -48||x>448||y<30||y>h+65)continue
   const t=r.time*2+o.id,bob=Math.sin(t)*3
   c.save();c.translate(x,y)
-  c.fillStyle='#1c311d55';c.beginPath();c.ellipse(0,0,25,6,0,0,Math.PI*2);c.fill()
+  if(o.kind!=='bells'){c.fillStyle='#1c311d55';c.beginPath();c.ellipse(0,0,25,6,0,0,Math.PI*2);c.fill()}
   switch(o.kind){
   case 'chest':case 'guardian':jadeChest(o.kind==='guardian');break
   case 'walker':case 'patient':
@@ -4776,16 +4776,7 @@ function drawTrailStops(r,cy,h){
    c.fillStyle='#934421';c.beginPath();c.ellipse(0,-13,19,14,0,0,Math.PI*2);c.fill()
    c.fillStyle='#e8ac57';c.fillRect(-15,-20,30,3);c.fillRect(-3,-27,5,25)
    c.fillStyle='#6a391f';c.fillRect(-8,-30,16,7);break
-  case 'bells':
-   c.fillStyle='#6f3417';c.fillRect(-25,-40,50,4)
-   for(const dx of [-21,18])c.fillRect(dx,-38,4,38)
-   for(const dx of [-12,0,12]){
-    const y=-25+dx*.3
-    c.fillStyle='#aa4825';c.fillRect(dx,-36,1,16)
-    c.fillStyle='#f8bf51';c.beginPath();c.roundRect(dx-5,y,10,12,[6,6,1,1]);c.fill()
-    circle(dx,y+13,2,'#6c3210')
-   }
-   break
+  case 'bells':c.translate(0,-72);break   // the shrine itself is in prayer-shrines.js, the sign floats over its roof
   case 'herb':
    for(let j=-2;j<=2;j++){
     c.save();c.rotate(j*.49+.06*Math.sin(t+j))
@@ -10273,7 +10264,7 @@ const satchel=(()=>{
   kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+'</b>'+
     '<p>Battle heals · '+Math.max(0,cap-r.healsUsed)+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
   const stock=inventory().filter(o=>o.heal&&o.count)
-  if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Satchel.</span>')
+  if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Rucksack.</span>')
   for(const o of stock){
    const b=document.createElement('button')
    b.textContent=o.name+' ×'+o.count+' · +'+o.heal+' HP'

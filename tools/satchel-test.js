@@ -20,7 +20,7 @@ const base=(process.env.BASE_URL||'http://localhost:8000').replace(/\/$/,'')+'/'
  const go=(x,y)=>p.evaluate(([x,y])=>{run.px=x;run.py=y},[x,y])
  // 1. During the four camps, with an item pinned by the old version.
  await load(()=>{db.scenes=['seal'];db.bridges=false;db.tips=['wind','logbook'];const f=db.fighter=Fighter.normalize();f.cleared[0]=true;f.materials.push(Fighter.camps[0].item);Object.assign(db.satchel,{copper:22,berries:2,pin:'berries'});persist()})
- assert.equal(await ui(()=>db.satchel.pin),'berries');assert.equal(await ui(()=>packField.textContent),'Satchel')
+ assert.equal(await ui(()=>db.satchel.pin),'berries');assert.equal(await ui(()=>packField.textContent),'Rucksack')
  await ui(()=>satchel.open());let s=await read();await snap('1-camps')
  assert.deepEqual(s.now,['fort1']);assert(s.bag.includes('fort0')&&s.bag.includes('berries')&&!s.bag.includes('lingzhi'));assert.equal(s.zero,0)
  await tab(3);s=await read();await snap('1-quest');assert(['fort2','fort3','peaches','mint','jade','shard'].every(k=>s.rest.includes(k)));assert.equal(s.zero,0)

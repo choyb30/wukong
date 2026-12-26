@@ -1278,7 +1278,7 @@ function visit(r,o,msg=''){
     if(b.copper<price)return visit(r,o,'You need '+(price-b.copper)+' more copper.')
     b.copper-=price
     if(key==='antidotes')p.antidotes++;else b[key]++
-    update(label+' added to Satchel.')
+    update(label+' added to your Rucksack.')
    }])
   }
   if(count(r)===4&&!r.collected.includes(178))actions.unshift(['Liberate the Gorge',()=>{

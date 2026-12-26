@@ -10,6 +10,19 @@ const HomeScreen=(()=>{
   ['Misty Ravine','Misty Ravine','The tutorial'],
   ['Walk the Underworld','Walk the Underworld','Map 2 so far, nothing is saved']
  ]
+ // AREAS · which painting stands behind him (colours in home-screen.css). It follows the story, not his feet: the main
+ // quest's number, 0 to 9, then the Dragon Palace and the Underworld. Nothing is saved for it.
+ const NAMES={lingtai:'Mount Lingtai',palace:'Dragon Palace',underworld:'The Underworld'}   // the others are Flower-Fruit Mountain
+ const AREAS=['foothills','peach','bamboo','bamboo','bamboo','lingtai','lingtai','lingtai','frost','frost']
+ function area(){
+  const cp=db.checkpoint
+  if(db.under&&(db.wins>0||db.palace?.step>6))return 'underworld'   // looking around there in practice doesn't count
+  if(db.palace?.step||db.palace?.in)return 'palace'
+  if(db.wins>0)return 'frost'          // Havoc is beaten, he is still on the mountain
+  if(!cp||cp.fighter)return 'foothills'
+  return cp.subzone==='lingtai'?'lingtai':AREAS[cp.wave]||'foothills'
+ }
+ const place=()=>{const a=area();if(document.body.dataset.area!==a)document.body.dataset.area=a}
  let open=false
  const el=(tag,cls,html='')=>{const n=document.createElement(tag);n.className=cls;n.innerHTML=html;return n}
 
@@ -21,7 +34,7 @@ const HomeScreen=(()=>{
   const head=el('div','homeTitle'),him=el('div','homeHim'+(formStage===0?' first':'')),go=el('div','homeGo'),more=el('div','homeMore'),mat=el('div','vowMat')
   // The big name is the place he is in. The old text here was the next camp or quest ("Smoldering Foothill"),
   // which read as a wrong place name; the Logbook has the next goal.
-  title.textContent=$('arenaTitle').textContent
+  title.textContent=!freeMode&&!mountainReplay&&NAMES[area()]||$('arenaTitle').textContent
   head.append(title)
   him.innerHTML='<img src="'+(formStage===0?'art/home-wukong.webp':WukongForms.portrait(formStage))+'" alt="'+names[formStage]+'">'
   const first=lines.find(p=>/^Demons/.test(p.textContent)),stat=lines[0]
@@ -46,6 +59,29 @@ const HomeScreen=(()=>{
   flip.onclick=()=>{open=!open;show();if(open)unroll(more)}
   more.append(mat,flip);show();panel.append(more)
  }
+ // ---- The strip behind the clock ----
+ // On an iPhone the app starts below the clock (see .strip in home-screen.css). Today and Game rest scrolled down by the
+ // height of that strip, so the painting shows behind the clock. #today?strip=62 in the address tries it on a computer.
+ const TRY=+(location.search.match(/strip=(\d+)/)||[])[1]||0
+ function strip(){
+  if(TRY)return TRY
+  if(!navigator.standalone||innerWidth>innerHeight)return 0
+  const probe=el('div','');probe.style.cssText='position:fixed;height:env(safe-area-inset-top,0px)'
+  document.body.append(probe);const room=probe.offsetHeight;probe.remove()
+  const gap=screen.height-innerHeight
+  return room<1&&gap>=20&&gap<=90?gap:0          // room: this phone already lets the page run up there
+ }
+ let held=false,wait=0
+ function rest(smooth){
+  const b=document.body,on=!b.classList.contains('playing')&&(!$('today').hidden||!!panel.querySelector('#idleSpace')),h=on?strip():0
+  b.classList.toggle('strip',h>0);b.style.setProperty('--strip',h+'px')
+  if(h&&!held&&scrollY<h)scrollTo({top:h,behavior:smooth?'smooth':'instant'})
+ }
+ const settle=()=>{clearTimeout(wait);wait=setTimeout(()=>rest(true),140)}
+ addEventListener('scroll',settle,{passive:true})
+ addEventListener('touchstart',()=>{held=true},{passive:true})
+ for(const e of ['touchend','touchcancel'])addEventListener(e,ev=>{held=ev.touches.length>0;settle()},{passive:true})
+ for(const e of ['hashchange','pageshow','resize'])addEventListener(e,()=>rest())
  // ---- The bamboo unrolls ----
  // As you scroll, the rolled-up end turns and gets thinner the more is open (numbers for home-screen.css).
  const TURN=9,THICK=.4   // pixels of scrolling for a quarter turn; how much thicker the roll is while a lot is still rolled up
@@ -71,8 +107,10 @@ const HomeScreen=(()=>{
   clearInterval(opened);later();if(!document.hidden)unroll($('habits'))
  },60)
  const was=menu
- menu=function(){was.apply(this,arguments);dress()}
+ menu=function(){place();was.apply(this,arguments);dress();rest()}
+ const drew=draw
+ draw=function(){place();drew.apply(this,arguments);rest()}
  addEventListener('hashchange',()=>{open=false})
- dress()
- return {dress,unroll}
+ place();dress();rest()
+ return {dress,unroll,area}
 })()
