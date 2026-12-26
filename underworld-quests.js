@@ -113,7 +113,7 @@ const UnderworldQuests=(()=>{
   const id=r.roam?.pack?.uw,out=doneWas.apply(this,arguments)
   if(!on(r)||!won)return out
   if(id==='summoners'&&r.uq.step===STEP.rope){go(r,STEP.road);r.hp=stats.hp
-   scene(r,'uw-warrant',[],()=>{if(run===r)card('THE WARRANT · COMPLETE','Your name, in somebody’s book','The paper says that Sun Wukong of Flower-Fruit Mountain has run out of time. It is signed by the Ten Kings. The road back is lost in the fog. The road ahead leads to a gate.<br><br><b>Health full again</b>','Follow the road')})}
+   scene(r,'uw-warrant',[],()=>{if(run===r)card('THE WARRANT · COMPLETE','Your name, in somebody’s book','The paper says that Sun Wukong of Flower-Fruit Mountain has run out of time. But he learned the secret of long life from his master, so the Ten Kings who signed it must be wrong. The road back is lost in the fog. The road ahead leads to a gate.<br><br><b>Health full again</b>','Follow the road')})}
   else if(id==='horse'&&r.uq.step===STEP.road){go(r,STEP.gate)
    scene(r,'uw-horsedone',['horse'],()=>{if(run!==r)return;F.bring([]);wake();say(r,'The Ghost Gate is close. Follow the road',4)})}
   else if(id==='ox'&&r.uq.step===STEP.gate){go(r,STEP.open);r.hp=stats.hp;r.uq.open=0
@@ -242,8 +242,9 @@ const UnderworldQuests=(()=>{
   'uw-warrant':{title:'The warrant',zone:ID,stage(r){return {...base,x:r.px,y:r.py,hero:{x:0,y:0},actors:{paper:paper(-90,-150)}}},steps:[
    ['act',1.9,(k,s)=>{const p=s.actors.paper,q=ease(k);p.a=Math.min(1,k*5);p.x=mix(-90,-24,q)+Math.sin(k*11)*22*(1-k);p.y=mix(-150,2,q);p.turn=Math.sin(k*11)*.7*(1-k)}],
    ['say','hero','hero','“Sun Wukong, of Flower-Fruit Mountain. Time is up.” Signed, the Ten Kings.'],
-   ['say','hero','hero','So I’m asleep up there, and down here somebody keeps a book with me in it.'],
-   ['say','hero','hero_angry','Then I want to see that book.']]},
+   ['say','hero','hero_angry','Time is up? I crossed an ocean to learn how to live forever!'],
+   ['say','hero','hero','So somebody down here keeps a book, and the book is wrong.'],
+   ['say','hero','hero_angry','I want to see that book.']]},
   'uw-horse':{title:'Horse-Face',zone:ID,stage:boss('horse',150,14),steps:[
    ['act',.5,()=>{}],
    ['say','horse','horse','Halt! The living don’t use this road.'],
