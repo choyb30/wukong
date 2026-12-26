@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v155: Hayden's crown logo
+- App icon, launch screen crown and the small headband icon are Hayden's own drawing. An iPhone keeps the old icon until it is added again, and removing it wipes the save.
+
 ## v154: Hayden's own small Wukong
 - The first form everywhere is now Hayden's drawing: green torn top, square headband plates, grin, wheat stalk. Walks, runs, fights, staff moves, Home poses, portrait, opening, talking faces, logbook face.
 - Same poses, sizes and feet as before, so no timing or hit changed. New files: art/small-wukong.webp, -run, -staff; the old form-awakening and staff-awakening files are gone.
