@@ -30,6 +30,7 @@ const FirstTips=(()=>{
   {id:'wind',text:'Lost the way? Tap the <b>red wind stamp</b> and it blows again.',when:r=>walking(r)&&!r.firstWind&&!r.wind&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
   {id:'staffbtn',text:'The staff is yours. Tap the <b>staff stamp</b> to take it out or put it back in his ear.',when:r=>walking(r)&&!r.wind&&StaffMoves.canToggle(r),used:()=>window.staffButtonUsed},
   {id:'logbook',text:'Forgot what you were doing? Tap the <b>red menu stamp</b>. Your <b>Logbook</b> has what was said and the way there.',when:r=>walking(r)&&!r.wind&&Logbook.can(r)&&(!r.fighter||Fighter.index(r.fighter)>0),used:()=>Logbook.used},
+  {id:'travel',text:'You can <b>travel</b> between shrines. Open the red <b>map stamp</b> and tap a <b>✦</b>.',when:r=>walking(r)&&!r.wind&&!r.flight&&ShrineTravel.here(r)&&ShrineTravel.count(r)>1,used:()=>ShrineTravel.used},
   {id:'grace',today:true,text:'You earned a <b>Grace Scroll</b>. Use it on a day you need to rest, and your streak is safe.',when:()=>!$('today').hidden&&db.grace.scrolls>0}
  ]
  // Automated tests drive the game directly, so tips only start there with ?tips.

@@ -160,6 +160,8 @@ function migrate(x){
  if(!(Array.isArray(x.seen)&&x.seen.length===30&&x.seen.every(v=>Number.isSafeInteger(v)&&v>=0&&v<2**30)))delete x.seen
  // Story scenes already watched (story-scenes.js). Older saves have none.
  x.scenes=[...new Set(words(x.scenes))].slice(0,60)
+ // Shrines he can travel to (shrine-travel.js, 2026-12-26). Older saves have none: it is worked out from the explored map.
+ if(Array.isArray(x.stops))x.stops=[...new Set(words(x.stops))].slice(0,40);else delete x.stops
  // First-time tips already shown (first-tips.js, 2026-12-23). Older saves know everything but the Guiding wind, which is new.
  x.tips=Array.isArray(x.tips)?[...new Set(words(x.tips))].slice(0,60):x.wins>0||x.checkpoint||x.fighter?['brew','satchel','loadout']:[]
  if(x.grace.earned.length&&!x.tips.includes('grace'))x.tips.push('grace')
@@ -5648,6 +5650,7 @@ function mapSpeed(r,push,touch){
 }
 function explore(r,dt,x,y){
  if(r.den)return WolfCave.explore(r,dt,x,y)   // inside the ice cave (wolf-cave.js)
+ if(ShrineTravel.tick(r,dt))return            // on the way to another shrine
  if(window.JadeSeal?.atBank(r))return JadeSeal.walkBank(r,dt,x,y)
  if(!r.mini&&Fighter.enterNearby(r))return;if(r.fighter?.locked){if(Fighter.walkedOut(r))return Fighter.leave(r,true);if((r.regroup=(r.regroup||0)-dt)<=0)return engage(r,goal(r),false)}; southCamp.sync(r); if(window.PeachValley){PeachValley.sync(r);if(!r.mini&&PeachValley.checkEntry&&PeachValley.checkEntry(r))return}
  const a=r.travel
@@ -6600,7 +6603,7 @@ function walkView(r){
   c.restore()
  }
  if(r.trial?.stone>0)drawStone({...r,x:200,y:cy,stone:r.trial.stone})
- else heroSprite({...r,x:200,y:cy})
+ else{const up=ShrineTravel.lift(r,c,cy);heroSprite({...r,x:200,y:cy-up,aloft:up>0})}
  if(r.travel){
   if(r.charging>0){
    c.save();c.font='800 13px system-ui';c.textAlign='center';c.strokeStyle='#381a08';c.lineWidth=3.5
@@ -8316,7 +8319,11 @@ function spareImpSeed(foes){
 // (Camp Shrines in land.campShrines, the village, Whispering Spring and the shrines he has lit).
 function nearestShrine(r){
  const at=r.gorgeBattle?.site||(r.travel?{x:r.px,y:r.py}:{x:r.x,y:r.y})
- const best=LoadoutSheet.shrines(r).reduce((a,b)=>dist(b,at)<dist(a,at)?b:a),spot={x:best.x,y:best.y+58,name:best.name}
+ return shrineSpot(r,LoadoutSheet.shrines(r).reduce((a,b)=>dist(b,at)<dist(a,at)?b:a))
+}
+// Free ground in front of a shrine.
+function shrineSpot(r,best){
+ const spot={x:best.x,y:best.y+58,name:best.name}
  search:for(let d=0;d<=240;d+=12)for(let k=0;k<(d?24:1);k++){
   const x=clampX(best.x+Math.sin(k*Math.PI/12)*d),y=clampY(best.y+58+Math.cos(k*Math.PI/12)*d)
   if(!r.land.solid(x,y)){spot.x=x;spot.y=y;break search}
@@ -9424,7 +9431,8 @@ canvas.onpointerdown=e=>{
   const p=point(e)
   if(!run.land.wild?.forts&&run.stops&&p.y>49&&p.y<103&&Math.abs(p.x-200)<138){trailJournal();return}
   const t=run.land.wild?.forts?BirdMap.shrine(e):run.land.shrines.find(t=>Math.hypot(p.x-38-324*t.x/edge,p.y-105-324*t.y/edge)<21)
-  if(run.land.wild?.forts&&!t)return;if(!run.fighter?.locked&&t&&run.collected.includes(t.id)){
+  if(run.land.wild?.forts){if(!t)return;ShrineTravel.go(run,t);toggleMap();return}
+  if(!run.fighter?.locked&&t&&run.collected.includes(t.id)){
    southCamp.stop(run);run.travel.path=null;run.companion=null;run.trial=null;run.action=''
    run.px=t.x;run.py=t.y+50;run.message='☁ '+t.title;run.notice=run.time+2;saveQuest(run)
   }else if(t){run.message='Visit '+t.title+' to unlock travel';run.notice=run.time+2}

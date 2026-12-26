@@ -167,6 +167,7 @@ const BirdMap=(()=>{
   hint.textContent=!onMap?'Your goal is further away. Tap Whole mountain to see it.':
    r.localGoal?'◆ '+r.localGoal.name:!r.fighter?'◆ '+q.label:ready?'◆ '+q.title+' · South bank':r.fighter.locked?'Camp in progress · Travel locked':
    whole?(db.seen&&!freeMode&&!mountainReplay?'Explore to clear the clouds. ':'')+'Tap a lit shrine ✦ to travel there. ◇ is not lit yet. Red dots are enemy camps.':'The gold mark is your goal. Lost? Your Logbook has the way.'
+  if(ShrineTravel.count(r)&&!hint.textContent.includes('✦')&&!r.fighter?.locked)hint.textContent+=' · Tap a ✦ shrine to travel there.'
   shrines=[]
   const sw=canvas.clientWidth,sh=canvas.clientHeight
   c.save();c.setTransform(canvas.width/sw,0,0,canvas.height/sh,0,0)
@@ -230,6 +231,14 @@ const BirdMap=(()=>{
    if(PRAYER_NAMES[t.id])names.push({x,y,name:PRAYER_NAMES[t.id],col:r.collected.includes(t.id)?mint:'#fff4da'})
    circle(x,y,9,ink);c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
    c.fillStyle=mint;c.fillText(r.collected.includes(t.id)?'✦':'◇',x,y)
+  }
+  // The other shrines and fires. Only their mark, with a name where no other name says it.
+  for(const s of ShrineTravel.list(r))if(inside(s,scope)&&(isSeen(s)||ShrineTravel.open(r,s))){
+   const [x,y]=pin(s,12),open=ShrineTravel.open(r,s)
+   shrines.push({x,y,t:s});keep(x,y,9)
+   if(ShrineTravel.SHORT[s.name])names.push({x,y,name:ShrineTravel.SHORT[s.name],col:open?mint:'#fff4da'})
+   circle(x,y,8,ink);c.font='bold 12px system-ui';c.textAlign='center';c.textBaseline='middle'
+   c.fillStyle=mint;c.fillText(open?'✦':'◇',x,y)
   }
   const rad=whole?6:Math.min(10,side/38)
   const offset=o=>(o.id>1?-1:1)*Math.min(height*(o.id===1?.075:.087),rad+height*.062)
@@ -308,10 +317,11 @@ const BirdMap=(()=>{
   }
   map.names=names
  }
- const map={frame,uncover,shrine,places,names:[]}
+ const map={frame,uncover,seen:isSeen,shrine,places,names:[]}
  // Use the same CSS pixel coordinates for fast travel and rendering.
  function shrine(e){
-  return shrines.find(p=>Math.hypot(e.clientX-p.x,e.clientY-p.y)<18)?.t
+  const far=p=>Math.hypot(e.clientX-p.x,e.clientY-p.y)
+  return shrines.filter(p=>far(p)<20).sort((a,b)=>far(a)-far(b))[0]?.t
  }
  return map
 })()
