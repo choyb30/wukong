@@ -11,7 +11,7 @@ const HeadbandHome=(()=>{
   tight:[[2,0,.4],[2,1,.4],[2,2,.8],[2,1,.24],[2,3,.56],[2,0,.4],[2,2,.8],[2,1,.4]]
  }
  const RELIEF=[[3,0,.4],[3,1,.8],[3,2,.4],[3,3,1.5]]
- const HEAD=[[235,68],[246,85],[250,90],[198,60]] // headband spot in each tight pose
+ const HEAD=[[239,62],[254,81],[265,88],[184,41]] // headband spot in each tight pose
  const SIZE=180,ROOM=40,FPS=30                     // drawn size and space above him, in CSS pixels
  const ICON={loose:44,rest:41,easing:41,snug:38,tight:32}
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
