@@ -357,7 +357,7 @@ const gameHUD=(()=>{
    if(special||!r.travel)expand(false)
    this.live=!special
    if(field.classList.contains('special')!==special)field.classList.toggle('special',special)
-   const editor=!!(r.travel?.full&&!r.fighter?.locked&&!r.subzone&&!r.ravine&&r.land.id===0&&r.land.wild?.forts)   // the mountain map: skills can be changed there, on a camp hunt and on a quest
+   const editor=!!(r.travel?.full&&!r.fighter?.locked&&!r.subzone&&!r.ravine&&r.land.id===0&&r.land.wild)   // the mountain map: skills can be changed there, on a camp hunt, on a quest and in a replay
    if(hud.classList.contains('editKit')!==editor){
     hud.classList.toggle('editKit',editor);close();stamp=''
     if(editor)combat(r)

@@ -17,6 +17,8 @@ const BirdMap=(()=>{
  // db.seen is one number whose bits are the squares seen. Walking clears those within SEE units.
  const GRID=30,SEE=1900,CLOUD=.93
  let painting=null,clouds=null,square='',unsaved=false,saved=0
+ // Practice has no quests, only the next fight.
+ const task=r=>mission(r)||{point:r.land.nodes[Math.min(r.wave,r.land.nodes.length-1)],title:'Next fight',label:'Next fight'}
  const isSeen=o=>freeMode||mountainReplay||!db.seen||!!(db.seen[Math.max(0,Math.min(GRID-1,Math.floor(o.y/edge*GRID)))]>>Math.max(0,Math.min(GRID-1,Math.floor(o.x/edge*GRID)))&1)
  function reveal(x,y,far=SEE){
   const size=edge/GRID
@@ -95,7 +97,7 @@ const BirdMap=(()=>{
  }
  // The close view is centred on Wukong, moved just enough to show the goal too when it is near enough.
  function closeView(r){
-  const hero={x:r.px,y:r.py},goal=r.localGoal||mission(r).point
+  const hero={x:r.px,y:r.py},goal=r.localGoal||task(r).point
   if(r.fighter&&inside(hero,area)&&inside(goal,area))return area
   const room=CLOSE*(1-2*MARGIN),fits=Math.abs(goal.x-hero.x)<=room&&Math.abs(goal.y-hero.y)<=room
   for(const k of ['x','y']){
@@ -116,7 +118,7 @@ const BirdMap=(()=>{
  function open(r){
   current=r;root.hidden=false;save()
   mountain.w=mountain.h=edge
-  const q=mission(r),goal=r.localGoal||q.point
+  const q=task(r),goal=r.localGoal||q.point
   const switcher=el('#birdTrack')
   switcher.hidden=!Fighter.canTrack(r)||(!r.fighter&&db.fighter?.built)
   switcher.textContent=r.fighter?'Track quests':'Track camps'
@@ -127,7 +129,7 @@ const BirdMap=(()=>{
   const f=r.fighter||db.fighter||Fighter.normalize()
   const list=el('.surveyList')
   list.replaceChildren()
-  for(const o of r.land.wild.forts){
+  for(const o of r.land.wild.forts||[]){
    const done=f.cleared[o.id],next=!!r.fighter&&Fighter.index(f)===o.id
    const row=document.createElement('div')
    row.className=next?'next':done?'cleared':''
@@ -137,7 +139,7 @@ const BirdMap=(()=>{
  }
  function frame(r){
   if(active)explored(r)
-  if(!active||!r?.travel?.full||!r.land.wild?.forts||r.land.id!==0||r.subzone){
+  if(!active||!r?.travel?.full||!r.land.wild||r.land.id!==0||r.subzone){   // a quest replay and practice have no camps (forts), but the same mountain
    if(current){current=null;root.hidden=true;shrines=[]}
    return false
   }
@@ -158,7 +160,9 @@ const BirdMap=(()=>{
   const height=side/ratio,left=b.x+(b.width-side)/2,top=b.y+(b.height-height)/2
   const scale=side/scope.w,px=x=>left+(x-scope.x)*scale,py=y=>top+(y-scope.y)*scale
   const project=o=>[px(o.x),py(o.y)]
-  const hero={x:r.px,y:r.py},q=mission(r),goal=r.localGoal||q.point
+  // A mark near the edge moves in a little, or the frame cuts it in half.
+  const pin=(o,q=8)=>{const [x,y]=project(o);return [Math.max(left+q,Math.min(left+side-q,x)),Math.max(top+q,Math.min(top+height-q,y))]}
+  const hero={x:r.px,y:r.py},q=task(r),goal=r.localGoal||q.point
   const f=r.fighter||db.fighter||Fighter.normalize()
   const ready=r.fighter&&Fighter.ready(f),here=inside(hero,scope),onMap=inside(goal,scope)
   const hint=el('.surveyHint')
@@ -203,27 +207,27 @@ const BirdMap=(()=>{
     ...(w.mapSites||[]).filter(t=>SITE_NAMES[t.id]).map(t=>({...at(t.pos),name:SITE_NAMES[t.id]})),...places.flatMap(f=>f(r))]
     for(const o of sites){
     if(!isSeen(o)&&!o.done||!inside(o,scope))continue
-    const [x,y]=project(o)
+    const [x,y]=pin(o)
     circle(x,y,5,ink);circle(x,y,3.4,o.done?mint:o.camp?'#ff7f6b':gold)
     keep(x,y,5);names.push({...o,x,y,col:o.done?mint:o.camp?'#ffc2b5':'#fff4da'})
    }
   }
   if(!whole)label(left+side-17,top+17,'↑ N',11,gold)
-  if(!whole&&inside(w.safeFire,scope)){
+  if(!whole&&w.safeFire&&inside(w.safeFire,scope)){
    const [x,y]=project(w.safeFire)
    if(y+30<top+height)label(x,y+19,'Campfire',side>490?13:11)
    circle(x,y,4,ink);circle(x,y,2.5,'#ff9b43')
   }
-  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)&&!(scope===near&&SITE_NAMES[t.id])){circle(...project(t.pos),4,'#993923');circle(...project(t.pos),2,gold)}
+  if(!whole)for(const t of w.mapSites||[])if(inside(t.pos,scope)&&isSeen(t.pos)&&!(scope===near&&SITE_NAMES[t.id])){circle(...pin(t.pos),4,'#993923');circle(...pin(t.pos),2,gold)}
   for(const o of r.stops||[])if(!has(o.id)&&inside(o,scope)&&(isSeen(o)||o===r.pin)){
-   const [x,y]=project(o)
+   const [x,y]=pin(o)
    circle(x,y,4,ink);circle(x,y,2.5,mint)
    if(o===r.pin){c.lineWidth=2;circle(x,y,8,mint,true)}
    keep(x,y,4)
   }
   for(const t of w.secrets)if(r.collected.includes(t.id)&&inside(t,scope))label(...project(t),'★',11,gold)
   for(const t of r.land.shrines)if(inside(t,scope)&&(isSeen(t)||r.collected.includes(t.id))){
-   const [x,y]=project(t)
+   const [x,y]=pin(t,12)
    shrines.push({x,y,t});keep(x,y,11)
    if(PRAYER_NAMES[t.id])names.push({x,y,name:PRAYER_NAMES[t.id],col:r.collected.includes(t.id)?mint:'#fff4da'})
    circle(x,y,9,ink);c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
@@ -231,7 +235,7 @@ const BirdMap=(()=>{
   }
   const rad=whole?6:Math.min(10,side/38)
   const offset=o=>(o.id>1?-1:1)*Math.min(height*(o.id===1?.075:.087),rad+height*.062)
-  for(const o of w.forts){
+  for(const o of w.forts||[]){
    const [x,fy]=project(o),next=!!r.fighter&&o.id===Fighter.index(f)
    if(!inside(o,scope)||!next&&!f.cleared[o.id]&&!isSeen(o))continue
    const y=fy+(whole?0:offset(o))
@@ -245,7 +249,7 @@ const BirdMap=(()=>{
   }
   if(onMap){
    const [x,fy]=project(goal)
-   const y=fy+(!whole&&w.forts.includes(goal)?offset(goal):0)
+   const y=fy+(!whole&&w.forts?.includes(goal)?offset(goal):0)
    c.lineWidth=4;circle(x,y,rad+5,'#654a21',true)
    c.lineWidth=2;circle(x,y,rad+5,'#ffd456',true)
    if(ready&&!r.localGoal)label(x,y-24,'Raft',12,gold)
@@ -256,7 +260,7 @@ const BirdMap=(()=>{
    circle(x,y,8,ink);circle(x,y,6.5,'#fff');circle(x,y,5,'#1689ff');keep(x,y,8)
   }
   if(onMap)keep(...project(goal),rad+6)
-  if(!whole){if(inside(w.safeFire,scope)){const [x,y]=project(w.safeFire);keep(x,y+10,18)}busy.push([left+side-36,top,left+side,top+28])}
+  if(!whole){if(w.safeFire&&inside(w.safeFire,scope)){const [x,y]=project(w.safeFire);keep(x,y+10,18)}busy.push([left+side-36,top,left+side,top+28])}
   // A small map (small phone, or held sideways) only has room for the main names.
   const small=whole&&side<320
   if(small)for(const [name,u,v] of [['Bamboo Gorge',.25,.53],['Peach Valley',.76,.78]]){const [x,y]=project({x:u*edge,y:v*edge});if(isSeen({x:u*edge,y:v*edge}))names.push({x,y,name,big:true,area:true,col:'#fff4da'})}

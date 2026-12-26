@@ -12,6 +12,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v161: night walk and sideways view (2026-12-26)
+Quest 8: caught past the first stairs, he starts again on the stairs instead of in bed, with the lantern just gone by. The lantern pupil stops and looks (`NOTICE`) before he is sure. The stick is the wide one of quest 9, because walking softly needed a push under 19 px. He walks through the back gate by himself: players stood in the doorway not knowing it went on.
+Sideways: enemies, patrols, quest marks and other things were skipped at a fixed 260 steps from Wukong, though a sideways phone shows about 584. All such limits in app.js now add `gameHUD.wing`.
+
 ## v155: Hayden's crown logo
 - App icon, launch screen crown and the small headband icon are Hayden's own drawing. An iPhone keeps the old icon until it is added again, and removing it wipes the save.
 
@@ -1234,3 +1238,12 @@ A red stamp above the wind takes the staff out of his ear or puts it away, also 
 The red seals in the six loading paintings were made-up strokes. They are now real names on Hayden's own red square: 南麓 (southern foot of the mountain), 竹峽 (bamboo gorge), 霜嶺 (frost ridge), 靈臺 (Lingtai), 桃谷 (peach valley), 霧澗 (misty ravine). Tool: tools/make-loading-stamps.py; the old paintings are in commit 02e9273.
 "Subhuti's Farewell" and "Across the Eastern Sea" pointed at pictures that were never in the game, so code drew a plain sky instead. Both have a painting now, with the player's own Wukong form on the cloud or the raft. art/lingtai.webp (only used there) is gone.
 Two flags on the frost painting had made-up writing too; they are plain torn cloth now.
+
+## v157: Antigravity's fifth report (2026-12-26)
+- More ways to play: the rolled-up bamboo end fades out once the menu is open (`rollGone` in home-screen.css); it looked like an empty plank and pushed Close off a phone on its side. Today keeps its roll.
+- Unlimited practice: form and level sit on Hayden's bamboo buttons, same height, the phone's own boxes switched off.
+- Map: marks near the edge move in a little (`pin` in bird-map.js), so the frame no longer cuts them in half.
+- Not bugs: #lingtai, #underworld-story and #palace start their place and then show #game in the address on purpose. The loading stamps were already fixed in v156.
+
+## v159: the current map everywhere on Map 1 (2026-12-26)
+- Replay the quests and Unlimited practice show the painted map (bird-map.js) too, without camps to track. The old numbered `drawAtlas` is only left for the other old maps. Unlimited's form and level also wear bamboo on the pause screen.

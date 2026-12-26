@@ -260,8 +260,9 @@ const NorthRoad=(()=>{
 
  // Walking and running inside the post. explore asks for the speed; the stick is drawn and held wider here.
  const creeping=r=>on(r)&&!!r.travel&&!!O&&r.px>O.x-120&&r.px<O.x+W+60&&r.py>O.y&&r.py<O.y+H
- const stick=r=>creeping(r)?STICK:null
- const speed=(r,d,touch)=>creeping(r)?(touch?d<=STICK.walk:keys.has('creep'))?WALK:210:0
+ const school=r=>!!window.LingtaiQuests?.sneaking(r)          // the night walk of quest 8 uses the same wide stick
+ const stick=r=>creeping(r)||school(r)?STICK:null
+ const speed=(r,d,touch)=>creeping(r)||school(r)?(touch?d<=STICK.walk:keys.has('creep'))?creeping(r)?WALK:MAP_WALK:210:0
 
  // ---- Where to go ----
  const outside=()=>({x:O.x-85,y:O.y+WEST}),wayOut=()=>({x:O.x+W+92,y:O.y+EAST+6})

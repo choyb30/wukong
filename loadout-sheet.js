@@ -55,7 +55,7 @@ const LoadoutSheet=(()=>{
   for(const s of camps(r)){
    if(front!==undefined&&(s.y>r.py)!==front)continue
    const x=s.x-r.px+200,y=s.y-r.py+cy
-   if(x<-260||x>660||y<-80||y>1100)continue
+   if(x<-260-gameHUD.wing||x>660+gameHUD.wing||y<-80||y>1100)continue
    loadArt();if(!shrineArt.naturalWidth)continue
    const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;c.drawImage(shrineGround(w,h),x-110,y-54,220,100);c.drawImage(shrineArt,x-w/2,y+6-h,w,h)
   }

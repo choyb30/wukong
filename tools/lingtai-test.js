@@ -99,6 +99,13 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  await E(()=>{const r=run;active=false;r.px=1290;r.py=1850;missionTick(r,.02);for(let i=0;i<60&&!document.querySelector('.lingFade');i++){r.py-=210*.03;missionTick(r,.03)}})
  assert.equal(await E(()=>!!document.querySelector('.lingFade')),true,'running past a sleeper is heard')
  await p.waitForFunction(()=>run.px===LingtaiQuests.BED.x);await E(()=>{active=false})
+ // Past the first stairs a second in the lantern's light wakes nobody up in bed: he starts again on the stairs.
+ const lamp=await E(()=>{const g=LingtaiQuests.mind(run);g.calm=0;run.px=900;run.py=1375;let l=0;while(!(Math.abs(LingtaiQuests.lampAt(l).x-1000)<8&&LingtaiQuests.lampAt(l).y>1300))l+=4;g.lamp=l;missionTick(run,.03);for(let i=0;i<8;i++)missionTick(run,.03);const early=!!document.querySelector('.lingFade:not(.gone)');for(let i=0;i<40&&!g.fade;i++)missionTick(run,.03);return [early,g.fade]})
+ assert.deepEqual(lamp,[false,true],'the lantern needs a moment, then catches him')
+ await p.waitForFunction(()=>run.py===LingtaiQuests.STAIRS.y&&run.px===902)
+ // The step of the back gate leads him through by himself, then back to bed for the walk itself.
+ assert(await E(()=>{const g=LingtaiQuests.mind(run);g.fade=false;run.px=915;run.py=938;for(let i=0;i<60;i++)missionTick(run,.03);return run.py<810&&!g.slip}),'walks through the gate')
+ await E(()=>{const g=LingtaiQuests.mind(run),b=LingtaiQuests.BED;active=false;g.stairs=null;g.lamp=0;run.px=b.x;run.py=b.y})
  // Softly, and behind the lantern, it works. The walker waits while the lantern is near the way ahead.
  const night=()=>E(()=>{
   const r=run,q={point:LingtaiQuests.MASTER},g=LingtaiQuests.mind(r);r.travel.path=null;g.calm=0;let t=0
@@ -111,7 +118,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   }
   return 'too slow at '+[r.px,r.py]
  })
- let walked=await night();if(/^caught/.test(walked)){await p.waitForFunction(()=>run.px===LingtaiQuests.BED.x);await E(()=>{active=false});walked=await night()}   // one slip is allowed, the lantern comes round at any moment
+ let walked=await night();if(/^caught/.test(walked)){await p.waitForFunction(()=>!LingtaiQuests.mind(run).fade);await E(()=>{active=false});walked=await night()}   // one slip is allowed, the lantern comes round at any moment
  console.log('night walk:',walked);assert.equal(typeof walked,'number')
  await shot('9-gate');await walk(900,445,120);await E(()=>explore(run,.02,0,0));assert.equal(await E(()=>run.action),'Kneel before the master');await act()
  assert(await E(()=>has(134)&&has(135)&&!LingtaiQuests.night(run)));await load();assert(await E(()=>has(135)))
