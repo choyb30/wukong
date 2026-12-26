@@ -381,7 +381,7 @@ const Underworld=(()=>{
   if(art)return
   began=performance.now();art={};for(const [n,src] of [['props','underworld-props'],['springs','underworld-springs'],['ground','underworld-ground'],['paving','tex-paving'],['road','underworld-road'],['floor','underworld-floor'],['grim','underworld-grim']]){const i=art[n]=SeaMemory.image();i.onload=()=>{if(run?.subzone===ID&&n!=='props'&&n!=='springs')repaintGround(run.land,()=>true);small=null};i.src='art/'+src+'.webp'}
  }
- function freeArt(){
+ function freeArt(){window.OldMonkey?.free();
   UnderworldMobs.free();for(const k of cuts.values())k.width=0
   cuts.clear();for(const i of Object.values(art||{})){i.onload=null;i.removeAttribute('src')}
   art=null;if(small)small.width=0;small=null;cells.clear();shown=null;if(P){P.tint.width=0;P=null}way=null;for(const k of [cloud,veil])if(k)k.width=0;cloud=veil=null
@@ -492,7 +492,7 @@ const Underworld=(()=>{
  function view(r,q,cy,h){
   const m=r.land,ox=200-r.px,oy=cy-r.py,box=frame(r,cy,h),{left,top}=box,right=left+box.w,low=top+box.h,t=r.fxTime||r.time||0
   terrain(m,-ox,-oy,h)
-  const {list,lamps}=around(ox,oy,box),line=r.py+20,mobs=[...UnderworldMobs.tick(r)].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
+  const {list,lamps}=around(ox,oy,box),line=r.py+20,mobs=[...UnderworldMobs.tick(r),...(window.OldMonkey?.folk(r)||[])].sort((a,b)=>a.y-b.y),shut=[];let done=!r.travel
   const troop=y=>{while(mobs.length&&mobs[0].y<=y){const m=mobs.shift();UnderworldMobs.draw(c,m,m.x+ox,m.y+oy,t);shut.push(m)}}   // enemies stand among the props
   for(const o of list)if(FLAT.includes(o.k)&&!(o.k==='rope'&&window.UnderworldQuests?.whole())){const x=o.x+ox,y=o.y+oy;if(x+o.w/2>left&&x-o.w/2<right&&y>top-8&&y-o.h<low)thing(c,o,x,y)}
   const thick=landAt(r.px,r.py).mist?FOGGY:1;dense+=(thick-dense)*.03;fog(r,cy,box,t,FOG.low*dense,false)
@@ -511,7 +511,7 @@ const Underworld=(()=>{
   }
   troop(done?1e9:line);if(!done)hero(r,cy);troop(1e9)
   window.UnderworldQuests?.ropes(r,ox,oy)
-  night(r,ox,oy,box,[...lamps,...UnderworldMobs.lights(),...UnderworldFights.lights(r)].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>top-o.size&&o.y+oy<low+o.size),t)
+  night(r,ox,oy,box,[...lamps,...UnderworldMobs.lights(),...(window.OldMonkey?.lights(r)||[]),...UnderworldFights.lights(r)].filter(o=>o.x+ox>left-o.size&&o.x+ox<right+o.size&&o.y+oy>top-o.size&&o.y+oy<low+o.size),t)
   if(r.travel)fog(r,cy,box,t,FOG.high*dense,true)   // not in a fight: he must see the blows, and it saves drawing
   for(const m of shut)UnderworldMobs.glow(c,m,m.x+ox,m.y+oy,t)
   if(!r.travel)UnderworldFights.paint(r,ox,oy,t,()=>hero(r,cy))

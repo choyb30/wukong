@@ -6,6 +6,7 @@ Rows of a finished sheet: 0 stand, wind-up, strike, hit; 1 raise, slam or reach,
 5 and 6 the walk in eight steps (the ghost has only row 5, four drifting pictures).
 Horse-Face has one sheet, mob-horse.jpg (Hayden's own design): rows 0 and 1 as above (a sweep for the slam, a leap in the third place),
 2 the painted walk poses, the first is his guard, 3 and 4 the walk in eight steps. Clips are in underworld-mobs.js.
+The Registrar (Hayden's drawing, two sheets): the order of his pictures is ORDER near the end, then the walk in eight steps.
 WALK TUNING: STRIDE dots from the middle to a foot at its furthest, LIFT how high a foot swings, SWAY of the cloth, BOB of the body.
 The walk is made here, not painted: one painted lower leg is swung under the robe, the other leg is the same one, darker."""
 import os, sys
@@ -16,7 +17,7 @@ from PIL import Image, ImageDraw
 SRC = sys.argv[1]
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art')
 CELL, FOOT = (440, 330), (205, 306)
-MARKS = {'ghost': 60, 'white': 60, 'black': 60, 'ox': 60, 'horse': 60}     # small loose strokes under this many dots (surprise lines) go
+MARKS = {'ghost': 60, 'white': 60, 'black': 60, 'ox': 60, 'horse': 60, 'registrar': 60}     # small loose strokes under this many dots (surprise lines) go
 
 
 def key(a):
@@ -40,6 +41,8 @@ BETWEEN = 1186 / 1085                                  # the second sheets were 
 WALK = {
     'robe': dict(leg=[(241, 597), (258, 596), (259, 606), (284, 606), (284, 637), (238, 637), (238, 612)], off=[(146, 598), (170, 603), (164, 609), (178, 624), (178, 638), (138, 638), (138, 606)],
                  heel=(246, 633), toe=(278, 622), top=(600, 609), up=34, STRIDE=46, LIFT=15, SWAY=5, BOB=4),
+    'registrar': dict(leg=[(205, 600), (212, 598), (219, 596), (221, 591), (226, 594), (226, 610), (249, 618), (249, 637), (205, 632)], off=[(168, 596), (178, 598), (189, 600), (191, 630), (191, 638), (168, 638)],
+                 heel=(209, 625), toe=(240, 629), top=(603, 611), up=32, STRIDE=38, LIFT=13, SWAY=4, BOB=4),
     'ox': dict(leg=[(236, 575), (233, 562), (235, 553), (246, 548), (257, 557), (266, 554), (270, 546), (277, 552), (277, 590), (308, 604), (310, 626), (254, 634), (236, 598)], off=[(134, 558), (146, 566), (165, 576), (180, 581), (166, 592), (150, 602), (147, 610), (154, 638), (104, 638), (104, 598), (128, 576)],
                heel=(256, 631), toe=(302, 620), top=(558, 566), up=30, STRIDE=62, LIFT=20, SWAY=4, BOB=6)}
 STEPS, FINE = 8, 3
@@ -74,7 +77,8 @@ def cut(p, name, second):
         if name in ('white', 'black') and not second:
             if .7 * W < x < .8 * W and y < H / 3: j = slot[(0, 2)][0]                # the thrown loop
         long = max(box[i][0].stop - box[i][0].start, box[i][1].stop - box[i][1].start)
-        if long ** 2 / size[i] > 4 and size[i] < 300 and (name != 'ghost' or second and y > .72 * H and x < .3 * W): continue  # thin surprise and swish strokes
+        if name != 'registrar' and long ** 2 / size[i] > 4 and size[i] < 300 and (name != 'ghost' or second and y > .72 * H and x < .3 * W): continue  # thin surprise and swish strokes
+        if name == 'registrar' and p[..., 1][mark == i + 1].mean() > 130: continue      # the loose pages: the game throws its own
         owner.setdefault(j, []).append(i)
     cells = {}
     for (r, c), ids in sorted(slot.items()):
@@ -232,6 +236,24 @@ print('SHIFT horse', plant(cells[:12]))
 out = Image.new('RGBA', (CELL[0] * 4, CELL[1] * 5))
 for i, cell in enumerate(cells): out.paste(cell, (i % 4 * CELL[0], i // 4 * CELL[1]))
 out.save(os.path.join(ART, 'mob-horse.webp'), quality=88, method=6)
+
+# The Registrar: (sheet, row, column) of each picture. 0 to 3 stand, write, brush off the page, brush in front; 4 to 7 brush raised, stab, wind-up, sweep;
+# 8 to 11 pages before and after the throw, book shut, calm step; 12 to 15 the run (land, pass, stride, looking back); 16 to 19 hit, falling, kneeling, push-off.
+ORDER = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (1, 0, 2), (0, 0, 2), (0, 0, 3), (1, 0, 3), (0, 2, 0), (1, 2, 1), (0, 2, 1), (1, 2, 3), (1, 2, 0), (1, 1, 2), (0, 1, 3), (0, 1, 1), (1, 1, 3), (0, 2, 2), (1, 2, 2), (0, 2, 3), (0, 1, 2)]
+both = []
+for n in ('registrar', 'registrar-2'):
+    p = key(load(n)[16:820, 50:1127]); p[:3] = p[-3:] = 0; p[:, :3] = p[:, -3:] = 0
+    for y in (slice(0, 16), slice(-16, None)):
+        for x in (slice(0, 16), slice(-16, None)): p[y, x, 3] = 0
+    if n == 'registrar-2': p[..., 3] *= ~shape((p.shape[1], p.shape[0]), [[(812, 92), (820, 74), (898, 58), (898, 71), (836, 80), (820, 92)]])                                      # two swish strokes over his shoulder
+    light = np.clip((p[..., 1] - 130) / 50, 0, 1)[..., None] * .7                        # paper and skin came out pink
+    p[..., :3] = p[..., :3] * (1 - light) + p[..., 1:2] * np.array([1.05, 1, .9]) * light
+    both.append(cut(p, 'registrar', True))
+cells = [both[s][(r, c)] for s, r, c in ORDER]; cells += walk(both[0][(0, 0)], WALK['registrar'])
+print('SHIFT registrar', plant(cells[:20]))
+out = Image.new('RGBA', (CELL[0] * 4, CELL[1] * 7))
+for i, cell in enumerate(cells): out.paste(cell, (i % 4 * CELL[0], i // 4 * CELL[1]))
+out.save(os.path.join(ART, 'mob-registrar.webp'), quality=88, method=6); print('registrar', out.size)
 
 # Horse-Face's talk face, art/horse-face.webp: the bust on the right of Hayden's design (art-src/horse-face-painted.png).
 im = np.asarray(Image.open(os.path.join(SRC, 'horse-face-painted.png')).convert('RGB'))[20:872, 440:1140].astype(np.float32)

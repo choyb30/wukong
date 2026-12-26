@@ -166,7 +166,7 @@ function migrate(x){
  if(x.wolf)x.wolf={won:x.wolf.won===true,from:/^\d{4}-\d{2}-\d{2}$/.test(x.wolf.from)?x.wolf.from:key(0),trust:Number.isSafeInteger(x.wolf.trust)&&x.wolf.trust>0?x.wolf.trust:0,step:[1,2,3].includes(x.wolf.step)?x.wolf.step:1}
  // The Dragon Palace (2026-12-24): quest step, weapons tried, and whether he is down there and where. Older saves have none.
  // The Underworld (2026-12-26): quest step. Older saves have none.
- if(x.under)x.under={step:[1,2,3].includes(x.under.step)?x.under.step:0}
+ if(x.under)x.under={step:[1,2,3,4,5,6,7].includes(x.under.step)?x.under.step:0}
  if(x.palace)x.palace={step:Number.isInteger(x.palace.step)&&x.palace.step>=0&&x.palace.step<9?x.palace.step:0,in:x.palace.in===true,at:Number.isFinite(x.palace.at?.x)&&Number.isFinite(x.palace.at?.y)?{x:x.palace.at.x,y:x.palace.at.y}:null,tried:Array.isArray(x.palace.tried)?[0,1,2].filter(i=>x.palace.tried.includes(i)):[]}
  // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
  if(x.village)x.village=VillageGames.clean(x.village)

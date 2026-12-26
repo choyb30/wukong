@@ -1165,3 +1165,10 @@ Quests 1 and 2 of the Underworld, in underworld-quests.js. The two Summoners dra
 
 ## Abilities come from the story (2026-12-26)
 Before, form and habit count unlocked abilities, so Cloud Strike could come before Subhuti taught it. Now: Sunder Slam from the start, Jade Pillar after camp 2, Stone Decoy with the raft, Stone form after the Jade Lion, Hawk, Cloud Strike and Hair Clones with quests 6, 7 and 8, the staff's own skill after the sea serpent. Carp, Immobilization, Fiery Eyes, Tiger and Serpent wait for later maps. Habits raise every ability to rank 2 (20) and 3 (45). Ruyi Jingu Bang shows his real staff (`StaffMoves.giant`).
+
+## The Registrar (after v135, not live)
+Painted from Hayden's drawing (number 1, the cold stare), 20 poses, walk and run in art/mob-registrar.webp. He stands nowhere yet: he belongs to a later quest of the Underworld.
+
+## The old monkey (2026-12-26)
+Quest 3 of the Underworld, in old-monkey.js. Hayden: "go", then "jus draw the monkey wihtou tme", so he was painted without a sketch. In the town the noodle seller and the girl with the lantern know "another one with a tail"; peach stones lead up Grave hill to an old monkey of the troop who died in the winter. The Registrar takes him away; at the bone carters' camp the kings' seal holds and he sends Wukong after the book. Invented, except that all monkeys' names stand in the book (chapter 3). He is not Elder Gibbon.
+Ghosts can now be led in a scene too (their step was NaN without a stride).
