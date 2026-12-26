@@ -28,6 +28,14 @@
 .playing #field#field:not(.special) #hud.crossing.follow>#attack{right:0;left:auto}
 .playing #field:not(.special) #hud.crossing:not([hidden]){min-height:var(--gb-hit)}
 
+/* The staff stamp, above the wind: only once the staff is his. Red picture on paper = the staff is out. */
+.playing #field#field:not(.special) #hud.crossing>#staffBtn{--s:var(--gb-big);position:absolute;right:0;bottom:calc(var(--gb-hit) + 6px);box-sizing:border-box;display:grid;place-items:center;width:var(--gb-hit);min-width:0;height:var(--gb-hit);min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:0;color:transparent;touch-action:none}
+#field #hud#hud #staffBtn[hidden],#field.special #hud#hud #staffBtn,#field #hud#hud:not(.crossing) #staffBtn{display:none}
+#field #staffBtn::before{content:"";width:var(--s);height:var(--s);background:url(art/staff-stamp.webp) 0 0/200% 100% no-repeat;filter:drop-shadow(0 1px 2px #0009)}
+#field #staffBtn.out::before{background-position:100% 0}
+#field #staffBtn:active::before{transform:scale(.92)}
+.playing #field#field:not(.special) #hud.crossing:not(.follow):has(#staffBtn:not([hidden]))>#attack{max-width:calc(100% - 2*var(--gb-hit) - 12px)}
+
 /* Bamboo for words: the quest, what he can do here, Leave cave */
 .playing #field#field:not(.special) :is(#taskToggle,#hud.crossing:not(.follow)>#attack,#hud.crossing #mapBtn:not(.stamp)){box-sizing:border-box;height:36px;min-height:36px;min-width:104px;padding:0 5px 0 8px;border:solid transparent;border-width:12px 14px 12px 16px;border-image:var(--bamboo) 36 42 36 48 fill/12px 14px 12px 16px;border-radius:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center;overflow:visible;white-space:nowrap;font:400 var(--gb-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8;filter:drop-shadow(0 1px 2px #0009)}
 .playing #field#field:not(.special) :is(#attack,#mapBtn)[hidden]{display:none}

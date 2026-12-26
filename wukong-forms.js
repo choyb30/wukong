@@ -242,6 +242,7 @@ const WukongForms=(()=>{
     if(carry)StaffMoves.held(ctx,r,form,carry,body,true)
     body()
     if(carry)StaffMoves.held(ctx,r,form,carry,body,false)
+    else if(r.pull)StaffMoves.needle(ctx,r,form)
     if(top)StaffMoves.slung(ctx,form)}
    if(p.dash!=null)for(const k of [2,1]){ctx.save();ctx.globalAlpha=(1-p.dash)*.3/k;place(k*11);ctx.restore()}
    place(0)

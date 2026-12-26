@@ -37,6 +37,15 @@
  list.addEventListener('click',()=>expand(false))
  for(const n of [medal,pills])n.addEventListener('pointerdown',e=>e.stopPropagation())
  crown.append(medal,pills);document.body.classList.add('pillHud');expand(false)
+ // The staff stamp: takes the staff out of his ear or puts it away on the map (StaffMoves.toggle). pointerdown, not
+ // click: a second finger that taps while the first one steers gives no click on a phone.
+ const staffBtn=make('button','staffBtn','Take out the staff');staffBtn.hidden=true
+ const useStaff=()=>{if(active&&StaffMoves.toggle(run))window.staffButtonUsed=true}
+ staffBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();useStaff()})
+ staffBtn.addEventListener('click',e=>{if(!e.detail)useStaff()})   // keyboard and screen readers
+ addEventListener('keydown',e=>{if(!staffBtn.hidden&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='r'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))useStaff()})
+ $('hud').append(staffBtn)
+ let staffOut=null
  const mapBtn=$('mapBtn')
  let mapWord=''
 
@@ -66,6 +75,9 @@
   if(can!==ready)qiBar.classList.toggle('ready',ready=can)
   if(!!r.travel!==travel){travel=!!r.travel;expand(false)}
   if(mapBtn.textContent!==mapWord){mapWord=mapBtn.textContent;mapBtn.classList.toggle('stamp',mapWord==='Map')}   // 'Leave cave' stays in words
+  const mayStaff=StaffMoves.canToggle(r)
+  if(staffBtn.hidden===mayStaff)staffBtn.hidden=!mayStaff
+  if(mayStaff){const out=StaffMoves.carrying(r);if(out!==staffOut){staffOut=out;staffBtn.classList.toggle('out',out);staffBtn.textContent=out?'Put the staff away':'Take out the staff'}}
   if(form!==formStage){form=formStage;medal.firstChild.src=WukongForms.face(formStage)}
  }
 })()

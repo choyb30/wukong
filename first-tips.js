@@ -27,6 +27,7 @@ const FirstTips=(()=>{
   {id:'shop',text:'Mei <b>sells supplies</b>. Habits earn you copper. Buy food here or in your <b>Rucksack</b> to heal on the road.',when:r=>{const m=walking(r)&&r.land.wild?.local?.mei;return !!m&&inReach(r,m,SHOP_NEAR)}},
   {id:'loadout',text:'New gear is ready. Tap <b>his portrait</b> to put it on.',when:r=>walking(r)&&LoadoutSheet.canUpgrade()&&LoadoutSheet.atShrine(),used:()=>LoadoutSheet.shown},
   {id:'wind',text:'Lost the way? Tap the <b>red wind stamp</b> and it blows again.',when:r=>walking(r)&&!r.firstWind&&!r.wind&&$('attack').textContent===GuidingWind.LABEL,used:()=>GuidingWind.used},
+  {id:'staffbtn',text:'The staff is yours. Tap the <b>staff stamp</b> to take it out or put it back in his ear.',when:r=>walking(r)&&!r.wind&&StaffMoves.canToggle(r),used:()=>window.staffButtonUsed},
   {id:'logbook',text:'Forgot what you were doing? Tap the <b>red menu stamp</b>. Your <b>Logbook</b> has what was said and the way there.',when:r=>walking(r)&&!r.wind&&Logbook.can(r)&&(!r.fighter||Fighter.index(r.fighter)>0),used:()=>Logbook.used},
   {id:'grace',today:true,text:'You earned a <b>Grace Scroll</b>. Use it on a day you need to rest, and your streak is safe.',when:()=>!$('today').hidden&&db.grace.scrolls>0}
  ]
