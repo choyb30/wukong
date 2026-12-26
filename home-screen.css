@@ -162,7 +162,7 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
    vow, change, done, pillar, put away. */
 #habits .vowLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;padding:16px 12px 0}
 #habits .vowLinks button{--n:0;display:grid;justify-items:center;gap:5px;min-width:64px}
-#habits .vowLinks button::before{content:"";width:var(--hs-stamp);height:var(--hs-stamp);background:url(art/home-chars.webp) calc(var(--n)*25%) 0/500% 100% no-repeat;filter:drop-shadow(0 1px 2px #0007)}
+#habits .vowLinks button::before{content:"";width:calc(var(--hs-stamp)*1.24);height:var(--hs-stamp);background:url(art/stamp-chars.webp) calc(var(--n)*25%) 0/500% 100% no-repeat;filter:none}
 #habits .vowLinks button:active::before{transform:scale(.93)}
 #habits .vowLinks [data-hf=editing]{--n:1}#habits .vowLinks .done{--n:2}#habits .vowLinks [data-hf=pillars]{--n:3}#habits .vowLinks [data-hf=list]{--n:4}
 #habits .vowLinks button,#today #vowScrollTrigger{min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--hs-on);font:500 18px/1 var(--hs-text)}
