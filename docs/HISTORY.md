@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v143 · The small bamboo buttons are Hayden's own painting (2026-12-26)
+Two painted buttons (art/btn-bamboo0.webp, btn-bamboo1.webp, tools/cut-bamboo-buttons.py) replace btn-tag.webp on every small bamboo button: Today's scroll, menus, Rucksack, cards, Talk in the game. `--bamboo` in home-screen.css picks the painting, every second button takes the other one.
+
 ## v142 · The red stamps are Hayden's own painting (2026-12-26)
 The stamps under the vows (art/stamp-chars.webp, a little wider than high) and the four in the game (art/btn-stamps.webp) are cut from one red square painted by Hayden, turned four ways so neighbours differ. Characters and pictures are the old ones, kept in tools/art-src/stamp-marks.png. Tool: tools/cut-red-square.py.
 
