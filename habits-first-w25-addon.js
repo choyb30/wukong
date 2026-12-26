@@ -265,7 +265,7 @@ const WukongHabitsFirstW25 = (() => {
       const schedText=r=>{const sc=r.sched;if(!sc||sc.type==='daily')return 'Daily';
         if(sc.type==='week'){const left=typeof weekLeft==='function'?weekLeft(r):0;return sc.times+'× / week · '+(left?left+' left this week':'week done ✓')}
         const ds=(sc.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));return String(ds)==='1,2,3,4,5'?'Weekdays':ds.map(i=>DN[i]).join(' ')};
-      const pic=r=>P[r.pillar]?'<img class=vowPic src="art/vow-'+r.pillar+'.webp" alt="'+P[r.pillar].name+'">':'';
+      const pic=r=>P[r.pillar]?'<img class=vowPic src="art/pillar-'+r.pillar+'.webp" alt="'+P[r.pillar].name+'">':'';
       // "Daily" goes without saying; other schedules and rest days are written under the name.
       const meta=(r,extra='')=>{const on=due(r)||r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0;
         const text=[schedText(r)==='Daily'?'':schedText(r),on||d.done.includes(r.title)?'':'rest day'].filter(Boolean).join(' · ');

@@ -1134,3 +1134,6 @@ Ability symbols: Hayden asked for calligraphy style drawings, so all 14 (and the
 - ravine-test part 3 opens "More ways to play" first; the replay button moved there in v118.
 - Hayden: "Previously the tutorial pictures was blurry". Wukong's drawings there were 420 and 360 px stretched to about 1000 on a phone; tools/sharp-wukong.py makes bigger copies with tight lines. The four grown forms use the paintings they were drawn after (tools/art-src/form-*.webp), because the 420 px portraits are soft even at their own size.
 - A picked habit gets a brush tick (Hayden: "Like a calligraphy tick Chinese writing art"); the red seal is only for a habit that is done.
+
+## Body, Mind and Spirit in brush ink (v130, 2026-12-26)
+- Hayden: "The mind body spirit logos need to be redesigned". The armour, staff and gourd pictures are now the characters 身, 心 and 神 in brush ink, on the vows, in Stat Pillars and in New vow: art/pillar-*.webp from tools/make-pillar-ink.py. The old art/vow-body, -mind and -spirit are no longer used.
