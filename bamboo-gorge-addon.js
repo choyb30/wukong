@@ -1322,7 +1322,7 @@ function unit(o,j){
 function battle(parent,o){
  if(parent!==run||completed(parent,o)||parent.fighter?.locked||!walking(parent))return
  saveQuest(parent)
- const fighter=Fighter.normalize()
+ const fighter=Fighter.normalize({drinks:brewLimit()-Math.min(brewLimit(),brewsLeft(parent))})   // only the brews he still has
  fighter.locked=gameHUD.loadout().slice()
  if(!fighter.locked.includes(selected))selected=fighter.locked.find(k=>k!==null&&k<5)??0
  const z={site:o,parent,poison:0,root:0,pulse:0,immune:0}
@@ -1331,7 +1331,7 @@ function battle(parent,o){
   x:o.x,y:o.y+62,foes:[unit(o,0),unit(o,1)],animal:null,flare:null,cloudTarget:null,
   buff:Array(6).fill(0),cd:parent.cd.slice(),stone:0,haste:0,bubble:0,chase:false,punch:null,
   swing:0,pending:false,cool:0,inv:.7,hazards:[],drum:0,haze:0,bursts:[],bound:0,hurt:0,pop:null,
-  damage:0,healsUsed:0,battleTime:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0}
+  damage:0,healsUsed:fighter.drinks,battleTime:0,focus:0,charging:0,hitAnim:null,dying:null,dodgeTrail:null,slashFX:null,callout:null,tapQueued:null,brewWait:0}
  for(const f of run.foes)scaleFoe(run,f)
  MobAnimator.begin(run)
  if(typeof ArenaMist!=='undefined')ArenaMist.enter(run)
@@ -1343,6 +1343,7 @@ function resolve(r,won){
  const {parent,site:o}=r.gorgeBattle,b=bag(parent)
  run=parent
  parent.hp=won?Math.max(1,r.hp):r.hp>0?r.hp:stats.hp
+ if(won)setBrewsUsed(parent,0)
  parent.cd=r.cd.slice()
  parent.gorgeGraceUntil=(parent.time||0)+4.5
  if(won&&mark(parent,o.flag)){b.copper+=o.pay;if(o.i===8)b.ginseng++}
