@@ -264,9 +264,7 @@ const gameHUD=(()=>{
   const animal=!!r.animal
   if(animal!==lastAnimal){close();lastAnimal=animal}
   const sources=[...el('skills').children,el('stone')]
-  const cap=r.fighter?(typeof brewLimit==='function'?brewLimit():2):Math.max(2,WukongHabitProgression.getHealCarryCap(habitsDone()))
-  const used=r.fighter?r.fighter.drinks:(r.healsUsed||0)
-  const leftBrews=Math.max(0,cap-used)
+  const cap=brewCap(r),leftBrews=brewsLeft(r)
   const brewWait=Math.ceil(r.fighter?(r.fighter.wait||0):(r.brewWait||0))
   const stoneLeft=Math.ceil(r.stone||0),stoneWait=Math.ceil(r.rockWait||0)
   const focus=r.focus||0

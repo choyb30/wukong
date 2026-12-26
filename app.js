@@ -13,7 +13,7 @@ const BODY_ARMOR_PER_LEVEL=.02    // Body: −2% damage taken per level (Armour)
 const MIND_CRIT_PER_LEVEL=.03     // Mind: +3% critical hit chance per level
 const MIND_CRIT_MULT=1.5          // Mind: a critical hit deals ×1.5 damage
 const MIND_DMG_PER_LEVEL=.02      // Mind: +2% staff and strike damage per level
-const BASE_BREWS=2                // camp heals (brews) per fight before Spirit
+const BASE_BREWS=2                // camp heals (brews) he carries before Spirit
 const SPIRIT_LEVELS_PER_BREW=3    // Spirit: +1 brew charge every 3 levels
 const SPIRIT_MAX_EXTRA_BREWS=2    // Spirit: at most +2 brew charges
 const GRACE_EVERY_DAYS=7          // earn 1 Grace Scroll for every 7 streak days
@@ -108,6 +108,7 @@ const GOT_SHOWS=3.8               // seconds the "+1" card stays after a pickup
 const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
+const PATROL_BREWS=1              // used brews that come back for beating a patrol; a cleared camp, a won quest fight or a new habit gives all back
 function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[]}}
 function migrate(x){
  const base=freshSave()
@@ -159,6 +160,8 @@ function migrate(x){
  // Abilities learned from the story (abilities.js, 2026-12-26). Older saves have none, and Abilities.keepOld gives them what they had.
  if(Array.isArray(x.learned))x.learned=[...new Set(x.learned)].filter(k=>Number.isInteger(k)&&k>4&&k<18);else delete x.learned
  // The day he was told that Red Ridge is too hard for now (2026-12-25). Older saves have none.
+ // Brews used since they were last filled (2026-12-26). Older saves have none.
+ if(!(Number.isSafeInteger(x.brewsUsed)&&x.brewsUsed>0))delete x.brewsUsed
  if(typeof x.havocTold!=='string')delete x.havocTold
  // Havoc's seal on the river bridges (2026-12-23): true once open. bridge-seal.js works it out for older saves.
  if(x.bridges!==true)delete x.bridges
@@ -367,8 +370,35 @@ function pillarBonus(){
  return pillarBonus.c={hp:L.body*BODY_HP_PER_LEVEL,armor:Math.min(.6,L.body*BODY_ARMOR_PER_LEVEL),crit:Math.min(.75,L.mind*MIND_CRIT_PER_LEVEL),
   dmg:1+L.mind*MIND_DMG_PER_LEVEL,brews:Math.min(SPIRIT_MAX_EXTRA_BREWS,Math.floor(L.spirit/SPIRIT_LEVELS_PER_BREW)),L}
 }
-// Total camp heals per fight. fighter.js and the HUD read this.
+// How many camp heals he can carry. fighter.js and the HUD read this.
 function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE_BREWS}}
+// Used brews stay used through a defeat, a retreat and closing the game. In the foothills they are counted in
+// fighter.drinks, later in db.brewsUsed. Replays, Unlimited and the tutorial count only in the run and never save.
+const brewsUnsaved=r=>freeMode||!!r.ravine
+const brewCap=r=>r.fighter?brewLimit():Math.max(2,WukongHabitProgression.getHealCarryCap(habitsDone()))
+const brewsUsed=r=>Math.min(brewCap(r),r.fighter?r.fighter.drinks:(brewsUnsaved(r)?r.healsUsed:db.brewsUsed)||0)
+const brewsLeft=r=>brewCap(r)-brewsUsed(r)
+function setBrewsUsed(r,n){
+ n=Math.max(0,Math.min(brewCap(r),n))
+ r.healsUsed=n
+ if(r.fighter)r.fighter.drinks=n
+ if(brewsUnsaved(r)||r.gorgeBattle)return   // a gorge camp borrows from the run it came from (bamboo-gorge-addon.js)
+ if(!r.fighter){if(n)db.brewsUsed=n;else delete db.brewsUsed}
+ persist()
+}
+// A habit kept now: every brew is back, whether he is playing or not.
+function refillBrews(){
+ delete db.brewsUsed
+ if(db.fighter)db.fighter.drinks=0
+ for(const r of [run,run?.gorgeBattle?.parent])if(r){r.healsUsed=0;if(r.fighter)r.fighter.drinks=0}
+}
+// The last enemy has fallen. A patrol gives one brew back, every other won fight all of them (foothill camps: Fighter.cleared).
+function fightWon(r){
+ const patrol=r.roam?.pack.foes.some(f=>f.roamer),used=brewsUsed(r)
+ if(r.roam||!r.fighter)setBrewsUsed(r,patrol?used-PATROL_BREWS:0)
+ r.roam?roamDone(r,true):waveDone(r)
+ if(patrol&&used)r.message+=' · +'+PATROL_BREWS+' brew'
+}
 // Mind: bonus damage and critical hits. Returns the hit and whether it was critical.
 // First map: mobs take turns, and a swing that misses leaves its mob stuck. Bosses do neither.
 const tireless=f=>f.boss||f.phase2||f.unit==='Chieftain'&&!f.captain||f.unit==='Havoc'||f.unit==='PV_Commander'
@@ -521,6 +551,7 @@ function checkHabit(i){
  let coins=0,title='Habit complete'
  if(adding&&n>day.paid){
   day.paid=n;coins=copperRate(n);db.habitQi+=10
+  refillBrews()
   if(db.shaken){delete db.shaken;if(run?.travel)run.hp=stats.hp;else if(db.checkpoint)db.checkpoint.hp=stats.hp}
   const due=dueVows()
   if(due.length&&n>=due.length&&due.every(r=>day.done.includes(r.title))&&!day.full){
@@ -1602,7 +1633,7 @@ function beginCombat(r){
  Wildlife.scare(r)
  r.combat=combatModifiers(r.wave-1,r)
  if(!r.combat)return
- r.healsUsed=0
+ r.healsUsed=brewsUsed(r)
  if(typeof HabitQi!=='undefined')HabitQi.refill(r)
  for(const f of r.foes)scaleFoe(r,f);if(r.fighter)Fighter.begin(r)
 }
@@ -7410,14 +7441,12 @@ function retreatFight(){
 function drinkBrewNow(){
  const r=run
  if(!active||!r||r.travel||r.dying||r.hp<=0||r.hp>=stats.hp)return false
- const cap=r.fighter?(typeof brewLimit==='function'?brewLimit():2):Math.max(2,WukongHabitProgression.getHealCarryCap(habitsDone()))
- const used=r.fighter?r.fighter.drinks:(r.healsUsed||0)
  const wait=r.fighter?r.fighter.wait:(r.brewWait||0)
- if(used>=cap||wait>0)return false
+ if(!brewsLeft(r)||wait>0)return false
  const gain=Math.min(stats.hp-r.hp,BREW_HEAL_AMOUNT)
  r.hp+=gain
  if(r.fighter)Fighter.drink(r)
- else{r.healsUsed=used+1;r.brewWait=BREW_COOLDOWN}
+ else{setBrewsUsed(r,brewsUsed(r)+1);r.brewWait=BREW_COOLDOWN}
  r.pop={x:r.x,y:r.y-10,value:'+'+gain+' HP',life:.65,col:'#8effb8'}
  r.callout={text:'BREW +'+gain,col:'#98ffc2',t:.75,x:r.x,y:r.y-40}
  if(!r.pvPreview&&!freeMode)saveQuest(r)
@@ -8282,19 +8311,24 @@ function riseAtShrine(r){
  panel.innerHTML='';r.dying=null;keys.clear();drag=null
  if(r.gorgeBattle){const parent=r.gorgeBattle.parent;Fighter.reset(r);panel.innerHTML='';r=parent}
  else if(r.fighter&&!pv){
-  Object.assign(r.fighter,{drinks:0,wait:0,locked:null,fighting:false})
+  Object.assign(r.fighter,{wait:0,locked:null,fighting:false})
   Object.assign(r,{wave:Fighter.target(r).first-1,travel:{},foes:[],combat:null,hazards:[],bursts:[]})
   r.buff.fill(0);Fighter.prepare(r)
  }else if(r.roam)roamDone(r,false)
  else if(!r.travel){
   // A quest battle: the story, Wukong's finds and his power stay; the camp's enemies are back at full health.
   saveQuest(r)
-  const cp={...db.checkpoint,wave:r.wave-1};delete cp.survivors;delete cp.summoned
-  db.checkpoint=cp;run=null;startFight();r=run
+  const spent=brewsUsed(r),cp={...db.checkpoint,wave:r.wave-1};delete cp.survivors;delete cp.summoned
+  db.checkpoint=cp;run=null;startFight();r=run;r.healsUsed=spent
  }
  Object.assign(r,{px:home.x,py:home.y,x:home.x,y:home.y,hp:Math.ceil(stats.hp*WAKE_HEALTH),arenaFX:null,cam:null,fallen:null,message:'Shaken · Weaker until your spirit settles, or keep a habit now',notice:(r.time||0)+5})
  db.shaken=SHAKEN_TIME
  saveQuest(r);active=true;last=performance.now();deck();paint()
+}
+// Shown only when he has used some: a defeat does not give them back, so say what does.
+function brewNote(r){
+ if(r.ravine||!brewsUsed(r))return ''
+ return '<p>Brews left: '+brewsLeft(r)+' of '+brewCap(r)+'. Keep a habit or '+(shrineRises(r)?'clear a camp to refill them. Beating a patrol gives one back.':'win a fight to refill them.')+'</p>'
 }
 function showDefeatCard(r){
  if(!r)return
@@ -8305,7 +8339,7 @@ function showDefeatCard(r){
   '<div class="defeatPlaque">'+
    '<div class="defeatBox">'+
     '<h2>Defeated</h2>'+
-    '<p>'+sub+'</p>'+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+
+    '<p>'+sub+'</p>'+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+brewNote(r)+
    '</div>'+
   '</div>'+
   '<div class="defeatSpacer"></div>'+
@@ -8336,7 +8370,7 @@ window.defeatRestAtShrine=function defeatRestAtShrine(){
  if(wasFighter){
   const f=r.fighter,w=r.land.wild,p=r.travel?{x:r.px,y:r.py}:r
   const village=w.village,fire=w.safeFire,home=dist(p,fire)<=dist(p,village)?fire:{x:village.x-160,y:village.y+58}
-  Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
+  Object.assign(f,{wait:0,locked:null,fighting:false})
   Object.assign(r,{wave:Fighter.target(r).first-1,hp:stats.hp,travel:{},px:home.x,py:home.y,x:home.x,y:home.y,foes:[],combat:null,hazards:[],bursts:[],arenaFX:null,cam:null})
   r.buff.fill(0)
   Fighter.prepare(r);Fighter.checkpoint(r)
@@ -8380,7 +8414,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
  }
  if(wasFighter){
   const f=r.fighter,o=Fighter.target(r)
-  Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
+  Object.assign(f,{wait:0,locked:null,fighting:false})
   Object.assign(r,{wave:o.first-1,hp:stats.hp,travel:{},px:o.x,py:o.y+68,x:o.x,y:o.y+68,foes:[],combat:null,hazards:[],bursts:[],brewWait:0,focus:0,charging:0,hitAnim:null})
   r.buff.fill(0)
   Fighter.prepare(r)
@@ -8388,7 +8422,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
  }
  if(roamPack){
   roamDone(r,false)
-  r.healsUsed=0;r.brewWait=0;HabitQi.refill(r)   // a new try starts with everything back, in test links too
+  r.brewWait=0;HabitQi.refill(r)   // a new try starts with his Qi back, but used brews stay used
   r.hp=stats.hp;roamPack.gone=false;roamPack.back=0
   for(const foe of roamPack.foes)foe.hp=foe.max
   engageRoam(r,roamPack);active=true;deck();paint();return
@@ -8449,7 +8483,7 @@ function step(dt){
  tickArts(r,dt)
  if(!r.foes.length){
  if(HavocBoss.falling(r,dt)||r.buff[5]>0||r.buff[0]>0)return
- return r.roam?roamDone(r,true):waveDone(r)
+ return fightWon(r)
  }
  if(r.pop)r.pop.life-=dt
  if(drag||keys.size)r.chase=false
@@ -8588,7 +8622,7 @@ function step(dt){
   }
  }
  if(r.hp<=0&&!r.dying){r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:2.15,dx:-(r.face||1),dy:0,cardShown:false};return}
- if(!r.foes.length&&!r.fallen&&!r.buff[0]&&!r.buff[5]&&!r.dying)r.roam?roamDone(r,true):waveDone(r)
+ if(!r.foes.length&&!r.fallen&&!r.buff[0]&&!r.buff[5]&&!r.dying)fightWon(r)
 }
 function circle(x,y,r,color,outline=false){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=c.strokeStyle=color;outline?c.stroke():c.fill()}
 const courts=SeaMemory.image(),arms=SeaMemory.image()
@@ -10180,7 +10214,7 @@ const satchel=(()=>{
    effect='Heals '+o.heal+' HP · '+o.count+' in bag'+(field?' · '+run.hp+' / '+stats.hp+' HP':' · Use while exploring')
    use.textContent=field&&run.hp>=stats.hp?'Full HP':'Use one'
    use.disabled=!field||run.hp>=stats.hp
-   if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=brewLimit()?'Camp limit':Math.ceil(run.fighter.wait)+'s'}
+   if(field&&Fighter.blocked(run)){use.disabled=true;use.textContent=run.fighter.drinks>=brewLimit()?'No brews left':Math.ceil(run.fighter.wait)+'s'}
   }else if(o?.heal)effect='Heals '+o.heal+' HP. '+o.where
   else if(o?.category==='Gear'){
    if(o.count)effect=equipped(o.slot,true)===gear[o.slot][o.index]?'You are wearing this.':'Change into it at a Camp Shrine.'
@@ -10249,20 +10283,20 @@ const satchel=(()=>{
  // The existing pause panel doubles as the battle kit. Only consume owned
  // supplies here. Do not open the store or replace the pre-fight checkpoint.
  function battlePanel(r){
-  const cap=r.fighter?2:WukongHabitProgression.getHealCarryCap(habitsDone())
+  const cap=brewCap(r),left=brewsLeft(r)
   const kit=document.createElement('div')
   kit.id='battleKit'
   kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+'</b>'+
-    '<p>Battle heals · '+Math.max(0,cap-r.healsUsed)+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
+    '<p>Battle heals · '+left+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
   const stock=inventory().filter(o=>o.heal&&o.count)
   if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Rucksack.</span>')
   for(const o of stock){
    const b=document.createElement('button')
    b.textContent=o.name+' ×'+o.count+' · +'+o.heal+' HP'
-   b.disabled=r.hp>=stats.hp||r.healsUsed>=cap;if(Fighter.blocked(r))b.disabled=true
+   b.disabled=r.hp>=stats.hp||!left;if(Fighter.blocked(r))b.disabled=true
    b.onclick=()=>{
-    if(active||run!==r||r.travel||freeMode||!r.combat||!wallet()[o.key]||r.hp>=stats.hp||Fighter.blocked(r)||r.healsUsed>=cap)return
-    r.hp=Math.min(stats.hp,r.hp+o.heal);if(r.fighter)Fighter.drink(r);else r.healsUsed++
+    if(active||run!==r||r.travel||freeMode||!r.combat||!wallet()[o.key]||r.hp>=stats.hp||Fighter.blocked(r)||!brewsLeft(r))return
+    r.hp=Math.min(stats.hp,r.hp+o.heal);if(r.fighter)Fighter.drink(r);else setBrewsUsed(r,brewsUsed(r)+1)
     if(--wallet()[o.key]===0&&wallet().pin===o.key)wallet().pin=null
     if(r.fighter)saveQuest(r);else persist();menu()
    }

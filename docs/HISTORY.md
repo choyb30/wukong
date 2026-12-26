@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v149 · Used brews stay used after a defeat (2026-12-26)
+Hayden: dying gave every brew back, so they never ran out. A defeat, a retreat and closing the game now all keep used brews used, in the foothills (`fighter.drinks`) and in every later fight (`db.brewsUsed`, new). All come back when a camp is cleared, a quest fight is won or a new habit is kept; a beaten patrol gives one (`PATROL_BREWS`). The defeat card says so. Helpers: `brewsLeft`, `setBrewsUsed`, `refillBrews`, `fightWon` in app.js. Test: tools/brews-test.js.
+
 ## v146 · The staff no longer follows him out of the Underworld (2026-12-26)
 Hayden had the staff in his foothills save after a visit in Unlimited mode. `StaffMoves.test` (Underworld, #staff, #carry) switched it on until the app was closed; now it is tied to that one `mountainReplay` and ends with it. The save was never changed. Checked by tools/staff-test.js (`lent`).
 
