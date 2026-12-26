@@ -9,7 +9,9 @@ SIZE=240
 BOX={'awakening':(600,312,680),'second':(607,190,400),'disciple':(620,215,420),'warrior':(650,325,430),'monkeyking':(757,475,430)}   # middle x, middle y, width in art/opening-wukong-*.webp
 def cut(src,x,y,w,name):
     o=Image.new('RGBA',src.size);o.alpha_composite(src);o=o.crop((x-w//2,y-w//2,x+w-w//2,y+w-w//2))
-    a=np.array(o);l,n=nd.label(a[...,3]>40);big=np.argmax(np.bincount(l.ravel())[1:])+1;a[~nd.binary_dilation(l==big,iterations=2)]=0;o=Image.fromarray(a)   # no loose bits of tail or glow
+    a=np.array(o)
+    if name=='warrior':a[:int(w*.56),:int(w*.2)]=0   # his staff's glow behind the shoulder
+    l,n=nd.label(a[...,3]>40);big=np.argmax(np.bincount(l.ravel())[1:])+1;a[~nd.binary_dilation(l==big,iterations=2)]=0;o=Image.fromarray(a)   # no loose bits of tail or glow
     o=o.convert('RGBa').resize((SIZE,SIZE),Image.LANCZOS).convert('RGBA');o.save('art/head-'+name+'.webp',quality=88,method=6)
 for n,(x,y,w) in BOX.items():cut(Image.open(f'art/opening-wukong-{n}.webp').convert('RGBA'),x,y,w,n)
 x,y,w=BOX['second'];k=824/1228   # the scarred look only exists as a portrait: same painting, smaller
