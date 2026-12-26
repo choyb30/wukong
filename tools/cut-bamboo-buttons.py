@@ -53,7 +53,7 @@ def button(name, pieces):
     out.convert('RGBA').save(HERE + '/../art/' + name + '.webp', quality=90, method=6)
 
 
-one, two = lift((455, 790, 950, 1082), .012), lift((972, 1072, 1396, 1362), .055)
+one, two = lift((455, 790, 950, 1082), .012), lift((972, 1072, 1424, 1362), .055)
 if len(sys.argv) > 2:
     one.convert('RGBA').save(sys.argv[2] + '1.png')
     two.convert('RGBA').save(sys.argv[2] + '2.png')
