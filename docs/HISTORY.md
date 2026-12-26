@@ -12,6 +12,10 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v154: Hayden's own small Wukong
+- The first form everywhere is now Hayden's drawing: green torn top, square headband plates, grin, wheat stalk. Walks, runs, fights, staff moves, Home poses, portrait, opening, talking faces, logbook face.
+- Same poses, sizes and feet as before, so no timing or hit changed. New files: art/small-wukong.webp, -run, -staff; the old form-awakening and staff-awakening files are gone.
+
 ## v153 · The rest of the fourth playtest (2026-12-26)
 - Camps: leaving between two waves was measured with a fixed 268 steps, less than the ring, so a wave won near the edge threw him out and restarted the camp. Now `Fighter.walkedOut` measures from the ring.
 - Mountain map: skill slots in quest mode too (`editor` in game-hud.js), full names, the same bamboo Close.
