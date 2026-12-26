@@ -1229,3 +1229,8 @@ A skill picked in Unlimited or a replay used to overwrite the story's slot, whic
 
 ## v147: staff button on the map
 A red stamp above the wind takes the staff out of his ear or puts it away, also with a second finger while he runs (or key R). Only there once the staff is his (quest 13). Standing still he does the whole draw; on the run the needle flies to his hand and grows. Same setting as Settings > Carry the staff.
+
+## v156: real stamps on the loading screens, two painted journey cards (2026-12-26)
+The red seals in the six loading paintings were made-up strokes. They are now real names on Hayden's own red square: 南麓 (southern foot of the mountain), 竹峽 (bamboo gorge), 霜嶺 (frost ridge), 靈臺 (Lingtai), 桃谷 (peach valley), 霧澗 (misty ravine). Tool: tools/make-loading-stamps.py; the old paintings are in commit 02e9273.
+"Subhuti's Farewell" and "Across the Eastern Sea" pointed at pictures that were never in the game, so code drew a plain sky instead. Both have a painting now, with the player's own Wukong form on the cloud or the raft. art/lingtai.webp (only used there) is gone.
+Two flags on the frost painting had made-up writing too; they are plain torn cloth now.
