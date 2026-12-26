@@ -1240,3 +1240,6 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 - Unlimited practice: form and level sit on Hayden's bamboo buttons, same height, the phone's own boxes switched off.
 - Map: marks near the edge move in a little (`pin` in bird-map.js), so the frame no longer cuts them in half.
 - Not bugs: #lingtai, #underworld-story and #palace start their place and then show #game in the address on purpose. The loading stamps were already fixed in v156.
+
+## v159: the current map everywhere on Map 1 (2026-12-26)
+- Replay the quests and Unlimited practice show the painted map (bird-map.js) too, without camps to track. The old numbered `drawAtlas` is only left for the other old maps. Unlimited's form and level also wear bamboo on the pause screen.
