@@ -17,8 +17,8 @@ const StoryScenes=(()=>{
   kid_scared:[0,2744,324,440],kid:[328,2744,340,440],scout:[672,2744,367,493],scout_sad:[1043,2744,329,493],scout_urgent:[0,3241,430,493],subhuti:[434,3241,378,567],subhuti_stern:[816,3241,376,567],
   subhuti_bye:[1196,3241,411,567],havoc_beaten:[0,3812,491,472],
   pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
- // Once Wukong evolves, his own portrait is used: [file, the part of it to show, a close look at his belt].
- const FORMS=[null,['second',[262,0,420,370],[300,330,260,222]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
+ // Once Wukong evolves, his own portrait is used: [file, the part of it to show, down to his belt, and how much bigger that is shown].
+ const FORMS=[null,['second',[262,0,420,370],[262,0,420,560,1.7]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
  // (The waiting souls lose their lowest dots: the ragged edge of the painting.)
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
  const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den||!!db.wolf?.won||!!mountainReplay],
@@ -435,11 +435,11 @@ const StoryScenes=(()=>{
  function face(name,who){
   const form=who==='hero'&&own?.naturalWidth?FORMS[formStage]:null,more=EXTRA[who],pic=form?own:more?extra[who]:faces
   const cv=el.querySelector('canvas'),box=form?name==='hero_belt'&&form[2]||form[1]:more?more[1][name]||more[1]:FACES[name]||FACES.hero,left=who==='hero',dpr=Math.min(3,devicePixelRatio||1)
-  const h=Math.round(Math.max(120,innerHeight*(innerHeight<520?1.7:1)*FACE[who])),w=Math.round(h*box[2]/box[3])
+  const h=Math.round(Math.max(120,innerHeight*(innerHeight<520?1.7:1)*FACE[who])*(box[4]||1)),w=Math.round(h*box[2]/box[3])
   cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px'
   const g=cv.getContext('2d');g.imageSmoothingQuality='high'
   if(!left&&!TURNED.has(who)){g.translate(cv.width,0);g.scale(-1,1)}   // people on the right look left
-  if(pic.naturalWidth)g.drawImage(pic,...box,0,0,cv.width,cv.height)
+  if(pic.naturalWidth)g.drawImage(pic,...box.slice(0,4),0,0,cv.width,cv.height)
   cv.className=left?'left':'right'
   if(job.who!==who){cv.style.animation='none';void cv.offsetWidth;cv.style.animation=''}
   job.who=who
