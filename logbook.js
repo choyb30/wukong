@@ -58,7 +58,7 @@ const Logbook=(()=>{
   [s=>s.wave>4,'Even a king must die','You beat the scouts in the trees. That night you thought about growing old, and you sailed over the sea to find a teacher.'],
   [s=>s.wave>5,'A new name','On Mount Lingtai, Master Subhuti named you Sun Wukong. His top pupil did not think you belonged, so you beat him in the ring.'],
   [s=>s.wave>6,'Three taps','The master tapped your head three times. It meant: come at the third watch, by the back gate. The word he wanted was heart.'],
-  [s=>s.wave>7,'The secret lesson','You slipped past the sleeping pupils. The master taught you seventy-two changes and the cloud somersault. Then you showed off, and he sent you home. You must never say who taught you.'],
+  [s=>s.wave>7,'The secret lesson','You slipped past the sleeping pupils. The master taught you seventy-two changes, the cloud somersault and how to make copies from your hairs. Then you showed off, and he sent you home. You must never say who taught you.'],
   [s=>s.wave>8||s.wave===8&&(s.seen('empty')||s.has(108)),'The burnt village','Havoc came while you were away. He burned the village and took nearly all of the troop.'],
   [s=>s.wave>8,'The road north','You slipped into Havoc’s guard post in the snow and opened both cages.'],
   [s=>s.has(190)||s.wins>0,'Rescue the troop','You beat Havoc’s three guards in his snow camp, and then Havoc, with his own blade. The troop is home.'],

@@ -18,6 +18,10 @@ const FirstTips=(()=>{
    ['Vanguard','<b>Shield.</b> Break it with a Heavy: hold, then let go.'],['Slinger','<b>Thrower.</b> Keep moving and reach him first.'],
    ['Captain','<b>Captain.</b> He cleaves, fakes, then charges. Beat him for copper.']].map(([kind,text])=>(
    {id:'mob'+kind,fight:true,text,when:r=>!!r&&!r.travel&&!!r.roam&&r.foes.some(f=>f.kindOf===kind)})),
+  // Each ability, once the story has taught it (abilities.js). It goes into an empty slot by itself.
+  ...Abilities.list.filter(k=>k!==15).map(k=>({id:'art'+k,
+   get text(){return 'New ability: <b>'+Abilities.name(k)+'</b>. '+(k===14?'It has its own button at the top in a fight.':gameHUD.loadout().includes(k)?'It is ready in your next fight.':'Your two slots are full. In a fight, <b>hold a slot</b> to swap it.')},
+   when:r=>!!r?.travel&&!r.hall&&!r.travel.full&&!r.travel.auto&&!r.ravine&&!!db.learned?.includes(k)})),
   {id:'satchel',text:'Hurt? Open your <b>Satchel</b> in the red menu stamp and eat something.',when:r=>walking(r)&&hurt(r)&&db.satchel.berries+db.satchel.lingzhi+db.satchel.ginseng+db.satchel.tonic>0},
   {id:'pickup',text:'Things that <b>twinkle</b> can be picked up. Your <b>Satchel</b> says what they are for and what else is out there.',when:r=>walking(r)&&r.time-r.pickupAt<.5},
   {id:'shop',text:'Mei <b>sells supplies</b>. Habits earn you copper. Buy food here or in your <b>Satchel</b> to heal on the road.',when:r=>{const m=walking(r)&&r.land.wild?.local?.mei;return !!m&&inReach(r,m,SHOP_NEAR)}},

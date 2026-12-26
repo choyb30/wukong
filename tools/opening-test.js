@@ -60,7 +60,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000',shots=process.env.SHOTS
   for(const [name,s] of Object.entries(saves)){
    const p=await open(s);assert.equal(await guide(p),0,name+' save skips the opening')
    if(name==='ticked')assert.deepEqual(await p.evaluate(()=>db.tasks),['Mine'])
-   if(name==='chapter')assert.deepEqual(await p.evaluate(()=>db.tips),['brew','satchel','loadout'],'old saves only get the wind tip')
+   if(name==='chapter')assert.deepEqual(await p.evaluate(()=>db.tips.filter(t=>!t.startsWith('art'))),['brew','satchel','loadout'],'old saves only get the wind tip')
    await p.context().close()
   }
   // Own habits but nothing ticked yet: the opening may play, but must not replace them.
@@ -92,7 +92,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000',shots=process.env.SHOTS
   await p.waitForFunction(()=>db.tips.includes('brew'),null,{timeout:4000})
   await p.evaluate(()=>{location.hash='today';db.grace.scrolls=1;draw()})
   await waitTip(p,'Grace Scroll');await p.shot('tip-grace');await p.tap('#firstTip button')
-  assert.deepEqual(await p.evaluate(()=>[...JSON.parse(localStorage.wukong1).tips].sort()),['brew','grace','loadout','satchel','wind'])
+  assert.deepEqual(await p.evaluate(()=>[...JSON.parse(localStorage.wukong1).tips].filter(t=>!t.startsWith('art')).sort()),['brew','grace','loadout','satchel','wind'])
   await p.waitForTimeout(1200);assert.equal(await tip(p),'','each tip shows once')
   console.log('PASS tips');await p.context().close()
  }

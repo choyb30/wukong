@@ -138,7 +138,7 @@ const LingtaiQuests=(()=>{
   const on=()=>{
    if(run!==r)return
    markStory(r,116);r.power*=1.02;completeStory(r)
-   card('A NEW NAME · COMPLETE','Sun Wukong','You have a name, and a place in the school. Seven years of sweeping, cooking and lessons go by. Then one morning the master calls everyone to the teaching hall.<br><br><b>Subhuti’s blessing · +2% power</b>',go('To the teaching hall'))
+   card('A NEW NAME · COMPLETE','Sun Wukong','You have a name, and a place in the school. Seven years of sweeping, cooking and lessons go by, and you learn your first new shape. Then one morning the master calls everyone to the teaching hall.<br><br><b>Subhuti’s blessing · +2% power</b>',Abilities.card(11)+go('To the teaching hall'))
   }
   scene('beaten',on)
  }
@@ -219,7 +219,7 @@ const LingtaiQuests=(()=>{
   const finish=()=>{
    if(run!==r||r.wave!==6)return
    markStory(r,133);r.power*=1.02;completeStory(r)
-   card('THE RIDDLE · COMPLETE','The heart','A hook lying on its back and three dots: the word for heart. Up in the master’s window a lamp goes on, and off again. He knows that you know. Tonight, then.<br><br><b>Sharper mind · +2% power</b>',go('To the sleeping hall'),'<div class="lingWords one"><span>心</span></div>')
+   card('THE RIDDLE · COMPLETE','The heart','A hook lying on its back and three dots: the word for heart. Up in the master’s window a lamp goes on, and off again. He knows that you know. Tonight, then.<br><br><b>Sharper mind · +2% power</b>',Abilities.card(5)+go('To the sleeping hall'),'<div class="lingWords one"><span>心</span></div>')
   }
   if(navigator.webdriver)return finish()
   const t0=performance.now();(function glow(){const k=Math.min(1,(performance.now()-t0)/1100);if(!s.cv.isConnected)return;s.glow=k;table(s);if(k<1)requestAnimationFrame(glow);else setTimeout(finish,350)})()
