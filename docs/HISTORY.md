@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v152 · The arrival scene no longer sticks in the cloud (2026-12-26)
+After Misty Ravine the loading screen fills the ground memory, and the second flight of the `seal` scene then waited forever for ground that had no room: every new player was stuck. `forget` in story-scenes.js lets go of old ground, `CLOUD_MAX` ends the wait in any case, Skip stands above the cloud.
+
 ## v151 · Hair Clones that fight (2026-12-26)
 The copies used to stand on fixed spots beside Wukong and only hit what came within 70 units, see-through and with one shared number. Now (hair-clones.js) each runs at an enemy, hits, takes blows meant for Wukong and turns back into a hair. Damage follows his plain hit (blessings count), lower per blow than before; measured with a simulated player: about a quarter of a patrol's health per cast, about half a small camp wave if he only stands there. No stun lock any more, as copies count as plain hits.
 
