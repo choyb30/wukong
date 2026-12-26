@@ -186,7 +186,7 @@ const RoadLife=(()=>{
    const P=w.spurs.find(s=>s.to===to)?.pts;if(!P)continue
    const [i,off]=nearest(P,r.px,r.py),[j,end]=nearest(P,x,y);if(off>700||i===j)continue
    const way=Math.sign(j-i);let len=0;for(let k=i;k!==j;k+=way)len+=Math.hypot(P[k+way].x-P[k].x,P[k+way].y-P[k].y)
-   if(len<300||off+len+end>far*1.18+120)continue
+   if(len<300||off+len+end>far*1.18+120||far-end<(off+len)*.6)continue   // it has to bring him nearer
    // A point on the path a little ahead of him.
    let k=i,go=Math.max(60,190-off);while(k!==j&&go>0){go-=Math.hypot(P[k+way].x-P[k].x,P[k+way].y-P[k].y);k+=way}
    return P[k]

@@ -78,6 +78,6 @@ const Abilities=(()=>{
  function next(){const o=LEARN.find(o=>o.how&&!knows(o.k));return o?{name:name(o.k),how:o.how}:null}
  const why=k=>knows(k)?'':at(k)?.how||'a later map'
  return {LEARN,RANK_HABITS,knows,why,rank,value,keepOld,sync,name,about,now,nextRank,grows,card,next,
-  get list(){return LEARN.map(o=>o.k)}}
+  quests,get list(){return LEARN.map(o=>o.k)}}
 })()
 window.Abilities=Abilities

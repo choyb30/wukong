@@ -16,6 +16,7 @@ const WolfCave=(()=>{
  const TRUST=[0,3,10]                                        // full days needed for each step
  const STEPS=['Resents you','Puts up with you','Loyal']
  const FOLLOW=[185,105,58]                                   // how far behind he walks
+ const SCRAP=40                                               // seconds together before the two come to blows, once, while he resents or puts up with him
  const HELP={howl:3.5,freeze:2,leap:[3,5.5],bite:1.6}        // a fight's howl: after this many seconds, for this long; loyal: seconds between leaps, his bite in Wukong's hits
  const TALL=92                                               // his height on the map (Wukong is about 55)
  const ALONG=[1]                                             // the later maps he follows to (1 is the Dragon Palace; its sea floor is sea-wolf.js)
@@ -248,7 +249,7 @@ const WolfCave=(()=>{
  const riseWas=riseAtShrine
  riseAtShrine=function(r){if(r.den){if(r.roam)roamDone(r,false);leave(r)}return riseWas.apply(this,arguments)}
  // ---- The wolf who walks with you ----
- let pal=null,counted=''
+ let pal=null,counted='',together=0   // together: seconds they have walked, for the scrap
  const step=()=>db.wolf?.step||1
  function count(r){
   const w=db.wolf;if(!w?.won)return
@@ -261,6 +262,8 @@ const WolfCave=(()=>{
  function join(r,f){pal={x:f.x,y:f.y,face:-1,path:[],walk:0,still:9,idle:0};count(r)}
  function follow(r,dt){
   if(!friend(r)||r.wolf||r.mini)return
+  if(r.land.wild&&step()<3)together+=dt
+  if(pal?.away)Object.assign(pal,{away:false,x:r.px+pal.away,y:r.py+4,path:[]})   // the scrap is over
   count(r);if(!pal&&r.land.id&&!r.notice){r.message='The wolf came along. He says he was going this way anyway.';r.notice=r.time+5}
   pal??={x:r.px-(r.face||1)*130,y:r.py+10,face:r.face||1,path:[],walk:0,still:0,idle:0}
   if(pal.busy)Object.assign(pal,{busy:false,leap:null,up:0,howl:0,wave:null,path:[]})   // a fight just ended
@@ -290,7 +293,7 @@ const WolfCave=(()=>{
   g.translate(x,y+22);g.scale(face*k,k);g.drawImage(s.tile,frame*s.frameW,row*s.frameH,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH);g.restore()
  }
  function drawPal(g,ox,oy){
-  if(!pal)return
+  if(!pal||pal.away)return
   wolfPic(g,pal.x+ox,pal.y+oy-(pal.up||0),pal.sheet||'wolfKing',palFrame(),pal.face)
   if(pal.grr>0){g.save();g.globalAlpha=Math.min(1,pal.grr);g.font='italic 700 12px Georgia,serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#1b2c3acc';g.fillStyle='#e6f6ff';g.strokeText('grrr',pal.x+ox+pal.face*34,pal.y+oy-52);g.fillText('grrr',pal.x+ox+pal.face*34,pal.y+oy-52);g.restore()}
  }
@@ -408,7 +411,7 @@ const WolfCave=(()=>{
  function sound(){try{FightSounds.howl?.()}catch{}}
  // ---- Story scenes ----
  const actor=(sheet,frames,tall,at={})=>({x:0,y:0,face:1,a:1,...at,f:frames[0],draw(g,x,y,t){wolfPic(g,x,y-22,sheet,this.f==='walk'?[9,Math.floor(t*6)%4]:this.f==='howl'?[6,2+Math.floor(t*8)%2]:this.f,this.face,tall)}})
- const ice=()=>world(338,176)
+ const ice=()=>world(338,176),ease=k=>k*k*(3-2*k)
  Object.assign(StoryScenes.SCENES,{
   wolf:{title:'The wolf without a chain',
    stage:r=>({x:D.x,y:D.y,hero:{x:-10,y:75},red:0,seal:0,shake:0,actors:{wolf:actor('wolfKing',[[11,2]],WolfFight.KING.tall,{x:8,y:-120})}}),
@@ -433,6 +436,26 @@ const WolfCave=(()=>{
     ['say','hero','hero','Good. Everyone else has been far too nice to me.'],
     ['say','wolf','wolf','I’ll walk behind you. Far behind. And my pups need somewhere warm.'],
     ['say','hero','hero','I know a village.']
+   ]},
+  // The first days together (Hayden): they don't like each other yet, and it comes to blows. Leaves the scar on his arm.
+  scrap:{title:'Not friends yet',
+   due:r=>!!pal&&friend(r)&&step()<3&&together>SCRAP&&!!r.land.wild&&!!r.travel&&!r.travel.full&&!r.subzone&&!r.den&&!r.wolf&&!r.mini&&!r.hall,
+   stage:r=>{const f=pal&&pal.x<r.px?-1:1;if(pal)pal.away=f*110;return {x:r.px,y:r.py,hero:{x:0,y:0},named:true,side:f,red:0,seal:0,shake:0,actors:{wolf:actor('wolfKing',[[0,0]],TALL,{x:f*110,y:4,face:-f})}}},
+   steps:[
+    ['act',.8,(k,s)=>{run.face=s.side}],
+    ['say','wolf','wolf','You walk like a falling tree, monkey. My pups could track you in their sleep.'],
+    ['say','hero','hero','You said you would stay far behind. This isn’t far.'],
+    ['say','wolf','wolf','This is my mountain too. You move.'],
+    ['say','hero','hero_angry','Make me.'],
+    ['act',.55,(k,s)=>{const w=s.actors.wolf;w.f=[2,2];w.x=s.side*(110-86*ease(k));run.px=s.x+s.side*14*ease(k)}],
+    ['act',.5,(k,s)=>{s.shake=(1-k)*9;s.red=(1-k)*.3;run.px=s.x+s.side*(14-44*ease(k));if(!s.hit){s.hit=true;try{FightSounds.yelp(run)}catch{}}}],
+    ['act',.9,(k,s)=>{s.shake=0;s.red=0;const w=s.actors.wolf;w.f=k<.5?[7,3]:[0,0];w.x=s.side*(24+76*ease(k))}],
+    ['say','hero','hero','Ow. That was my good arm.'],
+    ['say','wolf','wolf','You hit me on the nose.'],
+    ['say','hero','hero','Good.'],
+    ['say','wolf','wolf','Hmph. That will leave a mark.'],
+    ['say','hero','hero','Then I’ll tell everyone a wolf did it. A very small one.'],
+    ['say','wolf','wolf','Keep walking, monkey.']
    ]}
  })
  // On the mountain map, once you know about it.

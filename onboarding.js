@@ -9,7 +9,7 @@
   const PICK = 3
   const FORM_SECONDS = 1.5
   const HABITS = [['Drink water', 'body'], ['Exercise', 'body'], ['Read 10 pages', 'mind'], ['Plan my day', 'mind'], ['Meditate', 'spirit'], ['Sleep on time', 'spirit']] // [name, pillar]
-  const PORTRAITS = ['awakening', 'infant', 'disciple', 'warrior', 'monkeyking']
+  const PORTRAITS = ['awakening', 'second', 'disciple', 'warrior', 'monkeyking']
 
   const STORAGE_KEY = 'wukong25_onboarding_v1'
   const PAGES = 3
