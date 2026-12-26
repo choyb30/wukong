@@ -41,8 +41,8 @@ nav button[aria-selected=true]{background:linear-gradient(#22594d,#37806d);box-s
 nav .art{width:5.6cqw;height:5.6cqw}
 .all{display:grid;grid-template-columns:1.65cqw 1.65cqw;gap:.54cqw;margin-right:1cqw}
 .all b{background:currentColor;height:1.65cqw;border-radius:.3cqw;box-shadow:0 1px 1px #49281899}
-#grid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:23.5cqw;height:70cqw;gap:1.55cqw;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a37d48 transparent;padding:1.2cqw 3.4cqw 1.6cqw;mask-image:linear-gradient(#000 95%,transparent)}
-.item{display:flex;flex-direction:column;align-items:stretch;color:#301d0f;position:relative;font-size:2.7cqw;line-height:1.05;font-weight:600;text-align:center;overflow-wrap:anywhere}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:23.5cqw;height:70cqw;gap:1.55cqw;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a37d48 transparent;padding:1.2cqw 3.4cqw 1.6cqw;mask-image:linear-gradient(#000 95%,transparent)}
+.item{display:flex;flex-direction:column;align-items:stretch;color:#301d0f;position:relative;font-size:2.7cqw;line-height:1.05;font-weight:600;text-align:center;overflow-wrap:break-word;hyphens:manual}
 .item:hover .tile{filter:brightness(1.08)}
 .name{margin-top:.78cqw;letter-spacing:-.07cqw}
 .tile{display:block;position:relative;aspect-ratio:1;background:linear-gradient(145deg,#fcf1dd,#c5af8e);border-radius:14%;box-shadow:inset 0 0 0 .36cqw #5f4935,inset 0 0 0 .8cqw #f9e7c8,inset 0 0 0 1.16cqw #8e7452,inset 0 0 3.3cqw #5a3b1866,0 .4cqw .45cqw #5534134d}

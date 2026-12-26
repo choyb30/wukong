@@ -137,6 +137,12 @@ const LoadingScreen=(()=>{
  function tick(){
   if(!job)return
   const now=performance.now()
+  // He has already been taken to another map (the Underworld, Lingtai): show that place's screen, or none.
+  if(job.m&&job.m===job.r.land&&job.m.tiles!==job.tiles&&area(job.r)!==job.key){
+   const r=job.r,key=area(r);job=null;el.remove()
+   if(key)show(key,r)
+   return
+  }
   // Stop if the map changed under us (e.g. Lingtai swap).
   if(job.m&&job.r.land.tiles!==job.tiles)job.list.length=job.done
   const waiting=job.m?.ready&&!job.m.ready()   // a painted map waits for its pictures (lingtai.js)

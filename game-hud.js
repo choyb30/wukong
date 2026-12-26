@@ -165,7 +165,7 @@ const gameHUD=(()=>{
    const qi=qiSkill(k),stuck=other&&!!run.fighter?.locked
    b.disabled=stuck
    b.innerHTML=ink(slotInk(k))
-   b.append(labels[k]+(cur?' ✓':stuck?' · In use':other?' ⇄':qi?' · '+qi.cost+' Qi':''))
+   b.append(labels[k]+(qi?' · '+qi.cost+' Qi':'')+(cur?' ✓':stuck?' · In use':other?' ⇄':''))
    const s=document.createElement('small');s.textContent=Abilities.about(k)+' '+Abilities.now(k)+'.';b.append(s)
    b.onclick=()=>{
     if(lockedIn())return
@@ -357,7 +357,7 @@ const gameHUD=(()=>{
    if(special||!r.travel)expand(false)
    this.live=!special
    if(field.classList.contains('special')!==special)field.classList.toggle('special',special)
-   const editor=!!(r.fighter&&r.travel?.full&&!r.fighter.locked)
+   const editor=!!(r.travel?.full&&!r.fighter?.locked&&!r.subzone&&!r.ravine&&r.land.id===0&&r.land.wild?.forts)   // the mountain map: skills can be changed there, on a camp hunt and on a quest
    if(hud.classList.contains('editKit')!==editor){
     hud.classList.toggle('editKit',editor);close();stamp=''
     if(editor)combat(r)

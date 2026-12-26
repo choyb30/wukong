@@ -43,7 +43,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   engage(r,goal(r),false);r.foes=[];waveDone(r)
  })
  await verify(5,'lingtai');await load();assert(await E(()=>run.blessing))
- await tap('+25% attack');assert.match(await text(),/Across the Eastern Sea/);await tap('Climb the mountain path')
+ await tap('+25% attack');assert.match(await text(),/Across the Eastern Sea/);await tap('Climb the mountain')
  await shot('1-arrival')
 
  // Every place in the quests can be walked to from the start, but the summit only once the back gate is open.

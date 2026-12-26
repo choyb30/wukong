@@ -183,6 +183,9 @@ const Fighter=(()=>{
   const overlay=panel.lastChild
   setTimeout(()=>{if(!run&&overlay.isConnected&&!freeMode&&location.hash==='#game'&&!modal.open)startFight()},2400)
  }
+ // Between two waves: has he really left the ring? It must be measured from the ring itself. With a fixed distance
+ // smaller than the ring, winning a wave near its edge counted as leaving and the camp started again (up to v152).
+ const walkedOut=r=>{const a=getCampArena(r);return Math.hypot(r.px-a.x,r.py-a.y)>a.r}
  // Leaving a camp alive (Retreat, walking out between waves, or closing the game mid-fight). He keeps the health
  // he had and stands on the road outside. The camp starts again from its first wave and used brews stay used,
  // so leaving never heals him or wears a camp down.
@@ -392,5 +395,5 @@ const Fighter=(()=>{
    c.strokeStyle='#ffdc88';c.lineWidth=4;c.beginPath();c.arc(0,0,34,f.faceAngle-1.39,f.faceAngle+1.39);c.stroke()
   }
  }
- return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,tooEarly,warn,later,anyway,install,prepare,target,objective,launch,checkpoint,reset,leave,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
+ return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,tooEarly,warn,later,anyway,install,prepare,target,objective,launch,checkpoint,reset,leave,walkedOut,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
 })()
