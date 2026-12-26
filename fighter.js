@@ -174,7 +174,7 @@ const Fighter=(()=>{
  }
  function reset(r){
   const f=r.fighter,home=nearestShrine(r)
-  Object.assign(f,{drinks:0,wait:0,locked:null,fighting:false})
+  Object.assign(f,{wait:0,locked:null,fighting:false})   // used brews stay used
   Object.assign(r,{wave:target(r).first-1,hp:shaken()?Math.max(r.hp,Math.ceil(stats.hp*WAKE_HEALTH)):stats.hp,travel:{},fallen:null,px:home.x,py:home.y,arenaFX:null,cam:null})
   if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
   checkpoint(r)
@@ -270,7 +270,8 @@ const Fighter=(()=>{
  }
  const blocked=r=>!!r.fighter&&(r.fighter.drinks>=(typeof brewLimit==='function'?brewLimit():2)||r.fighter.wait>0)
  function drink(r){
-  r.healsUsed=++r.fighter.drinks;r.fighter.wait=8
+  r.fighter.wait=8;setBrewsUsed(r,r.fighter.drinks+1)
+  const home=r.gorgeBattle?.parent;if(home)setBrewsUsed(home,brewsUsed(home)+1)
  }
  const sturdy=f=>f.unit==='Havoc'||f.unit==='PV_Commander'||((f.unit==='Brute'||f.unit==='PV_Brute')&&f.plan)
  function hit(r,f,raw,basic){
