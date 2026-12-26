@@ -18,6 +18,8 @@ EDGES = [
     [(416, 1351), (1493, 1381)]]
 LEVEL = .8                  # how much of a slat's bend is taken out: 1 = dead straight
 SLAT = (1140, 176)          # three times the size on a phone
+TONE = (1, .945, 1.025, .97)                           # each slat a little darker or lighter
+QUIET, UNDER = .62, [(150, 330), (838, 965)]            # the curved lines fade behind the words, from x to x
 ROPES = [(548, 628), (1298, 1384)]                       # left and right rope, from x to x
 ROPE_TOP, ROPE_END, BOW_END = (326, 372), (612, 632), (362, 402)
 ROPE = (72, 196)            # picture of one rope: body, then the cross that hangs over the next slat
@@ -96,6 +98,12 @@ for k in range(4):
     a = page[..., 3]
     ys, xs = np.where((a > .4).sum(1) > 260)[0], np.where((a > .4).sum(0) > 30)[0]
     page = page[max(ys[0] - 4, 0):ys[-1] + 4, max(xs[0] - 12, 0):xs[-1] + 12]
+    mid = np.array((212, 174, 112), np.float32)
+    line = np.clip((165 - page[..., 1]) / 14, 0, 1) * (page[..., 3] > .95) * (page[..., 0] > 175)
+    xs = np.arange(page.shape[1]) * SLAT[0] / page.shape[1]
+    here = np.max([np.clip(np.minimum(xs - x0, x1 - xs) / 25 + 1, 0, 1) for x0, x1 in UNDER], 0)
+    page[..., :3] += (mid - page[..., :3]) * (line * here * QUIET)[..., None]
+    page[..., :3] *= TONE[k]
     pic = cutout(page[..., :3], page[..., 3]).resize(SLAT, Image.LANCZOS)
     slats.append(pic); put(pic, f'slat{k}')
 
