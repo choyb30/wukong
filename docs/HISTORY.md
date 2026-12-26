@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v144 · The X of the menus is Hayden's red square (2026-12-26)
+art/menu-close.webp from tools/cut-red-square.py, same size as before. The bamboo buttons got a darker lower edge and a clearer joint (`DEEPER`, `STRIP` in tools/cut-bamboo-buttons.py).
+
 ## v143 · The small bamboo buttons are Hayden's own painting (2026-12-26)
 Two painted buttons (art/btn-bamboo0.webp, btn-bamboo1.webp, tools/cut-bamboo-buttons.py) replace btn-tag.webp on every small bamboo button: Today's scroll, menus, Rucksack, cards, Talk in the game. `--bamboo` in home-screen.css picks the painting, every second button takes the other one.
 

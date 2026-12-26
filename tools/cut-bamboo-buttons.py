@@ -14,6 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, LEFT, RIGHT = 300, 108, 48, 42                # three times a button on the screen
 LINE = 5                                            # how much the outline is thickened, odd number
+DEEPER = 1.9                                        # his own lights and darks, made this much stronger
+SHADE, STRIP = (171, 126, 70), .2                   # darker strip along the lower edge, share of the height
 INK, BAMBOO = (43, 29, 20), (212, 174, 110)
 page = Image.open(sys.argv[1]).convert('RGB')
 
@@ -31,6 +33,12 @@ def lift(box, rise):
     rgb = np.asarray(im).astype(np.float32)
     white = np.clip((rgb[..., 2:] - 125) / 55, 0, 1)                    # white paper showing through the brush
     rgb = rgb + (np.array(BAMBOO) - rgb) * white
+    rgb = np.array(BAMBOO) + (rgb - np.array(BAMBOO)) * DEEPER
+    lie = np.asarray(inside).astype(bool)
+    low = np.where(lie.any(0), h - lie[::-1].argmax(0), h)              # lower edge in every column
+    wave = 5 * np.sin(np.arange(w) / 37.) + 3 * np.sin(np.arange(w) / 13.)
+    deep = np.clip((np.arange(h)[:, None] - (low - h * STRIP + wave)[None]) / 5, 0, 1)[..., None]
+    rgb = rgb + (np.array(SHADE) - rgb) * deep * .6
     k = np.asarray(dark.filter(ImageFilter.GaussianBlur(1))).astype(np.float32)[..., None] / 255
     rgb = rgb + (np.array(INK) - rgb) * k
     out = Image.fromarray(np.dstack([rgb, np.asarray(inside)]).clip(0, 255).astype(np.uint8)).crop(inside.getbbox())
