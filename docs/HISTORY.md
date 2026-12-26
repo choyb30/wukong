@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v145 · Bamboo sounds on the Home Screen (2026-12-26)
+- Hayden: "Can we add some sound effects on Home Screen like Bamboo sounds". home-sounds.js makes them in code: a knock on buttons, a deeper one on the red button, two rising knocks under the vow bell, a clack per slat while scrolling, a short rattle when More ways to play opens. Levels: a tap is just under the vow bell. The scroll that unrolls as the app opens stays silent on a phone, sound needs a tap first.
+
 ## v144 · The X of the menus is Hayden's red square (2026-12-26)
 art/menu-close.webp from tools/cut-red-square.py, same size as before. The bamboo buttons got a darker lower edge and a clearer joint (`DEEPER`, `STRIP` in tools/cut-bamboo-buttons.py).
 

@@ -56,7 +56,7 @@ const HomeScreen=(()=>{
   if(!mat.children.length)return
   const flip=el('button','')
   const show=()=>{more.classList.toggle('open',open);flip.textContent=open?'Close':'More ways to play';flip.setAttribute('aria-expanded',open)}
-  flip.onclick=()=>{open=!open;show();if(open)unroll(more)}
+  flip.onclick=()=>{open=!open;show();if(open){unroll(more);window.HomeSounds?.unroll()}}
   more.append(mat,flip);show();panel.append(more)
  }
  // ---- The strip behind the clock ----
@@ -85,11 +85,15 @@ const HomeScreen=(()=>{
  // ---- The bamboo unrolls ----
  // As you scroll, the rolled-up end turns and gets thinner the more is open (numbers for home-screen.css).
  const TURN=9,THICK=.4   // pixels of scrolling for a quarter turn; how much thicker the roll is while a lot is still rolled up
- let due=0
+ let due=0,shown=null
  function turn(){
   due=0
   const box=$('habits'),mat=box.querySelector('.vowMat');if(!mat||$('today').hidden)return
   const left=Math.max(0,mat.getBoundingClientRect().bottom-innerHeight)
+  // One clack for each slat that rolls in or out at the bottom of the screen
+  const slats=[...mat.children].filter(n=>n.getBoundingClientRect().bottom<innerHeight).length
+  if(shown!==null&&slats!==shown)window.HomeSounds?.slat()
+  shown=slats
   box.style.setProperty('--turn',(4-Math.ceil(left/TURN)%4)%4)   // stands still once everything is open
   box.style.setProperty('--thick',(1+THICK*Math.min(1,left/300)).toFixed(3))
  }
@@ -104,7 +108,7 @@ const HomeScreen=(()=>{
  }
  const opened=setInterval(()=>{
   if(document.getElementById('wukongSplash')||$('today').hidden||!$('habits').querySelector('.vowMat'))return
-  clearInterval(opened);later();if(!document.hidden)unroll($('habits'))
+  clearInterval(opened);later();if(!document.hidden){unroll($('habits'));window.HomeSounds?.unroll()}
  },60)
  const was=menu
  menu=function(){place();was.apply(this,arguments);dress();rest()}
