@@ -18,12 +18,13 @@ const StoryScenes=(()=>{
   pale_happy:[495,3812,475,440],pale_scared:[974,3812,324,440],pale:[1302,3812,340,440]}
  // Once Wukong evolves, his own portrait is used: [file, the part of it to show].
  const FORMS=[null,['infant',[48,11,333,235]],['disciple',[19,56,397,215]],['warrior',[30,29,378,250]],['monkeyking',[17,123,389,195]]]
+ // (The waiting souls lose their lowest dots: the ragged edge of the painting.)
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
  const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den],
   pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai'],
   king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace'],
   white:['art/underworld-faces.webp',[40,8,322,430],r=>r.uq],black:['art/underworld-faces.webp',[424,8,272,430],r=>r.uq],ox:['art/underworld-faces.webp',[868,8,460,430],r=>r.uq],horse:['art/horse-face.webp',[0,0,386,470],r=>r.uq],
-  ...Object.fromEntries(Object.entries({old:[0,0,298,430],seller:[302,0,260,333],soldier:[566,0,276,339],merchant:[846,0,269,400],granny:[1119,0,303,357],monk:[0,434,332,379],bride:[336,434,312,388],girl:[652,434,307,366],scholar:[963,434,296,393],registrar:[0,831,408,430]}).map(([k,b])=>[k,['art/underworld-faces-2.webp',[b[0],b[1],b[2],b[3]-({old:0,registrar:34}[k]??16)],r=>r.uq?.step>2]]))}   // the ragged lower edge of a painting stays behind the box,extra={}
+  ...Object.fromEntries(Object.entries({old:[0,0,298,430],seller:[302,0,260,333],soldier:[566,0,276,339],merchant:[846,0,269,400],granny:[1119,0,303,357],monk:[0,434,332,379],bride:[336,434,312,388],girl:[652,434,307,366],scholar:[963,434,296,393],registrar:[0,831,408,430]}).map(([k,b])=>[k,['art/underworld-faces-2.webp',[b[0],b[1],b[2],b[3]-({old:0,registrar:34}[k]??16)],r=>r.uq?.step>2]]))},extra={}
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
