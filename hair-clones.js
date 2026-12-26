@@ -3,7 +3,7 @@
 // How many copies there are is in abilities.js (POWER, row 6).
 const HairClones=(()=>{
  // HAIR CLONE TUNING
- const HIT=[.6,.42,.28]    // damage of one blow at rank 1, 2 and 3, as a share of a plain hit of his: more copies hit a little softer each
+ const HIT=[.45,.31,.17]    // damage of one blow at rank 1, 2 and 3, as a share of a plain hit of his: more copies hit a little softer each
  const BOSS=.7              // the same against a boss
  const SPEED=330            // how fast they run (Wukong runs about 205 in a fight)
  const REACH=40,BIG=16      // how near they stand to hit, and how much further from a boss
@@ -11,7 +11,7 @@ const HairClones=(()=>{
  const REST=.42             // seconds between two blows
  const LURE=1.7,CALM=1.6    // an enemy goes for a copy this long, then leaves the copies alone this long. Bosses never do
  const NOTICE=105           // how near a copy has to be to draw an enemy
- const LIVES=2              // blows a copy takes before it is a hair again
+ const LIVES=3              // blows a copy takes before it is a hair again
  const GROW=.22             // seconds from hair to copy
  const SIZE=.86             // their size next to him
  const LAST=6               // seconds they stay (the 6 of Hair Clones in cast, app.js)
@@ -145,13 +145,20 @@ const HairClones=(()=>{
   g.restore()
  }
  const PUFF=[[0,0,11],[-13,3,8],[12,4,9],[-6,-10,8],[8,-9,7]]
+ // The puff of smoke, painted once.
+ let puffArt=null
+ function cloud(){
+  if(puffArt?.width)return puffArt
+  puffArt=SeaMemory.canvas();puffArt.width=136;puffArt.height=104
+  const g=puffArt.getContext('2d');g.translate(68,52);g.scale(2,2)
+  for(const [col,more] of [['#2b1d14',1],['#f3e6c8',0]]){g.fillStyle=col;for(const [x,y,w] of PUFF){g.beginPath();g.arc(x*1.3,y*1.2,w+more,0,7);g.fill()}}
+  return puffArt
+ }
  // Over everybody: puffs, sparks and small numbers.
  function over(g,r){
   for(const p of r.hairPuffs||[]){
-   const q=p.t/.4,s=.55+.8*q
-   g.save();g.translate(p.x,p.y);g.globalAlpha=1-q*q
-   for(const [col,more] of [['#2b1d14',1.3],['#f3e6c8',0]]){g.fillStyle=col;g.beginPath();for(const [x,y,w] of PUFF){const rad=w*(1.1-.5*q)+more;g.moveTo(x*s*1.5+rad,y*s*1.5);g.arc(x*s*1.5,y*s*1.5,rad,0,7)}g.fill()}
-   g.restore()
+   const q=p.t/.4,s=.6+.6*q
+   g.save();g.globalAlpha=1-q*q;const im=cloud();g.drawImage(im,p.x-34*s,p.y-26*s,68*s,52*s);g.restore()
    for(let i=0;i<3;i++)strand(g,p.x+Math.cos(i*2.1+.4)*(10+26*q),p.y+Math.sin(i*2.1+.4)*(8+18*q)-8*q,i*2+q*4,1-q)
   }
   for(const c of r.hairs||[]){
@@ -161,7 +168,7 @@ const HairClones=(()=>{
    }
    if(c.pop?.value){
     g.save();g.globalAlpha=Math.min(1,(.5-c.pop.t)*5);g.font='bold 15px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#2b1d14';g.fillStyle='#f3e6c8'
-    g.strokeText(c.pop.value,c.pop.x,c.pop.y-34-c.pop.t*34);g.fillText(c.pop.value,c.pop.x,c.pop.y-34-c.pop.t*34);g.restore()
+    g.strokeText(c.pop.value,c.pop.x,c.pop.y-60-c.pop.t*34);g.fillText(c.pop.value,c.pop.x,c.pop.y-60-c.pop.t*34);g.restore()
    }
   }
  }
