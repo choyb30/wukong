@@ -41,24 +41,24 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | 3589–4486 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
 | 4487–4864 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
 | 4865–5044 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 5045–5256 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
-| 5257–5583 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5584–5855 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 5856–6221 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 6222–6661 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6662–6948 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 6949–7035 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 7036–7117 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 7118–7443 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7444–7549 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7550–7907 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7908–8256 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 8257–8320 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
-| 8321–8660 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8661–9396 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9397–9690 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9691–10166 | Southern Foothills camp and quests | `southCamp` |
-| 10167–10393 | Satchel, then service worker start-up | `satchel` |
+| 5045–5257 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
+| 5258–5584 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5585–5856 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 5857–6222 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 6223–6662 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6663–6949 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 6950–7036 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 7037–7118 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 7119–7432 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7433–7538 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7539–7896 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7897–8245 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 8246–8309 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
+| 8310–8650 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8651–9387 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9388–9681 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9682–10157 | Southern Foothills camp and quests | `southCamp` |
+| 10158–10384 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -116,7 +116,8 @@ Habit tracker plus a 2D action RPG based on Journey to the West. Plain HTML, CSS
 | sea-floor.js, sea-depth.js, palace-rooms.js | 303, 97, 176 | East Sea floors, gates, six palace rooms |
 | sea-memory.js | 25 | Makes images and canvases so they can be freed when changing map |
 | wukong-forms.js | 313 | All five painted Wukong forms: size, speed and shadow (`SHADOW`) tuning at the top, frame choice, dash, defeat, stone statue, Dragon Palace drawing |
-| abilities.js | 85 | When each ability is learned and how habits make it stronger (Hayden, 2026-12-26: the story unlocks, habits only strengthen). ABILITY TUNING at the top: `LEARN` = where each one is learned (camp, quest, palace step or whole maps), `RANK_HABITS`, `POWER` = its number at rank 1, 2, 3. `knows(k)`, `value(k)`, `sync` (called by `deck`, puts a new one into an empty slot), `card(k)` = the lines on a quest card, `keepOld` = older saves keep what they had. Ids as in the skill slots. Save: `db.learned`. Practice and replays have everything. Tips are `art` + id in first-tips.js. Test: tools/abilities-test.js |
+| abilities.js | 83 | When each ability is learned and how habits make it stronger (Hayden, 2026-12-26: the story unlocks, habits only strengthen). ABILITY TUNING at the top: `LEARN` = where each one is learned (camp, quest, palace step or whole maps), `RANK_HABITS`, `POWER` = its number at rank 1, 2, 3. `knows(k)`, `value(k)`, `sync` (called by `deck`, puts a new one into an empty slot), `card(k)` = the lines on a quest card, `keepOld` = older saves keep what they had. Ids as in the skill slots. Save: `db.learned`. Practice and replays have everything. Tips are `art` + id in first-tips.js. Test: tools/abilities-test.js |
+| hair-clones.js | 183 | Hair Clones (since v151): each copy picks an enemy, runs at him, hits, draws his blows for a moment and turns back into a hair after `LIVES` blows or 6 s. HAIR CLONE TUNING at the top (`HIT` = damage per rank, `BOSS`, `SPEED`, `LURE`); how many there are is `POWER` row 6 in abilities.js. `tick` from `tickArts`, `target` and `decoy` from the enemy loop in `step` (bosses and scripted fighters never go for a copy), `row` and `over` draw them among the enemies. State is `r.hairs`, never saved. Test: tools/clones-test.js (also that they can't clear a wave alone) |
 | ability-art.js | 111 | Painted pictures of the abilities, display only: the hawk form (12 poses from the side; `way` = front, back and both slants, picked by `TURN` like his walk, left is mirrored; he looks at the foe when he strikes; `REAR` = head up before a dive), the somersault cloud, the Jade Pillar, the Sunder Slam cracks (`cracks`, under the fighters). ABILITY ART TUNING at the top. Until a picture has loaded app.js draws the old version. Art: art/hawk-form.webp, art/hawk-ways2.webp, art/ability-fx.webp from tools/cut-ability-art.py (Flow sheets in the project files, wukong/abilities/art-src) |
 | prayer-shrines.js | 55 | Also the small bell shrine near camp 3 (Three echoes, id 125 in `trailStops`; `w.bells`, `BELLS`, `BELL_YARD`, its own path from `path`; art/bell-shrine.webp, quiet and rung). The three prayer shrines of Map 1 (+10% power, travel; `land.shrines`, ids 10 to 12): PRAYER SHRINE TUNING at the top (`AT` = where the building stands beside the spot that lights it, `YARD`, `LAMP`), collision, drawing (unlit, lit, both in snow). Lighting and travel stay in app.js. Picture: art/prayer-shrine.webp from tools/cut-prayer-shrine.py |
 | staff-moves.js | 366 | The iron staff in fights: STAFF TUNING at the top, `owns` (from `db.palace.step` 5, quest 13; never in replays; on the map only with "Carry the staff" on in Settings, kept in `wukongCarry`), `tick` (the draw out of his ear; the fight waits, a tap skips it), `pose` and `frame` (all staff moves of the five forms; swings are `SLASH`, `SMASH`, `WHIRL`, `THRUST`: the staff's angle over time, the body picture follows it), `slung` (across his back while he runs), `paint` (the draw alone, for a scene). wukong-forms.js asks it first. Carrying it on the map: `CARRY` = walking, `RUN` = running (across his back, from Hayden's drawing), `OVER_LEG` = forms that run with it slanting over the front leg seen from the side (the first, with its own `RUN_SMALL`, and `RUN_SLANT` away on the slant), `GRASP` = his painted hand around the staff, laid over the empty running fist: palm side seen from the front, back of the hand seen from behind (`grasp`, art/staff-hands.webp from tools/cut-staff-hands.py), `hands` = where his right hand is in every map picture, `arms` = running pictures that borrow the low arm of another picture, `body` and `held` draw him (called from wukong-forms.js). Preview (unsaved): #carry, #carry-1 to #carry-5 per form. The staff stamp on the map (`staffBtn` in hud-bars.js, key R, picture art/staff-stamp.webp from tools/cut-red-square.py) calls `toggle`; `canToggle` = when it shows; `ON_THE_RUN` = its timing while he moves. Loads before app.js. Art: art/staff*.webp from tools/cut-staff.py, which prints the table; keep it out of sw.js. Preview (unsaved): #staff, #staff-1 to #staff-5 per form. Test: tools/staff-test.js |

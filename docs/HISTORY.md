@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v151 · Hair Clones that fight (2026-12-26)
+The copies used to stand on fixed spots beside Wukong and only hit what came within 70 units, see-through and with one shared number. Now (hair-clones.js) each runs at an enemy, hits, takes blows meant for Wukong and turns back into a hair. Damage follows his plain hit (blessings count), lower per blow than before; measured with a simulated player: about a quarter of a patrol's health per cast, about half a small camp wave if he only stands there. No stun lock any more, as copies count as plain hits.
+
 ## v150 · Hitting on the move (2026-12-26)
 Hayden: "i would like to be able to move while attacking". Cause: while a thumb steered, the game ignored every other finger in a fight, so he had to stop to hit. Now a second finger taps (Basic), holds (Heavy) or flicks (Dodge): `strikeDown`, `strikeMove`, `strikeUp`, kept in `combatTouch.second`. On a keyboard he could already hit at full speed; now everywhere basic hits slow him to `ATTACK_MOVE` (.5) and a Heavy holds him on the spot (`HEAVY_MOVE`). Simulated players who circle and never dodge: above about .6 they hardly get hit in camp 3, at .5 they still do. He keeps facing his enemy, and the attack pictures get walking legs (`onTheMove` in wukong-forms.js). Test: tools/move-attack-test.js.
 

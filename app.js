@@ -413,7 +413,7 @@ const swinging=f=>!!(f.plan||f.dash)
 // The moment when a roll away from this enemy counts as perfect. dodgeNow uses it, and MobAnim lights him up in jade for exactly as long.
 // A faker who is holding his blow does not count, nor does anyone who is stunned or trapped.
 function dodgeOpens(f,r){
- if(r.travel||r.dying||f.hp<=0||f.stunned>0||!Fighter.sturdy(f)&&(f.trap>0||r.buff[2]>0))return false
+ if(r.travel||r.dying||f.hp<=0||f.stunned>0||HairClones.lured(f)||!Fighter.sturdy(f)&&(f.trap>0||r.buff[2]>0))return false
  const first=onFirstMap(),p=f.plan
  if(HavocBoss.imminent(f))return true
  if(first&&f.hold>0&&p&&p.left<=FEINT_AT)return false
@@ -5199,8 +5199,9 @@ function hallView(r){
  if(fight){
   c.fillStyle='#09172938';c.fillRect(0,0,768,512)
   warnings(r)
-  if(foe)drawJadeLion(foe,r)
+  if(foe)HairClones.row(c,r,f=>drawJadeLion(f,r))
   showArts(r)
+  HairClones.over(c,r)
   if(r.pop?.life>0)mapLabel(r.pop.x,r.pop.y-92,'−'+r.pop.value)
  }else{
   if(has(119)){
@@ -7117,7 +7118,7 @@ function drawCloud(r,burst){
 
 const arts=[
  ['☁','Cloud','Cloud Strike','Dash to the nearest foe. Two cloud doubles strike nearby foes. You attack 50% faster for a while.',7],
- ['毛','Clones','Hair Clones','Pluck a few hairs. Copies of you strike nearby foes for 6 seconds.',14],
+ ['毛','Clones','Hair Clones','Pluck a few hairs. Small copies of you run at your foes for 6 seconds.',14],
  ['❄','Bind','Immobilization','Freeze enemies and their attacks.',13],
  ['◉','Sight','Fiery Eyes','Expose weaknesses for double damage.',16],
  ['虎','Tiger','72 Transformations','Take tiger form for speed and contact damage.',18],
@@ -7241,6 +7242,7 @@ function cast(i){
  if(!active||!r.foes.length||r.animal||r.cloudTarget||r.stone||lockReason(i)||r.cd[i]>0)return
  r.cd[i]=unlimited()?0:arts[i][4];r.buff[i]=[.64,6,Abilities.value(7),Abilities.value(8),Abilities.value(9),.85][i]
  if(i===0)launchCloud(r)
+ if(i===1)HairClones.begin(r)
  if(i===5)r.sweep=true
  skillbar()
 }
@@ -7257,14 +7259,10 @@ function tickArts(r,dt){
  tickForms(r,dt)
  if(r.cloudTarget)tickCloud(r)
  if(r.sweep&&r.buff[5]<=.60){r.foes.forEach(f=>magicHit(f,stats.atk*r.power*Abilities.value(10)));r.sweep=false}
+ HairClones.tick(r,dt)
  r.pulse-=dt
  if(r.pulse<=0){
  r.pulse=(r.animal?.i===0 ? .32 : .42)/(r.haste>0?1.5:1)/(r.animal?r.speed:1)
- if(r.buff[1]>0)for(const [dx,dy] of Abilities.CLONE_SPOTS.slice(0,Abilities.value(6))){
- let copy={x:r.x+dx,y:r.y+dy}
- let target=r.foes.find(f=>f.hp>0&&dist(copy,f)<70)
- if(target)magicHit(target,stats.atk*Abilities.cloneHit)
- }
  if(r.animal||r.buff[4]>0)for(let f of r.foes)if(dist(f,r)<66){
  magicHit(f,stats.atk*r.power*(r.animal?[1.1,1.3,.9][r.animal.i]:1.6))
  r.face=Math.sign(f.x-r.x)||1
@@ -7370,15 +7368,6 @@ function showArts(r){
  if(ox!=null)strokeFX('M'+ox+' '+oy+' L'+x+' '+y,color,9)
  circle(x,y,radius*p,color,true);burst(x,y,p,color);c.restore()}
  if(r.bubble>0){circle(r.x,r.y,38,'#5fdaff44');circle(r.x,r.y,38,'#b7ffff',true)}
- if(b[1]>0){
- let q=Math.min(1,(6-b[1])*4,b[1]*4)
- for(const [n,[dx,dy]] of Abilities.CLONE_SPOTS.slice(0,Abilities.value(6)).entries()){
- const k=dx<0?-1:1
- let x=r.x+dx*q,y=r.y+dy*q-17*Math.sin(q*Math.PI)+3*Math.sin(7*t+n*2)
- c.save();c.globalAlpha=.76*q;c.shadowBlur=7;c.shadowColor='#abffff'
- let f=r.foes.find(e=>dist(e,{x,y})<70)
- heroSprite({...r,x,y,face:f?Math.sign(f.x-x)||k:k,aim:f?Math.atan2(f.y-y,Math.abs(f.x-x)):0,swing:f?r.pulse/.42:0,time:t+n})
- c.restore();burst(x,y,(6-b[1])*2,'#a5fffe')}}
  if(b[2]>0){
  burst(r.x,r.y,(Abilities.value(7)-b[2])*1.8,'#c1ffff')
  for(let f of r.foes){
@@ -8627,7 +8616,8 @@ function step(dt){
   foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,decoyHurt):monsterTick(f,r,dt,decoyHurt))
   r.x=rx;r.y=ry
  }else{
-  foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,hurt):monsterTick(f,r,dt,hurt))
+  const act=hurt=>foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,hurt):monsterTick(f,r,dt,hurt)),copy=HairClones.target(f,r)
+  if(copy)HairClones.decoy(f,r,copy,act);else act(hurt)
  }
  if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
  stride(f,f.x-ox,f.y-oy,dt)
@@ -9337,8 +9327,9 @@ function paint(){
   c.restore()
  }
  if(r.fallen)drawFoe(r.fallen,r,true)
- for(const f of r.foes)drawFoe(f,r,!!r.land.wild)
+ HairClones.row(c,r,f=>drawFoe(f,r,!!r.land.wild))
  showArts(r)
+ HairClones.over(c,r)
  if(r.charging>0){
   c.save();c.font='800 13px system-ui';c.textAlign='center';c.strokeStyle='#381a08';c.lineWidth=3.5
   const txt=r.charging>=.72?'HEAVY READY!':'CHARGING HEAVY...'
