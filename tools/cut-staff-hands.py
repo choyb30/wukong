@@ -42,7 +42,7 @@ GUARD = {
   'warrior':    [.66, [(684, 176), (752, 176), (748, 220), (738, 235), (712, 245), (686, 231)]],
   'monkeyking': [.78, [(886, 176), (958, 176), (955, 225), (941, 239), (915, 246), (888, 233)]],
 }
-SKIN = {'awakening': (236, 174, 146), 'infant': (190, 142, 102), 'disciple': (198, 150, 112), 'warrior': (192, 145, 106), 'monkeyking': (200, 146, 108)}   # his skin in the running pictures
+SKIN = {'awakening': (236, 174, 146), 'infant': (190, 142, 102), 'disciple': (198, 150, 112), 'warrior': (204, 144, 112), 'monkeyking': (200, 146, 108)}   # his skin in the running pictures
 
 def mask(points, grow=0):
     big = Image.new('L', (CELL * 6, CELL * 6))
@@ -71,6 +71,10 @@ def cell(sheet, form, middle, outline, back):
     tone = np.array(SKIN[form]) / np.median(rgb[skin], 0)
     light = tone * (1 - guard[..., None]) + GUARD.get(form, [1])[0] * guard[..., None]
     rgb = np.clip(rgb * light, 0, 255)
+    if form == 'warrior':                                # his steel guard became dark jade with a brown rim
+        lum = (rgb @ [.3, .6, .1])[..., None]
+        blue = np.clip((rgb[..., 2:] - rgb[..., :1] * .8 - 4) / 10, 0, 1)
+        rgb = rgb * (1 - guard[..., None]) + guard[..., None] * lum * (np.array([.8, 1.07, .87]) * blue + np.array([1.2, .95, .75]) * (1 - blue))
     rgb[..., 2] = np.where(guard > .05, rgb[..., 2], np.minimum(rgb[..., 2], rgb[..., 0] * .66))       # no pink patches
     rgb = rgb * ink[..., None] + np.array(LINE) * (1 - ink[..., None])
     return Image.fromarray(np.dstack([rgb, mask(points, .7) * 255]).round().astype('uint8'), 'RGBA')

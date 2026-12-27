@@ -21,6 +21,6 @@ const url=process.env.BASE_URL||'http://127.0.0.1:8000/'
   const src=await p.evaluate(f=>WukongForms.face(f),f),body=await (await p.request.get(new URL(src,url).href)).body()
   assert(!body.includes('ANMF'),src+' moves')
  }
- assert(/face-/.test(await p.evaluate(()=>document.querySelector('#profileBtn img').getAttribute('src'))))
+ assert(/head-/.test(await p.evaluate(()=>document.querySelector('#profileBtn img').getAttribute('src'))))
  assert.deepEqual(bad,[]);await b.close();console.log('icons ok')
 })().catch(e=>{console.error(e);process.exit(1)})
