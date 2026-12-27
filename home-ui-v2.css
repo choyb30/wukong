@@ -1,0 +1,1063 @@
+/* Wukong's Vow — Home Screen UI Upgrade (UI-only overlay; zero gameplay or save changes) */
+:root{
+  --v2-tone:#fff;
+  --v2-edge:#37462c;
+  --v2-red:#9e2319;
+  --v2-ink:#342216;
+  --v2-stamp:48px;
+}
+
+#today [hidden],
+.v2-book [hidden],
+.v2-book[hidden],
+#v2Nav [hidden]{
+  display:none !important;
+}
+
+body[data-anim=off] #today *,
+body[data-anim=off] #today *:before,
+body[data-anim=off] #today *:after,
+body[data-anim=off] .v2-book *,
+body[data-anim=off] #v2Nav *{
+  transition:none !important;
+  animation:none !important;
+}
+
+/* Hide legacy top header & top Today/Game tabs while outside active combat/exploration */
+body:not(.playing) > header,
+body:not(.playing) main > .tabs{
+  display:none !important;
+}
+
+/* When Home (#today) is active, present the continuous seamless mountain scroll */
+body:not(.playing):has(#today:not([hidden])){
+  background:#1c2b23 !important;
+  padding:0 !important;
+  min-height:100svh;
+}
+body:not(.playing):has(#today:not([hidden]))::before{
+  display:none !important;
+}
+body:not(.playing):has(#today:not([hidden])) main{
+  padding:0;
+  margin:0 auto;
+  width:100%;
+  max-width:430px;
+}
+
+/* Continuous extended mountain scroll & automatic story-area backgrounds behind Home screen */
+body:not(.playing) #today:not([hidden]){
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  max-width:430px;
+  min-height:100svh;
+  margin:0 auto;
+  padding:0 0 calc(116px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-x:hidden;
+  box-sizing:border-box;
+  font-family:'Loadout Sans',system-ui,-apple-system,sans-serif;
+}
+body:not(.playing) #today:not([hidden])::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background:
+    linear-gradient(to bottom, transparent 42%, rgba(18,28,20,.14) 68%, rgba(16,26,18,.38) 100%),
+    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) 310px, var(--v2-tone, #ffffff) 460px, var(--v2-tone, #ffffff) 100%),
+    url(art/home-ui/mountain_extended.jpg?v=1) center top/100% auto no-repeat,
+    var(--v2-edge);
+  background-blend-mode:normal,multiply,normal,normal;
+  pointer-events:none;
+}
+/* Story-area Home backgrounds (peach, bamboo, lingtai, frost, palace, underworld) seamlessly follow story progress */
+body[data-v2-area=peach]{--v2-area-pic:url(art/home-scene-peach.webp);--v2-area-ground:#6b4a4a;--v2-area-deep:#4f3535;--v2-edge:#4f3535}
+body[data-v2-area=bamboo]{--v2-area-pic:url(art/home-scene-bamboo.webp);--v2-area-ground:#2f5344;--v2-area-deep:#223e32;--v2-edge:#223e32}
+body[data-v2-area=lingtai]{--v2-area-pic:url(art/home-scene-lingtai.webp);--v2-area-ground:#5a4f36;--v2-area-deep:#433a27;--v2-edge:#433a27}
+body[data-v2-area=frost]{--v2-area-pic:url(art/home-scene-frost.webp);--v2-area-ground:#43566a;--v2-area-deep:#314050;--v2-edge:#314050}
+body[data-v2-area=palace]{--v2-area-pic:url(art/home-scene-palace.webp);--v2-area-ground:#1f5a62;--v2-area-deep:#164248;--v2-edge:#164248}
+body[data-v2-area=underworld]{--v2-area-pic:url(art/home-scene-underworld.webp);--v2-area-ground:#45405a;--v2-area-deep:#322e44;--v2-edge:#322e44}
+
+body[data-v2-area]:not([data-v2-area=foothills]):not(.playing) #today:not([hidden])::before{
+  background:
+    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) 310px, var(--v2-tone, #ffffff) 460px, var(--v2-tone, #ffffff) 100%),
+    linear-gradient(to bottom, transparent 355px, color-mix(in srgb, var(--v2-area-ground) 72%, transparent) 445px, var(--v2-area-ground) 515px, var(--v2-area-deep) 100%),
+    var(--v2-area-pic) center top/100% auto no-repeat,
+    var(--v2-area-ground);
+  background-blend-mode:multiply,normal,normal,normal;
+}
+body[data-v2-area]:not([data-v2-area=foothills]) #today #habits .vowLinks button{
+  color:#fff4d5;
+  text-shadow:0 1px 5px rgba(6,12,22,.82);
+}
+body[data-v2-area]:not([data-v2-area=foothills]) #v2NavVeil{
+  background:linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--v2-area-deep) 88%, transparent) 65%, var(--v2-area-deep) 100%);
+}
+body[data-light=sunrise]{
+  --v2-tone:#e2bfa2;
+  --v2-edge:#464833;
+  --v2-sky-top:#e8b5b8;
+  --v2-sky-mid:#ffd89b;
+}
+body[data-light=dusk]{
+  --v2-tone:#b46c56;
+  --v2-edge:#573231;
+  --v2-sky-top:#d18c91;
+  --v2-sky-mid:#ffbd78;
+}
+body[data-light=night]{
+  --v2-tone:#294565;
+  --v2-edge:#101c32;
+  --v2-sky-top:#162647;
+  --v2-sky-mid:#4d7298;
+}
+
+/* Hide legacy Home sections safely (app.js & HeadbandHome still update them with zero errors) */
+#today > #hero,
+#today > #homeScroll{
+  display:none !important;
+}
+#today > #notice:not([hidden]){
+  position:relative;
+  z-index:6;
+  width:100%;
+  padding:calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+  background:rgba(246,233,205,.94);
+  color:#342216;
+  border-bottom:1px solid rgba(136,90,52,.38);
+}
+
+/* Upper Hero Stage: Title, Headband, Reminder Pill, Animated Wukong, Moon & Top-Half Weather */
+#today #v2Hero{
+  display:block;
+  position:relative;
+  isolation:isolate;
+  width:100%;
+  max-width:430px;
+  height:calc(392px + env(safe-area-inset-top, 0px));
+  overflow:hidden;
+  text-align:center;
+  color:#382314;
+  padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 0;
+  margin:0 auto;
+  box-sizing:border-box;
+  background:none;
+  border:0;
+  border-radius:0;
+  gap:0;
+}
+#today #v2Hero > div{width:auto}
+#today #v2Hero img,
+#today #v2DateRow img,
+.v2-book img{
+  height:auto;
+  filter:none;
+}
+#today #v2Hero span,
+#today #v2DateRow span{
+  color:inherit;
+  font-size:inherit;
+}
+.v2-hud-top{
+  position:relative;
+  z-index:4;
+  pointer-events:none;
+  padding:2px 12px 0;
+}
+#today #v2Hero .v2-game-title{
+  font:400 27px/1.1 'Wukong Wei',Georgia,serif;
+  letter-spacing:.04em;
+  margin:0;
+  color:var(--v2-red);
+  text-shadow:0 1px 0 rgba(255,244,218,.45);
+}
+[data-light=night] #today #v2Hero .v2-game-title{
+  color:#d94a3d;
+  text-shadow:0 1px 8px rgba(8,14,24,.7);
+}
+.v2-headband-block{
+  margin-top:7px;
+}
+.v2-headband-title{
+  font:400 14.5px/1.12 'Wukong Wei',Georgia,serif;
+  margin:0;
+  opacity:.94;
+}
+.v2-headband-glyph{
+  display:block;
+  margin:2px auto;
+  width:34px;
+  transition:width .25s ease;
+}
+#v2Hero[data-band=loose] .v2-headband-glyph{width:38px}
+#v2Hero[data-band=snug] .v2-headband-glyph{width:31px}
+#v2Hero[data-band=snug] .v2-headband-title{color:#a86214}
+[data-light=night] #v2Hero[data-band=snug] .v2-headband-title{color:#f0bd55}
+#v2Hero[data-band=tight] .v2-headband-glyph{width:27px}
+#v2Hero[data-band=tight] .v2-headband-glyph path{stroke:#c43025}
+#v2Hero[data-band=tight] .v2-headband-title{color:#a82018}
+[data-light=night] #v2Hero[data-band=tight] .v2-headband-title{color:#ff9e85}
+.v2-headband-buffs{
+  font:500 12px/1.25 'Loadout Sans',system-ui,sans-serif;
+  margin-top:1px;
+  opacity:.88;
+}
+.v2-reminder-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-top:7px;
+  padding:4px 10px 4px 13px;
+  border-radius:999px;
+  border:1px solid rgba(136,94,52,.38);
+  background:rgba(249,239,214,.84);
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+  box-shadow:0 3px 10px rgba(34,22,12,.16);
+  color:#342214;
+  font:600 12px/1.15 'Loadout Sans',system-ui,sans-serif;
+  pointer-events:auto;
+  cursor:pointer;
+}
+.v2-reminder-pill .v2-rem-bell{
+  width:14px;
+  height:14px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex-shrink:0;
+  opacity:.85;
+}
+.v2-reminder-pill button{
+  display:inline-grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  min-height:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  box-shadow:none;
+  color:inherit;
+  opacity:.68;
+  font:600 14px/1 system-ui,sans-serif;
+  cursor:pointer;
+}
+.v2-reminder-pill button:hover{opacity:1}
+[data-light=dusk] .v2-reminder-pill,
+[data-light=night] .v2-reminder-pill{
+  background:rgba(20,36,28,.74);
+  border-color:rgba(255,244,214,.24);
+  color:#fff4d5;
+  box-shadow:0 3px 12px rgba(0,0,0,.34);
+}
+
+[data-light=night] #today #v2Hero{color:#fff4d5}
+[data-light=night] .v2-headband-glyph path{stroke:#edc27c}
+[data-light=sunrise] #today #v2Hero{color:#342014}
+[data-light=sunrise] .v2-headband-glyph path{stroke:#a65c22}
+[data-light=dusk] #today #v2Hero{color:#382314}
+body[data-light=day][data-weather=Thunderstorm] #today #v2Hero{color:#fff4d5}
+body[data-light=day][data-weather=Thunderstorm] .v2-headband-glyph path{stroke:#edc27c}
+body[data-light=day][data-weather=Thunderstorm] #today #v2Hero .v2-game-title{color:#e04e41;text-shadow:0 1px 6px rgba(8,14,22,.65)}
+body[data-light=day][data-weather=Rain] #today #v2Hero{color:#2b1b10}
+
+/* Sunrise dawn sun & golden mist, Dusk sun & Night painted transparent moon + stars */
+[data-light=sunrise] #v2Hero:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:radial-gradient(ellipse 85% 44% at 52% 38%, rgba(255,226,166,.38), rgba(255,192,150,.16) 45%, transparent 74%);
+}
+[data-light=sunrise] #v2Hero:after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:calc(34.5% + env(safe-area-inset-top, 0px) * 0.4);
+  transform:translateX(-50%);
+  width:42px;
+  height:42px;
+  background:radial-gradient(circle, #fff8dc 0%, #ffe6a3 65%, #ffcf7d 100%);
+  border-radius:50%;
+  box-shadow:0 0 38px 16px rgba(255,212,132,.72), 0 0 84px 34px rgba(255,168,128,.34);
+  z-index:0;
+  pointer-events:none;
+}
+[data-light=dusk] #v2Hero:after,
+[data-light=night] #v2Hero:after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:calc(37% + env(safe-area-inset-top, 0px) * 0.4);
+  transform:translateX(-50%);
+  width:36px;
+  height:36px;
+  background:#ffebac;
+  border-radius:50%;
+  box-shadow:0 0 40px 14px #ffd6729c;
+  z-index:0;
+  pointer-events:none;
+}
+[data-light=night] #v2Hero:after{
+  top:calc(33.5% + env(safe-area-inset-top, 0px) * 0.4);
+  left:50%;
+  transform:translateX(-50%);
+  width:58px;
+  height:58px;
+  border-radius:0;
+  background:url(art/home-ui/painted_moon.png?v=1) center/contain no-repeat;
+  box-shadow:none;
+  opacity:.94;
+}
+[data-light=night] #v2Hero:before{
+  content:"";
+  position:absolute;
+  width:2px;
+  height:2px;
+  left:0;
+  top:0;
+  z-index:0;
+  pointer-events:none;
+  box-shadow:
+    25px 108px #fff9,80px 134px #fff9,158px 121px #fff8,
+    202px 172px #fffd,240px 140px #fff9,280px 72px #fff9,
+    175px 150px #fff8,330px 22px #fffa,205px 14px #fff8;
+}
+body[data-wet] #v2Hero:after,
+body[data-wet] #v2Hero:before{display:none}
+
+/* Proportional Wukong + Pine Tree Stage */
+#today #v2Hero .v2-stage{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  width:100%;
+  aspect-ratio:390 / 310;
+  pointer-events:none;
+  z-index:1;
+  overflow:hidden;
+  -webkit-mask-image:linear-gradient(black 90%,transparent 100%);
+  mask-image:linear-gradient(black 90%,transparent 100%);
+}
+#v2PineTree{
+  position:absolute;
+  left:-2%;
+  bottom:-5%;
+  width:79%;
+  height:auto;
+  z-index:1;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-drag:none;
+  transition:filter .35s ease;
+}
+.v2-stage.whole-tree #v2PineTree{display:none}
+#v2Movie{
+  position:absolute;
+  left:var(--v2-movie-left, -13.5%);
+  bottom:var(--v2-movie-bottom, 1.5%);
+  width:var(--v2-movie-width, 113%);
+  height:auto;
+  aspect-ratio:16 / 9;
+  z-index:2;
+  pointer-events:none;
+}
+.v2-stage.whole-tree[data-form=awakening]{
+  --v2-movie-left:-13.5%;
+  --v2-movie-bottom:1.5%;
+  --v2-movie-width:113%;
+}
+.v2-stage.whole-tree[data-form=disciple]{
+  --v2-movie-left:-2%;
+  --v2-movie-bottom:0%;
+  --v2-movie-width:106%;
+}
+#v2StaticForm{
+  position:absolute;
+  left:26%;
+  bottom:17%;
+  width:46%;
+  height:auto;
+  max-height:62%;
+  object-fit:contain;
+  z-index:2;
+  pointer-events:none;
+  filter:drop-shadow(0 6px 10px rgba(14,22,12,.38));
+  transition:filter .35s ease;
+}
+[data-light=sunrise] #v2PineTree,
+[data-light=sunrise] #v2StaticForm{
+  filter:sepia(.16) saturate(1.14) brightness(1.02) drop-shadow(0 6px 10px rgba(34,20,10,.30));
+}
+[data-light=dusk] #v2PineTree,
+[data-light=dusk] #v2StaticForm{
+  filter:sepia(.26) saturate(1.12) brightness(.94) drop-shadow(0 6px 10px rgba(14,22,12,.38));
+}
+[data-light=night] #v2PineTree,
+[data-light=night] #v2StaticForm{
+  filter:brightness(.58) saturate(.78) hue-rotate(12deg) drop-shadow(0 6px 10px rgba(8,14,22,.5));
+}
+
+/* Top-half Weather Canvas behind HUD text */
+#v2Sky{
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:2;
+  -webkit-mask-image:linear-gradient(to bottom, black 0%, black 80%, transparent 100%);
+  mask-image:linear-gradient(to bottom, black 0%, black 80%, transparent 100%);
+}
+body:has(.v2-book:not([hidden])) #v2Sky{display:none}
+
+/* Date Row (‹ History | Dec 27 | N Grace Scroll) */
+#today #v2DateRow{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  width:100%;
+  max-width:430px;
+  box-sizing:border-box;
+  padding:2px 16px 6px;
+  margin:0 auto;
+  position:relative;
+  background:none;
+  border:0;
+  border-radius:0;
+  gap:0;
+  color:#2d1d11;
+  text-shadow:0 1px 0 rgba(255,248,228,.65);
+  transition:color .25s ease;
+}
+body[data-light=dusk] #today #v2DateRow,
+body[data-light=night] #today #v2DateRow,
+body[data-weather=Thunderstorm] #today #v2DateRow{
+  color:#fff4d5;
+  text-shadow:0 1px 5px rgba(8,14,22,.85);
+}
+#today #v2DateRow strong{
+  font:400 28px/1 'Wukong Wei',Georgia,serif;
+  letter-spacing:normal;
+  color:inherit;
+  text-align:center;
+}
+#v2HistoryBtn,
+#v2GraceBtn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:32px;
+  margin:0;
+  padding:4px 11px;
+  border-radius:999px;
+  border:1px solid rgba(56,35,20,.16);
+  background:rgba(251,243,222,.42);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  box-shadow:0 2px 8px rgba(24,18,10,.16);
+  color:#2d1d11;
+  font:600 13.5px/1 'Loadout Sans',system-ui,sans-serif;
+  text-shadow:none;
+  cursor:pointer;
+  white-space:nowrap;
+  width:auto;
+  transition:transform .12s ease,background .2s ease,color .2s ease;
+}
+#v2HistoryBtn{justify-self:start}
+#v2GraceBtn{justify-self:end}
+#v2HistoryBtn:active,#v2GraceBtn:active{transform:scale(.95)}
+#v2GraceBtn img{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+body[data-light=dusk] :is(#v2HistoryBtn,#v2GraceBtn),
+body[data-light=night] :is(#v2HistoryBtn,#v2GraceBtn),
+body[data-weather=Thunderstorm] :is(#v2HistoryBtn,#v2GraceBtn){
+  background:rgba(19,34,26,.44);
+  border-color:rgba(255,244,214,.18);
+  box-shadow:0 2px 10px rgba(0,0,0,.32);
+  color:#fff4d5;
+}
+
+/* Slim Pointed-End Jade XP Bar under Date */
+.v2-qi-wrap{
+  width:min(70%, 272px);
+  margin:2px auto 10px;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.v2-qi-frame{
+  position:relative;
+  width:100%;
+  height:21px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  filter:drop-shadow(0 1px 4px rgba(20,16,10,.16));
+}
+.v2-qi-svg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.v2-qi-track{
+  position:absolute;
+  inset:3px 9px;
+  clip-path:polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  background:rgba(244,234,207,.88);
+  overflow:hidden;
+}
+.v2-qi-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg, #77966f 0%, #8aa97f 55%, #789872 100%);
+  transition:width .32s cubic-bezier(.22,1,.36,1);
+}
+#today .v2-qi-wrap .v2-qi-label{
+  position:relative;
+  z-index:2;
+  font:600 11.5px/1 'Loadout Sans',system-ui,sans-serif;
+  letter-spacing:.01em;
+  color:#261a10;
+  text-shadow:0 1px 0 rgba(255,250,234,.55);
+  white-space:nowrap;
+}
+body[data-light=dusk] #today .v2-qi-wrap .v2-qi-track,
+body[data-light=night] #today .v2-qi-wrap .v2-qi-track,
+body[data-weather=Thunderstorm] #today .v2-qi-wrap .v2-qi-track{background:rgba(20,34,27,.76)}
+body[data-light=dusk] #today .v2-qi-wrap .v2-qi-fill,
+body[data-light=night] #today .v2-qi-wrap .v2-qi-fill,
+body[data-weather=Thunderstorm] #today .v2-qi-wrap .v2-qi-fill{background:linear-gradient(90deg, #4b7358 0%, #5e8b69 55%, #4d755a 100%)}
+body[data-light=dusk] #today .v2-qi-wrap .v2-qi-label,
+body[data-light=night] #today .v2-qi-wrap .v2-qi-label,
+body[data-weather=Thunderstorm] #today .v2-qi-wrap .v2-qi-label{color:#fff4d5;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+body[data-light=dusk] .v2-qi-svg .qi-outer,
+body[data-light=night] .v2-qi-svg .qi-outer,
+body[data-weather=Thunderstorm] .v2-qi-svg .qi-outer{stroke:#d9c496}
+body[data-light=dusk] .v2-qi-svg .qi-tip,
+body[data-light=night] .v2-qi-svg .qi-tip,
+body[data-weather=Thunderstorm] .v2-qi-svg .qi-tip{fill:#d9c496}
+
+/* Live Bamboo Habits (#habits — untouched JS logic, upgraded visual polish) */
+#today #habits{
+  width:calc(100% - 16px) !important;
+  max-width:414px !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  --hs-tie:7.5%;
+  --hs-tie-r:7.5%;
+  --hs-name:20.5px;
+  --hs-stamp:var(--v2-stamp);
+}
+#today #habits .vowTop{display:none !important}
+#today #habits .vowMat{padding:0 !important}
+#today #habits .vowMat::after{display:none !important}
+#today #habits .vowMat > .row{
+  min-height:51px;
+  padding:4px 14% 4px 13%;
+}
+#today #habits .vowMat label .vowXP{display:none}
+#today #habits .vowMat input[type=checkbox]{
+  right:12.5%;
+  top:50%;
+  width:28px;
+  height:28px;
+  margin:-14px 0 0;
+  border:1.5px dashed rgba(132, 85, 40, 0.52);
+  border-radius:50%;
+  background:none;
+  opacity:1;
+  transform:none;
+  box-sizing:border-box;
+  transition:transform .14s ease,opacity .14s ease;
+}
+#today #habits .vowMat input[type=checkbox]:checked{
+  right:10.5%;
+  width:46px;
+  height:46px;
+  margin:-23px 0 0;
+  border:0;
+  border-radius:0;
+  background:var(--seal) center/contain no-repeat;
+  opacity:1;
+  transform:rotate(var(--turn));
+}
+#today #habits .vowLinks{
+  padding:14px 8px 6px;
+  gap:8px 22px;
+}
+#today #habits .vowLinks button{
+  color:#2b1c10;
+  font:600 14px/1.1 'Loadout Sans',system-ui,sans-serif;
+  text-shadow:0 1px 0 rgba(255,248,228,.6);
+}
+body[data-light=dusk] #today #habits .vowLinks button,
+body[data-light=night] #today #habits .vowLinks button,
+body[data-weather=Thunderstorm] #today #habits .vowLinks button{
+  color:#fff4d5;
+  text-shadow:0 1px 5px rgba(6,12,22,.88);
+}
+#today #habits .track{
+  margin:6px 6px 0;
+  padding:6px 12px;
+  border-radius:10px;
+  background:rgba(251,243,222,.78);
+  border:1px solid rgba(136,90,52,.32);
+  color:#342216;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+#today #habits .track button{
+  color:#9e2319;
+  font-weight:700;
+  text-decoration:underline;
+}
+#today #payout{
+  bottom:calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Keep Game tab start screen controls cleanly above the floating nav island */
+body:not(.playing) #panel:has(#idleSpace) .homeGo{
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 128px);
+}
+body:not(.playing) #panel:has(#idleSpace) .homeMore{
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);
+}
+body:not(.playing) #panel:has(#idleSpace) .homeHim{
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 244px);
+}
+body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 236px);
+}
+body:not(.playing):has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 286px);
+}
+
+/* Floating Bottom Navigation Island (no gold borders, 85% dark forest green, 10px blur) */
+#v2NavVeil{
+  position:fixed;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  width:100%;
+  max-width:430px;
+  height:calc(48px + env(safe-area-inset-bottom, 0px));
+  background:linear-gradient(to bottom, transparent 0%, rgba(22,36,28,.88) 65%, var(--v2-edge) 100%);
+  pointer-events:none;
+  z-index:28;
+}
+body:not(.playing):has(#game:not([hidden])) #v2NavVeil{display:none}
+#v2Nav{
+  position:fixed;
+  bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+  left:50%;
+  transform:translateX(-50%);
+  width:calc(100% - 32px);
+  max-width:398px;
+  height:66px;
+  padding:5px;
+  box-sizing:border-box;
+  border-radius:999px;
+  border:none;
+  outline:none;
+  display:flex;
+  align-items:center;
+  gap:2px;
+  background:rgba(19, 34, 26, 0.85);
+  box-shadow:0 8px 24px rgba(8, 16, 12, 0.44), 0 2px 6px rgba(0, 0, 0, 0.22);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  z-index:30;
+  text-align:center;
+  font:500 13.5px/1 'Loadout Sans',system-ui,sans-serif;
+  color:#efe3c4;
+}
+#v2Nav button{
+  flex:1;
+  height:56px;
+  min-height:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  box-shadow:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  border-radius:999px;
+  cursor:pointer;
+  color:inherit;
+  font:inherit;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .18s ease,color .18s ease;
+}
+#v2Nav svg{
+  width:22px;
+  height:22px;
+  display:block;
+  margin:0 auto 4px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.55;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+#v2Nav button:focus{outline:none}
+#v2Nav button:focus-visible{outline:2px solid rgba(255,244,214,.45);outline-offset:-2px}
+#v2Nav button.chosen{
+  background:rgba(255, 244, 214, 0.16);
+  color:#fff6dc;
+}
+/* Never obstruct active gameplay, cutscenes, mini-games, splash, onboarding, or full-screen sheets */
+body.playing #v2Nav,
+body.playing #v2NavVeil,
+body.storyOn #v2Nav,
+body.storyOn #v2NavVeil,
+body.mini #v2Nav,
+body.mini #v2NavVeil,
+body:has(#wukongSplash) #v2Nav,
+body:has(#wukongSplash) #v2NavVeil,
+body:has(#wukongGuide) #v2Nav,
+body:has(#wukongGuide) #v2NavVeil,
+body:has(#storyScene:not([hidden])) #v2Nav,
+body:has(#storyScene:not([hidden])) #v2NavVeil,
+body:has(#storyFilm) #v2Nav,
+body:has(#storyFilm) #v2NavVeil,
+body:has(#logbook:not([hidden])) #v2Nav,
+body:has(#logbook:not([hidden])) #v2NavVeil,
+body:has(#loadout:not([hidden])) #v2Nav,
+body:has(#loadout:not([hidden])) #v2NavVeil,
+body:has(#vowScrollOverlay.open) #v2Nav,
+body:has(#vowScrollOverlay.open) #v2NavVeil,
+body:has(#vowSheet.open) #v2Nav,
+body:has(#vowSheet.open) #v2NavVeil{
+  display:none !important;
+}
+
+/* Journey (Profile) & Settings Parchment Sheets */
+.v2-book{
+  box-sizing:border-box;
+  position:fixed;
+  inset:0;
+  z-index:26;
+  max-width:430px;
+  margin:auto;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:calc(36px + env(safe-area-inset-top, 0px)) 16px calc(112px + env(safe-area-inset-bottom, 0px));
+  color:#352519;
+  font-family:'Loadout Sans',system-ui,-apple-system,sans-serif;
+  background:
+    linear-gradient(#f6e9cda8,#f5e7c9 230px,#efe0bf),
+    url(art/menu-peaks.webp) center top/100% auto no-repeat,
+    #f5e7c9;
+  border:0;
+  border-radius:0;
+  text-align:left;
+}
+.v2-book span{color:inherit;font-size:inherit}
+.v2-book strong{color:inherit;letter-spacing:normal}
+.v2-book label{border-top:0}
+.v2-book label:has(:checked){color:inherit;text-decoration:none}
+body:has(.v2-book:not([hidden])){overflow:hidden}
+.v2-book h2{margin:0 0 14px;text-align:center;font:400 34px/1.05 'Wukong Wei',Georgia,serif;color:#352519}
+.v2-book > h3:first-child{margin-top:0}
+.v2-book h3{
+  font:400 22px/1.1 'Wukong Wei',Georgia,serif;
+  color:#713717;
+  margin:16px 0 10px;
+  border-bottom:1.2px solid rgba(136,90,52,.55);
+  padding-bottom:4px;
+  letter-spacing:.02em;
+}
+.v2-book button,.v2-book label,.v2-book summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  cursor:pointer;
+  background:none;
+  height:auto;
+  width:100%;
+  box-sizing:border-box;
+  font:500 17px/1.25 'Loadout Sans',system-ui,sans-serif;
+  color:inherit;
+  min-height:46px;
+  margin:0;
+  padding:6px 0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  border-bottom:1px solid #72472138;
+  text-align:left;
+}
+.v2-book small,.v2-book p{font:500 14.5px/1.35 'Loadout Sans',system-ui,sans-serif;color:#694d35}
+.v2-book p{margin:6px 0}
+.v2-book summary{justify-content:flex-start;list-style:none}
+.v2-book summary::-webkit-details-marker{display:none}
+.v2-book summary small{margin-left:auto}
+.v2-book summary span{flex:1}
+.v2-book summary:after{content:'＋';margin-left:4px;color:#915126}
+.v2-book details[open] > summary:after{content:'−'}
+.v2-book select{
+  font:500 16px/1.2 'Loadout Sans',system-ui,sans-serif;
+  background:transparent;
+  color:#352519;
+  border:none;
+  text-align:right;
+  cursor:pointer;
+}
+.v2-book input[type=checkbox]{
+  appearance:none;
+  -webkit-appearance:none;
+  width:42px;
+  height:24px;
+  background:#ab9979;
+  border-radius:20px;
+  border:0;
+  margin:0;
+  padding:3px;
+  flex-shrink:0;
+  cursor:pointer;
+  transition:background .15s ease;
+}
+.v2-book input[type=checkbox]:before{
+  content:'';
+  display:block;
+  background:#fff3d8;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  transition:transform .15s ease;
+}
+.v2-book input[type=checkbox]:checked{background:#456043}
+.v2-book input[type=checkbox]:checked:before{transform:translateX(18px)}
+
+/* Stone Pilgrim Profile Card & Drawer */
+.v2-pfCard{
+  padding:14px 14px 12px;
+  margin-bottom:14px;
+  border-radius:16px;
+  background:rgba(255,250,236,.78);
+  border:1px solid rgba(136,90,52,.36);
+  box-shadow:0 2px 10px rgba(72,48,24,.07);
+}
+.v2-pfCard > summary.v2-pfSummary{
+  display:block;
+  border-bottom:0;
+  padding:0;
+  min-height:0;
+}
+.v2-pfCard > summary.v2-pfSummary:after{display:none !important}
+.v2-pfHeroRow{display:flex;align-items:center;gap:12px}
+.v2-pfBigAv{
+  width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;
+  border:2px solid #9c6228;background:#dfba74;
+  box-shadow:0 3px 10px rgba(53,37,25,.18);
+}
+.v2-pfBigAv img{width:100%;height:100%;object-fit:cover;display:block}
+.v2-pfHeroText{flex:1;min-width:0}
+.v2-pfHeroText small{display:block;font:700 11px/1.2 'Loadout Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a4420}
+.v2-pfHeroText h4{margin:2px 0;font:400 23px/1.08 'Wukong Wei',Georgia,serif;color:#2f1f13}
+.v2-pfHeroText span{display:block;font:500 13.5px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5f4526}
+.v2-pfChev{
+  flex:none;width:18px;height:18px;
+  stroke:#6e4321;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .2s ease;
+}
+.v2-pfCard[open] .v2-pfChev{transform:rotate(90deg)}
+
+.v2-pfCultWrap{
+  position:relative;
+  margin-top:11px;
+  height:24px;
+  border-radius:7px;
+  border:1px solid rgba(154,114,72,.55);
+  background:rgba(241,226,196,.75);
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+}
+.v2-pfCultFill{
+  position:absolute;
+  left:2px;top:2px;bottom:2px;
+  width:0%;
+  border-radius:5px;
+  background:linear-gradient(180deg, #bc7a4c 0%, #9b582e 100%);
+  box-shadow:inset 0 1px 0 rgba(255,228,194,.45);
+  transition:width .32s cubic-bezier(.22,1,.36,1);
+}
+.v2-pfCultPct{
+  position:relative;
+  z-index:2;
+  flex:0 0 auto !important;
+  margin-left:auto !important;
+  padding:0 10px;
+  font:600 12px/1 'Loadout Sans',system-ui,sans-serif;
+  color:#462c18;
+  white-space:nowrap;
+}
+.v2-pfDrawerBody{
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid rgba(136,90,52,.22);
+}
+.v2-pfStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.v2-pfStat{
+  padding:8px 11px;border-radius:10px;
+  background:rgba(241,226,192,.65);border:1px solid rgba(136,90,52,.26);
+}
+.v2-pfStat small{display:block;font:700 10px/1.2 'Loadout Sans',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#7a5532}
+.v2-pfStat b{display:block;margin-top:2px;font:400 18px/1.2 'Wukong Wei',Georgia,serif;color:#352519}
+.v2-pfForm{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.v2-pfForm input{
+  flex:1;min-width:0;padding:8px 11px;border-radius:10px;
+  border:1px solid rgba(152,102,53,.65);background:#fffaf0;color:#352519;
+  font:500 15.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+}
+.v2-book button.v2-red-cta{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:40px;padding:0 16px;border:0;border-radius:0;
+  background:url(art/red-brush.webp) center/100% 100% no-repeat;
+  color:#fdf0cd;font:400 16px/1 'Wukong Wei',Georgia,serif;text-shadow:0 1px 2px #4c0e07;
+  cursor:pointer;white-space:nowrap;width:auto;flex:none;
+}
+.v2-book button.v2-calFullBtn{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;min-height:44px;padding:8px 14px;margin-bottom:8px;
+  border-radius:11px;border:1px solid rgba(136,90,52,.42);
+  background:rgba(255,251,240,.86);color:#352519;
+  font:600 15.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+}
+.v2-pfLoreWrap{border-top:1px solid rgba(136,90,52,.22);padding-top:4px;margin-top:2px}
+.v2-pfLoreWrap summary{border-bottom:0;min-height:38px;font:400 17px/1.2 'Wukong Wei',Georgia,serif;color:#5a3319}
+.v2-pfLoreWrap summary img{width:20px;height:20px;object-fit:contain;margin-right:6px}
+.v2-pfLoreBody{max-height:34dvh;overflow-y:auto;padding:4px 0}
+.v2-pfLoreBody .loreIntro,.v2-pfLoreBody .loreItem{
+  padding:8px 10px;margin:6px 0;border-radius:9px;
+  background:rgba(255,251,240,.78);border:1px solid rgba(136,90,52,.22);
+}
+.v2-pfLoreBody .loreIntro b,.v2-pfLoreBody .loreItemHead b,.v2-pfLoreBody .loreItem b{color:#6d3417;font:400 15.5px/1.2 'Wukong Wei',Georgia,serif}
+.v2-pfLoreBody p{margin:3px 0 0;font-size:13.5px;color:#4f3823}
+.v2-pfLoreBody .loreItemHead small{color:#7a5532}
+.v2-pfLoreBody .loreFoes{color:#8c4218;margin-top:4px;font-size:12px}
+.v2-pfEraseFooter{text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid rgba(136,90,52,.16)}
+.v2-book button.v2-eraseLink{
+  display:inline-block;width:auto;min-height:28px;padding:4px 8px;border:0;
+  background:none;color:#9c2b22;font:500 13px/1.2 'Loadout Sans',system-ui,sans-serif;
+  text-decoration:underline;text-underline-offset:3px;opacity:.82;
+}
+.v2-book button.v2-eraseLink:hover{opacity:1}
+
+/* Wrapped Rucksack & Equipment Cards */
+.v2-pair-cards{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:0 0 14px;
+}
+.v2-pair-cards button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:12px 8px 11px;
+  border-radius:16px;
+  border:1px solid rgba(136,90,52,.34);
+  background:rgba(255,250,236,.74);
+  box-shadow:0 2px 8px rgba(72,48,24,.06);
+  font:400 21px/1.15 'Wukong Wei',Georgia,serif;
+  color:#352519;
+  min-height:0;
+  gap:2px;
+}
+.v2-pair-cards button:active{transform:scale(.98)}
+.v2-pair-cards .v2-pack{
+  display:block;width:80px;height:80px;
+  background:url(art/home-pack.webp) left/200% 100% no-repeat;
+  margin:0 auto 4px;
+  filter:drop-shadow(0 2px 3px rgba(51,32,15,.28));
+}
+.v2-pair-cards button:nth-child(2) .v2-pack{background-position:right}
+.v2-pair-cards small{display:block;font:500 13.5px/1.2 'Loadout Sans',system-ui,sans-serif;color:#694d35}
+
+/* Daily Rewards Rows */
+.v2-coin-badge{
+  border-radius:50%;
+  box-shadow:inset 0 0 0 3px #eab252,inset 0 0 0 5px #976524;
+  background:#dfa041;
+  color:#784522;
+  text-align:center;
+  font:700 20px/32px system-ui,sans-serif;
+  width:32px;height:32px;flex-shrink:0;
+}
+.v2-moon-ico{width:32px;height:32px;object-fit:contain;flex-shrink:0}
+.v2-reward-row > summary{min-height:46px;padding:6px 0}
+.v2-reward-row > summary:after{display:none !important}
+.v2-row-chev{
+  width:16px;height:16px;
+  stroke:#6e4321;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  margin-left:6px;flex-shrink:0;transition:transform .2s ease;
+}
+.v2-reward-row[open] > summary .v2-row-chev{transform:rotate(90deg)}
+.v2-sleep-btn{
+  display:flex;align-items:center;gap:8px;
+}
+.v2-sleep-pill{
+  flex:0 0 auto !important;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:5px 13px;border-radius:999px;
+  border:1px solid rgba(176,118,76,.62);
+  background:rgba(235,204,172,.44);
+  color:#7c3a19;font:600 13px/1.1 'Loadout Sans',system-ui,sans-serif;
+  margin-left:auto;white-space:nowrap;
+}
+.v2-habit-power{
+  display:flex;justify-content:space-around;text-align:center;margin-top:10px;
+}
+.v2-habit-power button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  width:auto;min-height:0;border:0;padding:4px 12px;
+  font:500 15px/1.2 'Loadout Sans',system-ui,sans-serif;color:#4a3320;
+}
+.v2-habit-power img{width:40px;height:40px;object-fit:contain;display:block}
+
+/* Settings helpers */
+.v2-set-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+.v2-book button.v2-pill-btn{
+  justify-content:center;padding:8px 12px;min-height:42px;
+  border-radius:10px;border:1px solid rgba(136,90,52,.48);
+  background:rgba(255,250,236,.85);color:#352519;font-weight:600;
+}
+.v2-book .v2-set-note{margin:2px 0 8px;font-size:13.5px;color:#694d35}
+.v2-book .hpCard{padding:8px 2px}
+
+/* Weather dialog inside live menus.css parchment dialog */
+dialog#v2Weather .v2-w-form{display:flex;gap:8px;margin:10px 0}
+dialog#v2Weather .v2-w-form input{flex:1;min-width:0}
+dialog#v2Weather .v2-w-form button{width:auto !important;margin:0 !important;padding:0 16px !important;flex:none}
+dialog#v2Weather #v2WeatherPlaces{display:grid;gap:6px;margin:6px 0}
+dialog#v2Weather #v2WeatherPlaces button{margin:0 !important}
+dialog#v2Weather select{
+  width:100%;min-height:44px;margin:8px 0;padding:6px 12px;
+  border:1.6px solid #33200f;border-radius:6px;background:#fffaf0;color:#33200f;
+  font:500 16.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+}
+dialog#v2Weather .v2-w-foot{display:flex;gap:10px;margin-top:10px}
+dialog#v2Weather .v2-w-foot button{flex:1;margin:0 !important}
