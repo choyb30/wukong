@@ -19,7 +19,7 @@
   let activeOverlay = null; // null | 'journey' | 'settings'
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let prefs = { light: '', area: '', animations: true };
+  let prefs = { light: '', area: '', band: '', animations: true };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     if (saved && typeof saved === 'object') prefs = { ...prefs, ...saved };
@@ -214,6 +214,14 @@
         <option value="frost">Frosty Mountain</option>
         <option value="palace">Dragon Palace</option>
         <option value="underworld">The Underworld</option>
+      </select>
+    </label>
+    <label>Headband animation
+      <select id="v2BandSel">
+        <option value="">Follow vows</option>
+        <option value="easing">Easing (relief)</option>
+        <option value="snug">Snug (tightening)</option>
+        <option value="tight">Tight (glowing pain)</option>
       </select>
     </label>
     <label>Animations
@@ -496,13 +504,27 @@
     const canvas = byId('v2Movie');
 
     const CLIPS = {
-      0: { morning: 'art/home-ui/awakening-morning.mp4', arvo: 'art/home-ui/awakening.mp4', night: 'art/home-ui/awakening-night.mp4' },
+      0: {
+        morning: 'art/home-ui/awakening-morning.mp4',
+        arvo: 'art/home-ui/awakening.mp4',
+        night: 'art/home-ui/awakening-night.mp4',
+        easing: 'art/home-ui/awakening-headband-easing.mp4',
+        snug: 'art/home-ui/awakening-headband-snug.mp4',
+        tight: 'art/home-ui/awakening-headband-tight.mp4'
+      },
       1: { morning: 'art/home-ui/disciple.mp4', arvo: 'art/home-ui/disciple.mp4', night: 'art/home-ui/disciple.mp4' }
     };
+
+    let currentBand = 'rest', prevLiveBand = '', reliefTimer = null, inRelief = false;
 
     function resolveClip(evoIndex) {
       const entry = CLIPS[evoIndex];
       if (!entry) return null;
+      if (evoIndex === 0) {
+        if (currentBand === 'tight') return entry.tight;
+        if (currentBand === 'snug') return entry.snug;
+        if (currentBand === 'easing' || inRelief) return entry.easing;
+      }
       return entry[currentTimeSlot] || entry.arvo || null;
     }
 
@@ -630,7 +652,7 @@
     let currentEvo = -1, loadedSrc = '', rvfcId = null, rafId = null;
 
     function isNightSleepClip() {
-      return currentEvo === 0 && currentTimeSlot === 'night';
+      return currentEvo === 0 && currentTimeSlot === 'night' && loadedSrc === CLIPS[0].night;
     }
     function clearSleepBuffer() {
       if (gl && sleepTexes.length) sleepTexes.forEach(t => gl.deleteTexture(t));
@@ -809,8 +831,31 @@
     reducedMotion.addEventListener('change', syncPlayback);
     window.addEventListener('pagehide', () => { cancelLoop(); v.pause(); });
 
+    function setBand(band) {
+      const next = band || 'rest';
+      if (prevLiveBand && /tight|snug/.test(prevLiveBand) && /loose|easing/.test(next)) {
+        inRelief = true;
+        clearTimeout(reliefTimer);
+        reliefTimer = setTimeout(() => {
+          inRelief = false;
+          const wanted = resolveClip(currentEvo);
+          if (wanted !== loadedSrc) setEvolution(currentEvo);
+        }, 2600);
+      } else if (!/loose|easing/.test(next)) {
+        inRelief = false;
+        clearTimeout(reliefTimer);
+      }
+      prevLiveBand = next;
+      currentBand = next;
+      if (currentEvo >= 0) {
+        const wanted = resolveClip(currentEvo);
+        if (wanted !== loadedSrc) setEvolution(currentEvo);
+      }
+    }
+
     return {
       setEvolution,
+      setBand,
       sync: syncPlayback,
       redrawNow: () => { if (isHomeVisible() && resolveClip(currentEvo) && v.readyState >= 2) renderFrame(); },
       onSlotChange: () => {
@@ -857,11 +902,15 @@
     if (typeof db === 'undefined' || typeof day === 'undefined') return;
     const evo = typeof stage === 'number' ? stage : 0;
 
-    // Headband status
+    // Headband status (live from WukongHabitProgression, or optional Settings preview)
+    let activeBand = 'rest';
     if (typeof WukongHabitProgression !== 'undefined' && typeof key === 'function') {
       const aura = WukongHabitProgression.getDailyAura(db.days, key);
-      const [bt, bb] = headbandCopy(aura);
-      v2Hero.dataset.band = aura.band || 'rest';
+      const previewBand = prefs.band || '';
+      const displayAura = previewBand ? { ...aura, band: previewBand, missed: aura.missed || 2, dmgTakenMult: previewBand === 'tight' && aura.dmgTakenMult <= 1 ? 1.2 : aura.dmgTakenMult } : aura;
+      activeBand = displayAura.band || 'rest';
+      const [bt, bb] = headbandCopy(displayAura);
+      v2Hero.dataset.band = activeBand;
       byId('v2BandTitle').textContent = bt;
       byId('v2BandBuffs').textContent = bb;
     }
@@ -892,8 +941,11 @@
     remPill.hidden = !showRem;
     if (showRem) byId('v2ReminderText').textContent = left === 1 ? '1 vow left today' : `${left} vows left today`;
 
-    // Animated Wukong evolution binding
-    if (wukongReady) wukongVideo.setEvolution(evo);
+    // Animated Wukong evolution & headband state binding
+    if (wukongReady) {
+      wukongVideo.setBand(activeBand);
+      wukongVideo.setEvolution(evo);
+    }
 
     // Journey (Profile) screen live data
     const formName = (typeof names !== 'undefined' && names[evo]) || 'Awakening';
@@ -960,6 +1012,7 @@
     // Sync Settings toggles with real live game state
     byId('v2LightSel').value = prefs.light || '';
     byId('v2AreaSel').value = prefs.area || '';
+    byId('v2BandSel').value = prefs.band || '';
     byId('v2AnimToggle').checked = prefs.animations !== false;
     document.body.dataset.anim = animationsOff() ? 'off' : 'on';
     if (window.HomeSounds?.on) byId('v2SetHomeSounds').checked = !!HomeSounds.on();
@@ -1068,6 +1121,11 @@
     savePrefs();
     const liveArea = (window.HomeScreen?.area ? HomeScreen.area() : document.body.dataset.area) || 'foothills';
     document.body.dataset.v2Area = prefs.area || liveArea;
+  };
+  byId('v2BandSel').onchange = e => {
+    prefs.band = e.target.value;
+    savePrefs();
+    syncLiveData();
   };
   byId('v2AnimToggle').onchange = e => {
     prefs.animations = !!e.target.checked;
