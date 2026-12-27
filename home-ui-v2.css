@@ -6,6 +6,15 @@
   --v2-ink:#342216;
   --v2-stamp:48px;
 }
+body{
+  --v2-top-pad:max(env(safe-area-inset-top, 0px), var(--strip, 0px));
+}
+/* iPhone Dynamic Island & iOS top status-bar blur clearance (even when safe-area-inset-top reports 0) */
+@media (hover: none) and (pointer: coarse){
+  body{
+    --v2-top-pad:max(66px, env(safe-area-inset-top, 0px), var(--strip, 0px));
+  }
+}
 
 #today [hidden],
 .v2-book [hidden],
@@ -55,7 +64,7 @@ body:not(.playing) #today:not([hidden]){
   max-width:430px;
   min-height:100svh;
   margin:0 auto;
-  padding:0 0 calc(116px + env(safe-area-inset-bottom, 0px)) !important;
+  padding:0 0 calc(98px + env(safe-area-inset-bottom, 0px)) !important;
   overflow-x:hidden;
   box-sizing:border-box;
   font-family:'Loadout Sans',system-ui,-apple-system,sans-serif;
@@ -67,7 +76,7 @@ body:not(.playing) #today:not([hidden])::before{
   z-index:-2;
   background:
     linear-gradient(to bottom, transparent 42%, rgba(18,28,20,.14) 68%, rgba(16,26,18,.38) 100%),
-    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) 310px, var(--v2-tone, #ffffff) 460px, var(--v2-tone, #ffffff) 100%),
+    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) calc(310px + var(--v2-top-pad)), var(--v2-tone, #ffffff) calc(460px + var(--v2-top-pad)), var(--v2-tone, #ffffff) 100%),
     url(art/home-ui/mountain_extended.jpg?v=1) center top/100% auto no-repeat,
     var(--v2-edge);
   background-blend-mode:normal,multiply,normal,normal;
@@ -83,8 +92,8 @@ body[data-v2-area=underworld]{--v2-area-pic:url(art/home-scene-underworld.webp);
 
 body[data-v2-area]:not([data-v2-area=foothills]):not(.playing) #today:not([hidden])::before{
   background:
-    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) 310px, var(--v2-tone, #ffffff) 460px, var(--v2-tone, #ffffff) 100%),
-    linear-gradient(to bottom, transparent 355px, color-mix(in srgb, var(--v2-area-ground) 72%, transparent) 445px, var(--v2-area-ground) 515px, var(--v2-area-deep) 100%),
+    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) calc(310px + var(--v2-top-pad)), var(--v2-tone, #ffffff) calc(460px + var(--v2-top-pad)), var(--v2-tone, #ffffff) 100%),
+    linear-gradient(to bottom, transparent calc(355px + var(--v2-top-pad)), color-mix(in srgb, var(--v2-area-ground) 72%, transparent) calc(445px + var(--v2-top-pad)), var(--v2-area-ground) calc(515px + var(--v2-top-pad)), var(--v2-area-deep) 100%),
     var(--v2-area-pic) center top/100% auto no-repeat,
     var(--v2-area-ground);
   background-blend-mode:multiply,normal,normal,normal;
@@ -124,7 +133,7 @@ body[data-light=night]{
   position:relative;
   z-index:6;
   width:100%;
-  padding:calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+  padding:calc(12px + var(--v2-top-pad)) 16px 12px;
   background:rgba(246,233,205,.94);
   color:#342216;
   border-bottom:1px solid rgba(136,90,52,.38);
@@ -137,11 +146,11 @@ body[data-light=night]{
   isolation:isolate;
   width:100%;
   max-width:430px;
-  height:calc(392px + env(safe-area-inset-top, 0px));
+  height:calc(392px + var(--v2-top-pad));
   overflow:hidden;
   text-align:center;
   color:#382314;
-  padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 0;
+  padding:calc(14px + var(--v2-top-pad)) 16px 0;
   margin:0 auto;
   box-sizing:border-box;
   background:none;
@@ -281,7 +290,7 @@ body[data-light=day][data-weather=Rain] #today #v2Hero{color:#2b1b10}
   content:"";
   position:absolute;
   left:50%;
-  top:calc(34.5% + env(safe-area-inset-top, 0px) * 0.4);
+  top:calc(136px + var(--v2-top-pad));
   transform:translateX(-50%);
   width:42px;
   height:42px;
@@ -296,7 +305,7 @@ body[data-light=day][data-weather=Rain] #today #v2Hero{color:#2b1b10}
   content:"";
   position:absolute;
   left:50%;
-  top:calc(37% + env(safe-area-inset-top, 0px) * 0.4);
+  top:calc(146px + var(--v2-top-pad));
   transform:translateX(-50%);
   width:36px;
   height:36px;
@@ -307,11 +316,11 @@ body[data-light=day][data-weather=Rain] #today #v2Hero{color:#2b1b10}
   pointer-events:none;
 }
 [data-light=night] #v2Hero:after{
-  top:calc(33.5% + env(safe-area-inset-top, 0px) * 0.4);
+  top:calc(134px + var(--v2-top-pad));
   left:50%;
   transform:translateX(-50%);
-  width:58px;
-  height:58px;
+  width:56px;
+  height:56px;
   border-radius:0;
   background:url(art/home-ui/painted_moon.png?v=1) center/contain no-repeat;
   box-shadow:none;
@@ -626,27 +635,75 @@ body[data-weather=Thunderstorm] #today #habits .vowLinks button{
   text-decoration:underline;
 }
 #today #payout{
-  bottom:calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom:calc(80px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* Keep Game tab start screen controls cleanly above the floating nav island */
 body:not(.playing) #panel:has(#idleSpace) .homeGo{
-  bottom:calc(env(safe-area-inset-bottom, 0px) + 128px);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 114px);
 }
 body:not(.playing) #panel:has(#idleSpace) .homeMore{
-  bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 74px);
 }
 body:not(.playing) #panel:has(#idleSpace) .homeHim{
-  bottom:calc(env(safe-area-inset-bottom, 0px) + 244px);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 230px);
 }
 body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){
-  bottom:calc(env(safe-area-inset-bottom, 0px) + 236px);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 222px);
 }
 body:not(.playing):has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{
-  bottom:calc(env(safe-area-inset-bottom, 0px) + 286px);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 272px);
 }
 
-/* Floating Bottom Navigation Island (no gold borders, 85% dark forest green, 10px blur) */
+/* Keep paused battle/exploration FULL-SCREEN intact while the floating Home bar pops up */
+html:has(body:not(.playing) #game:not([hidden]):not(:has(#idleSpace))){
+  overflow:hidden;
+  height:100%;
+}
+body:not(.playing):has(#game:not([hidden]):not(:has(#idleSpace))){
+  overflow:hidden;
+  padding:0 !important;
+}
+body:not(.playing) #game:not([hidden]):not(:has(#idleSpace)){
+  padding:0 !important;
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+}
+body:not(.playing) #game:not([hidden]):not(:has(#idleSpace)) > :not(#field):not(#sandbox){
+  display:none !important;
+}
+body:not(.playing) #game:not([hidden]):not(:has(#idleSpace)) #field{
+  position:fixed !important;
+  inset:0 !important;
+  width:100dvw !important;
+  height:100dvh !important;
+  max-width:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  z-index:2;
+  isolation:isolate;
+}
+body:not(.playing) #game:not([hidden]):not(:has(#idleSpace)) #field > canvas{
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover;
+}
+body:not(.playing) #game:not([hidden]):not(:has(#idleSpace)) #panel{
+  padding-top:calc(16px + var(--v2-top-pad)) !important;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body:not(.playing) #game:not([hidden]):not(:has(#idleSpace)) #sandbox:not([hidden]){
+  position:fixed;
+  z-index:6;
+  top:calc(12px + var(--v2-top-pad));
+  left:16px;
+  right:16px;
+  max-width:410px;
+  margin:0 auto;
+}
+
+/* Floating Bottom Navigation Island (sleek translucent dark forest green, 10px blur, zero gold outlines) */
 #v2NavVeil{
   position:fixed;
   left:50%;
@@ -654,7 +711,7 @@ body:not(.playing):has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{
   transform:translateX(-50%);
   width:100%;
   max-width:430px;
-  height:calc(48px + env(safe-area-inset-bottom, 0px));
+  height:calc(40px + env(safe-area-inset-bottom, 0px));
   background:linear-gradient(to bottom, transparent 0%, rgba(22,36,28,.88) 65%, var(--v2-edge) 100%);
   pointer-events:none;
   z-index:28;
@@ -662,13 +719,13 @@ body:not(.playing):has(#idleSpace):has(#sandbox:not([hidden])) .homeHim{
 body:not(.playing):has(#game:not([hidden])) #v2NavVeil{display:none}
 #v2Nav{
   position:fixed;
-  bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+  bottom:calc(10px + env(safe-area-inset-bottom, 0px));
   left:50%;
   transform:translateX(-50%);
-  width:calc(100% - 32px);
-  max-width:398px;
-  height:66px;
-  padding:5px;
+  width:calc(100% - 44px);
+  max-width:356px;
+  height:56px;
+  padding:4px;
   box-sizing:border-box;
   border-radius:999px;
   border:none;
@@ -682,12 +739,12 @@ body:not(.playing):has(#game:not([hidden])) #v2NavVeil{display:none}
   backdrop-filter:blur(10px);
   z-index:30;
   text-align:center;
-  font:500 13.5px/1 'Loadout Sans',system-ui,sans-serif;
+  font:500 11.5px/1 'Loadout Sans',system-ui,sans-serif;
   color:#efe3c4;
 }
 #v2Nav button{
   flex:1;
-  height:56px;
+  height:48px;
   min-height:0;
   margin:0;
   padding:0;
@@ -707,10 +764,10 @@ body:not(.playing):has(#game:not([hidden])) #v2NavVeil{display:none}
   transition:background .18s ease,color .18s ease;
 }
 #v2Nav svg{
-  width:22px;
-  height:22px;
+  width:19px;
+  height:19px;
   display:block;
-  margin:0 auto 4px;
+  margin:0 auto 3px;
   stroke:currentColor;
   fill:none;
   stroke-width:1.55;
@@ -759,7 +816,7 @@ body:has(#vowSheet.open) #v2NavVeil{
   margin:auto;
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
-  padding:calc(36px + env(safe-area-inset-top, 0px)) 16px calc(112px + env(safe-area-inset-bottom, 0px));
+  padding:calc(24px + var(--v2-top-pad)) 16px calc(112px + env(safe-area-inset-bottom, 0px));
   color:#352519;
   font-family:'Loadout Sans',system-ui,-apple-system,sans-serif;
   background:
