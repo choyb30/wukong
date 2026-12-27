@@ -4,7 +4,7 @@
   --v2-edge:#37462c;
   --v2-red:#9e2319;
   --v2-ink:#342216;
-  --v2-stamp:48px;
+  --v2-stamp:38px;
 }
 body{
   --v2-top-pad:max(env(safe-area-inset-top, 0px), var(--strip, 0px));
@@ -438,7 +438,7 @@ body:has(.v2-book:not([hidden])) #v2Sky{display:none}
   width:100%;
   max-width:430px;
   box-sizing:border-box;
-  padding:2px 16px 6px;
+  padding:2px 22px 6px;
   margin:0 auto;
   position:relative;
   background:none;
@@ -496,10 +496,11 @@ body[data-weather=Thunderstorm] :is(#v2HistoryBtn,#v2GraceBtn){
   color:#fff4d5;
 }
 
-/* Slim Pointed-End Jade XP Bar under Date */
-.v2-qi-wrap{
-  width:min(70%, 272px);
-  margin:2px auto 10px;
+/* Slim Pointed-End Jade XP Bar under Date — aligned with Home bar */
+#today > .v2-qi-wrap{
+  width:calc(100% - 44px) !important;
+  max-width:356px !important;
+  margin:2px auto 8px !important;
   position:relative;
   display:flex;
   align-items:center;
@@ -508,7 +509,7 @@ body[data-weather=Thunderstorm] :is(#v2HistoryBtn,#v2GraceBtn){
 .v2-qi-frame{
   position:relative;
   width:100%;
-  height:21px;
+  height:19px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -559,10 +560,10 @@ body[data-light=dusk] .v2-qi-svg .qi-tip,
 body[data-light=night] .v2-qi-svg .qi-tip,
 body[data-weather=Thunderstorm] .v2-qi-svg .qi-tip{fill:#d9c496}
 
-/* Live Bamboo Habits (#habits — untouched JS logic, upgraded visual polish) */
+/* Live Bamboo Habits (#habits — aligned with Home bar, compact tiles, same font size) */
 #today #habits{
-  width:calc(100% - 16px) !important;
-  max-width:414px !important;
+  width:calc(100% - 44px) !important;
+  max-width:356px !important;
   margin:0 auto !important;
   padding:0 !important;
   --hs-tie:7.5%;
@@ -574,16 +575,17 @@ body[data-weather=Thunderstorm] .v2-qi-svg .qi-tip{fill:#d9c496}
 #today #habits .vowMat{padding:0 !important}
 #today #habits .vowMat::after{display:none !important}
 #today #habits .vowMat > .row{
-  min-height:51px;
-  padding:4px 14% 4px 13%;
+  min-height:44px;
+  padding:3px 14% 3px 13%;
 }
+#today #habits .vowPic{width:30px;height:30px}
 #today #habits .vowMat label .vowXP{display:none}
 #today #habits .vowMat input[type=checkbox]{
   right:12.5%;
   top:50%;
-  width:28px;
-  height:28px;
-  margin:-14px 0 0;
+  width:24px;
+  height:24px;
+  margin:-12px 0 0;
   border:1.5px dashed rgba(132, 85, 40, 0.52);
   border-radius:50%;
   background:none;
@@ -594,9 +596,9 @@ body[data-weather=Thunderstorm] .v2-qi-svg .qi-tip{fill:#d9c496}
 }
 #today #habits .vowMat input[type=checkbox]:checked{
   right:10.5%;
-  width:46px;
-  height:46px;
-  margin:-23px 0 0;
+  width:40px;
+  height:40px;
+  margin:-20px 0 0;
   border:0;
   border-radius:0;
   background:var(--seal) center/contain no-repeat;
@@ -604,10 +606,12 @@ body[data-weather=Thunderstorm] .v2-qi-svg .qi-tip{fill:#d9c496}
   transform:rotate(var(--turn));
 }
 #today #habits .vowLinks{
-  padding:14px 8px 6px;
-  gap:8px 22px;
+  padding:10px 4px 4px;
+  gap:6px 18px;
 }
 #today #habits .vowLinks button{
+  min-width:56px;
+  gap:3px;
   color:#2b1c10;
   font:600 14px/1.1 'Loadout Sans',system-ui,sans-serif;
   text-shadow:0 1px 0 rgba(255,248,228,.6);
