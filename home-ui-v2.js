@@ -19,7 +19,7 @@
   let activeOverlay = null; // null | 'journey' | 'settings'
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let prefs = { light: '', animations: true };
+  let prefs = { light: '', area: '', animations: true };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     if (saved && typeof saved === 'object') prefs = { ...prefs, ...saved };
@@ -197,10 +197,23 @@
     <label>Lighting
       <select id="v2LightSel">
         <option value="">Local time</option>
+        <option value="sunrise">Sunrise (Tea)</option>
         <option value="morning">Morning (Tea)</option>
         <option value="day">Afternoon (Peach)</option>
         <option value="dusk">Dusk (Peach)</option>
         <option value="night">Night (Resting)</option>
+      </select>
+    </label>
+    <label>Story background
+      <select id="v2AreaSel">
+        <option value="">Follow story progress</option>
+        <option value="foothills">Flower-Fruit Foothills</option>
+        <option value="peach">Peach Blossom Valley</option>
+        <option value="bamboo">Bamboo Gorge</option>
+        <option value="lingtai">Mount Lingtai</option>
+        <option value="frost">Frosty Mountain</option>
+        <option value="palace">Dragon Palace</option>
+        <option value="underworld">The Underworld</option>
       </select>
     </label>
     <label>Animations
@@ -288,7 +301,7 @@
   function computeTimeSlot() {
     const h = new Date().getHours();
     const ov = prefs.light || '';
-    if (ov === 'morning') return 'morning';
+    if (ov === 'sunrise' || ov === 'morning') return 'morning';
     if (ov === 'night') return 'night';
     if (ov === 'day' || ov === 'dusk') return 'arvo';
     return (h >= 5 && h < 12) ? 'morning' : (h >= 20 || h < 5) ? 'night' : 'arvo';
@@ -296,7 +309,7 @@
   function relight() {
     const h = new Date().getHours();
     const ov = prefs.light || '';
-    const light = ov === 'morning' ? 'day' : (ov || (h < 6 || h >= 20 ? 'night' : h >= 17 ? 'dusk' : 'day'));
+    const light = ov === 'morning' ? 'day' : (ov || (h < 5 || h >= 20 ? 'night' : h < 8 ? 'sunrise' : h >= 17 ? 'dusk' : 'day'));
     document.body.dataset.light = light;
     const slot = computeTimeSlot();
     document.body.dataset.timeslot = slot;
@@ -662,6 +675,7 @@
       const wm = document.body.dataset.weather || '';
       let tr = 1.0, tg = 1.0, tb = 1.0, fog = 0.0;
       if (lm === 'night') { tr = 0.48; tg = 0.63; tb = 0.84; }
+      else if (lm === 'sunrise') { tr = 1.04; tg = 0.90; tb = 0.78; }
       else if (lm === 'dusk') { tr = 1.00; tg = 0.78; tb = 0.64; }
       if (wm === 'Cloudy') { tr *= 0.88; tg *= 0.90; tb *= 0.95; }
       else if (wm === 'Rain') { tr *= 0.74; tg *= 0.81; tb *= 0.91; }
@@ -939,8 +953,13 @@
     const goal = db.goals?.[0] || 8;
     byId('v2SleepPill').textContent = slept ? `${slept} / ${goal} h` : '+ Log sleep';
 
+    // Sync story-area Home background (follows live HomeScreen.area() unless overridden in Settings)
+    const liveArea = (window.HomeScreen?.area ? HomeScreen.area() : document.body.dataset.area) || 'foothills';
+    document.body.dataset.v2Area = prefs.area || liveArea;
+
     // Sync Settings toggles with real live game state
     byId('v2LightSel').value = prefs.light || '';
+    byId('v2AreaSel').value = prefs.area || '';
     byId('v2AnimToggle').checked = prefs.animations !== false;
     document.body.dataset.anim = animationsOff() ? 'off' : 'on';
     if (window.HomeSounds?.on) byId('v2SetHomeSounds').checked = !!HomeSounds.on();
@@ -1044,6 +1063,12 @@
   // Settings controls
   byId('v2ClimateBtn').onclick = () => { weatherDlg.showModal(); syncHomeVisibility(); };
   byId('v2LightSel').onchange = e => { prefs.light = e.target.value; savePrefs(); relight(); };
+  byId('v2AreaSel').onchange = e => {
+    prefs.area = e.target.value;
+    savePrefs();
+    const liveArea = (window.HomeScreen?.area ? HomeScreen.area() : document.body.dataset.area) || 'foothills';
+    document.body.dataset.v2Area = prefs.area || liveArea;
+  };
   byId('v2AnimToggle').onchange = e => {
     prefs.animations = !!e.target.checked;
     savePrefs();

@@ -45,7 +45,7 @@ body:not(.playing):has(#today:not([hidden])) main{
   max-width:430px;
 }
 
-/* Continuous extended mountain scroll behind entire Home screen */
+/* Continuous extended mountain scroll & automatic story-area backgrounds behind Home screen */
 body:not(.playing) #today:not([hidden]){
   position:relative;
   isolation:isolate;
@@ -72,6 +72,35 @@ body:not(.playing) #today:not([hidden])::before{
     var(--v2-edge);
   background-blend-mode:normal,multiply,normal,normal;
   pointer-events:none;
+}
+/* Story-area Home backgrounds (peach, bamboo, lingtai, frost, palace, underworld) seamlessly follow story progress */
+body[data-v2-area=peach]{--v2-area-pic:url(art/home-scene-peach.webp);--v2-area-ground:#6b4a4a;--v2-area-deep:#4f3535;--v2-edge:#4f3535}
+body[data-v2-area=bamboo]{--v2-area-pic:url(art/home-scene-bamboo.webp);--v2-area-ground:#2f5344;--v2-area-deep:#223e32;--v2-edge:#223e32}
+body[data-v2-area=lingtai]{--v2-area-pic:url(art/home-scene-lingtai.webp);--v2-area-ground:#5a4f36;--v2-area-deep:#433a27;--v2-edge:#433a27}
+body[data-v2-area=frost]{--v2-area-pic:url(art/home-scene-frost.webp);--v2-area-ground:#43566a;--v2-area-deep:#314050;--v2-edge:#314050}
+body[data-v2-area=palace]{--v2-area-pic:url(art/home-scene-palace.webp);--v2-area-ground:#1f5a62;--v2-area-deep:#164248;--v2-edge:#164248}
+body[data-v2-area=underworld]{--v2-area-pic:url(art/home-scene-underworld.webp);--v2-area-ground:#45405a;--v2-area-deep:#322e44;--v2-edge:#322e44}
+
+body[data-v2-area]:not([data-v2-area=foothills]):not(.playing) #today:not([hidden])::before{
+  background:
+    linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) 310px, var(--v2-tone, #ffffff) 460px, var(--v2-tone, #ffffff) 100%),
+    linear-gradient(to bottom, transparent 355px, color-mix(in srgb, var(--v2-area-ground) 72%, transparent) 445px, var(--v2-area-ground) 515px, var(--v2-area-deep) 100%),
+    var(--v2-area-pic) center top/100% auto no-repeat,
+    var(--v2-area-ground);
+  background-blend-mode:multiply,normal,normal,normal;
+}
+body[data-v2-area]:not([data-v2-area=foothills]) #today #habits .vowLinks button{
+  color:#fff4d5;
+  text-shadow:0 1px 5px rgba(6,12,22,.82);
+}
+body[data-v2-area]:not([data-v2-area=foothills]) #v2NavVeil{
+  background:linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--v2-area-deep) 88%, transparent) 65%, var(--v2-area-deep) 100%);
+}
+body[data-light=sunrise]{
+  --v2-tone:#e2bfa2;
+  --v2-edge:#464833;
+  --v2-sky-top:#e8b5b8;
+  --v2-sky-mid:#ffd89b;
 }
 body[data-light=dusk]{
   --v2-tone:#b46c56;
@@ -231,21 +260,46 @@ body[data-light=night]{
 
 [data-light=night] #today #v2Hero{color:#fff4d5}
 [data-light=night] .v2-headband-glyph path{stroke:#edc27c}
+[data-light=sunrise] #today #v2Hero{color:#342014}
+[data-light=sunrise] .v2-headband-glyph path{stroke:#a65c22}
 [data-light=dusk] #today #v2Hero{color:#382314}
 body[data-light=day][data-weather=Thunderstorm] #today #v2Hero{color:#fff4d5}
 body[data-light=day][data-weather=Thunderstorm] .v2-headband-glyph path{stroke:#edc27c}
 body[data-light=day][data-weather=Thunderstorm] #today #v2Hero .v2-game-title{color:#e04e41;text-shadow:0 1px 6px rgba(8,14,22,.65)}
 body[data-light=day][data-weather=Rain] #today #v2Hero{color:#2b1b10}
 
-/* Dusk sun & Night painted transparent moon + stars */
+/* Sunrise dawn sun & golden mist, Dusk sun & Night painted transparent moon + stars */
+[data-light=sunrise] #v2Hero:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:radial-gradient(ellipse 85% 44% at 52% 38%, rgba(255,226,166,.38), rgba(255,192,150,.16) 45%, transparent 74%);
+}
+[data-light=sunrise] #v2Hero:after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:calc(34.5% + env(safe-area-inset-top, 0px) * 0.4);
+  transform:translateX(-50%);
+  width:42px;
+  height:42px;
+  background:radial-gradient(circle, #fff8dc 0%, #ffe6a3 65%, #ffcf7d 100%);
+  border-radius:50%;
+  box-shadow:0 0 38px 16px rgba(255,212,132,.72), 0 0 84px 34px rgba(255,168,128,.34);
+  z-index:0;
+  pointer-events:none;
+}
 [data-light=dusk] #v2Hero:after,
 [data-light=night] #v2Hero:after{
   content:"";
   position:absolute;
-  left:37%;
-  top:44%;
-  width:35px;
-  height:35px;
+  left:50%;
+  top:calc(37% + env(safe-area-inset-top, 0px) * 0.4);
+  transform:translateX(-50%);
+  width:36px;
+  height:36px;
   background:#ffebac;
   border-radius:50%;
   box-shadow:0 0 40px 14px #ffd6729c;
@@ -339,6 +393,10 @@ body[data-wet] #v2Hero:before{display:none}
   pointer-events:none;
   filter:drop-shadow(0 6px 10px rgba(14,22,12,.38));
   transition:filter .35s ease;
+}
+[data-light=sunrise] #v2PineTree,
+[data-light=sunrise] #v2StaticForm{
+  filter:sepia(.16) saturate(1.14) brightness(1.02) drop-shadow(0 6px 10px rgba(34,20,10,.30));
 }
 [data-light=dusk] #v2PineTree,
 [data-light=dusk] #v2StaticForm{
