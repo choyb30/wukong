@@ -309,15 +309,17 @@ const WukongForms=(()=>{
   ctx.restore()
   return true
  }
- // The second and third form's big pictures follow the story: 0 plain, 1 his master's name on the belt (after quest 8, he was told
+ // The big pictures of the second to fourth form follow the story: 0 plain, 1 his master's name on the belt (after quest 8, he was told
  // never to say it), 2 claw marks on his face (the Frost Wolf King beaten), 3 on his arm too (the scrap with the wolf).
  const look=()=>db.wolf?.won?(db.scenes?.includes('scrap')?3:2):window.Abilities&&Abilities.quests()>=8?1:0
- const own=[,'second','third']
+ const own=[,'second','third','fourth']
  const big=(form,at)=>own[form]?own[form]+'-'+(at??look()):names[form]
- const portrait=(form,at)=>'art/portrait-'+big(form,at)+'.webp'
+ // The fourth form always holds his staff in the big pictures (Hayden, 2026-12-27), whatever quest he is on. Only the talks (`talk`) show him without it, there is no room.
+ const talk=(form,at)=>'art/portrait-'+big(form,at)+'.webp'
+ const portrait=(form,at)=>form===3?'art/portrait-fourth-staff-'+(at??look())+'.webp':talk(form,at)
  const face=form=>'art/head-'+(own[form]?own[form]+(look()>1?'-scar':''):names[form])+'.webp'   // head and shoulders for the small round frames, from tools/make-heads.py
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
- return {pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,face,HEIGHT,packed,running,stepsTaken}
+ return {pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,talk,face,HEIGHT,packed,running,stepsTaken}
 })()
 window.WukongForms=WukongForms

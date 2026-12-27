@@ -1262,3 +1262,6 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 ## v165: Hayden's third Wukong, the Disciple (2026-12-26)
 - All 83 pictures of the third form repainted from Hayden's drawing: walk, run, hits, dodge, falling, staff. Big pictures with arms crossed, in the same four story looks as the second form. Old bronze-armour art is gone.
 - Fixed: the Today page always showed the second form with his master's name on the belt, whatever the story said (`[0,1,2,3,4].map(WukongForms.portrait)` passed the list number as the look).
+
+## v166: Hayden's fourth Wukong, the Warrior (2026-12-27)
+- All pictures of the fourth form repainted from Hayden's drawing (pose sheets by ChatGPT, evened out and cut by tools/fourth-wukong). Four story looks like forms 2 and 3. He holds the staff in every big picture; in fights he still gets it in quest 13. Old steel-armour art is gone.
