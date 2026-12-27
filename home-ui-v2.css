@@ -430,16 +430,16 @@ body[data-wet] #v2Hero:before{display:none}
 }
 body:has(.v2-book:not([hidden])) #v2Sky{display:none}
 
-/* Date Row (‹ History | Dec 27 | N Grace Scroll) */
+/* Date Row (‹ History | Dec 27 | N Grace Scroll) — aligned flush with XP bar, bamboo slats & Home pill bar */
 #today #v2DateRow{
   display:grid;
   grid-template-columns:1fr auto 1fr;
   align-items:center;
-  width:100%;
-  max-width:430px;
+  width:calc(100% - 44px) !important;
+  max-width:356px !important;
   box-sizing:border-box;
-  padding:2px 22px 6px;
-  margin:0 auto;
+  padding:2px 0 6px !important;
+  margin:0 auto !important;
   position:relative;
   background:none;
   border:0;

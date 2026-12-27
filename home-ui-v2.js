@@ -1235,3 +1235,128 @@
 
   window.WukongHomeUIv2 = { selectTab, syncLiveData, relight };
 })();
+
+// Home · manual Health log for browsers. The iOS shell supplies its own HealthKit UI.
+;(() => {
+  const vows = document.querySelector('#today #habits')
+  if (!vows || !/^https?:$/.test(location.protocol) || window.webkit?.messageHandlers?.vowHealth ||
+      document.getElementById('vowHomeHealth') || typeof key !== 'function') return
+
+  const storage = 'wukong.manualHealth.today'
+  const fields = [
+    ['steps', 'Steps', 999999],
+    ['kcal', 'Active kcal', 99999],
+    ['exercise', 'Workout minutes', 1440],
+    ['mind', 'Mindful minutes', 1440]
+  ]
+  const panel = document.createElement('div')
+  panel.id = 'vowHomeHealth'
+  panel.setAttribute('role','region')
+  panel.setAttribute('aria-label','Daily Health')
+  panel.innerHTML = `
+    <style>
+    #today #vowHomeHealth{box-sizing:border-box;position:relative;width:calc(100% - 44px);max-width:356px;margin:14px auto 6px;padding:0;color:#382314;font:500 14px/1 'Loadout Sans',system-ui,sans-serif;text-shadow:none;background:url(art/slat-rope0.webp) 7.5% top/6% 56px repeat-y,url(art/slat-rope1.webp) 92.5% top/6% 56px repeat-y,url(art/slat1.webp) center top/100% 56px repeat-y;filter:drop-shadow(0 3px 2px #1b130d42)}
+    #vowHomeHealth .vh-head,#vowHomeHealth .vh-stats,#vowHomeHealth .vh-goals{box-sizing:border-box;width:74%;margin:0 auto;height:56px;display:grid;align-items:center;text-align:center}
+    #vowHomeHealth .vh-head{grid-template-columns:1fr auto 1fr}
+    #vowHomeHealth .vh-head strong{font:400 clamp(17px,5.25vw,22px)/1 'Wukong Wei',Georgia,serif;color:inherit}
+    #vowHomeHealth .vh-head small{justify-self:start;color:inherit;font:500 clamp(11px,3.3vw,13px)/1 'Loadout Sans',system-ui,sans-serif}
+    #vowHomeHealth .vh-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #vowHomeHealth .vh-stats b{display:block;color:#28190c;font:400 clamp(16px,4.7vw,19px)/1.2 'Wukong Wei',Georgia,serif;white-space:nowrap}
+    #vowHomeHealth .vh-stats small{color:inherit;font:500 13px/1.2 'Loadout Sans',system-ui,sans-serif}
+    #vowHomeHealth .vh-goals{grid-template-columns:1fr 1fr;gap:6%;padding-bottom:3px}
+    #vowHomeHealth .vh-line{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-between;row-gap:5px;font:500 clamp(12px,3.6vw,14px)/1 'Loadout Sans',system-ui,sans-serif}
+    #vowHomeHealth .vh-line b{font:inherit;color:inherit}
+    #vowHomeHealth .vh-line i{grid-column:1/-1;grid-row:2;display:block;height:10px;background:#533d24;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%)}
+    #vowHomeHealth .vh-line i:after{content:"";display:block;margin:1px;height:8px;clip-path:inherit;background:linear-gradient(90deg,#396448,#678b58 var(--done,0%),#f5e4b9 var(--done,0%))}
+    #vowHomeHealth .vh-head small,#vowHomeHealth .vh-stats button small{letter-spacing:normal;white-space:nowrap}
+    @media(max-width:350px){#vowHomeHealth .vh-stats button small{font-size:12px}}
+    #vowHomeHealth .vh-head button,#vowHomeHealth .vh-stats button {
+      font:inherit;box-shadow:none;background:none;border:0;padding:0;margin:0;
+      width:100%;min-height:44px;color:#382314;border-radius:0
+    }
+    #vowHomeHealth .vh-head button{color:#90251a;font-weight:700;text-align:right}
+    #vowHomeHealth .vh-stats button+button{border-left:1px solid #663b1e65}
+    #vowHomeHealth .vh-stats button:active,#vowHomeHealth .vh-head button:active{opacity:.65}
+    #vowHomeHealth .vh-stats button small{display:block}
+    #vowHomeHealth .vh-goals{cursor:pointer}
+    #vhManualForm input{font-size:16px;width:35%;min-width:80px}
+    #vhManualForm label{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+    </style>
+    <div class="vh-head"><small>Manual</small><strong>Daily Health</strong>
+      <button type="button" aria-label="Edit daily activity">Edit</button>
+    </div>
+    <div class="vh-stats">
+      <button type="button"><b></b><small>Steps</small></button>
+      <button type="button" data-sleep><b></b><small>Sleep</small></button>
+      <button type="button"><b></b><small>Active kcal</small></button>
+    </div>
+    <div class="vh-goals">
+      <div class="vh-line">Workout<i></i><b></b></div>
+      <div class="vh-line">Mindful<i></i><b></b></div>
+    </div>`
+  vows.after(panel)
+
+  function read() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storage))
+      if (saved?.date === key()) return saved
+    } catch {}
+    return {}
+  }
+  function render() {
+    const data = read()
+    const number = n => Number.isInteger(n) ? n.toLocaleString() : '—'
+    const [steps, sleep, kcal] = panel.querySelectorAll('.vh-stats b')
+    steps.textContent = number(data.steps)
+    kcal.textContent = number(data.kcal)
+    const minutes = Math.round((db.days[key()]?.log?.[0] || 0) * 60)
+    sleep.textContent = minutes ? Math.floor(minutes/60)+'h '+minutes%60+'m' : '+ Log'
+    panel.querySelectorAll('.vh-line').forEach((row,i) => {
+      const value = i ? data.mind : data.exercise
+      const goal = i ? 10 : 30
+      row.querySelector('b').textContent = number(value)+'/'+goal+'m'
+      row.querySelector('i').style.setProperty('--done', Math.min(100,100*(value || 0)/goal)+'%')
+    })
+  }
+  function logActivity() {
+    const date = key(), data = read()
+    popup('<h2>Daily Health</h2><p>Manual entries stay in this browser for today. Tap Sleep separately to use your sleep log.</p>'+
+      '<form id="vhManualForm">'+fields.map(([name,label,max]) =>
+        '<label>'+label+'<input type="number" inputmode="numeric" min="0" max="'+max+'" step="1" name="'+name+'"></label>'
+      ).join('')+'<p role="alert"></p><button type="submit">Save activity</button></form>')
+    const form = document.getElementById('vhManualForm')
+    for (const [name] of fields) form.elements.namedItem(name).value = data[name] ?? ''
+    form.onsubmit = event => {
+      event.preventDefault()
+      const warning = form.querySelector('[role=alert]')
+      if (date !== key()) {
+        warning.textContent = 'The day changed. Close and reopen this log.'
+        return
+      }
+      const record = {date}
+      for (const [name] of fields) {
+        const input = form.elements.namedItem(name)
+        if (input.value !== '') record[name] = input.valueAsNumber
+      }
+      try {
+        if (Object.keys(record).length === 1) localStorage.removeItem(storage)
+        else localStorage.setItem(storage, JSON.stringify(record))
+      } catch {
+        warning.textContent = 'Unable to save. Check your browser storage.'
+        return
+      }
+      modal.close()
+      render()
+    }
+  }
+  panel.addEventListener('click', event => {
+    if (event.target.closest('[data-sleep]')) document.getElementById('v2SleepBtn')?.click()
+    else if (event.target.closest('button,.vh-goals')) logActivity()
+  })
+  modal.addEventListener('close', render)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render() })
+  window.addEventListener('storage', event => { if (event.key === storage) render() })
+  const sleepPill = document.getElementById('v2SleepPill')
+  if (sleepPill) new MutationObserver(render).observe(sleepPill, {childList:true})
+  render()
+})()
