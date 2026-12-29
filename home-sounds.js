@@ -21,7 +21,7 @@ const HomeSounds=(()=>{
  }
  const VARY={pitch:.035,loud:.15}        // no two knocks quite the same
  const SLAT_GAP=.09                      // seconds between two slats, however fast you scroll
- const LATE=.35                          // a phone that needs longer than this to wake its sound skips the knock
+ const LATE=1.2                          // allow waking iPhone audio hardware after unlock/resume
  const BAMBOO=/btn-bamboo|\/slat\d|home-mat/   // the pictures of bamboo; a new one must be added here
  let ctx=null,knocks={},slatAt=-9
  const counts={}
@@ -50,20 +50,30 @@ const HomeSounds=(()=>{
   }
  }
  // Phones only allow sound after a tap, so the scroll that unrolls as the app opens is silent.
+ function getSharedCtx(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null
+  if(window.__wvUiAudioCtx&&window.__wvUiAudioCtx.state!=='closed')return window.__wvUiAudioCtx
+  try{return window.__wvUiAudioCtx=new AC()}catch{return null}
+ }
  function wake(){
   if(!on())return
-  // Mix with music the phone is already playing instead of pausing it. While playing, the phone decides as before.
-  try{const s=navigator.audioSession,t=home()?'ambient':'auto';if(s&&s.type!==t)s.type=t}catch{}
+  // Keep playback active even if iOS silent switch is flipped; native AVAudioSession handles mixing with music.
+  try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback'}catch{}
   if(!home())return
-  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ctx=new AC();for(const k in KIND)knocks[k]=knock(ctx,k)}catch{return}}
+  if(!ctx||ctx.state==='closed'){
+   ctx=getSharedCtx();if(!ctx)return
+   knocks={};for(const k in KIND)knocks[k]=knock(ctx,k)
+  }
   if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{})
  }
  function play(name){
-  if(!on()||!home()||!ctx||document.hidden)return
+  if(!on()||!home()||document.hidden)return
+  if(!ctx||ctx.state==='closed')wake()
+  if(!ctx)return
   const go=()=>{counts[name]=(counts[name]||0)+1;write(ctx,name,ctx.currentTime)}
   if(ctx.state==='running')return go()
   const asked=performance.now()
-  ctx.resume().then(()=>{if(performance.now()-asked<LATE*1000)go()}).catch(()=>{})
+  ctx.resume().then(()=>{if(ctx.state==='running'&&performance.now()-asked<LATE*1000)go()}).catch(()=>{})
  }
  function slat(){const now=performance.now()/1000;if(now-slatAt<SLAT_GAP||ctx?.state!=='running')return;slatAt=now;play('slat')}
  const unroll=()=>{if(ctx?.state==='running')play('unroll')}
@@ -77,7 +87,12 @@ const HomeSounds=(()=>{
   if(e.target.type!=='checkbox'||!e.target.closest('#habits'))return
   wake();if(!e.target.checked)play('undo')                  // ticking is heard from playChime, with every other way to finish a vow
  },true)
- document.addEventListener('visibilitychange',()=>{if(ctx&&document.hidden)ctx.suspend().catch(()=>{})})
+ document.addEventListener('visibilitychange',()=>{
+  if(!ctx)return
+  if(document.hidden)ctx.suspend().catch(()=>{})
+  else if(on()&&home())ctx.resume().catch(()=>{})
+ })
+ window.addEventListener('pageshow',()=>{if(ctx&&on()&&home()&&ctx.state!=='running')ctx.resume().catch(()=>{})})
  function set(value){try{localStorage.wukongHomeSounds=value?'on':'off'}catch{};if(value){wake();play('tap')}}
  return {on,set,slat,unroll,write,LOUD,keep:()=>play('keep'),get state(){return {audio:ctx?.state||'none',counts:{...counts}}}}
 })()

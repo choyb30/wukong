@@ -456,26 +456,33 @@
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-      // Warm Chinese pentatonic interval (D5 -> A5, or D5 -> F#5 -> A5 -> D6 on full day)
-      const notes = isFullDay ? [587.33, 739.99, 880.0, 1174.66] : [587.33, 880.0];
-      notes.forEach((freq, i) => {
-        const at = now + i * 0.13;
-        for (const [pitch, loud, fade] of BELL) {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.frequency.value = freq * pitch;
-          gain.gain.setValueAtTime(0.0001, at);
-          gain.gain.exponentialRampToValueAtTime(BELL_LOUD * loud, at + 0.006);
-          gain.gain.exponentialRampToValueAtTime(0.0001, at + fade);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(at);
-          osc.stop(at + fade + 0.05);
-        }
-      });
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch {}
+      if (!audioCtx || audioCtx.state === 'closed') {
+        audioCtx = (window.__wvUiAudioCtx && window.__wvUiAudioCtx.state !== 'closed') ? window.__wvUiAudioCtx : (window.__wvUiAudioCtx = new AC());
+      }
+      const fire = () => {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        // Warm Chinese pentatonic interval (D5 -> A5, or D5 -> F#5 -> A5 -> D6 on full day)
+        const notes = isFullDay ? [587.33, 739.99, 880.0, 1174.66] : [587.33, 880.0];
+        notes.forEach((freq, i) => {
+          const at = now + i * 0.13;
+          for (const [pitch, loud, fade] of BELL) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.value = freq * pitch;
+            gain.gain.setValueAtTime(0.0001, at);
+            gain.gain.exponentialRampToValueAtTime(BELL_LOUD * loud, at + 0.006);
+            gain.gain.exponentialRampToValueAtTime(0.0001, at + fade);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(at);
+            osc.stop(at + fade + 0.05);
+          }
+        });
+      };
+      if (audioCtx.state === 'running') fire();
+      else audioCtx.resume().then(fire).catch(() => {});
     } catch {}
   }
 
