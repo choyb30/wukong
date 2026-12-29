@@ -430,16 +430,16 @@ body[data-wet] #v2Hero:before{display:none}
 }
 body:has(.v2-book:not([hidden])) #v2Sky{display:none}
 
-/* Date Row (‹ History | Dec 27 | N Grace Scroll) — aligned flush with XP bar, bamboo slats & Home pill bar */
+/* Date Row (‹ History | Dec 27 | N Grace Scroll) */
 #today #v2DateRow{
   display:grid;
   grid-template-columns:1fr auto 1fr;
   align-items:center;
-  width:calc(100% - 44px) !important;
-  max-width:356px !important;
+  width:100%;
+  max-width:430px;
   box-sizing:border-box;
-  padding:2px 0 6px !important;
-  margin:0 auto !important;
+  padding:2px 22px 6px;
+  margin:0 auto;
   position:relative;
   background:none;
   border:0;
@@ -1025,38 +1025,43 @@ body:has(.v2-book:not([hidden])){overflow:hidden}
 }
 .v2-book button.v2-eraseLink:hover{opacity:1}
 
-/* Wrapped Rucksack & Equipment Cards */
+/* Overhauled Satchel Hero Cards (Rucksack & Equipment) */
 .v2-pair-cards{
   display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:12px;
-  margin:0 0 14px;
+  grid-template-columns:1fr;
+  gap:14px;
+  margin:6px 0 20px;
 }
 .v2-pair-cards button{
   display:flex;
-  flex-direction:column;
+  flex-direction:row;
   align-items:center;
-  justify-content:center;
-  text-align:center;
-  padding:12px 8px 11px;
-  border-radius:16px;
-  border:1px solid rgba(136,90,52,.34);
-  background:rgba(255,250,236,.74);
-  box-shadow:0 2px 8px rgba(72,48,24,.06);
-  font:400 21px/1.15 'Wukong Wei',Georgia,serif;
+  justify-content:flex-start;
+  text-align:left;
+  width:100%;
+  box-sizing:border-box;
+  padding:16px 18px;
+  border-radius:18px;
+  border:1.5px solid rgba(136,90,52,.36);
+  background:linear-gradient(180deg,rgba(255,251,238,.9),rgba(244,228,195,.84));
+  box-shadow:0 4px 14px rgba(72,48,24,.09),inset 0 1px 0 rgba(255,253,245,.85);
   color:#352519;
-  min-height:0;
-  gap:2px;
+  min-height:112px;
+  gap:16px;
 }
-.v2-pair-cards button:active{transform:scale(.98)}
+.v2-pair-cards button:active{transform:scale(.985)}
 .v2-pair-cards .v2-pack{
-  display:block;width:80px;height:80px;
+  display:block;flex:0 0 82px;width:82px;height:82px;
   background:url(art/home-pack.webp) left/200% 100% no-repeat;
-  margin:0 auto 4px;
-  filter:drop-shadow(0 2px 3px rgba(51,32,15,.28));
+  margin:0;
+  filter:drop-shadow(0 3px 5px rgba(51,32,15,.28));
 }
 .v2-pair-cards button:nth-child(2) .v2-pack{background-position:right}
-.v2-pair-cards small{display:block;font:500 13.5px/1.2 'Loadout Sans',system-ui,sans-serif;color:#694d35}
+.v2-pair-cards .v2-bag-meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:1;min-width:0}
+.v2-pair-cards .v2-bag-meta strong{display:block;font:400 24px/1.1 'Wukong Wei',Georgia,serif;color:#352519;letter-spacing:.01em}
+.v2-pair-cards small{display:block;font:500 14px/1.25 'Loadout Sans',system-ui,sans-serif;color:#694d35}
+.v2-pair-cards .v2-bag-copper{display:inline-flex;align-items:center;margin-top:5px;padding:3px 10px;border-radius:999px;background:rgba(218,164,66,.22);border:1px solid rgba(151,101,36,.32);font:600 12.5px/1.2 'Loadout Sans',system-ui,sans-serif;font-style:normal;color:#6e4319}
+.v2-pair-cards .v2-row-chev{flex:none;width:20px;height:20px;color:#855c37;opacity:.8}
 
 /* Daily Rewards Rows */
 .v2-coin-badge{
@@ -1122,3 +1127,42 @@ dialog#v2Weather select{
 }
 dialog#v2Weather .v2-w-foot{display:flex;gap:10px;margin-top:10px}
 dialog#v2Weather .v2-w-foot button{flex:1;margin:0 !important}
+
+#today #v2GraceBtn>img{display:none!important}
+#today #v2GraceBtn>#v2GraceCount{padding-inline:11.5px}
+@media(max-width:375px){#today #v2GraceBtn>#v2GraceCount{padding-inline:10.5px}}
+
+#v2Journey[data-page=trail]{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:110px}
+#v2Journey[data-page=trail] #pilgrim{padding:0 0 14px;max-width:400px;margin:auto}
+#pilgrim .roadFrame{position:relative;isolation:isolate;aspect-ratio:400/460;overflow:hidden;border:0;outline:none;box-shadow:none;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+#pilgrim .terrain,#pilgrim .visions,#pilgrim .visions img{position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;border-radius:0}
+/* Watercolour trail */
+#pilgrim .terrain::before{content:"";position:absolute;inset:0;background:url(art/spirit-road/0.webp) center/100% 100% no-repeat;pointer-events:none}
+#pilgrim .terrain::before,#pilgrim .visions{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22920%22%20viewBox%3D%220%200%20400%20460%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22ink%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2211%22%20result%3D%22wash%22%2F%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.033%22%20numOctaves%3D%225%22%20seed%3D%2215%22%20result%3D%22grain%22%2F%3E%3CfeDisplacementMap%20in%3D%22wash%22%20in2%3D%22grain%22%20scale%3D%2249%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D%22linear%22%20slope%3D%221.18%22%20intercept%3D%22-.09%22%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22white%22%20filter%3D%22url%28%23ink%29%22%20d%3D%22M22%2080%20Q25%2030%2075%2029%20L174%2020%20Q245%2026%20311%2022%20Q386%2024%20378%2097%20L382%20222%20Q370%20301%20380%20375%20Q376%20442%20314%20433%20L221%20440%20L79%20434%20Q18%20439%2021%20387%20L16%20265%20L23%20167%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22920%22%20viewBox%3D%220%200%20400%20460%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22ink%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2211%22%20result%3D%22wash%22%2F%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.033%22%20numOctaves%3D%225%22%20seed%3D%2215%22%20result%3D%22grain%22%2F%3E%3CfeDisplacementMap%20in%3D%22wash%22%20in2%3D%22grain%22%20scale%3D%2249%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D%22linear%22%20slope%3D%221.18%22%20intercept%3D%22-.09%22%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cpath%20fill%3D%22white%22%20filter%3D%22url%28%23ink%29%22%20d%3D%22M22%2080%20Q25%2030%2075%2029%20L174%2020%20Q245%2026%20311%2022%20Q386%2024%20378%2097%20L382%20222%20Q370%20301%20380%20375%20Q376%20442%20314%20433%20L221%20440%20L79%20434%20Q18%20439%2021%20387%20L16%20265%20L23%20167%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat}
+#pilgrim .visions{pointer-events:none;z-index:4}
+#pilgrim .visions img{opacity:0;transition:opacity .48s ease;object-fit:fill}
+#pilgrim .roadPin{position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid #843621;background:#e9c880;overflow:hidden;box-shadow:0 0 0 1px #ffe5a5,0 2px 4px #29190588}
+#pilgrim .roadPin img{display:block;width:100%;height:100%;margin:0;object-fit:cover}
+#pilgrim .distance{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+#pilgrim .distance b{font:bold 19px Georgia;color:#294433}
+#pilgrim h2{margin:2px 0!important;font:400 30px/1.2 var(--hs-title)!important}
+#pilgrim .pilsheet{margin-top:12px;padding:12px 8px}
+#pilgrim .pilsheet button{margin-top:7px}
+#pilgrim .pilsheet button[data-leave],#pilgrim .pilsheet button[data-game]{background:none;border:1px solid #8e7654;color:#53311b}
+#pilgrim .weekRows{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:2px;margin:14px 0;font-variant-numeric:tabular-nums}
+#pilgrim .weekRows>div{font-size:clamp(10px,3.05vw,13px)!important;width:auto!important;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#pilgrim .visions img{transition:none}}
+
+/* WV_GAME_LIGHT_1 */
+body[data-light]:not(.playing) #game:not([hidden]) #panel:not([hidden]):has(#idleSpace){
+ background:
+ linear-gradient(to bottom,var(--v2-sky-top,#fff),var(--v2-sky-mid,#fff) calc(310px + var(--v2-top-pad,0px)),var(--v2-tone,#fff) calc(460px + var(--v2-top-pad,0px))),
+ linear-gradient(rgb(var(--hs-deep)/.6),transparent calc(var(--hs-top,0px) + 18px)),
+ linear-gradient(rgb(var(--hs-haze)/.48),transparent 41%,rgb(var(--hs-deep)/.12) 55%,rgb(var(--hs-deep)/.63) 80%,rgb(var(--hs-deep)/.48)),
+ var(--hs-pic) var(--hs-x,50%) center/cover no-repeat,url(art/home-ui/mountain_extended.jpg) center/cover no-repeat!important;
+ background-blend-mode:multiply,normal,normal,normal,normal!important
+}
+body[data-light=night]:not(.playing) #game #panel:has(#idleSpace) .homeTitle,
+body[data-light=night]:not(.playing) #game #panel:has(#idleSpace) .homeTitle h2{
+ color:#fff4d5!important;text-shadow:0 2px 6px #081525!important
+}
