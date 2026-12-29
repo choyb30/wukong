@@ -142,7 +142,7 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | habits-first-w25-addon.js | 344 | Vow list and New Vow sheet |
 | today-feedback.js, profile-button-addon.js | 877, 252 | Check-off effects, 30-day scroll; profile button |
 | ravine-tutorial.js | 760 | Misty Ravine tutorial: map, steps, fights, art loading |
-| home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 3577, 1733, 319 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js |
+| home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 3599, 1735, 319 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js |
 | browser-activity.js | 130 | Steps, workouts and sleep typed in by hand on the website (the iPhone app reads them itself) |
 | app-shell.js | 26 | For the iPhone app only; it stops at once on the website |
 | intro-art/intro.js | 104 | One picture card the first time Home, Game and Spirit Road open. Never over a running game, not for people who already play |
