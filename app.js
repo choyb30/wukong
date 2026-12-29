@@ -21,9 +21,10 @@ const WVHealthPower=(()=>{
  })
  return {workout:()=>exercise&&live(),rested:()=>sleep&&live()}
 })()
-// Focus rewards. Browser copy with local QuietFocus sessions. Historical awards travel with saves.
+// Focus rewards, the same on the website and in the iPhone app ('capacitor:'). Sessions are started by quiet-focus.js on
+// the website and by the app's own companion.js on the iPhone. Historical awards travel with saves.
 const VowFocus = (() => {
- const store='vow.focus.v1', native=['https:','http:'].includes(location.protocol)
+ const store='vow.focus.v1', native=['https:','http:','capacitor:'].includes(location.protocol)
  const tier=m=>[m,m>=25?15:0,0,0]
  let state={},notice='',until=0
  try{if(native)state=JSON.parse(localStorage.getItem(store))||{}}catch{}
