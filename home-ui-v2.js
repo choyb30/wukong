@@ -836,6 +836,14 @@
         snug: 'art/home-ui/awakening-headband-snug.mp4',
         tight: 'art/home-ui/awakening-headband-tight.mp4'
       },
+      1: {
+        morning: 'art/home-ui/wanderer-morning.mp4',
+        arvo: 'art/home-ui/wanderer.mp4',
+        night: 'art/home-ui/wanderer-night.mp4',
+        easing: 'art/home-ui/wanderer-headband-easing.mp4',
+        snug: 'art/home-ui/wanderer-headband-snug.mp4',
+        tight: 'art/home-ui/wanderer-headband-tight.mp4'
+      },
       // This film shows the Warrior (jade armour, staff), whatever its file name says. Forms without a film show their painting.
       3: { morning: 'art/home-ui/disciple.mp4', arvo: 'art/home-ui/disciple.mp4', night: 'art/home-ui/disciple.mp4' }
     };
@@ -843,8 +851,14 @@
     let currentBand = 'rest', prevLiveBand = '', reliefTimer = null, inRelief = false;
 
 
-    // Living Wukong 1
-    const living = {sleep:'art/home-ui/living-sleep.mp4',staff:'art/home-ui/living-staff.mp4',yawn:'art/home-ui/living-yawn.mp4'};
+    // Living Wukong 1 (Awakening & Wanderer)
+    const LIVING = {
+      0: { sleep: 'art/home-ui/living-sleep.mp4', staff: 'art/home-ui/living-staff.mp4', yawn: 'art/home-ui/living-yawn.mp4' },
+      1: { sleep: 'art/home-ui/wanderer-living-sleep.mp4', staff: 'art/home-ui/wanderer-living-staff.mp4', yawn: 'art/home-ui/wanderer-living-yawn.mp4' }
+    };
+    const livingFor = evo => LIVING[evo] || null;
+    const isAnyLivingSrc = src => !!src && Object.values(LIVING).some(m => Object.values(m).includes(src));
+    const isOneShotLiving = src => !!src && Object.values(LIVING).some(m => src === m.staff || src === m.yawn);
     const failedLiving = new Set();
     let action='', healthDay='', workout=false, tired=false;
     let staffDue=Infinity, yawnDue=Infinity;
@@ -853,9 +867,11 @@
       const hour=new Date().getHours();
       return hour>=22 || hour<5;
     }
-    function livingSource(){
-      if (nightNow() && !failedLiving.has(living.sleep)) return living.sleep;
-      if (!nightNow() && action && healthDay===new Date().toDateString()) return living[action];
+    function livingSource(evo){
+      const liv = livingFor(evo);
+      if (!liv) return '';
+      if (nightNow() && !failedLiving.has(liv.sleep)) return liv.sleep;
+      if (!nightNow() && action && healthDay===new Date().toDateString() && !failedLiving.has(liv[action])) return liv[action];
       return '';
     }
     function updateLiving(){
@@ -863,20 +879,22 @@
         workout=tired=false;
         staffDue=yawnDue=Infinity;
       }
-      if (currentEvo!==0) { action=''; return; }
+      const liv = livingFor(currentEvo);
+      if (!liv) { action=''; return; }
       if (nightNow() || (action==='staff' && !workout) || (action==='yawn' && !tired)) action='';
       if (document.hidden || !isHomeVisible() || animationsOff()) return;
       if (!nightNow() && !action && !inRelief) {
         const now=Date.now();
         if (Math.min(staffDue,yawnDue)<=now) action=staffDue<=yawnDue?'staff':'yawn';
       }
-      if (resolveClip(0)!==loadedSrc) setEvolution(0);
+      if (resolveClip(currentEvo)!==loadedSrc) setEvolution(currentEvo);
     }
     function livingPower({detail}){
       const data=detail || {};
       const day=new Date().toDateString();
-      const exercise=Number(data.exercise)>=30 && !failedLiving.has(living.staff);
-      const sleepy=Number(data.sleep)>0 && Number(data.sleep)<360 && !failedLiving.has(living.yawn);
+      const liv = livingFor(currentEvo) || LIVING[0];
+      const exercise=Number(data.exercise)>=30 && !failedLiving.has(liv.staff);
+      const sleepy=Number(data.sleep)>0 && Number(data.sleep)<360 && !failedLiving.has(liv.yawn);
       if (!exercise) staffDue=Infinity;
       else if (!workout || day!==healthDay) staffDue=later(45);
       if (!sleepy) yawnDue=Infinity;
@@ -885,17 +903,18 @@
       updateLiving();
     }
     function finishLiving(){
-      if (!action || loadedSrc!==living[action]) return;
+      const liv = livingFor(currentEvo);
+      if (!liv || !action || loadedSrc!==liv[action]) return;
       if (action==='staff') staffDue=workout?later(45):Infinity;
       else yawnDue=tired?later(60):Infinity;
       action='';
-      if (currentEvo===0) setEvolution(0);
+      setEvolution(currentEvo);
     }
     function resolveClip(evoIndex) {
       const entry = CLIPS[evoIndex];
       if (!entry) return null;
-      if (evoIndex === 0) {
-        const special=livingSource();
+      if (evoIndex === 0 || evoIndex === 1) {
+        const special=livingSource(evoIndex);
         if (special) return special;
         if (currentBand === 'tight') return entry.tight;
         if (currentBand === 'snug') return entry.snug;
@@ -1028,7 +1047,9 @@
     let currentEvo = -1, loadedSrc = '', rvfcId = null, rafId = null;
 
     function isNightSleepClip() {
-      return loadedSrc===living.sleep || (currentEvo === 0 && currentTimeSlot === 'night' && loadedSrc === CLIPS[0].night);
+      const liv = livingFor(currentEvo);
+      const entry = CLIPS[currentEvo];
+      return (liv && loadedSrc === liv.sleep) || ((currentEvo === 0 || currentEvo === 1) && currentTimeSlot === 'night' && entry && loadedSrc === entry.night);
     }
     function clearSleepBuffer() {
       if (gl && sleepTexes.length) sleepTexes.forEach(t => gl.deleteTexture(t));
@@ -1172,9 +1193,9 @@
         syncPlayback();
         return;
       }
-      if (evo!==0) action='';
+      if (!livingFor(evo)) action='';
       currentEvo = evo;
-      stageEl.dataset.form = evo === 0 ? 'awakening' : CLIPS[evo] ? 'disciple' : 'other';
+      stageEl.dataset.form = evo === 0 ? 'awakening' : evo === 1 ? 'wanderer' : CLIPS[evo] ? 'disciple' : 'other';
       cancelLoop();
       keyCalibrated = false;
       clearSleepBuffer();
@@ -1187,9 +1208,9 @@
         showStaticFallback(evo);
         return;
       }
-      const keepFrame = !canvas.hidden && (Object.values(living).includes(loadedSrc) || Object.values(living).includes(nextSrc));
+      const keepFrame = !canvas.hidden && (isAnyLivingSrc(loadedSrc) || isAnyLivingSrc(nextSrc));
       loadedSrc = nextSrc;
-      v.loop = nextSrc!==living.staff && nextSrc!==living.yawn;
+      v.loop = !isOneShotLiving(nextSrc);
       if (!keepFrame) showStaticFallback(evo);
       v.src = nextSrc;
       v.load();
@@ -1209,12 +1230,13 @@
     setInterval(updateLiving,1000);
     v.onended = finishLiving;
     v.onerror = () => {
-      if (currentEvo===0 && Object.values(living).includes(loadedSrc)) {
+      const liv = livingFor(currentEvo);
+      if (liv && Object.values(liv).includes(loadedSrc)) {
         failedLiving.add(loadedSrc);
-        if (loadedSrc===living.staff) { workout=false; staffDue=Infinity; }
-        if (loadedSrc===living.yawn) { tired=false; yawnDue=Infinity; }
+        if (loadedSrc===liv.staff) { workout=false; staffDue=Infinity; }
+        if (loadedSrc===liv.yawn) { tired=false; yawnDue=Infinity; }
         action='';
-        setEvolution(0);
+        setEvolution(currentEvo);
         return;
       }
       cancelLoop();

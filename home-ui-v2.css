@@ -392,7 +392,8 @@ body[data-wet] #v2Hero:before{display:none}
   z-index:2;
   pointer-events:none;
 }
-.v2-stage.whole-tree[data-form=awakening]{
+.v2-stage.whole-tree[data-form=awakening],
+.v2-stage.whole-tree[data-form=wanderer]{
   --v2-movie-left:-13.5%;
   --v2-movie-bottom:1.5%;
   --v2-movie-width:113%;
@@ -1017,6 +1018,7 @@ body[data-weather=Thunderstorm] .v2-qi-svg .qi-tip{fill:#d9c496}
   padding:10px 4px 4px;
   gap:6px 18px;
 }
+#today #habits .vowLinks [data-hf="list"]{display:none!important}
 #today #habits .vowLinks button{
   min-width:56px;
   gap:3px;
