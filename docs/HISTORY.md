@@ -1281,3 +1281,6 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 - app-shell.js now stops at once on the website: it told the game it was always online, which breaks playing offline.
 - The new intro cards no longer open over a running game or for people who already play.
 - UI files (home-ui-v2, home-screen, quiet-focus) belong to Antigravity now; Claude does gameplay.
+
+## v175: one game for the website and the iPhone app (2026-12-29)
+- Hayden's app had its own older copy of the game. Both now use `main`: `VowFocus` also runs under 'capacitor:', and quiet-focus.js leaves Focus to the app's companion.js there. Rules in AGENTS.md, "One game, two places".
