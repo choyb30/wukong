@@ -1271,3 +1271,6 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 - Older saves keep their form (`db.form`, worked out once with `OLD_LEVELS`); their bar then starts at 0.
 - He stays small for longer and so has 2 to 4 attack less on map 1: `typicalHit` follows the new pace and enemy health in CAMP_SCALING and STAGE_SCALING is about 5 to 9% lower. Hits needed per quest are the same as in v171.
 - The profile's bar shows the next evolution instead of the next title.
+
+## v173: the real Wanderer on the Home screen (2026-12-29)
+- The new Home (home-ui-v2.js, `CLIPS`) showed the armoured Warrior film for the second form. The Wanderer now shows his own painting; the film plays for the Warrior.
