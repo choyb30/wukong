@@ -156,7 +156,6 @@ body[data-light=night]{
 #today #v2Hero{
   display:block;
   position:relative;
-  isolation:isolate;
   width:100%;
   max-width:430px;
   height:calc(392px + var(--v2-top-pad));
@@ -662,7 +661,7 @@ body[data-wet] #v2SunGlint{opacity:.22}
 #v2FgCanopy{
   top:calc(126px + var(--v2-top-pad));
   height:142px;
-  z-index:5;
+  z-index:3;
   background:url(art/home-ui/fg-canopy.png) center top/100% auto no-repeat;
   transform:translate3d(calc(var(--mx,0) * 14px), calc(var(--my,0) * 8px), 0) scale(1.09);
   opacity:.92;
@@ -670,7 +669,7 @@ body[data-wet] #v2SunGlint{opacity:.22}
 #v2FgFerns{
   bottom:0;
   height:175px;
-  z-index:5;
+  z-index:3;
   background:url(art/home-ui/fg-ferns.png) center bottom/100% auto no-repeat;
   transform:translate3d(calc(var(--mx,0) * 16px), calc(var(--my,0) * 8px), 0) scale(1.10);
   opacity:.82;
