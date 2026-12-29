@@ -804,7 +804,8 @@
         snug: 'art/home-ui/awakening-headband-snug.mp4',
         tight: 'art/home-ui/awakening-headband-tight.mp4'
       },
-      1: { morning: 'art/home-ui/disciple.mp4', arvo: 'art/home-ui/disciple.mp4', night: 'art/home-ui/disciple.mp4' }
+      // This film shows the Warrior (jade armour, staff), whatever its file name says. Forms without a film show their painting.
+      3: { morning: 'art/home-ui/disciple.mp4', arvo: 'art/home-ui/disciple.mp4', night: 'art/home-ui/disciple.mp4' }
     };
 
     let currentBand = 'rest', prevLiveBand = '', reliefTimer = null, inRelief = false;
@@ -1141,7 +1142,7 @@
       }
       if (evo!==0) action='';
       currentEvo = evo;
-      stageEl.dataset.form = evo === 0 ? 'awakening' : evo === 1 ? 'disciple' : 'other';
+      stageEl.dataset.form = evo === 0 ? 'awakening' : CLIPS[evo] ? 'disciple' : 'other';
       cancelLoop();
       keyCalibrated = false;
       clearSleepBuffer();
