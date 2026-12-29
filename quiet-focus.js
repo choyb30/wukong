@@ -2,7 +2,7 @@
  // WV_QUIET_1 — Unified 1-button Mountain Focus (keep screen dim OR lock phone freely)
  const ios=location.protocol==='capacitor:' && location.hostname==='localhost'
  const bridge=ios && window.webkit?.messageHandlers?.vowCompanion
- if(ios&&!bridge)return
+ if(ios)return   // the iPhone app brings its own Focus screen (App/companion.js)
  function mount(){
    const home=document.querySelector('#today #habits')
    if(window.wvQuietMounted)return
