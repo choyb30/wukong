@@ -55,10 +55,10 @@
 #wukongGuide .wgList{order:2;position:relative;flex:none;display:grid;margin:18px -11px 0}
 #wukongGuide .wgHero~.wgList{margin-top:10px}
 #wukongGuide .wgList::after{content:"";height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/slat-roll.webp) 0 0/100% 400% no-repeat}
-#wukongGuide .wgRow{position:relative;display:flex;align-items:center;width:100%;min-height:var(--og-slat);padding:5px calc(12.5% + 62px) 5px calc(9.2% + 17px);border-radius:0;background:url(art/slat0.webp) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
-#wukongGuide .wgRow:nth-child(4n+2){background-image:url(art/slat1.webp)}
-#wukongGuide .wgRow:nth-child(4n+3){background-image:url(art/slat2.webp)}
-#wukongGuide .wgRow:nth-child(4n){background-image:url(art/slat3.webp)}
+#wukongGuide .wgRow{position:relative;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:var(--og-slat);padding:12px calc(12.5% + 44px) 12px calc(9.2% + 17px);border-radius:0;background:url(art/slat0.png) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
+#wukongGuide .wgRow:nth-child(4n+2){background-image:url(art/slat1.png)}
+#wukongGuide .wgRow:nth-child(4n+3){background-image:url(art/slat2.png)}
+#wukongGuide .wgRow:nth-child(4n){background-image:url(art/slat3.png)}
 #wukongGuide .wgRow:nth-child(5n+2){--seal:url(art/home-seal1.webp);--turn:5deg}
 #wukongGuide .wgRow:nth-child(5n+3){--seal:url(art/home-seal2.webp);--turn:-3deg}
 #wukongGuide .wgRow:nth-child(5n+4){--seal:url(art/home-seal3.webp);--turn:10deg}
@@ -70,8 +70,8 @@
 #wukongGuide .wgRow:nth-child(2n)::after{background-image:url(art/slat-rope2.webp)}
 #wukongGuide .wgRow:first-child::before{background-image:url(art/slat-bow0.webp)}
 #wukongGuide .wgRow:first-child::after{background-image:url(art/slat-bow1.webp)}
-#wukongGuide .wgRow i{position:absolute;right:calc(12.5% + 9px);top:50%;width:50px;height:50px;margin-top:-25px;background:var(--seal) center/contain no-repeat;transform:rotate(var(--turn));opacity:0}
-#wukongGuide .wgRow[data-pick] i{width:62px;height:56px;margin-top:-30px;background:url(art/opening-tick.webp) center/contain no-repeat;transform:none}   /* picked: a brush tick. The seal is only for done */
+#wukongGuide .wgRow i{position:absolute;right:calc(12.5% + 10px);top:50%;width:26px;height:26px;margin-top:-13px;background:var(--seal) center/contain no-repeat;transform:rotate(var(--turn));opacity:0}
+#wukongGuide .wgRow[data-pick] i{width:30px;height:26px;margin-top:-13px;background:url(art/opening-tick.webp) center/contain no-repeat;transform:none}   /* picked: a brush tick. The seal is only for done */
 #wukongGuide .wgRow[data-pick][aria-pressed=true] i{opacity:1;animation:wgTick .28s ease-out}
 @keyframes wgTick{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 #wukongGuide .wgRow[data-tick][aria-pressed=true] i{opacity:1;animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
