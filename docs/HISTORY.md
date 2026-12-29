@@ -1289,3 +1289,6 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 
 ## v175: one game for the website and the iPhone app (2026-12-29)
 - Hayden's app had its own older copy of the game. Both now use `main`: `VowFocus` also runs under 'capacitor:', and quiet-focus.js leaves Focus to the app's companion.js there. Rules in AGENTS.md, "One game, two places".
+
+## v178 · Mist no longer hides fighters (2026-12-29)
+The painted mist wall used to be drawn over everybody, so Wukong and enemies vanished at the edge of the ring (he may walk to .92 of it, the mist is solid from about .9). `paint` in app.js now draws `ArenaMist` right after the ground, before warnings and fighters. The walking limit and the fights are unchanged.
