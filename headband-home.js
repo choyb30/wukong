@@ -30,9 +30,9 @@ const HeadbandHome=(()=>{
   return {
    loose:['Headband loose','+'+pct(h.atkMult)+'% attack · '+pct(h.dmgTakenMult)+'% less damage taken'],
    rest:['Headband at rest','Keep one vow today for +'+pct(WukongHabitProgression.HEADBAND.LOOSE_ATTACK)+'% attack'],
-   snug:['Headband snug','Bonus lost · no penalty yet'],
+      snug: ['Restless', 'Keep one vow to restore your bonus'],
    easing:['Headband easing','Penalty gone · finish today’s vows'],
-   tight:['Headband tight · '+h.missed+' days missed','Enemies hit '+pct(h.dmgTakenMult)+'% harder']
+      tight: ['Headband tight', '+20% damage taken · '+(h.done||0)+' / '+(h.target||1)+' vows to clear']
   }[h.band]
  }
  // Called by draw() each time the Today card is rebuilt.

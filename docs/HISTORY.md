@@ -1274,3 +1274,10 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 
 ## v173: the real Wanderer on the Home screen (2026-12-29)
 - The new Home (home-ui-v2.js, `CLIPS`) showed the armoured Warrior film for the second form. The Wanderer now shows his own painting; the film plays for the Warrior.
+
+## v174: the missing half of the new Home (2026-12-29)
+- From Hayden's Wukong-QuietFocus-Browser-Update.zip, merged file by file onto v173: app-shell.js, browser-activity.js, intro-art/, art/spirit-road/1 to 4, and the code behind Focus, Spirit Road XP and the workout and sleep bonus (`VowFocus`, `WVHealthPower`, `wvRoadReward` at the top of app.js).
+- The headband follows the zip, which the new Home's words already described: one missed day = 20% more damage taken until half of today's vows are kept (was two days, 30 to 50%, until one vow).
+- app-shell.js now stops at once on the website: it told the game it was always online, which breaks playing offline.
+- The new intro cards no longer open over a running game or for people who already play.
+- UI files (home-ui-v2, home-screen, quiet-focus) belong to Antigravity now; Claude does gameplay.

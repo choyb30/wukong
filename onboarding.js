@@ -175,7 +175,7 @@
   function paintTicks() {
     const won = picks.some(p => isDone(p.title)), pct = n => Math.round((n - 1) * 100)
     root.querySelector('.wgSay').innerHTML = won
-      ? `<p class="wgGain">+${pct(WukongHabitProgression.HEADBAND.LOOSE_ATTACK)}% attack today</p><p class="wgSub">Loose headband: he hits harder and takes less damage. Miss two days and it squeezes tight.</p>`
+      ? `<p class="wgGain">+${pct(WukongHabitProgression.HEADBAND.LOOSE_ATTACK)}% attack today</p><p class="wgSub">Loose headband: he hits harder and takes less damage. Miss a day and it squeezes tight.</p>`
       : `<h2 tabindex="-1">Done one today?</h2><p class="wgSub">Tick it to loosen his headband. When it’s loose, he fights better.</p>`
     for (const b of root.querySelectorAll('.wgRow')) b.setAttribute('aria-pressed', isDone(b.dataset.tick))
     root.querySelector('.wgFoot').innerHTML = demo

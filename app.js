@@ -1,3 +1,133 @@
+// WV_MOUNTAIN_TRIO_2
+let wvSavedRoad
+window.addEventListener('wv:roadAward',()=>{wvSavedRoad=undefined})
+window.addEventListener('storage',()=>{wvSavedRoad=undefined})
+function wvRoadReward(today){
+ try{
+   const r=wvSavedRoad??=(JSON.parse(localStorage.getItem('vow.pilgrimage.1'))?.road||{})
+   const n=today?(r?.qiDay===key()?r.qi:0):r?.xp
+   return Number.isSafeInteger(n)&&n>0?n:0
+ }catch{return 0}
+}
+// WV_HEALTH_POWER_1
+const WVHealthPower=(()=>{
+ let date='',exercise=false,sleep=false
+ function live(){return date===new Date().toDateString()}
+ window.addEventListener('vow:dailyPower',({detail:v})=>{
+  date=new Date().toDateString()
+  exercise=Number.isFinite(v?.exercise)&&v.exercise>=30
+  sleep=Number.isFinite(v?.sleep)&&v.sleep>=420
+  window.dispatchEvent(new Event('vow:powerChanged'))
+ })
+ return {workout:()=>exercise&&live(),rested:()=>sleep&&live()}
+})()
+// Focus rewards. Browser copy with local QuietFocus sessions. Historical awards travel with saves.
+const VowFocus = (() => {
+ const store='vow.focus.v1', native=['https:','http:'].includes(location.protocol)
+ const tier=m=>[m,m>=25?15:0,0,0]
+ let state={},notice='',until=0
+ try{if(native)state=JSON.parse(localStorage.getItem(store))||{}}catch{}
+ function save(){try{localStorage.setItem(store,JSON.stringify(state))}catch{console.warn('Focus storage unavailable')}}
+ function announce(text,type){
+   notice=text;until=Date.now()+4300
+   window.dispatchEvent(new CustomEvent('wukong:focus-'+type,{detail:{...state}}))
+   paint()
+ }
+ function settle(){
+   const now=Date.now()
+   if(state.end && now>=state.end){
+     const end=state.end, qualifies=state.minutes>=25 && state.verified===true
+     delete state.end;delete state.verified
+     if(qualifies){
+       const midnight=new Date(end);midnight.setHours(24,0,0,0)
+       delete state.broken
+       Object.assign(state,{balanced:true,rate:15,power:0,expires:midnight.getTime()})
+     }
+     save()
+     announce(qualifies&&state.expires>now?'Enlightened Mind · +15% XP & Qi until midnight':'Session complete','completed')
+   }
+   if(state.broken && state.broken!==key()){
+     delete state.broken;save();announce('The Golden Band loosens · New day','reset')
+   }
+   return state
+ }
+ function start(minutes,end,verified=true){
+   state.verified=verified
+   state.minutes=minutes;state.end=end;save();settle()
+ }
+ function stop(at){
+   if(!state.end)return
+   if(at>=state.end){settle();return}
+   state={minutes:state.minutes,broken:key()};save()
+   announce('Vow broken · Golden Band tightened','broken')
+ }
+ function rate(){
+   settle()
+   return state.broken?-20:state.expires>Date.now()&&state.balanced&&state.rate===15?15:0
+ }
+ function combat(direction){return direction===1&&WVHealthPower.workout()?1.15:1}
+ function award(n){return Math.round(n*(100+rate())/100)}
+ function paidCheck(d,kind){
+   const r=rate();if(!r)return 10
+   const raw=10*r+(Number.isInteger(d[kind])&&Math.abs(d[kind])<=50?d[kind]:0)
+   const extra=Math.round(raw/100)
+   d[kind]=raw-extra*100
+   return 10+extra
+ }
+ function value(d,name){return d.focusChecks?.find(x=>x[0]===name)?.[1]??10}
+ function earned(d){return d.done.reduce((s,name)=>s+value(d,name),0)}
+ function check(d,name){
+   if(!native&&!d.focusChecks)return
+   if(!d.focusChecks?.some(x=>x[0]===name)){
+     const paid=paidCheck(d,"focusXpFraction")
+     ;(d.focusChecks??=[]).push([name,paid])
+   }
+ }
+ function paint(){
+   const anchor=document.getElementById('v2BandBuffs')
+   if(!anchor)return
+   let tag=document.getElementById('focusBandMark')
+   if(!tag){
+     tag=document.createElement('div');tag.id='focusBandMark'
+     tag.style.cssText="width:fit-content;max-width:96%;margin:4px auto 0;padding:4px 12px;color:#fff1ca;font:600 13px/1.25 'Loadout Sans',system-ui;clip-path:polygon(2% 0,100% 3%,98% 96%,0 100%);text-shadow:0 1px 2px #23190e"
+     anchor.after(tag)
+   }
+   const r=rate(), mins=Math.max(0,Math.ceil((state.expires-Date.now())/60000))
+   const text=Date.now()<until?notice:r<0?'Tightened Band · −20% XP & Qi':r>0?'Enlightened · +'+r+'% XP & Qi · '+mins+'m':''
+   tag.hidden=!text
+   if(tag.textContent!==text)tag.textContent=text
+   tag.style.background=r<0?'#8e3026ed':'#224e39ed'
+   const art=document.getElementById('v2Stage')
+   art?.classList.toggle('focusJade',r>0)
+ }
+ if(native){
+   const style=document.createElement('style')
+   style.textContent='#today #v2Stage.focusJade :is(#v2Movie,#v2StaticForm){filter:drop-shadow(0 0 5px #e8c76280) drop-shadow(0 0 9px #76d7a561)}'
+   document.head.append(style)
+   setInterval(()=>{if(!document.hidden){settle();paint()}},1000)
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden){settle();paint()}})
+ }
+ // WV_QUIET_1. No auto-completion while waiting for a native verdict.
+ function quietResult(s){
+   if(!native || !s.id || state.quietId===s.id || s.seconds===15)return
+   const date=new Date(Math.round(s.resultAt*1000))
+   const stamp=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
+   const minutes=s.seconds/60
+   if(s.phase==='broken'){
+     if(stamp!==key())return
+     state={minutes,broken:stamp,quietId:s.id,cleared:state.cleared}
+     save()
+     announce('Vow broken · Golden Band tightened','broken')
+   }else if(s.phase==='complete'){
+     if(minutes>=25)state.cleared=stamp
+     state.quietId=s.id
+     start(minutes,Math.floor(s.focusEndTime*1000),true)
+   }
+ }
+ function quietClear(today){return native && state.cleared===today}
+ return {quietResult,quietClear,tier,settle,start,stop,rate,award,earned,check,combat,paint,paidCheck}
+})()
+
 const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Wanderer','Disciple','Warrior','Monkey King'],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)']
 // Save format. Version 2 adds a version number and backup reminder fields.
 // Older saves (no version) load unchanged apart from filling in missing fields.
@@ -132,8 +262,10 @@ function migrate(x){
  for(const k of Object.keys(x.days)){
   const d=x.days[k]
   if(!d||typeof d!=='object'||Array.isArray(d)){delete x.days[k];continue}
+  if(d.focusChecks!==undefined)d.focusChecks=Array.isArray(d.focusChecks)?d.focusChecks.filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&Number.isInteger(v[1])&&v[1]>=8&&v[1]<=14):[]
   d.done=words(d.done);d.log=five(d.log,[0,0,0,0,0]);d.goals=five(d.goals,x.goals)
  }
+ if(!Number.isSafeInteger(x.focusBattleDelta))delete x.focusBattleDelta
  x.wins=Number.isSafeInteger(x.wins)&&x.wins>=0?x.wins:0
  // Grace Scrolls (added 2026-12-19). Optional fields; older saves start with none.
  const g=x.grace&&typeof x.grace==='object'?x.grace:{}
@@ -212,8 +344,8 @@ function persist(){
 }
 function key(n=0){let d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-function rewards(d){return [d.done.length*10,d.log[0]>=d.goals[0]?20:0,d.log.slice(1).reduce((s,v,i)=>s+(Math.abs(v/d.goals[i+1]-1)<=.101?5:0),0)]}
-const score=d=>d?rewards(d).reduce((a,b)=>a+b)+(fullDay(d)?d.bonus:0):0
+function rewards(d){return [VowFocus.earned(d),d.log[0]>=d.goals[0]?20:0,d.log.slice(1).reduce((s,v,i)=>s+(Math.abs(v/d.goals[i+1]-1)<=.101?5:0),0)]}
+const score=d=>d?rewards(d).reduce((a,b)=>a+b)+(fullDay(d)?d.bonus+(d.focusBonus||0):0):0
 function popup(html){$('body').innerHTML=html;if(!modal.open)modal.showModal()}
 function picture(i){return '<img src="'+WukongForms.portrait(i)+'" alt="'+names[i]+'">'}
 // Story cultivation is separate from the five existing XP sprite forms.
@@ -231,7 +363,7 @@ function cultivationView(){
   '<progress aria-label="Progress to the next title" value="'+state.progressPct+'" max="100"></progress>'+
   '<p>'+esc(hint.replace(/^Earn (\d+) more Habit XP for the title (.+)\.$/,'$1 XP to $2'))+'</p>'
  cultivationHelp=()=>popup('<h2>'+state.activeForm.name+'</h2><p>'+aura.label+': '+effects[aura.id]+(fighting&&Fighter.rank().king?' · Armor piercing':'')+'.</p>'+
-  '<h3>Habit Qi · '+db.habitQi+'</h3><p>Earn 10 for each new daily check. It opens the seal above Water Curtain Falls.</p>'+
+  '<h3>Habit Qi · '+db.habitQi+'</h3><p>Earn '+VowFocus.award(10)+' for each new daily check. It opens the seal above Water Curtain Falls.</p>'+
   '<h3>Banked Qi · '+state.bankedQi+' / '+state.maxBankedQi+'</h3><p>'+(state.bottlenecked?esc(hint):'XP you earn while a title waits for the story is kept here.')+'</p>')
 }
 let cultivationHelp=()=>{}
@@ -245,8 +377,9 @@ const formFrom=()=>xp<levels[stage]?0:levels[stage]
 function draw(){
 day=db.days[key()]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}
 habitAdapter.syncDay()
+day.scheduledDay=dueVows().length>0
 persist()
-xp=Object.values(db.days).reduce((s,d)=>s+score(d),db.wins*25)
+xp=wvRoadReward(false)+Object.values(db.days).reduce((s,d)=>s+score(d),(db.wins*25+(db.focusBattleDelta||0)))
 // A save from before v172 keeps the form it had reached (db.form); a new one starts at 0.
 if(!Number.isInteger(db.form)){db.form=OLD_LEVELS.filter(x=>x<=xp).length-1;persist()}
 stage=Math.max(db.form,levels.filter(x=>x<=xp).length-1)
@@ -279,6 +412,7 @@ function migrateSatchel(x){
   d.paid=Math.max(cleanCount(d.paid),d.done.length)
   d.copper=cleanCount(d.copper)
   d.full=Number.isInteger(d.full)&&d.full>0&&d.full<=d.paid?d.full:0
+  if(!Number.isSafeInteger(d.focusBonus)||Math.abs(d.focusBonus)>130)delete d.focusBonus
   d.bonus=[25,55,100,175,325].includes(d.bonus)&&d.full?d.bonus:0
  }
 }
@@ -326,8 +460,9 @@ function dueVows(k=key()){return liveVows().filter(r=>vowDue(r,k))}
 function vowExcused(k){
  if(db.days[k]?.grace)return true
  if(k>=key())return false
+ if(typeof db.days[k]?.scheduledDay==='boolean')return !db.days[k].scheduledDay
  const live=liveVows()
- return live.length>0&&!live.some(r=>vowDue(r,k))
+ return !live.some(r=>vowDue(r,k))
 }
 function activeStreak(){
  let s=0
@@ -350,7 +485,7 @@ function daysToGrace(){return GRACE_EVERY_DAYS-activeStreak()%GRACE_EVERY_DAYS}
 function graceSheet(){
  const today=db.days[key()],y=key(1),yd=db.days[y],g=db.grace??={scrolls:0,earned:[]}
  const restedToday=!!today?.grace,canToday=!restedToday&&!today?.done?.length
- const canYesterday=!yd?.grace&&!score(yd)&&!vowExcused(y)
+ const canYesterday=!yd?.grace&&!yd?.done?.length&&!vowExcused(y)
  const btn=(id,label,on,gold)=>'<button type=button data-g="'+id+'" class="'+(gold?'gold':'')+'" '+(on?'':'disabled')+'>'+label+'</button>'
  vowSheet('<h3>Grace Scroll</h3><div class=graceArt>'+vowIcon('scroll')+'</div>'+
   '<p class=graceText>Sick or travelling? Use a scroll and the day is <b>rested, not missed</b>. Your streak is frozen, not broken, and your headband does not tighten.</p>'+
@@ -415,7 +550,9 @@ function refillBrews(){
 function fightWon(r){
  const patrol=r.roam?.pack.foes.some(f=>f.roamer),used=brewsUsed(r)
  if(r.roam||!r.fighter)setBrewsUsed(r,patrol?used-PATROL_BREWS:0)
+ const trailEligible=!location.hash.startsWith('#combat')
  r.roam?roamDone(r,true):waveDone(r)
+ if(trailEligible)window.dispatchEvent(new Event('vow:trailWin'))
  if(patrol&&used)r.message+=' · +'+PATROL_BREWS+' brew'
 }
 // Mind: bonus damage and critical hits. Returns the hit and whether it was critical.
@@ -565,11 +702,13 @@ function toggle(i){checkHabit(i)}
 function checkHabit(i){
  if(day!==db.days[key()]){draw();return}
  const name=db.tasks[i],adding=!day.done.includes(name),before=score(day)
+ if(adding)VowFocus.check(day,name)
  day.done=adding?day.done.concat(name):day.done.filter(t=>t!==name)
+ if(adding)window.dispatchEvent(new CustomEvent('vow:tap',{detail:'stamp'}))
  const n=day.done.length
- let coins=0,title='Habit complete'
+ let gainedQi=0,coins=0,title='Habit complete'
  if(adding&&n>day.paid){
-  day.paid=n;coins=copperRate(n);db.habitQi+=10
+  day.paid=n;coins=copperRate(n);gainedQi=VowFocus.paidCheck(day,"focusQiFraction");db.habitQi+=gainedQi
   refillBrews()
   if(db.shaken){delete db.shaken;if(run?.message?.startsWith('Shaken'))run.notice=0;   // the banner must not come back after the habit cured it
    if(run?.travel)run.hp=stats.hp;else if(db.checkpoint)db.checkpoint.hp=stats.hp}
@@ -578,7 +717,7 @@ function checkHabit(i){
    day.full=n
    const streak=fullStreak()
    const [xpBonus,coinBonus]=({3:[30,30],7:[75,75],14:[150,150],30:[300,300]})[streak]||[0,0]
-   day.bonus=25+xpBonus;coins+=20+coinBonus
+   day.bonus=25+xpBonus;day.focusBonus=VowFocus.award(day.bonus)-day.bonus;coins+=20+coinBonus
    title=coinBonus?streak+' perfect days':'All habits complete'
   }
   db.satchel.copper+=coins;day.copper+=coins
@@ -586,7 +725,7 @@ function checkHabit(i){
  draw()
  if(adding){
   const note=$('payout')
-  note.textContent=title+'  ·  +'+(score(day)-before)+' XP  ·  '+(coins?'+'+coins+' copper · +10 Habit Qi':'Copper already paid')
+  note.textContent=title+'  ·  +'+(score(day)-before)+' XP  ·  '+(coins?'+'+coins+' copper · +'+gainedQi+' Habit Qi':'Copper already paid')
   note.hidden=false
   clearTimeout(checkHabit.timer)
   checkHabit.timer=setTimeout(()=>note.hidden=true,3200)
@@ -603,7 +742,7 @@ function walletView(){
  $('packToday').hidden=db.wins!==0
 }
 function copperHelp(){
- popup('<h2>Habit rewards</h2><p>Each habit earns 10 XP. The first five checks each day earn 5 copper each. Extra checks earn 2 each.</p><p>Finish the full list for an extra 25 XP and 20 copper. Your first completed list sets today’s target.</p><h3>Perfect-day milestones</h3>'+
+ popup('<h2>Habit rewards</h2><p>Each habit normally earns 10 XP. The first five checks each day earn 5 copper each. Extra checks earn 2 each.</p><p>Finish the full list for an extra 25 XP and 20 copper. Your first completed list sets today’s target.</p><h3>Perfect-day milestones</h3>'+
  [[3,30],[7,75],[14,150],[30,300]].map(([n,v])=>'<div class="track">'+n+' days <b>+'+v+' XP · +'+v+' copper</b></div>').join('')+
  '<p>Perfect days require all habits. The regular streak also counts sleep XP. Correcting a check reverses its XP. Copper stays in your purse, and a repeat check cannot pay twice.</p><p>Earlier checks retain their XP. Only new checks earn copper. Spend it on supplies in the Level 1 Rucksack.</p>')
 }
@@ -624,7 +763,7 @@ function evolution(){
  popup('<div class="evoModal"><h2>Evolution</h2>'+(nextXp?'<div class="evoProg"><div class="row"><small>'+names[stage]+' → '+names[stage+1]+'</small><b>'+xp+' / '+nextXp+' XP</b></div><progress value="'+pct+'" max="100"></progress></div>':'<div class="evoProg"><small>Peak Enlightenment Reached · '+xp+' XP</small></div>')+'<div class="evoList">'+rows+'</div></div>')
 }
 const dayName=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',...(k.slice(0,4)===key().slice(0,4)?{}:{year:'numeric'})})
-function historyView(){popup('<h2>Journey history</h2><p>'+many(db.wins,'victory','victories')+' · '+db.wins*25+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class="track dayRow"><strong>'+dayName(k)+'</strong><span>'+many(db.days[k].done.length,'habit')+(db.days[k].log[0]?' · '+db.days[k].log[0]+'h sleep':'')+(db.days[k].log[1]?' · '+db.days[k].log[1]+' kcal':'')+'</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
+function historyView(){popup('<h2>Journey history</h2><p>'+many(db.wins,'victory','victories')+' · '+(db.wins*25+(db.focusBattleDelta||0))+' battle XP</p>'+Object.keys(db.days).sort().reverse().map(k=>'<div class="track dayRow"><strong>'+dayName(k)+'</strong><span>'+many(db.days[k].done.length,'habit')+(db.days[k].log[0]?' · '+db.days[k].log[0]+'h sleep':'')+(db.days[k].log[1]?' · '+db.days[k].log[1]+' kcal':'')+'</span><b>'+score(db.days[k])+' XP · '+(db.days[k].copper||0)+' copper</b></div>').join(''))}
 function edit(mode){
 let prefs=mode===2,ids=[0]
 popup('<h2>'+(prefs?'Daily goals':'Sleep')+'</h2><p>'+'Earn 20 XP for reaching your sleep goal.'+'</p><form>'+ids.map(i=>'<label>'+units[i]+'<input required type=number step=0.1 min="'+(prefs?.1:0)+'" max="'+(i?99999:24)+'" value="'+(prefs?db.goals:day.log)[i]+'"></label>').join('')+(prefs?'<p>One habit per line. Renaming removes today’s checkmark.</p><textarea required>'+esc(db.tasks.join('\n'))+'</textarea>':'')+'<button>Save</button></form>')
@@ -774,7 +913,7 @@ function setGift(index,limited){
  else{db.gift=item;draw()}
 }
 function bossGift(){
- panel.innerHTML='<small>STAGE 10 / 10 · '+(freeMode?'PRACTICE VICTORY':'VICTORY · +25 XP')+'</small><h2>'+(arenaWins()===10?'Journey complete':'Boss blessing')+'</h2><p>Lasts through level '+(arenaWins()+1)+'</p>'+['+25% attack','+25% attack speed','Reduce damage by 25%'].map((name,i)=>'<button onclick="pickGift('+i+')">'+name+'</button>').join('')
+ panel.innerHTML='<small>STAGE 10 / 10 · '+(freeMode?'PRACTICE VICTORY':'VICTORY · +'+(db.lastBattleXp||25)+' XP')+'</small><h2>'+(arenaWins()===10?'Journey complete':'Boss blessing')+'</h2><p>Lasts through level '+(arenaWins()+1)+'</p>'+['+25% attack','+25% attack speed','Reduce damage by 25%'].map((name,i)=>'<button onclick="pickGift('+i+')">'+name+'</button>').join('')
 }
 function pickGift(i){
  if(gift()?.index!==-1)return
@@ -945,7 +1084,7 @@ function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift(
  paint()
  panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
   // The place name is already the page heading, so the card only names the next goal.
-  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?(underLevel()?'Walk the Underworld':'Unlimited practice · camp fights'):db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button>'+(underLevel()?'':'<button onclick="startFight(true)">Challenge · limited HP</button>'):'')+(!run&&underLevel()?'<p>Nothing saved here':'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory'))+'</p>'
+  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?(underLevel()?'Walk the Underworld':'Unlimited practice · camp fights'):db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button>'+(underLevel()?'':'<button onclick="startFight(true)">Challenge · limited HP</button>'):'')+(!run&&underLevel()?'<p>Nothing saved here':'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory'))+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
@@ -6962,7 +7101,11 @@ function finish(win){
  }
  if(win){
   if(!freeMode)delete db.checkpoint
-  if(freeMode){practice++;$('levelPick').value=practice+1}else db.wins++
+  if(freeMode){practice++;$('levelPick').value=practice+1}else {
+    db.wins++
+    db.lastBattleXp=VowFocus.award(25)
+    db.focusBattleDelta=(db.focusBattleDelta||0)+db.lastBattleXp-25
+  }
   setGift(-1,limited);paint();bossGift();return
  }
  paint();panel.innerHTML='<small>ARENA</small><h2>Defeated · Stage '+cleared+'</h2>'+(advice?'<p id="defeatAdvice">'+esc(advice)+'</p>':'')+'<button class=gold onclick="startFight('+limited+')">Retry</button><button onclick="location.hash=&quot;today&quot;">Back to Today</button>' 
@@ -7254,7 +7397,7 @@ function protection(f){
 }
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
- let [hit,crit]=mindStrike((f.open>0?PERFECT_DAMAGE:1)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*protection(f)*(run.buff[3]>0?2:1))
+ let [hit,crit]=mindStrike((f.open>0?PERFECT_DAMAGE:1)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(f)*(run.buff[3]>0?2:1))
  if(fortFight(run,f))hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
@@ -7448,7 +7591,7 @@ function deck(){
  if(stats.n<cost[selected])selected=0
  $('moves').style.display=travel||formStage>=2?'none':'flex'
  if(retiredMove(selected))selected=0
- $('moves').innerHTML=moves.map((name,i)=>'<button class="'+(selected===i?'chosen':'')+'" '+(retiredMove(i)?'style="display:none" ':'')+'onclick="selected='+i+';deck()" '+(stats.n<cost[i]?'disabled':'')+'><strong>'+['➜','✹','↷','↑','⚡'][i]+'</strong>'+name+'<br><small>'+(stats.n<cost[i]?cost[i]+' habits':Math.round((run?.combat?.playerAtkMult??headband('atkMult'))*stats.atk*power[i]*(stats.n>=3?2:1)*(run?.power||1))+' dmg')+'</small></button>').join('')
+ $('moves').innerHTML=moves.map((name,i)=>'<button class="'+(selected===i?'chosen':'')+'" '+(retiredMove(i)?'style="display:none" ':'')+'onclick="selected='+i+';deck()" '+(stats.n<cost[i]?'disabled':'')+'><strong>'+['➜','✹','↷','↑','⚡'][i]+'</strong>'+name+'<br><small>'+(stats.n<cost[i]?cost[i]+' habits':Math.round((run?.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*power[i]*(stats.n>=3?2:1)*(run?.power||1))+' dmg')+'</small></button>').join('')
  $('attack').disabled=!active||!!run?.stone
  if(run?.hall&&travel)hallLabel(run)
  if(run?.vista)$('attack').textContent='Return to trail'
@@ -7590,7 +7733,7 @@ function landPunch(r,dt){
   let landed=false
   for(let e of r.foes){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2?dist(e,r)>72:dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
-   let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
+   let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
    if(fortFight(r,e))damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:damage?'+'+damage+(crit?'!':''):'Blocked',life:.52}
    e.flash=.15;landed=true
@@ -7601,6 +7744,7 @@ function landPunch(r,dt){
   }
   if(p.heavy)r.slashFX={x:r.x,y:r.y,a:p.a,t:.30,heavy:true}
   if(landed&&!p.heavy)window.FightSounds?.hit()
+  if(landed&&p.heavy)window.dispatchEvent(new CustomEvent('vow:tap',{detail:'slam'}))
   if(landed&&!p.heavy)r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
  }
  if(p.t>(p.heavy?HEAVY_TIME:.21)){
@@ -7928,7 +8072,7 @@ const HabitQi=(()=>{
   const d=db?.days?.[key()]
   const done=d?.done?.length||0
   const bonus=d?.full?20:0
-  return Math.min(100,done*20+bonus)
+  return Math.round(Math.min(100,done*20+bonus+wvRoadReward(true))*(WVHealthPower.rested()?1.15:1))
  }
  function refill(r){
   if(!r)return
@@ -7940,7 +8084,7 @@ const HabitQi=(()=>{
   if(!r||amt<=0)return
   const cap=max(r);if(cap<=0)return
   const before=r.qi??cap
-  r.qi=Math.min(cap,before+amt)
+  r.qi=Math.min(cap,before+(freeMode||mountainReplay?amt:VowFocus.award(amt)))
   if(r.qi>before&&typeof gameHUD!=='undefined'&&gameHUD.qiSurge)gameHUD.qiSurge()
  }
  function pushShards(r,x,y,count,jadeMix=.5){
@@ -7982,7 +8126,7 @@ const HabitQi=(()=>{
    if(f.unit==='Vanguard')f.broken=Math.max(f.broken||0,4.5)
    if(f.plan&&!f.boss)f.plan=null
    f.stunned=Math.max(f.stunned||0,f.boss?.65:1.25)
-   let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*Abilities.value(15)*HavocBoss.taken(f))
+   let [dmg,crit]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*r.power*Abilities.value(15)*HavocBoss.taken(f))
    if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
    f.hp-=dmg;f.flash=.22;r.damage=(r.damage||0)+dmg
    const kb=d>1?28/d:0
@@ -8029,7 +8173,7 @@ const HabitQi=(()=>{
     const d=dist(f,pObj)
     if(d<98){
      if(f.plan&&!f.boss)f.plan=null
-     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*1.35*HavocBoss.taken(f))
+     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*r.power*1.35*HavocBoss.taken(f))
      if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
      f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
      const nx=d>1?(f.x-pObj.x)/d:Math.cos(a),ny=d>1?(f.y-pObj.y)/d:Math.sin(a)
@@ -8061,7 +8205,7 @@ const HabitQi=(()=>{
    if(f.hp<=0)continue
    const d=dist(f,r)
    if(d<112){
-    let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*.9*HavocBoss.taken(f))
+    let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*r.power*.9*HavocBoss.taken(f))
     if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
     f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
     const nx=d>1?(f.x-r.x)/d:1,ny=d>1?(f.y-r.y)/d:0
@@ -8077,7 +8221,7 @@ const HabitQi=(()=>{
    if(f.hp<=0)continue
    if(dist(f,dec)<112){
     f.stunned=Math.max(f.stunned||0,.75)
-    let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*stats.atk*r.power*1.15*HavocBoss.taken(f))
+    let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*r.power*1.15*HavocBoss.taken(f))
     if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
     f.hp-=dmg;f.flash=.2;r.damage=(r.damage||0)+dmg
     r.pop={x:f.x,y:f.y-10,value:'-'+dmg,life:.5}
@@ -8572,7 +8716,7 @@ function step(dt){
  }
  function hurt(scale,unblockable=false,lethal=false){
  if(unlimited()||(!unblockable&&(r.stone||r.inv>0))||r.dying)return
- const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*damageKept()*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*(1-pillarBonus().armor))
+ const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*damageKept()*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*VowFocus.combat(-1)*(1-pillarBonus().armor))
  r.hp=Math.max(0,r.hp-damage);window.FightSounds?.yelp(r);r.inv=.62;r.hurt=.28;r.charging=0
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
@@ -9522,6 +9666,7 @@ function dodgeNow(vx,vy){
  r.dodgeTrail={ox,oy,dx,dy,t:.42}
  if(perfect){
   window.FightSounds?.perfect()
+  window.dispatchEvent(new CustomEvent('vow:tap',{detail:'dodge'}))
   r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
   if(typeof HabitQi!=='undefined')HabitQi.gain(r,8)
   if(skill)for(const f of threats)f.open=PERFECT_OPEN+(f.plan?.left||0)
@@ -10410,3 +10555,5 @@ draw();route();requestAnimationFrame(frame)
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})
 navigator.storage?.persist?.().catch(()=>{})
 setInterval(()=>{if(db.days[key()]!==day){satchel.close();modal.close();draw()}},15000)
+
+;window.addEventListener('wv:roadAward',()=>{if(!active)draw()})
