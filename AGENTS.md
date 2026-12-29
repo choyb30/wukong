@@ -42,31 +42,31 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | 1692–1887 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
 | 1888–1949 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
 | 1950–2033 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
-| 2034–2158 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
-| 2159–2335 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
-| 2336–2542 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
-| 2543–2854 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
-| 2855–3131 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
-| 3132–3751 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
-| 3752–4650 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
-| 4651–5028 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
-| 5029–5208 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 5209–5421 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
-| 5422–5749 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5750–6024 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 6025–6390 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 6391–6831 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6832–7122 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 7123–7209 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 7210–7291 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 7292–7605 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7606–7721 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7722–8082 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 8083–8431 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 8432–8495 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
-| 8496–8847 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8848–9586 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9587–9893 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 2034–2162 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
+| 2163–2339 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
+| 2340–2546 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
+| 2547–2858 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
+| 2859–3135 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
+| 3136–3755 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
+| 3756–4654 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
+| 4655–5032 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
+| 5033–5212 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
+| 5213–5425 | Quest 4 hall and Jade Lion | `hallStops`, `enterHall`, `hallAction`, `wakeLion`, `drawJadeLion`, `hallView` |
+| 5426–5753 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5754–6028 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 6029–6394 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 6395–6835 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6836–7126 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 7127–7213 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 7214–7295 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 7296–7609 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7610–7725 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7726–8086 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 8087–8435 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 8436–8499 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
+| 8500–8851 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8852–9590 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9591–9893 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
 | 9894–10369 | Southern Foothills camp and quests | `southCamp` |
 | 10370–10598 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
@@ -104,7 +104,7 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | footsteps.js | 87 | Footstep sounds by ground (grass, snow, dirt, wood, stone) and pace: FOOTSTEP TUNING at the top, `ground` decides what is under him, called from `frame`. One file art/sfx/steps.m4a, cut from ElevenLabs clips by tools/cut-footsteps.py (slot layout must match). Switch in Settings, kept in `wukongSteps`. Test: tools/footsteps-test.js |
 | fight-sounds.js | 111 | Fight sounds: swing, hit, heavy, slam, dodge, a monkey yelp when hurt, perfect-dodge ring; an enemy's blade scrapes `WARN` seconds before a blow (`blow`), a breath when hurt, a body drop when beaten (`enemies`). FIGHT SOUND TUNING at the top (`LOUD`, `VOICE` = pitch per form). `tick` (from `frame`) spots swings, slams and dodges; `hit` and `yelp` are called from `landPunch`, `step` and `hurt`. File art/sfx/fight.m4a, made by tools/make-fight-sounds.py (order must match). Mist sound of a fight: `VEIL_LOUD` in app.js. Vow bell: `playChime` in today-feedback.js. All sound must stay low (Hayden's rule). Switch in Settings, kept in `wukongFightSounds`. Test: tools/fight-sounds-test.js |
 | painted-ground.js | 271 | All the ground of Map 1 in the Lingtai style: grass, dark gorge grass, frost, snow, roads and yards. GROUND TUNING at the top, `LOOKS` = the four grounds and their roads, `yards` = every yard, camp and floor with its size and tint (Peach camps come from `YARDS` in peach-valley-addon.js, gorge ones from bamboo-gorge-addon.js, the village from `FLOORS`). `shape` works out the edge of all roads and yards of a tile together, so corners are round. While it is ready every older ground layer is skipped (`painted` in app.js, fort-art, peach, gorge, village); those are only the fallback until its six pictures load. Ground sharpness is `TILE_SHARP` in app.js: anything drawing on a finished tile must scale by it. The start camp's yard and its one road are `southCamp.roads`. Art: tools/build-painted-ground.py |
-| map-match.js | 451 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
+| map-match.js | 453 | Map 1 details read off the painting: `SITES` (numbered placeholder buildings), `STREAMS`, `LAKE`, `PATHS`, `BRIDGES`, `HILLS`, `ROCKS`, in percent of the painting. `southBank`, `merge` and `crossings` keep roads joined up, `align` centres them on bridges |
 | shrine-travel.js | 74 | Travelling between shrines on Map 1: SHRINE TRAVEL TUNING at the top (`NEAR` = how close counts as visited, flight times, `SHORT` = names on the map), `list` = every camp shrine, fire and the village (from `LoadoutSheet.shrines`, so a new one in `land.campShrines` joins by itself), `tick`, `go`, `lift` (on his cloud from quest 8). The three prayer shrines must be lit instead. Save: `db.stops` = names. Marks and tap: bird-map.js. Test: tools/shrine-travel-test.js |
 | road-life.js | 273 | Four small events beside the long roads of Map 1, each once: robbers at a peach cart (raft road), runaway ball (village to the bridge; after the raid the ball lies there alone), two guards with a chest (path north, only in quest 9) and a hurt scout in the snow (quest 9). ROAD LIFE TUNING at the top: `AT` = beside which road and point, rewards, ball, sight and hearing of the guards. `due` = when each can be met, `does` = every step (`tick`, from `explore`), `prompt` and `act` = the button, `fought` from `roamDone`, `sneaking` = the wide stick of north-road.js, `sharp` = the scout's reward, `follow` keeps the guiding wind on the two paths ('crossing', 'northpath' in `PATHS`, map-match.js). Ids 136 to 139. Art: tools/pack-road-life.py. Test: tools/road-life-test.js |
 | mountain-render.js, bird-map.js | 219, 329 | Map 1 prop drawing and light; story map |
@@ -142,15 +142,15 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | habits-first-w25-addon.js | 344 | Vow list and New Vow sheet |
 | today-feedback.js, profile-button-addon.js | 877, 252 | Check-off effects, 30-day scroll; profile button |
 | ravine-tutorial.js | 760 | Misty Ravine tutorial: map, steps, fights, art loading |
-| home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 3531, 1731, 319 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js |
-| browser-activity.js | 126 | Steps, workouts and sleep typed in by hand on the website (the iPhone app reads them itself) |
+| home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 3577, 1733, 319 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js |
+| browser-activity.js | 130 | Steps, workouts and sleep typed in by hand on the website (the iPhone app reads them itself) |
 | app-shell.js | 26 | For the iPhone app only; it stops at once on the website |
 | intro-art/intro.js | 104 | One picture card the first time Home, Game and Spirit Road open. Never over a running game, not for people who already play |
-| splash-screen.js, loading-screen.js | 220, 199 | Launch crown; area loading screens. The red stamps in the paintings (art/loading/*-2.webp) are real place names in traditional characters, from tools/make-loading-stamps.py: never leave AI-made writing in a picture |
+| splash-screen.js, loading-screen.js | 220, 204 | Launch crown; area loading screens. The red stamps in the paintings (art/loading/*-2.webp) are real place names in traditional characters, from tools/make-loading-stamps.py: never leave AI-made writing in a picture |
 | onboarding.js | 291 | The three opening screens for new players (OPENING TUNING at the top), in the Home Screen look (sizes `--og-...` at the top of its CSS; bamboo and seals are the home-* pictures; Wukong and the painting are bigger, sharp copies, art/opening-*.webp from tools/sharp-wukong.py); replay from Settings is a demo that changes nothing. `mayWrite` guards existing habits. Test: tools/opening-test.js |
 | first-tips.js | 74 | One short tip the first time each thing comes up (TIPS list at the top); `db.tips` = seen. Test: tools/opening-test.js |
 | fonts/wukong-wei.woff2 | 28 | The game's own headline font 'Wukong Wei', drawn by tools/build-wei-font.py. Headings only; lower case shows as small capitals. |
-| sw.js, style.css, index.html | 23, 1042, 416 | Offline cache list; layout; page and script order |
+| sw.js, style.css, index.html | 43, 1042, 416 | Offline cache list; layout; page and script order |
 <!-- files:end -->
 
 Map tidy-ups (made on v88): `MapMatch.tidy` runs last, once every road is in place (drops old flat stairs, joins roads, sends the pagoda road round Subhuti's yard, `yardRoads` gives each yard a path, village fence). `REACH` and `TRIM` in map-match.js run roads into yards or trim their ends. `strokeRoads` paints all road rims before all surfaces.
@@ -202,6 +202,8 @@ Subhuti's walled yard: `COURT` and `LODGE` in app.js, floor in `courtFloor`, str
 - Mountain map names: other areas push a function into `BirdMap.places` (short names, `camp`, `done`); `SITE_NAMES` and `drawNames` in bird-map.js place them without overlaps. No numbers or codes on the map (Hayden's rule).
 - 30-day scroll: `openScroll`, `dayRecord` (view only) in today-feedback.js. Test for both: `node tools/calendar-map-test.js`.
 - Before every release run `node tools/freeze-test.js` (about a minute).
+- Updates on the website: `fill` in sw.js copies every picture and sound that is still the same size from the old cache and downloads only the rest, 4 at a time (before v180 each release downloaded 57 MB while he played). So a changed picture that could keep its exact size needs a new name.
+- The Home tilt numbers `--mx`, `--my` are set only on the moving parts (`TILTS` in home-ui-v2.js), never on the page itself: that re-styles everything many times a second. The loading screen waits for the map's pictures before painting ground (`asset.wait`, `ART_WAIT_MS`).
 - Stutter on a device: never call `tiles.clear()` when a picture loads, use `repaintGround`. Settings > Show frame rate (`speedMeter`). Lag: `sprite`/`cutImage`, `terrain`, `tall`, `MountainRender.prop`. The next ground tile is painted in steps: `paintTile` (yields), `tileStep`; never yield while blendTile or underTile is half used. No canvas `filter` in loops. Never draw many small sprites straight from a big sheet each frame. Keep these when merging another AI's build.
 - Images and offscreen canvases on the main page: use `SeaMemory.image()` and `SeaMemory.canvas()`.
 

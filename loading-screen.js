@@ -13,6 +13,7 @@ const LoadingScreen=(()=>{
  const AHEAD=2400            // also paint tiles along the trail this far from Wukong
  const MAX_TILES=48          // most tiles painted per screen
  const TILE_BONUS=36         // extra ground tiles kept in memory (about 1 MB each)
+ const ART_WAIT_MS=9000      // the longest it waits for pictures of the map that are still loading
  const MIN_MISSING=3         // don't show a screen if fewer tiles than this are missing
  const JUMP=1500             // a move this long in one frame counts as a jump
  // Which painted screen each first-map biome uses.
@@ -145,15 +146,19 @@ const LoadingScreen=(()=>{
   }
   // Stop if the map changed under us (e.g. Lingtai swap).
   if(job.m&&job.r.land.tiles!==job.tiles)job.list.length=job.done
-  const waiting=job.m?.ready&&!job.m.ready()   // a painted map waits for its pictures (lingtai.js)
+  let waiting=job.m?.ready&&!job.m.ready()   // a painted map waits for its pictures (lingtai.js)
+  // The mountain waits for its pictures too: ground painted without them would only be painted again.
+  if(!waiting&&!job.m?.ready&&job.m?.wild&&!job.done&&now-job.start<ART_WAIT_MS&&(asset.wait?.size||!window.PaintedGround?.ready())){waiting=true;job.art=true}
   while(!waiting&&job.done<job.list.length&&performance.now()-now<PAINT_BUDGET_MS){
    const {i,j}=job.list[job.done++],k=i+','+j,m=job.m
-   if(m.tiles.has(k))continue
+   if(m.tiles.has(k)&&!m.tiles.get(k).old)continue
    const limit=(m.cacheLimit||20)
    if(m.tiles.size>=limit){const first=m.tiles.keys().next().value;m.tiles.get(first).width=0;m.tiles.delete(first)}
+   const old=m.tiles.get(k);if(old){old.width=0;m.tiles.delete(k)}
    try{m.tiles.set(k,m.render(i*512,j*512))}catch(err){console.error('Loading screen paint',err);job.list.length=job.done}
   }
-  const real=job.done/job.total,elapsed=now-job.start
+  const elapsed=now-job.start,most=job.art?.3:0   // the first part of the bar is the pictures, when it had to wait for them
+  const real=waiting&&job.art?Math.min(most,elapsed/10000):most+(1-most)*job.done/job.total
   // The bar follows the real work, but eases so short loads still read as a fill.
   const p=Math.min(real,elapsed/MIN_SHOW_MS)
   job.shown+=(p-job.shown)*.35
@@ -190,7 +195,7 @@ const LoadingScreen=(()=>{
   show(key,r)
  }
  const walk=walkView
- walkView=function(r){check(r);return walk.apply(this,arguments)}
+ walkView=function(r){check(r);if(job)return;return walk.apply(this,arguments)}   // nobody sees the map under the screen that just went up
  const stepWas=step
  step=function(){if(job)return;return stepWas.apply(this,arguments)}
  const paintWas=paint

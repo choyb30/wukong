@@ -142,12 +142,14 @@ const MapMatch=(()=>{
   return out
  }
  function onto(p,l){
-  let best={d:1e9}
+  // Runs hundreds of thousands of times when the map is built, so no square roots and no new objects inside.
+  const X=p.x,Y=p.y;let far=1e18,bx,by
   for(let i=1;i<l.length;i++){
-   const a=l[i-1],b=l[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),x=a.x+dx*t,y=a.y+dy*t,d=Math.hypot(x-p.x,y-p.y)
-   if(d<best.d)best={d,x,y}
+   const a=l[i-1],b=l[i],dx=b.x-a.x,dy=b.y-a.y;let t=((X-a.x)*dx+(Y-a.y)*dy)/(dx*dx+dy*dy||1);t=t<0?0:t>1?1:t
+   const x=a.x+dx*t,y=a.y+dy*t,d=(x-X)*(x-X)+(y-Y)*(y-Y)
+   if(d<far){far=d;bx=x;by=y}
   }
-  return best
+  return bx===undefined?{d:1e9}:{d:Math.hypot(bx-X,by-Y),x:bx,y:by}
  }
  // The west bamboo bridge used to end in the grass. A road along the south bank now joins it,
  // the net bridge and the hamlet's far bank to the main road.
@@ -390,9 +392,9 @@ const MapMatch=(()=>{
     for(const sp of w.spurs)if(/^map-/.test(sp.to)){const p=sp.pts.at(-1),d=gap(p,o);if(d>130&&d<290&&Math.abs(p.y-o.y)<190){sp.pts=[...sp.pts,{x:o.x+(p.x-o.x)*.45,y:o.y+20+(p.y-o.y)*.45}];sp.path=line(sp.pts)}}
     continue
    }
-   const clear=pts=>pts.every((p,i)=>i<3||!(w.inWater(p.x,p.y,firstMap.riverWidth+60)||w.inLake(p.x,p.y)||onCliff(w,p.x,p.y,40)||MountainLedge.solid(p.x,p.y)||MountainLedge.solid(p.x,p.y-60)||MountainLedge.solid(p.x,p.y+60)||
-    w.hills.some(h=>gap(h,p)<250)||Math.abs(p.x-o.x)<200&&p.y<o.y+20&&p.y>o.y-260||w.courts.some(c=>c!==o&&Math.abs(c.x-p.x)<250&&Math.abs(c.y-p.y)<215)||w.keep.some(k=>gap(k,p)<k.r*.9&&gap(k,o)>k.r)||
-    w.features.some(f=>Math.abs(f.x-p.x)<34+(f.size||0)*.2&&Math.abs(f.y-p.y)<30&&gap(f,o)>230)))
+   const about=w.features.filter(f=>gap(f,o)<YARD_ROAD.far+800)   // the only ones a path from here can run into
+   const clear=pts=>pts.every((p,i)=>i<3||!(about.some(f=>Math.abs(f.x-p.x)<34+(f.size||0)*.2&&Math.abs(f.y-p.y)<30&&gap(f,o)>230)||w.inWater(p.x,p.y,firstMap.riverWidth+60)||w.inLake(p.x,p.y)||onCliff(w,p.x,p.y,40)||MountainLedge.solid(p.x,p.y)||MountainLedge.solid(p.x,p.y-60)||MountainLedge.solid(p.x,p.y+60)||
+    w.hills.some(h=>gap(h,p)<250)||Math.abs(p.x-o.x)<200&&p.y<o.y+20&&p.y>o.y-260||w.courts.some(c=>c!==o&&Math.abs(c.x-p.x)<250&&Math.abs(c.y-p.y)<215)||w.keep.some(k=>gap(k,p)<k.r*.9&&gap(k,o)>k.r)))
    const spots=all.flatMap(l=>dense(l,70)).map(p=>({p,d:gap(p,door)+(p.y<o.y+60?300:0)})).filter(q=>q.d<YARD_ROAD.far).sort((a,b)=>a.d-b.d)
    // Straight out of the front if it can, otherwise out of the side of the yard, never round behind the house.
    const ways=b=>[[door,{x:door.x+(b.x-door.x)*.12,y:door.y+Math.max(70,Math.min(260,Math.abs(b.y-door.y)*.55))}],...[-1,1].map(m=>[{x:o.x+m*110,y:o.y+62},{x:o.x+m*330,y:o.y+58}])]

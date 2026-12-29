@@ -97,7 +97,7 @@ const DragonSea=(()=>{
  function home(r){
   if(!r.home)return
   for(const t of r.land.tiles.values())t.width=0
-  r.land.tiles.clear();freeArt()
+  for(const t of r.land.tiles.values())t.width=0;r.land.tiles.clear();freeArt()
   const {map,route,stops,pin,roamers,fighter}=r.home
   Object.assign(map.route,route);Object.assign(r.land,{ready:null},map);Object.assign(r,{stops,pin,roamers,fighter,home:null,subzone:null,room:null})
   const f=r.land.wild.falls;curtain('FLOWER-FRUIT MOUNTAIN',true)
