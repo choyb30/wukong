@@ -108,7 +108,7 @@ const lingtai=(()=>{
   if(r.home){
    r.returnedFromLingtai=true
    for(const t of r.land.tiles.values())t.width=0
-   r.land.tiles.clear();freeArt()
+   for(const t of r.land.tiles.values())t.width=0;r.land.tiles.clear();freeArt()
    const {map,route,stops,pin,roamers}=r.home
    Object.assign(map.route,route)
    Object.assign(r.land,{ready:null},map)

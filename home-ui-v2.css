@@ -76,10 +76,10 @@ body:not(.playing) #today:not([hidden]){
   box-sizing:border-box;
   font-family:'Loadout Sans',system-ui,-apple-system,sans-serif;
 }
-:root{
-  --mx:0;
-  --my:0;
-}
+/* Speed: the tilt of the phone. Set by applyMotionVars (home-ui-v2.js) on the parts that move, and not handed down to what is inside them. */
+@property --mx{syntax:'<number>';inherits:false;initial-value:0}
+@property --my{syntax:'<number>';inherits:false;initial-value:0}
+#today::before,.v2-qi-frame::after,.v2-kit-card::after{--mx:inherit;--my:inherit}
 body:not(.playing) #today:not([hidden])::before{
   content:"";
   position:absolute;
@@ -609,7 +609,7 @@ body[data-wet] #v2Hero:before{display:none}
 #pilgrim #wvSpiritQuests .v2-comp-row .v2-comp-bar{height:4px;margin-top:5px}
 
 /* Full-Screen Subtle Painterly Weather Overlay (Home tab only, below nav & drawers) */
-#v2Sky{
+#v2SkySoft,#v2Sky{
   position:fixed;
   inset:0;
   width:100vw;
@@ -617,8 +617,8 @@ body[data-wet] #v2Hero:before{display:none}
   pointer-events:none;
   z-index:18;
 }
-body.playing #v2Sky,
-body:has(.v2-book:not([hidden])) #v2Sky{display:none}
+body.playing :is(#v2SkySoft,#v2Sky),
+body:has(.v2-book:not([hidden])) :is(#v2SkySoft,#v2Sky){display:none}
 
 /* CoreMotion Living 3D Storybook Parallax Layers & Shifting Golden Scroll Light */
 body:not([data-anim="off"]):not([data-motion="off"]) #v2Moon{
@@ -630,25 +630,27 @@ body:not([data-anim="off"]):not([data-motion="off"]) #v2Stage{
   transform-origin:50% 82%;
   will-change:transform;
 }
-body:not([data-anim="off"]):not([data-motion="off"]) #v2Sky{
+body:not([data-anim="off"]):not([data-motion="off"]) :is(#v2SkySoft,#v2Sky){
   transform:translate3d(calc(var(--mx,0) * 10px), calc(var(--my,0) * 6px), 0) scale(1.04);
   will-change:transform;
 }
 #v2SunGlint{
   position:fixed;
-  inset:-15%;
+  left:-49vw;
+  top:-34vh;
+  width:198vw;
+  height:168vh;
+  max-width:none;
   z-index:14;
   pointer-events:none;
-  background:radial-gradient(ellipse 68% 42% at calc(50% + var(--mx,0) * 26%) calc(26% + var(--my,0) * 14%), rgba(255,244,200,.24) 0%, rgba(255,226,158,.08) 42%, transparent 72%);
+  /* Drawn once by drawGlint (home-ui-v2.js), then only moved. */
+  transform:translate3d(calc(var(--mx,0) * 33.8vw), calc(var(--my,0) * 18.2vh), 0);
   mix-blend-mode:screen;
   opacity:.85;
   transition:opacity .4s ease;
 }
-body[data-light=dusk] #v2SunGlint{
-  background:radial-gradient(ellipse 70% 42% at calc(50% + var(--mx,0) * 26%) calc(28% + var(--my,0) * 14%), rgba(255,196,132,.22) 0%, rgba(255,158,92,.07) 44%, transparent 72%);
-}
 body[data-light=night] #v2SunGlint{
-  background:radial-gradient(ellipse 56% 36% at calc(50% + var(--mx,0) * 22%) calc(22% + var(--my,0) * 12%), rgba(188,218,255,.16) 0%, rgba(140,180,230,.05) 42%, transparent 70%);
+  transform:translate3d(calc(var(--mx,0) * 28.6vw), calc(var(--my,0) * 15.6vh), 0);
 }
 body[data-wet] #v2SunGlint{opacity:.22}
 #v2FgCanopy,#v2FgFerns{
@@ -708,7 +710,7 @@ body[data-anim="off"] #v2FgFerns,body[data-motion="off"] #v2FgFerns{
   transform:scale(1.06)!important;
 }
 @media(prefers-reduced-motion:reduce){
-  #today::before,#v2Moon,#v2Stage,#v2Sky{transform:none!important}
+  #today::before,#v2Moon,#v2Stage,#v2SkySoft,#v2Sky{transform:none!important}
   #v2FgCanopy,#v2FgFerns{transform:scale(1.06)!important}
   #v2ClimbMist{display:none!important}
 }

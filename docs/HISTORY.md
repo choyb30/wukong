@@ -12,6 +12,14 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v180: less lag, mostly for iPhone Safari (2026-12-29)
+Hayden: "see if you can improve fps and overall flow of the app so there's no lag", "mostly on the website the app is fine", "like the iphone safari". Measured on a cloud computer without a graphics card, never on Hayden's iPhone.
+- sw.js: each release downloaded all 57.2 MB again while playing; now 2.6 MB in the test (code only, plus changed pictures).
+- Map: building it 3.1 to 2.0 s; ground sheets at the start 125 to 59 MB, because a picture that arrives late no longer throws all painted ground away and the loading screen waits for the pictures.
+- Home: haze, sun glint and tilt no longer re-style the whole page; the hidden game picture isn't painted behind the Game tab.
+- shrine-travel.js: a game started before all files had arrived stopped with "Game paused".
+- Tried, no gain, taken out: drawing the map's mist small, clipping the map to the storm ring in fights. Frame rate while walking is the same as before.
+
 ## v164: Wanderer (2026-12-26)
 - The second form is called Wanderer instead of Infant (shown name only). Round portraits show head and shoulders on all forms (tools/make-heads.py), his big pictures stand less stiffly (`stance` in tools/second-wukong/big.py), the practice list can only show one arrow.
 

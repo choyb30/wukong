@@ -2096,9 +2096,13 @@ function fieldTheme(id,x,y){
 }
 // Speed: unpack a picture in the background, so its first appearance doesn't stop the game.
 function unpack(img){if(img?.naturalWidth&&img.decode)img.decode().catch(()=>{})}
+// Speed: a picture that arrives late has the ground painted again in steps (repaintGround). Wiping it here made pressing Play
+// paint the same ground up to 16 times. `asset.wait` holds the pictures still loading: the loading screen waits for them.
 function asset(src){
- const img=SeaMemory.image()
- img.onload=()=>{unpack(img);if(run?.land)run.land.tiles.clear();paint()}
+ const img=SeaMemory.image(),wait=asset.wait||=new Set()
+ wait.add(img)
+ img.onload=()=>{wait.delete(img);unpack(img);if(run?.land)repaintGround(run.land,()=>true);if(run||!panel.querySelector('#idleSpace'))paint()}
+ img.onerror=()=>wait.delete(img)
  img.src=src;return img
 }
 let places=asset('art/landmarks.webp'),panels=[asset('art/east.webp'),asset('art/west.webp')],castSheets=[asset('art/cast1.webp'),asset('art/cast2.webp')]
@@ -4640,7 +4644,7 @@ function mapBuild(level,forts=false){
  }
  const tiles=new Map(),land={id,nodes,peaches,shrines,layout:wild&&layoutTile,paintTile,render,tiles,wild,biomeOf:wild&&biomeOf,folk:wild&&{npcs:wild.npcs,net:wild.net},warm:wild&&warm,solid,tall:wild&&tall,cellAt:wild&&cellAt,origin:{x:origin.x,y:origin.y+178}}
  // Fresh pictures arrived: a half-painted tile starts again too.
- tiles.clear=()=>{land.job=null;Map.prototype.clear.call(tiles)}
+ tiles.clear=()=>{land.job=null;for(const t of tiles.values())t.width=0;Map.prototype.clear.call(tiles)}   // width 0 gives the memory back at once; an iPhone allows canvases only so much
  // Lay the scenery out again (snow-camp.js, when a map was already open before that file had loaded).
  // Forget the scenery of one stretch only (monkey-village.js, when the village changes its look).
  land.forget=(x0,y0,x1,y1)=>{for(const m of [layouts,blockers])for(const k of [...m.keys()]){const [i,j]=k.split(',').map(Number);if(i*512<x1&&i*512+512>x0&&j*512<y1&&j*512+512>y0)m.delete(k)}tallKey=''}
@@ -9869,11 +9873,7 @@ const speedMeter={
 }
 function frame(t){
  const began=performance.now()
- if(!active&&!run&&!$('game').hidden&&$('idleSpace')&&t-(frame.idle||0)>33){
- // The start screen has its own clock. Sharing `last` meant a fast phone never drew Wukong here.
- frame.idle=t;paint();c.save();c.translate(200,85);c.scale(1.5,1.5)
- heroSprite({x:0,y:0,time:t/1000,face:1});c.restore()
- }
+ // The start screen is its own painting and covers the canvas, so nothing is drawn behind it (it used to be, 30 times a second).
  try{if(active){if(modal.open)pauseFight();else{if(!gameHUD.picking){step(Math.max(0,Math.min(.04,(t-last)/1000)));window.Footsteps?.tick(run);window.FightSounds?.tick(run)}paint()}}}
  catch(err){gameFault(err)}
  autoSharp.tick(t-last)
@@ -9886,7 +9886,7 @@ function gameFault(err){
  try{deck()}catch{}
  panel.innerHTML='<small>UNEXPECTED ERROR</small><h2>Game paused</h2><p>Your saved progress is safe. Try resuming. If it happens again, restart from your last checkpoint.</p><button class=gold onclick="startFight()">Resume</button><button onclick="run=null;startFight()">Restart from checkpoint</button>'
 }
-grove.onload=()=>{if(run?.land)run.land.tiles.clear();paint()};valleys.onload=()=>paint()
+grove.onload=()=>{if(run?.land)repaintGround(run.land,()=>true);paint()};valleys.onload=()=>paint()
 // The satchel is a view of the real loadout and checked-off objectives.
 // Only copper, consumable counts and the HUD pin need separate storage.
 // Southern Foothills. Fixed sites share the map's layout cache. Temporary quest

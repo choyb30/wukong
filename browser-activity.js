@@ -9,11 +9,15 @@
    btn.style.cssText="margin:12px auto 4px;padding:10px 18px;min-height:44px;border:0;background:#17372e;color:#ffe7ac;border-radius:24px;font:600 16px 'Loadout Sans',system-ui"
    home.after(btn)
    const focus=typeof VowFocus==='undefined'?null:VowFocus
-   let end=focus?.settle().end||0,busy=false,open=null
+   let styled=null,end=focus?.settle().end||0,busy=false,open=null
    function tick(){
      const left=Math.ceil((end-Date.now())/1000)
      const minutes=focus?.settle().minutes||25
-     btn.textContent=left>0?'End focus · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):(window.wvQuietMounted?'Focus · 25 min':'Focus · '+minutes+' min'),[['display','flex'],['align-items','center'],['justify-content','center'],['width','fit-content'],['min-width','180px'],['padding','9px 22px'],['min-height','38px'],['height','auto'],['font-size','14px'],['border-radius','999px'],['margin-left','auto'],['margin-right','auto'],['align-self','center'],['flex','0 0 auto']].forEach(([k,v])=>btn.style.setProperty(k,v,'important')),(['fixed','absolute'].includes(getComputedStyle(btn).position)&&(btn.style.setProperty('left','0','important'),btn.style.setProperty('right','0','important'),btn.style.setProperty('transform','none','important')))
+     const text=left>0?'End focus · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):(window.wvQuietMounted?'Focus · 25 min':'Focus · '+minutes+' min'),style=[['display','flex'],['align-items','center'],['justify-content','center'],['width','fit-content'],['min-width','180px'],['padding','9px 22px'],['min-height','38px'],['height','auto'],['font-size','14px'],['border-radius','999px'],['margin-left','auto'],['margin-right','auto'],['align-self','center'],['flex','0 0 auto']]
+     // Only what changed: doing it all every second re-styled the page, a small hitch each time.
+     if(btn.textContent!==text)btn.textContent=text
+     if(btn.style.cssText!==styled){style.forEach(([k,v])=>btn.style.setProperty(k,v,'important'));styled=btn.style.cssText}
+     if(['fixed','absolute'].includes(getComputedStyle(btn).position)&&btn.style.left!=='0px'){btn.style.setProperty('left','0','important');btn.style.setProperty('right','0','important');btn.style.setProperty('transform','none','important');styled=btn.style.cssText}
      if(end&&left<=0&&!document.hidden){
        end=0;open?.close();timer('status')
      }

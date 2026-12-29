@@ -63,9 +63,13 @@
 
   const v2SkyCanvas = document.createElement('canvas');
   v2SkyCanvas.id = 'v2Sky';
+  // Speed: mist and haze have no fine detail, so they are painted small, on their own sheet, 16 times fewer pixels.
+  const v2SkySoft = document.createElement('canvas');
+  v2SkySoft.id = 'v2SkySoft';
+  v2SkySoft.setAttribute('aria-hidden', 'true');
   v2SkyCanvas.setAttribute('aria-hidden', 'true');
 
-  const v2SunGlint = document.createElement('div');
+  const v2SunGlint = document.createElement('canvas');   // a tiny picture the graphics chip stretches and moves (see drawGlint)
   v2SunGlint.id = 'v2SunGlint';
   v2SunGlint.setAttribute('aria-hidden', 'true');
 
@@ -104,7 +108,7 @@
   todayEl.insertBefore(v2Hero, habitsEl);
   todayEl.insertBefore(v2DateRow, habitsEl);
   todayEl.insertBefore(v2QiBar, habitsEl);
-  todayEl.append(v2SunGlint, v2FgCanopy, v2FgFerns, v2SkyCanvas);
+  todayEl.append(v2SunGlint, v2FgCanopy, v2FgFerns, v2SkySoft, v2SkyCanvas);
 
   // ---------- 2. Floating Navigation Island + Journey (Profile) + Settings + Weather Dialog ----------
   const navVeil = document.createElement('div');
@@ -461,11 +465,31 @@
     if (ov === 'day' || ov === 'dusk') return 'arvo';
     return (h >= 5 && h < 12) ? 'morning' : (h >= 20 || h < 5) ? 'night' : 'arvo';
   }
+  // The light that glides over the page. Colours and sizes per time of day; the CSS moves it.
+  const GLINT = {
+    day: [.4465, .325, .3143, '255,244,200,.24', '255,226,158,.08', .42, '255,226,158,0'],
+    dusk: [.4596, .325, .3298, '255,196,132,.22', '255,158,92,.07', .44, '255,158,92,0'],
+    night: [.3677, .2786, .2833, '188,218,255,.16', '140,180,230,.05', .42, '140,180,230,0']
+  };
+  let glintDrawn = '';
+  function drawGlint(light) {
+    const key = GLINT[light] ? light : 'day';
+    if (key === glintDrawn) return;
+    glintDrawn = key;
+    const [rx, ry, cy, a, b, mid, off] = GLINT[key], W = v2SunGlint.width = 128, H = v2SunGlint.height = 192;
+    const g = v2SunGlint.getContext('2d');
+    g.setTransform(W * rx, 0, 0, H * ry, W / 2, H * cy);
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    glow.addColorStop(0, `rgba(${a})`); glow.addColorStop(mid, `rgba(${b})`);
+    glow.addColorStop(key === 'night' ? .7 : .72, `rgba(${off})`); glow.addColorStop(1, `rgba(${off})`);
+    g.fillStyle = glow; g.fillRect(-1, -1, 2, 2);
+  }
   function relight() {
     const h = new Date().getHours();
     const ov = prefs.light || '';
     const light = ov === 'morning' ? 'day' : (ov || (h < 5 || h >= 20 ? 'night' : h < 8 ? 'sunrise' : h >= 17 ? 'dusk' : 'day'));
     document.body.dataset.light = light;
+    drawGlint(light);
     const slot = computeTimeSlot();
     document.body.dataset.timeslot = slot;
     if (slot !== currentTimeSlot) {
@@ -483,6 +507,7 @@
     const places = byId('v2WeatherPlaces');
     const c = byId('v2Sky');
     const g = c.getContext('2d');
+    const soft = byId('v2SkySoft'), sg = soft.getContext('2d'), SOFT = .5;   // SOFT: sheet pixels per screen point
     let W = 390, H = 844;
 
     function sizeSky() {
@@ -492,6 +517,9 @@
       c.width = Math.round(W * dpr);
       c.height = Math.round(H * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      soft.width = Math.round(W * SOFT);
+      soft.height = Math.round(H * SOFT);
+      sg.setTransform(SOFT, 0, 0, SOFT, 0, 0);
     }
     sizeSky();
     window.addEventListener('resize', sizeSky);
@@ -530,13 +558,17 @@
 
     function paint() {
       const t = animationsOff() ? 3.4 : performance.now() / 1000;
-      g.clearRect(0, 0, W, H);
+      const hazy = !!mode && mode !== 'Clear', sharp = !!mode && mode !== 'Cloudy' && mode !== 'Fog';
+      soft.style.visibility = hazy ? '' : 'hidden';
+      c.style.visibility = sharp ? '' : 'hidden';   // hidden, not removed: an empty sheet still has to be laid over the page
+      if (hazy) sg.clearRect(0, 0, W, H);
+      if (sharp) g.clearRect(0, 0, W, H);
       if (!mode) return;
       const storm = mode === 'Thunderstorm', rain = storm || mode === 'Rain', snow = mode === 'Snow';
 
       // Soft upper-sky atmospheric wash that fades cleanly before the bamboo habit list
       if (mode !== 'Clear') {
-        const wash = g.createLinearGradient(0, 0, 0, H);
+        const wash = sg.createLinearGradient(0, 0, 0, H);
         if (storm) {
           wash.addColorStop(0, 'rgba(14,28,50,.36)');
           wash.addColorStop(0.50, 'rgba(18,34,54,.18)');
@@ -558,22 +590,22 @@
           wash.addColorStop(0.6, 'rgba(220,232,238,.12)');
           wash.addColorStop(1, 'rgba(220,232,238,.04)');
         }
-        g.fillStyle = wash;
-        g.fillRect(0, 0, W, H);
+        sg.fillStyle = wash;
+        sg.fillRect(0, 0, W, H);
       }
 
       // Soft drifting mountain mist banks across the upper peaks
       if (mode !== 'Clear') {
-        g.save();
-        g.globalAlpha = mode === 'Fog' ? 0.54 : rain ? 0.24 : 0.34;
-        g.scale(1, .28);
+        sg.save();
+        sg.globalAlpha = mode === 'Fog' ? 0.54 : rain ? 0.24 : 0.34;
+        sg.scale(1, .28);
         const bankCount = mode === 'Fog' ? 8 : 6;
         for (let i = 0; i < bankCount; i++) {
           const x = (i * 193 + t * (rain ? 10 : 6)) % (W + 380) - 190;
           const y = (mode === 'Fog' ? 80 + i * 95 : 28 + i * 30) / .28;
-          g.drawImage(cloud, x - 190, y - 190, 380, 380);
+          sg.drawImage(cloud, x - 190, y - 190, 380, 380);
         }
-        g.restore();
+        sg.restore();
       }
 
       // Subtle distant lightning flash & bolt in Thunderstorm
@@ -1560,7 +1592,14 @@
   };
   // ---------- 8b. CoreMotion Living 3D Parallax & Browser Pointer/Gyro Fallback ----------
   const nativeMotion = window.webkit?.messageHandlers?.vowMotion;
-  const rootStyle = document.documentElement.style;
+  // Speed: the tilt numbers go only on the things that move. On the whole page they made the phone work out the look of
+  // every one of its 4,000 parts again, 30 times a second, even in the middle of a fight.
+  const TILTS = {
+    home: '#today,#v2Moon,#v2Stage,#v2SkySoft,#v2Sky,#v2SunGlint,#v2FgCanopy,#v2FgFerns,.v2-qi-frame',
+    game: '#wvStone .homeTitle,#wvStone .homeHim,#panel .wvPower>div,#panel .homeGo.wvPlay button.gold',
+    book: '.v2-kit-card'
+  };
+  const tilted = new WeakMap();
   let mTargetX = 0, mTargetY = 0, mCurX = 0, mCurY = 0, mRaf = 0;
 
   function motionAllowed() {
@@ -1569,8 +1608,15 @@
   function applyMotionVars(x, y) {
     const cx = Math.max(-1, Math.min(1, Number(x) || 0));
     const cy = Math.max(-1, Math.min(1, Number(y) || 0));
-    rootStyle.setProperty('--mx', cx.toFixed(3));
-    rootStyle.setProperty('--my', cy.toFixed(3));
+    if (document.body.classList.contains('playing')) return;
+    const mx = cx.toFixed(3), my = cy.toFixed(3), key = mx + ',' + my;
+    const where = activeOverlay !== null ? TILTS.book : todayEl.hidden ? TILTS.game : TILTS.home;
+    for (const el of document.querySelectorAll(where)) {
+      if (tilted.get(el) === key) continue;
+      tilted.set(el, key);
+      el.style.setProperty('--mx', mx);
+      el.style.setProperty('--my', my);
+    }
   }
   window.__wvApplyMotion = (x, y) => {
     if (!motionAllowed()) return;

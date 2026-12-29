@@ -39,7 +39,7 @@ const SunkWater=(()=>{
   }
   out.push({...p.at(-1)});return even(out)
  }
- function nearest(line,x,y){let best=line[0],d=Infinity;for(const p of line){const e=(p.x-x)**2+(p.y-y)**2;if(e<d){d=e;best=p}}return {...best,d:Math.sqrt(d)}}
+ function nearest(line,x,y){let best=line[0],d=Infinity;for(let i=0,n=line.length;i<n;i++){const p=line[i],a=p.x-x,b=p.y-y,e=a*a+b*b;if(e<d){d=e;best=p}}return {...best,d:Math.sqrt(d)}}
  // Set a bridge straight across the water. Bridges within a few degrees of upright stand upright.
  function square(b,line,half,over=34){
   const q=nearest(line,b.x,b.y);let a=Math.atan2(q.u,-q.v)
