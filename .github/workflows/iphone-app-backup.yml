@@ -22,3 +22,20 @@ jobs:
           grep -E "error|BUILD" /tmp/log.txt | sort -u | tail -40
           ls /tmp/dd/Build/Products/Debug-iphoneos/App.app /tmp/dd/Build/Products/Debug-iphoneos/App.app/PlugIns
           exit $code
+      - name: Run it in the simulator with a self test
+        run: |
+          cd iphone-app; cp ci/selftest.js App/public/
+          sed -i '' 's#<script src="app-shell.js"></script>#&<script src="selftest.js"></script>#' App/public/index.html
+          sed -i '' 's/"loggingBehavior": "none"/"loggingBehavior": "production"/' App/capacitor.config.json
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dds CODE_SIGNING_ALLOWED=NO build > /tmp/sim.txt 2>&1 || { grep error: /tmp/sim.txt | tail; exit 1; }
+          cd ..; mkdir -p shots
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null
+          xcrun simctl install $ID /tmp/dds/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty $ID com.wukongsvow.game > log.txt 2>&1 &
+          for i in $(seq 1 120); do
+            for s in $(grep -oE 'SELFTEST shot "[a-z]+' log.txt | sed 's/.*"//'); do [ -f shots/$s.png ] || xcrun simctl io $ID screenshot shots/$s.png; done
+            grep -q "SELFTEST finished\|SELFTEST stopped" log.txt && break; sleep 1
+          done
+          grep SELFTEST log.txt || tail -50 log.txt
+          cd shots; for f in *.png; do sips -Z 1300 -s format jpeg -s formatOptions 70 $f --out ${f%.png}.jpg >/dev/null; echo "PICTURE $f"; base64 -b 4000 -i ${f%.png}.jpg | sed 's/^/B64 /'; done

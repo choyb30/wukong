@@ -6,7 +6,7 @@ The older app (v94, v95) is on branch `claude/project-thread-479jzc`. Keep that 
 - The Apple team id (`DEVELOPMENT_TEAM` in App.xcodeproj is empty).
 - Xcode's personal window and scheme files (`xcuserdata`), `.DS_Store`.
 - `build/` (285 MB, Xcode makes it again).
-Everything else is byte for byte the same as on the Mac.
+Everything else was byte for byte the same as on the Mac.
 
 ## To use it on a Mac
 1. Download this branch and open `iphone-app/App.xcodeproj`.
@@ -19,13 +19,8 @@ Everything else is byte for byte the same as on the Mac.
 - Do not remove HealthBridge, WeatherBridge, MotionBridge or CompanionBridge from `App/CapacitorView.swift`.
 - Antigravity looks after the app's UI, Claude after gameplay.
 
-## Do not run update-game.command as it is
-It replaces all of `App/public` with the website's game. The website's `VowFocus` (top of app.js) only works
-in a browser, so Focus would stop working in the app, and app-only edits in `App/public` would be lost.
-
-## What the app's game lacks compared with main v174
-- Slower evolutions (750, 1800, 3500, 6000 XP; the app has 100, 300, 700, 1500) and keeping a form already reached.
-- The enemy health that goes with them (habit-progression-addon.js).
-- The right picture for the Wanderer on Home (home-ui-v2.js) and the XP bar that goes with it.
-- Tutorial text on the headband (onboarding.js) and intro cards that stay away during play (intro-art/intro.js).
-All art, sounds and the other game files are the same. Browser-only files (quiet-focus.js, browser-activity.js, sw.js) are left out of the app.
+## Where the game comes from
+`update-game.command` packs the game from the `wukong-game` folder next to the app folder (a clone of main) into
+`App/public`, keeps the old one in `previous-game`, and stops if App/public was edited by hand. The rules for Antigravity
+and Claude are in AGENTS.md on main, "One game, two places". `App/public` here holds v175.
+The exact copy from the Mac before that is commit ab98588.

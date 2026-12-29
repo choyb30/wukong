@@ -71,6 +71,9 @@ function tab(){
 function refresh(){
  const t=tab()
  if(t!==last){shown=false;last=t;if(dlg.open&&!review)dlg.close()}
+ // Somebody who already plays doesn't need "your first vow" or the first walk explained.
+ if(get(key('home'))!=='true'&&Object.values(db.days||{}).some(d=>d.done?.length))set(key('home'))
+ if(get(key('game'))!=='true'&&db.wins>0){set(key('game'));set(won)}
  if($('#habits [data-record] .kept')&&get(key('home'))!=='true'){
   set(key('home'));if(dlg.open&&!review&&current==='home')dlg.close()
  }
@@ -85,7 +88,7 @@ function refresh(){
   if(journal&&shelf.parentNode!==journal)journal.querySelector('summary').after(shelf)
   if(journal&&get(flag)==='waiting'&&!marker.isConnected)journal.before(marker)
  }
- if(!t||shown||dlg.open||get(key(t))==='true'||$('dialog[open],#wukongGuide,#wukongSplash')||document.hidden)return
+ if(!t||shown||dlg.open||document.body.classList.contains('playing')||get(key(t))==='true'||$('dialog[open],#wukongGuide,#wukongSplash')||document.hidden)return
  shown=true;show(t)
 }
 window.addEventListener('vow:trailWin',()=>{set(won);hint.hidden=true})

@@ -3,3 +3,5 @@ build/
 DerivedData/
 xcuserdata/
 .DS_Store
+previous-game/
+*.tmp

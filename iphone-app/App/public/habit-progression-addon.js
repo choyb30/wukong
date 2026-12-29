@@ -90,23 +90,23 @@ const WukongHabitProgression = (() => {
     { habits: 2,  hp: 2.6, hurt: 2.8, label: 'Smoldering Foothill' },
     { habits: 4,  hp: 3.1, hurt: 3.1, label: 'The Hollow Grove' },
     { habits: 6,  hp: 3.3, hurt: 3.2, label: 'The Hollow Grove' },
-    { habits: 8,  hp: 2.4, hurt: 2.7, label: 'The Timber Quarry' },
-    { habits: 10, hp: 2.7, hurt: 2.8, label: 'The Timber Quarry' },
-    { habits: 13, hp: 3.6, hurt: 3.5, label: 'Red Ridge Stronghold' },
-    { habits: 15, hp: 3.9, hurt: 3.6, label: 'Red Ridge Stronghold' },
-    { habits: 18, hp: 4.0, hurt: 2.7, label: 'Red Ridge Stronghold (Boss)' }
+    { habits: 8,  hp: 2.3, hurt: 2.7, label: 'The Timber Quarry' },
+    { habits: 10, hp: 2.55, hurt: 2.8, label: 'The Timber Quarry' },
+    { habits: 13, hp: 3.4, hurt: 3.5, label: 'Red Ridge Stronghold' },
+    { habits: 15, hp: 3.7, hurt: 3.6, label: 'Red Ridge Stronghold' },
+    { habits: 18, hp: 3.8, hurt: 2.7, label: 'Red Ridge Stronghold (Boss)' }
   ];
   const STAGE_SCALING = [        // the ten mountain quests; new players join at quest 3, after the camps
     { habits: 0,  hp: 1.0, hurt: 1.0, label: 'Stone Birth' },
     { habits: 3,  hp: 2.2, hurt: 1.5, label: 'Build the Raft' },
-    { habits: 20, hp: 5.8, hurt: 4.0, label: 'The Crossing' },
-    { habits: 22, hp: 5.5, hurt: 4.1, label: 'Water Curtain Cave' },
-    { habits: 26, hp: 5.4, hurt: 4.2, label: 'Forest Ambush' },
-    { habits: 29, hp: 5.1, hurt: 4.4, label: 'A New Name' },
-    { habits: 32, hp: 5.0, hurt: 4.5, label: 'Three Knocks' },
-    { habits: 36, hp: 4.9, hurt: 4.6, label: 'The Shrine Trial' },
-    { habits: 40, hp: 4.9, hurt: 4.7, label: 'The Road North' },
-    { habits: 45, hp: 4.9, hurt: 5.0, label: 'Rescue the Troop (Boss)' }
+    { habits: 20, hp: 5.3, hurt: 4.0, label: 'The Crossing' },
+    { habits: 22, hp: 5.0, hurt: 4.1, label: 'Water Curtain Cave' },
+    { habits: 26, hp: 5.0, hurt: 4.2, label: 'Forest Ambush' },
+    { habits: 29, hp: 4.75, hurt: 4.4, label: 'A New Name' },
+    { habits: 32, hp: 4.65, hurt: 4.5, label: 'Three Knocks' },
+    { habits: 36, hp: 4.6, hurt: 4.6, label: 'The Shrine Trial' },
+    { habits: 40, hp: 4.6, hurt: 4.7, label: 'The Road North' },
+    { habits: 45, hp: 4.75, hurt: 5.0, label: 'Rescue the Troop (Boss)' }
   ];
   const patrolHits = n => PATROL_HITS[0] + (PATROL_HITS[1] - PATROL_HITS[0]) * Math.min(1, n / 20);
   const powerShare = power => Math.max(1, Math.min(MAX_POWER, power || 1)) ** ENEMY_KEEP_UP;
@@ -117,7 +117,7 @@ const WukongHabitProgression = (() => {
   // One plain hit from a player with n habits, wearing the gear those habits earn, headband loose.
   function typicalHit(n) {
     const worn = Object.fromEntries(LOADOUT_SLOTS.map(slot => [slot, 4]));
-    const form = n >= 30 ? 2 : n >= 10 ? 1 : 0;
+    const form = n >= 105 ? 2 : n >= 45 ? 1 : 0;   // when most players reach a form (EVOLUTION TUNING in app.js)
     return (12 + n + form * 2 + loadoutStats(worn, n, 0).atk) * strikePower(n) * (n ? HEADBAND.LOOSE_ATTACK : 1);
   }
 
