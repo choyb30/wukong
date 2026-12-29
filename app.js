@@ -171,16 +171,22 @@ const GROWN_SWEEP=72                       // reach of hit 3 (longer for the big
 const COMBO_RESET=1.1             // seconds without a hit before the combo starts again at hit 1
 // Moving while he hits: a second finger taps while the thumb keeps steering (or arrows and Space on a keyboard)
 const ATTACK_MOVE=.5              // his speed while he throws basic hits (1 = full speed, 0 = stands still)
-const HEAVY_MOVE=0                // his speed while he charges and slams a Heavy: 0 = he is committed to the spot
+const HEAVY_MOVE=.3               // his speed while he charges a Heavy (0 = he is held on the spot)
+const HEAVY_ON_MOVE=.65           // damage × of a Heavy let go while he is being steered; standing still it has its full power
+const HEAVY_LEAP=.5               // his speed in the air of the slam; from the landing until the end he stands still
 const ATTACK_HOLD=.45             // seconds after each hit that he stays slower and keeps facing his enemy; a dodge ends it at once
 const ATTACK_EASE=16              // how quickly he slows down and speeds up again (higher = snappier)
-const TAP_KEPT=.5                 // seconds a tap out of reach is remembered while he is steering
+const TAP_KEPT=.5                 // seconds a tap is remembered when he can't strike yet; one during a roll or a slam comes right after it
+const STEP_IN=28                  // an enemy this far out of reach is still hit: he steps in. Further away he swings at the air
+const STEP_PACE=420               // how fast that step is (his run is about 165 to 205)
+const HIT_GRACE=20                // a hit that started in reach still lands if the two drift this far apart before it does
+const TAP_LONGEST=.3              // a finger lifted before this many seconds is a tap, even a slow one; longer is a Heavy
 const HEAVY_POWER=3.2             // Heavy slam damage × (hits everything around you)
 const HEAVY_RADIUS=82             // Heavy slam reach (world units)
 const HEAVY_CHARGE=.3             // seconds crouching to charge
 const HEAVY_HIT_AT=.55            // seconds until the slam lands
 const HEAVY_TIME=.78              // total length of the Heavy move
-const HEAVY_COOLDOWN=2.4          // seconds before Heavy can be used again
+const HEAVY_COOLDOWN=2            // seconds from one Heavy until the next can start charging (basic hits don't wait for it)
 // ===== DEFEAT TUNING (first map) =====
 const WAKE_HEALTH=.5              // share of full health Wukong wakes with at the shrine
 const SHAKEN_TIME=120             // seconds of play he stays Shaken after a defeat; a new habit ends it at once
@@ -7633,9 +7639,9 @@ function nextHit(r){
  return step
 }
 function triggerBasicTap(r){
- if(!active||!r||r.stone||r.dying||r.dodge||r.cloudTarget||r.animal)return false
+ if(!active||!r||r.stone||r.dying||r.travel&&r.dodge||r.cloudTarget||r.animal)return false
  r.charging=0
- if(r.punch?.heavy)return false
+ if(r.travel&&r.punch?.heavy)return false
  if(r.travel){
   if(r.travel.full||r.vista||r.hall||r.cool>0)return false
   const a=Number.isFinite(r.heading)?r.heading:((r.face||1)<0?Math.PI:0)
@@ -7656,21 +7662,33 @@ function triggerBasicTap(r){
  }
  if(!r.foes.length)return false
  const f=r.foes[0]
- const reach=formStage<2?(f.boss?78:68):[0,0,50,67,78][formStage]+(f.boss?10:0)
  r.tapQueued='basic';r.tapAt=r.time
- if(dist(f,r)>reach)r.chase=true
+ if(dist(f,r)>strikeReach(f))r.chase=true
+ return true
+}
+// How far his basic hits reach, per form. A tap always shows a hit: beside an enemy it lands, a little too far away he
+// steps in, and further away he swings at the air when he is being steered (otherwise he runs up to the enemy first).
+const strikeReach=f=>formStage<2?(f.boss?78:68):[0,0,50,67,78][formStage]+(f.boss?10:0)
+function strikeNow(r,f){
+ if(r.punch||r.dodge||r.charging||r.cool>0)return false
+ const d=dist(f,r),reach=strikeReach(f)
+ if(d<=reach)return r.tapQueued==='basic'||r.chase
+ if(r.tapQueued!=='basic'||r.chase)return false
+ if(d<=reach+STEP_IN)r.stepIn={x:(f.x-r.x)/d,y:(f.y-r.y)/d,left:d-reach+2}
  return true
 }
 function triggerHeavyRelease(r,charge){
  if(!active||!r||r.stone||r.dying||r.dodge||r.cloudTarget||r.animal)return false
- r.charging=0;r.chase=false;r.tapQueued=null
+ r.charging=0
+ if(!r.travel&&r.heavyWait>0)return triggerBasicTap(r)
+ r.chase=false;r.tapQueued=null
  if(r.travel){
   if(r.travel.full||r.vista||r.hall)return false
   const a=Number.isFinite(r.heading)?r.heading:((r.face||1)<0?Math.PI:0)
   if(Math.abs(Math.cos(a))>.1)r.face=Math.cos(a)<0?-1:1
   const full=charge>=.72
   r.punch={a,t:HEAVY_CHARGE,id:3,heavy:true,mult:HEAVY_POWER,full,hit:false}
-  r.cool=HEAVY_COOLDOWN*.5
+  r.cool=HEAVY_TIME-HEAVY_CHARGE
   r.callout={text:full?'HEAVY SLAM!':'HEAVY!',col:'#ffda64',t:.75,x:r.px,y:r.py-42}
   return true
  }
@@ -7678,19 +7696,17 @@ function triggerHeavyRelease(r,charge){
  const f=r.foes[0],a=Math.atan2(f.y-r.y,f.x-r.x)
  r.face=Math.cos(a)<0?-1:1
  const d=dist(f,r)
- if(d>HEAVY_RADIUS*.72){
-  const step=Math.min(54,d-42)
-  r.x=clampX(r.x+Math.cos(a)*step);r.y=clampY(r.y+Math.sin(a)*step)
- }
+ const leap=d>HEAVY_RADIUS*.72?Math.min(54,d-42):0   // the slam carries him to an enemy further off
  const full=charge>=.72
  const pips=full?(r.focus||0):0
  if(full&&pips>0){
   r.focus=0
   if(pips>=3&&typeof HabitQi!=='undefined')HabitQi.gain(r,10)
  }
- const mult=HEAVY_POWER*(.58+.42*Math.min(1,charge))*(1+pips*.22)
- r.punch={a,t:HEAVY_CHARGE,id:3,heavy:true,mult,full}
- r.cool=HEAVY_COOLDOWN*(full?1:.75)/r.speed/(r.haste>0?1.5:1)
+ const moving=drag?Math.hypot(drag.x-drag.a,drag.y-drag.b)>6:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k))
+ const mult=HEAVY_POWER*(moving?HEAVY_ON_MOVE:1)*(.58+.42*Math.min(1,charge))*(1+pips*.22)
+ r.punch={a,t:HEAVY_CHARGE,id:3,heavy:true,mult,full,leap}
+ r.cool=0;r.heavyWait=HEAVY_COOLDOWN*(full?1:.75)/r.speed/(r.haste>0?1.5:1)
  r.callout={text:full?(pips>=3?'MAX HEAVY!':'HEAVY SLAM!'):'HEAVY!',col:'#ffda64',t:.78,x:r.x,y:r.y-42}
  return true
 }
@@ -7708,15 +7724,14 @@ function infant(r,dt,move,x){
  walkClock(r,dt,move,x,17)
  if(move&&x&&!r.pending&&!r.charging&&!attackHeld(r))r.face=Math.sign(x)
  let f=r.foes[0]
- const wantBasic=r.tapQueued==='basic'
- if(!r.punch&&!r.charging&&wantBasic&&r.cool<=0&&dist(f,r)<=(f.boss?78:68)){
+ if(strikeNow(r,f)&&r.tapQueued==='basic'){
   let a=Math.atan2(f.y-r.y,f.x-r.x)
   r.face=Math.cos(a)<0?-1:1
   r.hand=-(r.hand||1)
   r.chase=false;r.tapQueued=null
   const step=r.time-(r.comboAt??-99)<COMBO_RESET?((r.combo??-1)+1)%4:0
   r.combo=step;r.comboAt=r.time
-  r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step]}
+  r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step],foe:dist(f,r)<=strikeReach(f)+STEP_IN?f:null}
   r.slashFX={x:r.x+Math.cos(a)*28,y:r.y+Math.sin(a)*24,a,t:.20,heavy:false}
   r.cool=r.fighter?.36:BASIC_COMBO_DELAY[step]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
   r.hitUntil=r.time+ATTACK_HOLD
@@ -7728,12 +7743,15 @@ function landPunch(r,dt){
  let p=r.punch
  if(!p)return
  p.t+=dt
+ if(p.leap&&!r.travel&&p.t<=HEAVY_HIT_AT){
+  const k=p.leap*dt/(HEAVY_HIT_AT-HEAVY_CHARGE);r.x=clampX(r.x+Math.cos(p.a)*k);r.y=clampY(r.y+Math.sin(p.a)*k)
+ }
  if(p.t>=(p.heavy?HEAVY_HIT_AT:.07)&&!p.hit){
   p.hit=true
   let fist={x:r.x+42*Math.cos(p.a),y:r.y+42*Math.sin(p.a)}
   let landed=false
   for(let e of r.foes){
-   if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2?dist(e,r)>72:dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
+   if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2&&dist(e,r)<=72?false:p.foe===e?dist(e,r)>strikeReach(e)+HIT_GRACE:p.id===2||dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
    let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
    if(fortFight(r,e))damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:damage?'+'+damage+(crit?'!':''):'Blocked',life:.52}
@@ -8656,9 +8674,11 @@ function step(dt){
  const hitting=combatTouch?.second||combatTouch
  if(!r.travel&&hitting&&(hitting.mode==='pending'||hitting.mode==='charge')){
   const held=(performance.now()-hitting.t)/1000
-  if(held>=HEAVY_HOLD_START&&!r.stone&&!r.dodge&&!r.cloudTarget&&!r.animal&&r.foes.length){
-   hitting.mode='charge';r.chase=false;r.tapQueued=null
-   r.charging=Math.min(1,(held-HEAVY_HOLD_START)/HEAVY_HOLD_FULL)
+  // A finger that is down before the next Heavy is ready simply starts charging when it is.
+  if(held>=HEAVY_HOLD_START&&!(r.heavyWait>0)&&!r.stone&&!r.dodge&&!r.cloudTarget&&!r.animal&&r.foes.length){
+   if(hitting.mode!=='charge'){hitting.mode='charge';hitting.from=Math.max(hitting.t+HEAVY_HOLD_START*1000,performance.now()-17)}
+   r.chase=false;r.tapQueued=null
+   r.charging=Math.min(1,Math.max(.01,(performance.now()-hitting.from)/1000/HEAVY_HOLD_FULL))
    const nearest=r.foes[0]
    if(nearest)r.face=nearest.x<r.x?-1:1
   }
@@ -8682,12 +8702,17 @@ function step(dt){
  r.bound=Math.max(0,r.bound-dt)
  if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&inHazard(r,z)))speed*=.9
  if(r.bound)speed*=.32
- // Hitting slows him down, a Heavy holds him on the spot. Without this he could circle an enemy at full speed and never be hit.
+ // Hitting slows him down, a Heavy more, and its landing holds him. Without this he could circle an enemy at full speed and never be hit.
  const busy=attackHeld(r)
- r.hitPace=(r.hitPace??1)+((r.charging>0||r.punch?.heavy?HEAVY_MOVE:busy?ATTACK_MOVE:1)-(r.hitPace??1))*Math.min(1,dt*ATTACK_EASE)
- if(!r.chase)speed*=r.charging>0||r.punch?.heavy?Math.min(r.hitPace,HEAVY_MOVE):r.hitPace
+ r.hitPace=(r.hitPace??1)+((r.punch?.heavy?HEAVY_LEAP:r.charging>0?HEAVY_MOVE:busy?ATTACK_MOVE:1)-(r.hitPace??1))*Math.min(1,dt*ATTACK_EASE)
+ if(r.punch?.heavy&&r.punch.t>=HEAVY_HIT_AT-.03)speed=0   // his feet are on the ground: no sliding
+ else if(!r.chase)speed*=r.hitPace
  if(speed<1)move=false
+ if(r.tapQueued&&(r.dodge||r.punch?.heavy))r.tapAt=r.time
+ if(r.dodge)r.stepIn=null
+ if(r.stepIn){const s=r.stepIn,k=Math.min(s.left,dt*STEP_PACE);r.x=clampX(r.x+s.x*k);r.y=clampY(r.y+s.y*k);if((s.left-=k)<=0)r.stepIn=null}
  if(r.tapQueued&&!r.chase&&r.time-(r.tapAt??r.time)>TAP_KEPT)r.tapQueued=null
+ r.heavyWait=Math.max(0,(r.heavyWait||0)-dt)
  if(move&&!r.chase)r.lastDir={x:x/m,y:y/m}
  if(move)r.heading=Math.atan2(y,x)
  r.dodgeWait=Math.max(0,(r.dodgeWait||0)-dt)
@@ -8748,9 +8773,9 @@ function step(dt){
  const range=[0,0,50,67,78][formStage]
  const near=f=>dist(f,r)<=range+(f.boss?10:0)
  landPunch(r,dt)
- if(!r.punch&&!r.charging&&r.cool<=0&&(r.tapQueued==='basic'||r.chase)&&near(r.foes[0])){
+ if(strikeNow(r,r.foes[0])){
  r.pending=true;r.chase=false;r.tapQueued=null
- const target=r.foes[0]
+ const target=r.foes[0];r.aimed=dist(target,r)<=strikeReach(target)+STEP_IN?target:null
  r.face=target.x<r.x?-1:1;r.aim=Math.atan2(target.y-r.y,Math.abs(target.x-r.x))
  const pace=GROWN_COMBO_PACE[nextHit(r)],even=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1)
  r.swing=1;r.swingDuration=even*pace
@@ -8761,9 +8786,9 @@ function step(dt){
  let hitAny=false
  const step=r.combo||0,sweep=step===2,a=Math.atan2(Math.sin(r.aim),r.face*Math.cos(r.aim))
  for(const f of r.foes){
- if(!(near(f)||sweep&&dist(f,r)<=GROWN_SWEEP)||f.hp<=0)continue
+ if(!(near(f)||f===r.aimed&&dist(f,r)<=range+(f.boss?10:0)+HIT_GRACE||sweep&&dist(f,r)<=GROWN_SWEEP)||f.hp<=0)continue
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
- if(formStage!==3&&!sweep&&dot<0)continue
+ if(formStage!==3&&!sweep&&f!==r.aimed&&dot<0)continue
  const hurt=magicHit(f,stats.atk*r.power*strikePower()*GROWN_COMBO_POWER[step],true);hitAny=true
  if(step===3&&hurt&&!f.boss&&!Fighter.sturdy(f)){f.x=clampX(f.x+Math.cos(a)*26);f.y=clampY(f.y+Math.sin(a)*26)}
  if(formStage===2&&!sweep)break
@@ -9620,11 +9645,21 @@ canvas.onpointerdown=e=>{
 // In a fight the first finger steers. A second one, anywhere on the field, hits without stopping him:
 // tap = Basic, hold = Heavy, flick = Dodge. It lives in combatTouch.second.
 let lastTap=null,combatTouch=null,travelTouch=null
+const slowTap=t=>performance.now()-t.t<TAP_LONGEST*1000
 function strikeDown(e){
  const first=combatTouch
- if(!first||!run||run.travel||run.dying||first.id===e.pointerId||first.second||first.mode==='charge')return false
+ if(!first||!run||run.travel||run.dying||first.id===e.pointerId)return false
  e.preventDefault();canvas.setPointerCapture(e.pointerId)
  const p=point(e)
+ if(first.second){                                         // the next tap came before the last finger was off the glass
+  if(first.second.mode==='charge')return true
+  if(first.second.mode==='pending')triggerBasicTap(run)
+ }
+ if(first.striker){                                        // the hitting finger was alone for a moment: the new one is the stick
+  combatTouch={id:e.pointerId,sx:p.x,sy:p.y,x:p.x,y:p.y,t:performance.now(),mode:'walk',second:first}
+  first.striker=false;drag={x:p.x,y:p.y,a:p.x,b:p.y,id:e.pointerId};return true
+ }
+ if(first.mode==='charge'){first.mode='pending';run.charging=0}
  if(first.mode==='pending'){first.mode='walk';drag={x:first.x,y:first.y,a:first.sx,b:first.sy,id:first.id}}   // a resting thumb is the stick
  first.second={id:e.pointerId,sx:p.x,sy:p.y,x:p.x,y:p.y,t:performance.now(),mode:'pending'}
  return true
@@ -9641,8 +9676,8 @@ function strikeUp(e){
  if(s?.id!==e.pointerId)return false
  combatTouch.second=null
  if(run&&!run.travel&&!run.dying&&e.type==='pointerup'){
-  if(s.mode==='charge')triggerHeavyRelease(run,run.charging||0)
-  else if(s.mode==='pending'){triggerBasicTap(run);run.movedHit=true}   // movedHit: he knows how, no tip needed
+  if(s.mode==='charge'&&!slowTap(s))triggerHeavyRelease(run,run.charging||0)
+  else if(s.mode==='pending'||s.mode==='charge'){triggerBasicTap(run);run.movedHit=true}   // movedHit: he knows how, no tip needed
  }
  if(run)run.charging=0
  return true
@@ -9724,13 +9759,14 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
  if(strikeUp(e))return
  if(combatTouch?.id===e.pointerId){
-  const ct=combatTouch;combatTouch=ct.second||null   // the thumb lifts first: the other finger carries on alone
+  const ct=combatTouch;combatTouch=ct.second||null;if(combatTouch)combatTouch.striker=true   // the thumb lifts first: the other finger carries on alone
   if(drag?.id===e.pointerId)drag=null
   if(run&&!run.travel&&!run.dying){
    const elapsed=(performance.now()-ct.t)/1000
    const dx=ct.x-ct.sx,dy=ct.y-ct.sy,d=Math.hypot(dx,dy)
-   if(ct.mode==='charge')triggerHeavyRelease(run,run.charging||0)
-   else if(ct.mode==='pending')triggerBasicTap(run)
+   if(e.type!=='pointerup');                               // the phone took the touch away: that is no tap
+   else if(ct.mode==='charge'&&!slowTap(ct))triggerHeavyRelease(run,run.charging||0)
+   else if(ct.mode==='pending'||ct.mode==='charge'||ct.mode==='walk'&&elapsed<=.2&&d<GESTURE_DODGE_DIST&&!ct.second)triggerBasicTap(run)   // a tap that slipped a little is still a tap
    else if(ct.mode==='walk'&&elapsed<=.30&&d>=GESTURE_DODGE_DIST)dodgeNow(dx/d,dy/d)
    if(!combatTouch)run.charging=0
   }
