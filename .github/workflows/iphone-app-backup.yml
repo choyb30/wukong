@@ -1,0 +1,24 @@
+name: iPhone app backup check
+# Only checks that the backed-up app still builds. Unsigned, changes nothing, never touches the live site.
+on:
+  push:
+    branches: ['claude/project-thread-34q5fd']
+    paths: ['iphone-app/**', '.github/workflows/iphone-app-backup.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1); [ -n "$X" ] || X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Build app and widgets for a real iPhone, unsigned
+        run: |
+          cd iphone-app; xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/log.txt 2>&1; code=$?
+          grep -E "error|BUILD" /tmp/log.txt | sort -u | tail -40
+          ls /tmp/dd/Build/Products/Debug-iphoneos/App.app /tmp/dd/Build/Products/Debug-iphoneos/App.app/PlugIns
+          exit $code

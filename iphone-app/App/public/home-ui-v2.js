@@ -1,0 +1,3537 @@
+// Wukong's Vow — Home Screen UI Upgrade (UI-only overlay)
+// Strictly presentation & navigation layer: leaves combat, progression, saves, abilities,
+// maps, quests, and evolution requirements 100% untouched.
+(() => {
+  if (window.WukongHomeUIv2) return;
+  const todayEl = document.getElementById('today');
+  const habitsEl = document.getElementById('habits');
+  if (!todayEl || !habitsEl) return;
+
+  const byId = id => document.getElementById(id);
+  const PREFS_KEY = 'wukong_home_ui_v2_prefs';
+  const WEATHER_KEY = 'wukong_home_ui_v2_weather';
+  const PROFILE_KEY = 'wukong_profile_v1';
+  const CHEV_SVG = '<svg class="v2-row-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+  let wukongReady = false, weatherReady = false;
+  let reminderDismissed = false;
+  let currentTimeSlot = 'arvo';
+  let activeOverlay = null; // null | 'journey' | 'settings'
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let prefs = { light: '', area: '', band: '', animations: true };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    if (saved && typeof saved === 'object') prefs = { ...prefs, ...saved };
+  } catch {}
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+  }
+  function animationsOff() {
+    return reducedMotion.matches || prefs.animations === false;
+  }
+
+  // ---------- 1. Build Upgraded Home DOM inside #today (never rebuilt by app.js draw()) ----------
+  const v2Hero = document.createElement('section');
+  v2Hero.id = 'v2Hero';
+  v2Hero.innerHTML = `
+    <div class="v2-hud-top">
+      <h1 class="v2-game-title">Wukong\u2019s Vow</h1>
+      <div class="v2-headband-block">
+        <div class="v2-headband-title" id="v2BandTitle">Headband loose</div>
+        <svg class="v2-headband-glyph" viewBox="0 0 80 24" aria-hidden="true">
+          <path d="M3 14Q16 19 36 17V5H25V11H31 M77 14Q64 19 44 17V5H55V11H49" stroke="#9c5c20" stroke-width="4" fill="none"/>
+        </svg>
+        <div class="v2-headband-buffs" id="v2BandBuffs">+25% attack \u00b7 15% less damage taken</div>
+        <div class="v2-reminder-pill" id="v2ReminderPill" hidden role="status">
+          <svg class="v2-rem-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="v2ReminderText">0 vows left today</span>
+          <button type="button" id="v2ReminderDismiss" aria-label="Dismiss reminder">\u00d7</button>
+        </div>
+      </div>
+    </div>
+    <div class="v2-stage whole-tree" id="v2Stage" data-form="awakening">
+      <img id="v2PineTree" src="art/home-ui/pine_full.png" alt="">
+      <img id="v2StaticForm" alt="" hidden>
+      <canvas id="v2Movie" width="800" height="450" aria-label="Animated Wukong resting on a pine branch" hidden></canvas>
+      <div id="v2Companion" class="v2-companion" hidden aria-hidden="true">
+        <canvas id="v2CompanionCanvas" width="320" height="548"></canvas>
+        <img id="v2CompanionImg" src="art/companions/jade-rabbit.png" alt="Jade Rabbit companion">
+      </div>
+    </div>
+  `;
+
+  const v2SkyCanvas = document.createElement('canvas');
+  v2SkyCanvas.id = 'v2Sky';
+  v2SkyCanvas.setAttribute('aria-hidden', 'true');
+
+  const v2SunGlint = document.createElement('div');
+  v2SunGlint.id = 'v2SunGlint';
+  v2SunGlint.setAttribute('aria-hidden', 'true');
+
+  const v2FgCanopy = document.createElement('div');
+  v2FgCanopy.id = 'v2FgCanopy';
+  v2FgCanopy.setAttribute('aria-hidden', 'true');
+
+  const v2FgFerns = document.createElement('div');
+  v2FgFerns.id = 'v2FgFerns';
+  v2FgFerns.setAttribute('aria-hidden', 'true');
+
+  const v2DateRow = document.createElement('section');
+  v2DateRow.id = 'v2DateRow';
+  v2DateRow.innerHTML = `
+    <button type="button" id="v2HistoryBtn" aria-label="Open 30-Day Vow Scroll calendar">\u2039 History</button>
+    <strong id="v2TodayDate"></strong>
+    <button type="button" id="v2GraceBtn" aria-label="Grace Scrolls"><img src="art/vow-scroll.webp" alt=""><span id="v2GraceCount">0 Grace Scrolls</span></button>
+  `;
+
+  const v2QiBar = document.createElement('div');
+  v2QiBar.className = 'v2-qi-wrap';
+  v2QiBar.setAttribute('aria-live', 'polite');
+  v2QiBar.innerHTML = `
+    <div class="v2-qi-frame">
+      <div class="v2-qi-track"><div class="v2-qi-fill" id="v2QiFill"></div></div>
+      <svg class="v2-qi-svg" viewBox="0 0 380 30" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="qi-outer" points="14,1.5 366,1.5 378,15 366,28.5 14,28.5 2,15" fill="none" stroke="#473a2b" stroke-width="1.6"/>
+        <polygon class="qi-outer" points="16,4 364,4 373,15 364,26 16,26 7,15" fill="none" stroke="#63533d" stroke-width="0.9" opacity="0.65"/>
+        <polygon class="qi-tip" points="2,15 11,9 8,15 11,21" fill="#473a2b"/>
+        <polygon class="qi-tip" points="378,15 369,9 372,15 369,21" fill="#473a2b"/>
+      </svg>
+      <span class="v2-qi-label" id="v2QiLabel">0 / 0 vows \u00b7 +0 / 0 XP</span>
+    </div>
+  `;
+
+  todayEl.insertBefore(v2Hero, habitsEl);
+  todayEl.insertBefore(v2DateRow, habitsEl);
+  todayEl.insertBefore(v2QiBar, habitsEl);
+  todayEl.append(v2SunGlint, v2FgCanopy, v2FgFerns, v2SkyCanvas);
+
+  // ---------- 2. Floating Navigation Island + Journey (Profile) + Settings + Weather Dialog ----------
+  const navVeil = document.createElement('div');
+  navVeil.id = 'v2NavVeil';
+  navVeil.setAttribute('aria-hidden', 'true');
+
+  const navIsland = document.createElement('nav');
+  navIsland.id = 'v2Nav';
+  navIsland.setAttribute('aria-label', 'Primary navigation');
+  navIsland.innerHTML = `
+    <button type="button" data-tab="home" class="chosen" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M2 11L12 3 22 11M5 10V21H10V15H14V21H19V10"/></svg>Home
+    </button>
+    <button type="button" data-tab="game" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M2.8 18.8L18.8 2.8A1.7 1.7 0 0 1 21.2 5.2L5.2 21.2A1.7 1.7 0 0 1 2.8 18.8ZM5.4 15L9 18.6M6.9 13.7L10.3 17.1M13.7 6.9L17.1 10.3M15 5.4L18.6 9"/></svg>Game
+    </button>
+    <button type="button" data-tab="journey" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M4 9Q4 5 8 5H16Q20 5 20 9V21H4ZM9 5V2H15V5M4 12H20M10 11H14V15H10Z"/></svg>Journey
+    </button>
+    <button type="button" data-tab="settings" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 7H6M10 7H21M3 17H14M18 17H21"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>Settings
+    </button>
+  `;
+
+  const journeyBook = document.createElement('article');
+  journeyBook.id = 'v2Journey';
+  journeyBook.className = 'v2-book';
+  journeyBook.hidden = true;
+  journeyBook.innerHTML = `
+    <h3>Profile</h3>
+    <details class="v2-pfCard" id="v2ProfileCard">
+      <summary class="v2-pfSummary">
+        <div class="v2-pfHeroRow">
+          <div class="v2-pfBigAv"><img id="v2PfAvatar" src="art/head-awakening.webp" alt="Wukong avatar"></div>
+          <div class="v2-pfHeroText">
+            <small id="v2PfFormTag">AWAKENING \u00b7 LV 1</small>
+            <h4 id="v2PfNameDisplay">Stone Pilgrim</h4>
+            <span id="v2PfStreakText">0-day streak \u00b7 0 Grace Scrolls</span>
+          </div>
+          <svg class="v2-pfChev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+        <div class="v2-pfCultWrap" aria-label="Cultivation progress">
+          <div class="v2-pfCultFill" id="v2PfCultFill"></div>
+          <span class="v2-pfCultPct" id="v2PfCultPct">0% to next title</span>
+        </div>
+      </summary>
+      <div class="v2-pfDrawerBody">
+        <div class="v2-pfStats">
+          <div class="v2-pfStat"><small>Habits Logged</small><b id="v2PfHabitsVal">0</b></div>
+          <div class="v2-pfStat"><small>Stages Cleared</small><b id="v2PfStageVal">0</b></div>
+        </div>
+        <form class="v2-pfForm" id="v2PfNameForm">
+          <input type="text" maxlength="24" id="v2PfNameInput" placeholder="Display name" aria-label="Display name">
+          <button type="submit" class="v2-red-cta" id="v2PfSaveBtn" hidden>Save name</button>
+        </form>
+        <button type="button" class="v2-calFullBtn" id="v2PfCalendarBtn">
+          <span>30-Day Calendar</span>${CHEV_SVG}
+        </button>
+        <div class="v2-pfEraseFooter">
+          <button type="button" id="v2PfEraseBtn" class="v2-eraseLink">Erase progress</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="v2-pair-cards v2-kit-stack">
+      <section class="v2-kit-card v2-kit-gear">
+        <div class="v2-kit-row v2-kit-gearHead">
+          <span class="v2-pack v2-pack-vest"></span>
+          <div class="v2-kit-info">
+            <span class="v2-kit-kicker" id="v2KitForm">AWAKENING · LV 1</span>
+            <strong>Equipment</strong>
+            <small id="v2KitWorn">Bare fists · Plain cloth</small>
+            <div class="v2-kit-stats">
+              <span id="v2KitAtk">+0 ATK</span>
+              <span id="v2KitDef">+0 DEF</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="v2-kit-cta" id="v2VestBtn">Change Equipment</button>
+      </section>
+
+      <section class="v2-kit-card v2-kit-bag">
+        <div class="v2-kit-row v2-kit-bagHead">
+          <span class="v2-pack"></span>
+          <div class="v2-kit-info">
+            <div class="v2-kit-titleLine">
+              <strong>Rucksack</strong>
+              <em class="v2-bag-copper" id="v2DailyCopper">0 copper</em>
+            </div>
+            <small id="v2KitBagSub">Food, herbs &amp; supplies</small>
+          </div>
+        </div>
+        <div class="v2-kit-slots" id="v2KitSlots" aria-label="Supplies preview">
+          <div class="v2-kit-slot empty" data-item="berries" title="Jujube Berries"><i style="--x:100%;--y:33.33%"></i><b>0</b></div>
+          <div class="v2-kit-slot empty" data-item="lingzhi" title="Mountain Lingzhi"><i style="--x:33.33%;--y:0%"></i><b>0</b></div>
+          <div class="v2-kit-slot empty" data-item="ginseng" title="Ginseng Root"><i style="--x:0%;--y:33.33%"></i><b>0</b></div>
+          <div class="v2-kit-slot empty" data-item="peaches" title="Golden Peach"><i style="--x:0%;--y:0%"></i><b>0</b></div>
+        </div>
+        <button type="button" class="v2-kit-cta" id="v2BagBtn">Open Rucksack</button>
+      </section>
+
+      <section class="v2-kit-card v2-kit-lore">
+        <div class="v2-kit-row v2-kit-loreHead">
+          <img class="v2-kit-scrollIco" src="art/vow-scroll.webp" alt="">
+          <div class="v2-kit-info">
+            <div class="v2-kit-titleLine">
+              <strong>Lore &amp; Story</strong>
+              <em class="v2-kit-chapter" id="v2KitChapter">Flower-Fruit Mountain</em>
+            </div>
+            <small>Chronicles, forms &amp; foes</small>
+          </div>
+        </div>
+        <details class="v2-pfLoreWrap v2-kit-loreAcc" id="v2PfLore">
+          <summary><span>Mountain Lore</span>${CHEV_SVG}</summary>
+          <div class="v2-pfLoreBody" id="v2PfLoreBody"></div>
+        </details>
+        <div class="v2-kit-links">
+          <button type="button" class="v2-kit-link" id="v2PfEvoBtn">
+            <span>Evolution &amp; Forms</span>${CHEV_SVG}
+          </button>
+          <button type="button" class="v2-kit-link" id="v2CodexBtn">
+            <span>Fights &amp; Bosses Codex</span>${CHEV_SVG}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  const settingsBook = document.createElement('article');
+  settingsBook.id = 'v2Settings';
+  settingsBook.className = 'v2-book';
+  settingsBook.hidden = true;
+  settingsBook.innerHTML = `
+    <h2>Settings</h2>
+    <h3>Mountain</h3>
+    <button type="button" id="v2ClimateBtn">Weather &amp; location <span>\u203a</span></button>
+    <label>Lighting
+      <select id="v2LightSel">
+        <option value="">Local time</option>
+        <option value="sunrise">Sunrise (Tea)</option>
+        <option value="morning">Morning (Tea)</option>
+        <option value="day">Afternoon (Peach)</option>
+        <option value="dusk">Dusk (Peach)</option>
+        <option value="night">Night (Resting)</option>
+      </select>
+    </label>
+    <label>Story background
+      <select id="v2AreaSel">
+        <option value="">Follow story progress</option>
+        <option value="foothills">Flower-Fruit Foothills</option>
+        <option value="peach">Peach Blossom Valley</option>
+        <option value="bamboo">Bamboo Gorge</option>
+        <option value="lingtai">Mount Lingtai</option>
+        <option value="frost">Frosty Mountain</option>
+        <option value="palace">Dragon Palace</option>
+        <option value="underworld">The Underworld</option>
+      </select>
+    </label>
+    <label>Headband animation
+      <select id="v2BandSel">
+        <option value="">Follow vows</option>
+        <option value="easing">Easing (relief)</option>
+        <option value="snug">Snug (tightening)</option>
+        <option value="tight">Tight (glowing pain)</option>
+      </select>
+    </label>
+    <label>Animations
+      <input type="checkbox" id="v2AnimToggle" checked>
+    </label>
+    <label>3D Motion &amp; Tilt
+      <input type="checkbox" id="v2MotionToggle" checked>
+    </label>
+    <button type="button" id="v2TestClimbBtn">Preview climb mist (Barometer) <span>&#9650;</span></button>
+
+    <h3>Sound</h3>
+    <label>Bamboo sounds<input type="checkbox" id="v2SetHomeSounds"></label>
+    <label>Music and wind<input type="checkbox" id="v2SetMusic"></label>
+    <label>Footsteps<input type="checkbox" id="v2SetSteps"></label>
+    <label>Fight sounds and vow bell<input type="checkbox" id="v2SetFightSounds"></label>
+
+    <h3>Game</h3>
+    <label id="v2SetStaffRow" hidden>Carry the staff<input type="checkbox" id="v2SetCarryStaff"></label>
+    <label>Show frame rate<input type="checkbox" id="v2SetFps"></label>
+    <label>Unlimited arena<input type="checkbox" id="v2SetFree"></label>
+
+    <h3>Vows &amp; progress</h3>
+    <button type="button" id="v2EditGoalsBtn">Edit vows &amp; sleep goal <span>\u203a</span></button>
+    <button type="button" id="v2HistoryListBtn">Journey history list <span>\u203a</span></button>
+    <p class="v2-set-note">Progress stays in this browser. Export a backup before switching devices.</p>
+    <div class="v2-set-btns">
+      <button type="button" class="v2-pill-btn" id="v2ExportBtn">Export progress</button>
+      <button type="button" class="v2-pill-btn" id="v2ImportBtn">Import progress</button>
+    </div>
+    <input hidden type="file" accept=".json" id="v2RestoreFile">
+    <details id="v2HabitPowerDetails">
+      <summary><span>Habit power breakdown</span></summary>
+      <div id="v2HabitPowerBody"></div>
+    </details>
+  `;
+
+  const weatherDlg = document.createElement('dialog');
+  weatherDlg.id = 'v2Weather';
+  weatherDlg.innerHTML = `
+    <button aria-label="Close" type="button" id="v2WeatherCloseX">\u2715</button>
+    <h2>Mountain weather</h2>
+    <p id="v2WeatherReport" aria-live="polite"></p>
+    <form class="v2-w-form" id="v2WeatherSearch">
+      <input required minlength="2" placeholder="City or town" aria-label="City or town">
+      <button type="submit">Find</button>
+    </form>
+    <div id="v2WeatherPlaces"></div>
+    <button type="button" id="v2WeatherLoc">Use current location</button>
+    <select id="v2WeatherSample" aria-label="Preview weather">
+      <option value="">Live weather (or none)</option>
+      <option value="Clear">Clear (leaves)</option>
+      <option value="Cloudy">Cloudy</option>
+      <option value="Rain">Rain</option>
+      <option value="Thunderstorm">Thunderstorm</option>
+      <option value="Fog">Fog</option>
+      <option value="Snow">Snow</option>
+    </select>
+    <div class="v2-w-foot">
+      <button type="button" id="v2WeatherForget">Clear place</button>
+      <button type="button" class="gold" id="v2WeatherDone">Done</button>
+    </div>
+  `;
+
+  const v2ClimbMist = document.createElement('div');
+  v2ClimbMist.id = 'v2ClimbMist';
+  v2ClimbMist.setAttribute('aria-hidden', 'true');
+  v2ClimbMist.innerHTML = '<div class="v2-mist-band v2-mist-a"></div><div class="v2-mist-band v2-mist-b"></div><div class="v2-mist-band v2-mist-c"></div>';
+
+  const v2ClimbPill = document.createElement('div');
+  v2ClimbPill.id = 'v2ClimbPill';
+  v2ClimbPill.setAttribute('role', 'status');
+  v2ClimbPill.setAttribute('aria-live', 'polite');
+  v2ClimbPill.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18L9.5 8L14 14.5L17 10.5L21 18"/><path d="M12 3v4M9.5 5.5L12 3l2.5 2.5"/></svg><span id="v2ClimbPillText">Ascending the Peak</span>';
+
+  document.body.append(navVeil, navIsland, journeyBook, settingsBook, weatherDlg, v2ClimbMist, v2ClimbPill);
+
+  // ---------- 3. Helpers & Visibility State ----------
+  function isHomeVisible() {
+    if (document.hidden) return false;
+    if (document.body.classList.contains('playing')) return false;
+    if (todayEl.hidden) return false;
+    if (activeOverlay !== null) return false;
+    if (weatherDlg.open) return false;
+    const dlg = document.querySelector('dialog[open]');
+    if (dlg) return false;
+    const lo = byId('loadout');
+    if (lo && !lo.hidden) return false;
+    const vs = byId('vowScrollOverlay');
+    if (vs && vs.classList.contains('open')) return false;
+    return true;
+  }
+
+
+  // Gentle Home wind. Independent of bamboo, combat and Pilgrimage.
+  function startHomeBreeze(){
+    const key='wv.home.breeze.muted'
+    const btn=document.createElement('button')
+    btn.id='wvHomeBreeze'
+    btn.type='button'
+    btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="air" d="M15.5 8.7Q18.5 12 15.5 15.3M18.5 5.8Q24 12 18.5 18.2"/><path class="off" d="M16 9.5L21 14.5M21 9.5L16 14.5"/></svg>'
+    const style=document.createElement('style')
+    style.textContent=`
+      #today #v2Hero #wvHomeBreeze{
+        appearance:none;display:grid;place-items:center;position:absolute;z-index:6;
+        top:calc(8px + var(--v2-top-pad,env(safe-area-inset-top,0px)));left:max(10px,env(safe-area-inset-left,0px));
+        background:none;color:inherit;margin:0;padding:0;border:0;box-shadow:none;
+        width:44px;height:44px;min-height:44px;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+      #wvHomeBreeze[aria-pressed=true] .air,#wvHomeBreeze[aria-pressed=false] .off{display:none}
+      #wvHomeBreeze:focus-visible{outline:2px solid currentColor}
+    `
+    document.head.append(style)
+    v2Hero.append(btn)
+    let muted=false,ctx,out,timer,away=false,started=false
+    try{muted=localStorage.getItem(key)==='1'}catch{}
+    function label(){
+      btn.setAttribute('aria-label','Mute Home ambience')
+      btn.setAttribute('aria-pressed',String(muted))
+      btn.title=muted?'Unmute Home ambience':'Mute Home ambience'
+    }
+    function build(){
+      const Audio=window.AudioContext||window.webkitAudioContext
+      try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
+      ctx=(window.__wvUiAudioCtx&&window.__wvUiAudioCtx.state!=='closed')?window.__wvUiAudioCtx:(window.__wvUiAudioCtx=new Audio())
+      const buffer=ctx.createBuffer(1,ctx.sampleRate*7,ctx.sampleRate)
+      const data=buffer.getChannelData(0)
+      for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+      out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination)
+      // A low breeze and a quieter rustle, moving independently.
+      for(const [hz,depth,rate,level,offset] of [[430,108,.061,.021,0],[1440,320,.098,.004,3]]){
+        const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),vol=ctx.createGain()
+        src.buffer=buffer;src.loop=true
+        band.type='bandpass';band.frequency.value=hz;band.Q.value=.88
+        vol.gain.value=level
+        const wave=ctx.createOscillator(),swing=ctx.createGain()
+        wave.frequency.value=rate;swing.gain.value=depth
+        wave.connect(swing).connect(band.frequency)
+        src.connect(band).connect(vol).connect(out)
+        wave.start();src.start(0,offset)
+      }
+    }
+    function sync(gesture=false){
+      const on=!muted&&!away&&!document.hidden&&location.hash!=='#game'&&isHomeVisible()
+      if(!ctx&&(!on||!gesture))return
+      try{
+        if(!ctx||ctx.state==='closed')build()
+        if(on&&ctx.state!=='running')ctx.resume().catch(()=>{})
+        if(on===started)return
+        started=on;clearTimeout(timer)
+        out.gain.setTargetAtTime(on?1:0,ctx.currentTime,on?.68:.045)
+      }catch{
+        ctx=null;started=false;muted=true;label()
+        btn.title='Home ambience unavailable'
+      }
+    }
+    label()
+    btn.onclick=e=>{
+      e.stopPropagation();muted=!muted
+      try{localStorage.setItem(key,muted?'1':'0')}catch{}
+      label();sync(true)
+    }
+    function unlock(e){if(!btn.contains(e.target))sync(true)}
+    document.addEventListener('click',unlock,true)
+    document.addEventListener('touchend',unlock,{capture:true,passive:true})
+    document.addEventListener('keydown',unlock,true)
+    document.addEventListener('visibilitychange',()=>sync())
+    window.addEventListener('hashchange',()=>sync())
+    window.addEventListener('pagehide',()=>{away=true;sync()})
+    window.addEventListener('pageshow',()=>{away=false;sync()})
+    const observer=new MutationObserver(()=>sync())
+    for(const node of [todayEl,document.body,journeyBook,settingsBook,byId('loadout'),byId('vowScrollOverlay')]){
+      if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden','class']})
+    }
+    observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']})
+    return sync
+  }
+  var syncBreeze
+  queueMicrotask(()=>{syncBreeze=startHomeBreeze()})
+  function syncHomeVisibility() {
+    syncBreeze?.()
+    if (wukongReady) wukongVideo.sync();
+    if (weatherReady) weatherState.sync();
+  }
+
+  // ---------- 4. Lighting & Time-of-Day Slot ----------
+  function computeTimeSlot() {
+    const h = new Date().getHours();
+    const ov = prefs.light || '';
+    if (ov === 'sunrise' || ov === 'morning') return 'morning';
+    if (ov === 'night') return 'night';
+    if (ov === 'day' || ov === 'dusk') return 'arvo';
+    return (h >= 5 && h < 12) ? 'morning' : (h >= 20 || h < 5) ? 'night' : 'arvo';
+  }
+  function relight() {
+    const h = new Date().getHours();
+    const ov = prefs.light || '';
+    const light = ov === 'morning' ? 'day' : (ov || (h < 5 || h >= 20 ? 'night' : h < 8 ? 'sunrise' : h >= 17 ? 'dusk' : 'day'));
+    document.body.dataset.light = light;
+    const slot = computeTimeSlot();
+    document.body.dataset.timeslot = slot;
+    if (slot !== currentTimeSlot) {
+      currentTimeSlot = slot;
+      if (wukongReady) wukongVideo.onSlotChange();
+    } else if (wukongReady) {
+      wukongVideo.redrawNow();
+    }
+  }
+
+  // ---------- 5. Weather Engine (Full-Screen Painterly #v2Sky, Pauses When Hidden) ----------
+  const weatherState = (() => {
+    const sample = byId('v2WeatherSample');
+    const msg = byId('v2WeatherReport');
+    const places = byId('v2WeatherPlaces');
+    const c = byId('v2Sky');
+    const g = c.getContext('2d');
+    let W = 390, H = 844;
+
+    function sizeSky() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth || v2Hero.clientWidth || 390;
+      H = window.innerHeight || 844;
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    sizeSky();
+    window.addEventListener('resize', sizeSky);
+
+    let rafId = null, lastPaint = 0, inView = true, mode = '', area = null, seq = 0, busy = false;
+    const cloud = document.createElement('canvas');
+    cloud.width = cloud.height = 128;
+    const cg = cloud.getContext('2d');
+    const grad = cg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, '#eef5ff88');
+    grad.addColorStop(1, '#eef5ff00');
+    cg.fillStyle = grad;
+    cg.fillRect(0, 0, 128, 128);
+
+    // Deterministic organic raindrop seeds across 3 depth layers (far drizzle, mid, sparse near)
+    const DROPS = Array.from({ length: 120 }, (_, i) => {
+      const h1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      const h2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+      const h3 = Math.sin(i * 419.2 + 371.9) * 43758.5453;
+      const r1 = h1 - Math.floor(h1);
+      const r2 = h2 - Math.floor(h2);
+      const r3 = h3 - Math.floor(h3);
+      // 0 = far gentle drizzle (56), 1 = mid (46), 2 = sparse near (18)
+      const layer = i < 56 ? 0 : i < 102 ? 1 : 2;
+      return {
+        layer,
+        x0: r1,
+        y0: r2,
+        phase: r3 * 6.283,
+        speed: layer === 0 ? 210 + r3 * 85 : layer === 1 ? 370 + r3 * 130 : 560 + r3 * 170,
+        len: layer === 0 ? 13 + r3 * 9 : layer === 1 ? 22 + r3 * 15 : 32 + r3 * 18,
+        width: layer === 0 ? 0.65 : layer === 1 ? 0.95 : 1.2,
+        alpha: layer === 0 ? 0.16 + r3 * 0.08 : layer === 1 ? 0.25 + r3 * 0.12 : 0.30 + r3 * 0.13
+      };
+    });
+
+    function paint() {
+      const t = animationsOff() ? 3.4 : performance.now() / 1000;
+      g.clearRect(0, 0, W, H);
+      if (!mode) return;
+      const storm = mode === 'Thunderstorm', rain = storm || mode === 'Rain', snow = mode === 'Snow';
+
+      // Soft upper-sky atmospheric wash that fades cleanly before the bamboo habit list
+      if (mode !== 'Clear') {
+        const wash = g.createLinearGradient(0, 0, 0, H);
+        if (storm) {
+          wash.addColorStop(0, 'rgba(14,28,50,.36)');
+          wash.addColorStop(0.50, 'rgba(18,34,54,.18)');
+          wash.addColorStop(1, 'rgba(14,26,38,.08)');
+        } else if (rain) {
+          wash.addColorStop(0, 'rgba(34,56,74,.20)');
+          wash.addColorStop(0.52, 'rgba(34,56,74,.09)');
+          wash.addColorStop(1, 'rgba(24,42,54,.03)');
+        } else if (snow) {
+          wash.addColorStop(0, 'rgba(215,235,255,.16)');
+          wash.addColorStop(0.65, 'rgba(215,235,255,.06)');
+          wash.addColorStop(1, 'rgba(215,235,255,0)');
+        } else if (mode === 'Cloudy') {
+          wash.addColorStop(0, 'rgba(72,90,112,.18)');
+          wash.addColorStop(0.55, 'rgba(72,90,112,.04)');
+          wash.addColorStop(1, 'rgba(72,90,112,0)');
+        } else if (mode === 'Fog') {
+          wash.addColorStop(0, 'rgba(220,232,238,.20)');
+          wash.addColorStop(0.6, 'rgba(220,232,238,.12)');
+          wash.addColorStop(1, 'rgba(220,232,238,.04)');
+        }
+        g.fillStyle = wash;
+        g.fillRect(0, 0, W, H);
+      }
+
+      // Soft drifting mountain mist banks across the upper peaks
+      if (mode !== 'Clear') {
+        g.save();
+        g.globalAlpha = mode === 'Fog' ? 0.54 : rain ? 0.24 : 0.34;
+        g.scale(1, .28);
+        const bankCount = mode === 'Fog' ? 8 : 6;
+        for (let i = 0; i < bankCount; i++) {
+          const x = (i * 193 + t * (rain ? 10 : 6)) % (W + 380) - 190;
+          const y = (mode === 'Fog' ? 80 + i * 95 : 28 + i * 30) / .28;
+          g.drawImage(cloud, x - 190, y - 190, 380, 380);
+        }
+        g.restore();
+      }
+
+      // Subtle distant lightning flash & bolt in Thunderstorm
+      if (storm && !animationsOff() && t % 11 < .32) {
+        const flash = Math.sin((t % 11) / .32 * Math.PI);
+        g.fillStyle = `rgba(235,244,255,${(flash * 0.14).toFixed(3)})`;
+        g.fillRect(0, 0, W, H * 0.52);
+        g.strokeStyle = `rgba(255,248,204,${(0.45 + flash * 0.5).toFixed(2)})`;
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(W * 0.26, 40);
+        g.lineTo(W * 0.19, 118);
+        g.lineTo(W * 0.24, 112);
+        g.lineTo(W * 0.15, 208);
+        g.stroke();
+      }
+
+      if (rain) {
+        // Gentle breeze sway + 3-layer tapered painterly watercolor raindrops covering full screen
+        const wind = (storm ? -0.19 : -0.12) + Math.sin(t * 0.35) * 0.025;
+        const activeCount = storm ? DROPS.length : 104;
+        const pad = 60;
+        const spanH = H + pad * 2;
+        const spanW = W + pad * 2;
+        g.lineCap = 'round';
+        for (let i = 0; i < activeCount; i++) {
+          const d = DROPS[i];
+          const spd = storm ? d.speed * 1.22 : d.speed;
+          const y = ((d.y0 * spanH + t * spd) % spanH) - pad;
+          const rawX = d.x0 * spanW + y * wind + Math.sin(t * 0.7 + d.phase) * 5;
+          const x = ((rawX % spanW) + spanW) % spanW - pad;
+          const len = storm ? d.len * 1.15 : d.len;
+          const dx = len * wind;
+          const dy = len;
+
+          // Gently feather opacity over the lower habit-slat region so text stays crisp & legible
+          const lowerSoften = y > H * 0.52 ? Math.max(0.62, 1 - (y - H * 0.52) / (H * 1.05)) : 1;
+          const a = Math.min(0.48, d.alpha * (storm ? 1.18 : 1.0) * lowerSoften);
+
+          const streak = g.createLinearGradient(x - dx, y - dy, x, y);
+          streak.addColorStop(0, 'rgba(224,240,248,0)');
+          streak.addColorStop(0.65, `rgba(224,240,248,${(a * 0.70).toFixed(3)})`);
+          streak.addColorStop(1, `rgba(240,250,255,${a.toFixed(3)})`);
+
+          g.strokeStyle = streak;
+          g.lineWidth = d.width;
+          g.beginPath();
+          g.moveTo(x - dx, y - dy);
+          g.lineTo(x, y);
+          g.stroke();
+        }
+
+        // Delicate occasional micro-splashes along the pine boughs & ferns (very subtle)
+        if (!animationsOff()) {
+          const splashCount = storm ? 7 : 5;
+          for (let i = 0; i < splashCount; i++) {
+            const period = 1.6 + (i % 3) * 0.45;
+            const p = ((t + i * 0.57) % period) / period;
+            if (p > 0.45) continue;
+            const prog = p / 0.45;
+            const cycle = Math.floor((t + i * 0.57) / period);
+            const sx = ((Math.sin(cycle * 91.7 + i * 43.1) * 43758.5453) % 1 + 1) % 1 * (W - 40) + 20;
+            const sy = H * (0.30 + (((Math.sin(cycle * 53.3 + i * 19.7) * 43758.5453) % 1 + 1) % 1) * 0.58);
+            const rx = 2 + prog * 7.5;
+            const ry = rx * 0.36;
+            const sa = (1 - prog) * 0.18;
+            g.strokeStyle = `rgba(226,244,252,${sa.toFixed(3)})`;
+            g.lineWidth = 0.7;
+            g.beginPath();
+            g.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+            g.stroke();
+          }
+        }
+      } else {
+        const count = snow ? 88 : mode === 'Clear' ? 8 : 0;
+        for (let i = 0; i < count; i++) {
+          const y = ((i * 79 + t * (snow ? 30 + i % 13 : 20)) % (H + 40)) - 20;
+          const x = (i * 137 + W + 40 - y * .16 + Math.sin(t * 0.9 + i) * 10) % (W + 40) - 20;
+          const lowerSoften = y > H * 0.55 ? 0.65 : 1;
+          g.beginPath();
+          g.fillStyle = snow ? `rgba(255,254,250,${(0.75 * lowerSoften).toFixed(2)})` : `rgba(186,117,44,${(0.55 * lowerSoften).toFixed(2)})`;
+          g.ellipse(x, y, snow ? 1.1 + i % 3 * .6 : 4.2, snow ? 1.1 + i % 3 * .6 : 1.4, t + i, 0, 7);
+          g.fill();
+        }
+      }
+    }
+
+    function loop(now) {
+      if (!rafId) return;
+      if (now - lastPaint >= 32) {
+        lastPaint = now;
+        paint();
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function redraw() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      mode = sample.value || area?.kind || '';
+      document.body.toggleAttribute('data-wet', !!mode && mode !== 'Clear');
+      document.body.dataset.weather = mode || '';
+      if (wukongReady) wukongVideo.redrawNow();
+      sizeSky();
+      paint();
+      if (mode && inView && isHomeVisible() && !animationsOff()) {
+        lastPaint = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+
+    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; redraw(); }).observe(c);
+    reducedMotion.addEventListener('change', redraw);
+    sample.onchange = redraw;
+
+    const nativeWeather = window.webkit?.messageHandlers?.vowWeather;
+
+    const saveArea = () => {
+      try {
+        if (area) localStorage.setItem(WEATHER_KEY, JSON.stringify(area));
+        else localStorage.removeItem(WEATHER_KEY);
+      } catch {}
+    };
+    async function getJson(url) {
+      const control = new AbortController();
+      const timeout = setTimeout(() => control.abort(), 10000);
+      try {
+        const r = await fetch(url, { signal: control.signal });
+        if (!r.ok) throw Error();
+        return await r.json();
+      } finally { clearTimeout(timeout); }
+    }
+    function status() {
+      msg.textContent = area ? area.name + ' \u00b7 ' + (area.kind || 'Waiting for weather') : 'Choose a city or preview weather below.';
+    }
+    async function refresh() {
+      if (!area || busy || document.hidden || Date.now() - area.time < 1800000) return;
+      const a = area; busy = true; msg.textContent = 'Checking ' + a.name + '\u2026';
+      try {
+        const data = await getJson('https://api.open-meteo.com/v1/forecast?latitude=' + a.lat + '&longitude=' + a.lon + '&current=weather_code');
+        if (a !== area) return;
+        const k = data.current.weather_code;
+        if (!Number.isFinite(k)) throw Error();
+        a.kind = k >= 95 ? 'Thunderstorm' : k >= 85 || (k >= 71 && k <= 77) ? 'Snow' : k >= 51 ? 'Rain' : k >= 45 ? 'Fog' : k >= 2 ? 'Cloudy' : 'Clear';
+        a.time = Date.now();
+        saveArea(); status(); redraw();
+      } catch {
+        if (a === area) { status(); msg.textContent += a.kind ? ' \u00b7 Last saved weather' : ' \u00b7 Weather unavailable.'; }
+      } finally { if (a === area) busy = false; }
+    }
+    function choose(name, lat, lon) {
+      seq++; busy = false; places.replaceChildren(); sample.value = '';
+      area = name ? { name, lat: Number(lat).toFixed(2), lon: Number(lon).toFixed(2), time: 0 } : null;
+      saveArea(); status(); redraw(); refresh();
+    }
+    byId('v2WeatherForget').onclick = () => { choose(); byId('v2WeatherSearch').reset(); };
+    byId('v2WeatherDone').onclick = () => weatherDlg.close();
+    byId('v2WeatherCloseX').onclick = () => weatherDlg.close();
+    weatherDlg.addEventListener('close', syncHomeVisibility);
+    byId('v2WeatherLoc').onclick = async () => {
+      const n = ++seq; msg.textContent = 'Finding your area\u2026';
+      const fail = () => { if (n === seq) msg.textContent = 'Location unavailable. Search by city instead.'; };
+      if (nativeWeather) {
+        try {
+          const res = await nativeWeather.postMessage({ action: 'locate' });
+          if (n !== seq) return;
+          if (res && Number.isFinite(res.lat) && Number.isFinite(res.lon)) {
+            choose(res.name || 'My area', res.lat, res.lon, res);
+            return;
+          }
+        } catch {}
+      }
+      if (!navigator.geolocation) return fail();
+      navigator.geolocation.getCurrentPosition(p => { if (n === seq) choose('My area', p.coords.latitude, p.coords.longitude); }, fail, { timeout: 10000 });
+    };
+    byId('v2WeatherSearch').onsubmit = async e => {
+      e.preventDefault();
+      const n = ++seq; places.replaceChildren(); msg.textContent = 'Searching\u2026';
+      const rawQuery = e.target.elements[0].value.trim();
+      try {
+        let items = [];
+        if (nativeWeather) {
+          try {
+            const res = await nativeWeather.postMessage({ action: 'search', query: rawQuery });
+            if (n !== seq) return;
+            if (Array.isArray(res) && res.length) items = res;
+          } catch {}
+        }
+        if (!items.length) {
+          const q = encodeURIComponent(rawQuery);
+          const data = await getJson('https://geocoding-api.open-meteo.com/v1/search?name=' + q + '&count=4&language=en&format=json');
+          if (n !== seq) return;
+          items = (data.results || []).map(p => ({
+            name: [p.name, p.admin1, p.country].filter(Boolean).join(', '),
+            lat: p.latitude,
+            lon: p.longitude
+          }));
+        }
+        msg.textContent = items.length ? 'Choose your area' : 'No matches. Try a nearby town.';
+        for (const p of items) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = p.name;
+          b.onclick = () => choose(p.name, p.lat, p.lon);
+          places.append(b);
+        }
+      } catch { if (n === seq) msg.textContent = 'Search unavailable. Check your connection.'; }
+    };
+    try { area = JSON.parse(localStorage.getItem(WEATHER_KEY)); } catch {}
+    status();
+    setInterval(refresh, 60000);
+    window.addEventListener('online', refresh);
+    return { sync: redraw, refresh };
+  })();
+
+  // ---------- 6. GPU WebGL Chroma-Key + Despill + Day/Dusk/Night/Weather Shading + Night Sleep Ping-Pong ----------
+  const wukongVideo = (() => {
+    const stageEl = byId('v2Stage');
+    const pineTree = byId('v2PineTree');
+    const staticForm = byId('v2StaticForm');
+    const canvas = byId('v2Movie');
+
+    const CLIPS = {
+      0: {
+        morning: 'art/home-ui/awakening-morning.mp4',
+        arvo: 'art/home-ui/awakening.mp4',
+        night: 'art/home-ui/awakening-night.mp4',
+        easing: 'art/home-ui/awakening-headband-easing.mp4',
+        snug: 'art/home-ui/awakening-headband-snug.mp4',
+        tight: 'art/home-ui/awakening-headband-tight.mp4'
+      },
+      1: { morning: 'art/home-ui/disciple.mp4', arvo: 'art/home-ui/disciple.mp4', night: 'art/home-ui/disciple.mp4' }
+    };
+
+    let currentBand = 'rest', prevLiveBand = '', reliefTimer = null, inRelief = false;
+
+
+    // Living Wukong 1
+    const living = {sleep:'art/home-ui/living-sleep.mp4',staff:'art/home-ui/living-staff.mp4',yawn:'art/home-ui/living-yawn.mp4'};
+    const failedLiving = new Set();
+    let action='', healthDay='', workout=false, tired=false;
+    let staffDue=Infinity, yawnDue=Infinity;
+    const later = seconds => Date.now()+seconds*1000*(1+Math.random());
+    function nightNow(){
+      const hour=new Date().getHours();
+      return hour>=22 || hour<5;
+    }
+    function livingSource(){
+      if (nightNow() && !failedLiving.has(living.sleep)) return living.sleep;
+      if (!nightNow() && action && healthDay===new Date().toDateString()) return living[action];
+      return '';
+    }
+    function updateLiving(){
+      if (healthDay!==new Date().toDateString()) {
+        workout=tired=false;
+        staffDue=yawnDue=Infinity;
+      }
+      if (currentEvo!==0) { action=''; return; }
+      if (nightNow() || (action==='staff' && !workout) || (action==='yawn' && !tired)) action='';
+      if (document.hidden || !isHomeVisible() || animationsOff()) return;
+      if (!nightNow() && !action && !inRelief) {
+        const now=Date.now();
+        if (Math.min(staffDue,yawnDue)<=now) action=staffDue<=yawnDue?'staff':'yawn';
+      }
+      if (resolveClip(0)!==loadedSrc) setEvolution(0);
+    }
+    function livingPower({detail}){
+      const data=detail || {};
+      const day=new Date().toDateString();
+      const exercise=Number(data.exercise)>=30 && !failedLiving.has(living.staff);
+      const sleepy=Number(data.sleep)>0 && Number(data.sleep)<360 && !failedLiving.has(living.yawn);
+      if (!exercise) staffDue=Infinity;
+      else if (!workout || day!==healthDay) staffDue=later(45);
+      if (!sleepy) yawnDue=Infinity;
+      else if (!tired || day!==healthDay) yawnDue=later(60);
+      workout=exercise; tired=sleepy; healthDay=day;
+      updateLiving();
+    }
+    function finishLiving(){
+      if (!action || loadedSrc!==living[action]) return;
+      if (action==='staff') staffDue=workout?later(45):Infinity;
+      else yawnDue=tired?later(60):Infinity;
+      action='';
+      if (currentEvo===0) setEvolution(0);
+    }
+    function resolveClip(evoIndex) {
+      const entry = CLIPS[evoIndex];
+      if (!entry) return null;
+      if (evoIndex === 0) {
+        const special=livingSource();
+        if (special) return special;
+        if (currentBand === 'tight') return entry.tight;
+        if (currentBand === 'snug') return entry.snug;
+        if (currentBand === 'easing' || inRelief) return entry.easing;
+      }
+      return entry[currentTimeSlot] || entry.arvo || null;
+    }
+
+    const v = document.createElement('video');
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+    v.autoplay = true;
+    v.preload = 'auto';
+
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' })
+      || canvas.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: true });
+
+    let glProg = null, texCur = null, uniforms = {};
+    let keyCalibrated = false;
+
+    if (gl) {
+      const vsSrc = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec2 vUv;
+        uniform sampler2D uCur;
+        uniform vec3 uKey;
+        uniform vec3 uTint;
+        uniform float uFog;
+
+        vec2 rgbToCbCr(vec3 c) {
+          float cb = -0.168736 * c.r - 0.331264 * c.g + 0.500000 * c.b;
+          float cr =  0.500000 * c.r - 0.418688 * c.g - 0.081312 * c.b;
+          return vec2(cb, cr);
+        }
+
+        void main() {
+          vec3 c = texture2D(uCur, vUv).rgb;
+          vec2 kCC = rgbToCbCr(uKey);
+          vec2 pCC = rgbToCbCr(c);
+          float dist = length(pCC - kCC);
+          float maxRG = max(c.r, c.g);
+          float blueExcess = c.b - maxRG;
+
+          float alphaDist = smoothstep(0.085, 0.195, dist);
+          float alphaBlue = 1.0 - smoothstep(0.11, 0.24, blueExcess);
+          float a = clamp(max(alphaDist, alphaBlue * smoothstep(0.055, 0.115, dist)), 0.0, 1.0);
+          if (dist < 0.075 && blueExcess > 0.14) a = 0.0;
+
+          float spill = max(0.0, blueExcess - 0.035);
+          if (spill > 0.0) {
+            float spillWeight = clamp(1.0 - smoothstep(0.08, 0.28, dist), 0.0, 1.0);
+            float suppress = mix(0.45, 0.96, 1.0 - a) * spillWeight;
+            c.b = max(0.0, c.b - spill * suppress);
+            c.r = min(1.0, c.r + spill * suppress * 0.14);
+            c.g = min(1.0, c.g + spill * suppress * 0.10);
+          }
+
+          if (a < 0.02) a = 0.0;
+          vec3 lit = mix(c * uTint, vec3(0.74, 0.79, 0.82) * uTint, uFog);
+          gl_FragColor = vec4(lit * a, a);
+        }
+      `;
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      };
+      const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (vs && fs) {
+        glProg = gl.createProgram();
+        gl.attachShader(glProg, vs);
+        gl.attachShader(glProg, fs);
+        gl.linkProgram(glProg);
+        gl.useProgram(glProg);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(glProg, 'aPos');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        texCur = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texCur);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        uniforms = {
+          uCur: gl.getUniformLocation(glProg, 'uCur'),
+          uKey: gl.getUniformLocation(glProg, 'uKey'),
+          uTint: gl.getUniformLocation(glProg, 'uTint'),
+          uFog: gl.getUniformLocation(glProg, 'uFog')
+        };
+        gl.uniform1i(uniforms.uCur, 0);
+        gl.uniform3f(uniforms.uKey, 0.295, 0.463, 0.725);
+        gl.uniform3f(uniforms.uTint, 1.0, 1.0, 1.0);
+        gl.uniform1f(uniforms.uFog, 0.0);
+        gl.clearColor(0, 0, 0, 0);
+      }
+    }
+
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 4; probeCanvas.height = 4;
+    const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+    function calibrateKeyColor() {
+      try {
+        const sx = Math.max(0, (v.videoWidth || 1280) - 20);
+        probeCtx.drawImage(v, sx, 8, 4, 4, 0, 0, 4, 4);
+        const p = probeCtx.getImageData(1, 1, 1, 1).data;
+        if (p[2] > Math.max(p[0], p[1]) + 25 && gl && glProg) {
+          gl.uniform3f(uniforms.uKey, p[0] / 255, p[1] / 255, p[2] / 255);
+        }
+      } catch {}
+    }
+
+    const SLEEP_START = 4.15, SLEEP_END = 5.45, SLEEP_FRAMES = 14;
+    let sleepTexes = [], sleepLastCapture = -1, sleepPingPong = false, sleepTimer = 0;
+    let currentEvo = -1, loadedSrc = '', rvfcId = null, rafId = null;
+
+    function isNightSleepClip() {
+      return loadedSrc===living.sleep || (currentEvo === 0 && currentTimeSlot === 'night' && loadedSrc === CLIPS[0].night);
+    }
+    function clearSleepBuffer() {
+      if (gl && sleepTexes.length) sleepTexes.forEach(t => gl.deleteTexture(t));
+      sleepTexes = [];
+      sleepLastCapture = -1;
+      sleepPingPong = false;
+      sleepTimer = 0;
+    }
+    function captureSleepFrame() {
+      if (!gl || sleepTexes.length >= SLEEP_FRAMES) return;
+      const step = (SLEEP_END - SLEEP_START) / SLEEP_FRAMES;
+      if (v.currentTime < SLEEP_START || v.currentTime - sleepLastCapture < step * 0.85) return;
+      const t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+      sleepTexes.push(t);
+      sleepLastCapture = v.currentTime;
+    }
+
+    function showStaticFallback(evoIndex) {
+      stageEl.classList.remove('whole-tree');
+      canvas.hidden = true;
+      pineTree.hidden = false;
+      const portrait = (typeof WukongForms !== 'undefined' && WukongForms.portrait) ? WukongForms.portrait(evoIndex) : 'art/portrait-awakening.webp';
+      staticForm.src = portrait;
+      staticForm.alt = (typeof names !== 'undefined' && names[evoIndex]) || 'Wukong';
+      staticForm.hidden = false;
+    }
+
+    function drawTexture(tex) {
+      if (!gl || !glProg) return;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const lm = document.body.dataset.light;
+      const wm = document.body.dataset.weather || '';
+      let tr = 1.0, tg = 1.0, tb = 1.0, fog = 0.0;
+      if (lm === 'night') { tr = 0.48; tg = 0.63; tb = 0.84; }
+      else if (lm === 'sunrise') { tr = 1.04; tg = 0.90; tb = 0.78; }
+      else if (lm === 'dusk') { tr = 1.00; tg = 0.78; tb = 0.64; }
+      if (wm === 'Cloudy') { tr *= 0.88; tg *= 0.90; tb *= 0.95; }
+      else if (wm === 'Rain') { tr *= 0.74; tg *= 0.81; tb *= 0.91; }
+      else if (wm === 'Thunderstorm') {
+        tr *= 0.58; tg *= 0.66; tb *= 0.80;
+        if (!animationsOff() && (performance.now() / 1000) % 11 < 0.30) {
+          tr = Math.min(1.25, tr + 0.38); tg = Math.min(1.25, tg + 0.38); tb = Math.min(1.25, tb + 0.34);
+        }
+      } else if (wm === 'Fog') { tr *= 0.90; tg *= 0.92; tb *= 0.94; fog = 0.28; }
+      else if (wm === 'Snow') { tr *= 0.92; tg *= 0.96; tb = Math.min(1.06, tb * 1.04); }
+      gl.uniform3f(uniforms.uTint, tr, tg, tb);
+      gl.uniform1f(uniforms.uFog, fog);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      stageEl.classList.add('whole-tree');
+      staticForm.hidden = true;
+      canvas.hidden = false;
+    }
+
+    function renderFrame(nowMs = performance.now()) {
+      if (!resolveClip(currentEvo)) return;
+      if (sleepPingPong && sleepTexes.length >= 2) {
+        const phase = 0.5 - 0.5 * Math.cos((nowMs - sleepTimer) / 1450);
+        const idx = Math.min(sleepTexes.length - 1, Math.floor(phase * sleepTexes.length));
+        drawTexture(sleepTexes[idx]);
+        return;
+      }
+      if (v.readyState < 2) return;
+      if (!keyCalibrated) { calibrateKeyColor(); keyCalibrated = true; }
+      if (isNightSleepClip()) {
+        if (v.currentTime >= SLEEP_START && v.currentTime <= SLEEP_END) captureSleepFrame();
+        if (v.currentTime >= SLEEP_END && sleepTexes.length >= 4) {
+          sleepPingPong = true;
+          sleepTimer = nowMs;
+          v.pause();
+          drawTexture(sleepTexes[sleepTexes.length - 1]);
+          scheduleLoop();
+          return;
+        }
+      }
+      if (gl && glProg) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texCur);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+        drawTexture(texCur);
+      }
+    }
+
+    function cancelLoop() {
+      if (rvfcId !== null && v.cancelVideoFrameCallback) { try { v.cancelVideoFrameCallback(rvfcId); } catch {} rvfcId = null; }
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    }
+    function scheduleLoop() {
+      cancelLoop();
+      if (!resolveClip(currentEvo) || !isHomeVisible() || animationsOff()) return;
+      if (sleepPingPong) {
+        const tick = ts => { rafId = null; if (!isHomeVisible() || !sleepPingPong || animationsOff()) return; renderFrame(ts); rafId = requestAnimationFrame(tick); };
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (v.requestVideoFrameCallback) {
+        const tick = () => { rvfcId = null; if (!isHomeVisible() || v.paused || sleepPingPong || animationsOff() || !resolveClip(currentEvo)) return; renderFrame(); rvfcId = v.requestVideoFrameCallback(tick); };
+        rvfcId = v.requestVideoFrameCallback(tick);
+      } else {
+        const tick = ts => { rafId = null; if (!isHomeVisible() || v.paused || sleepPingPong || animationsOff() || !resolveClip(currentEvo)) return; renderFrame(ts); rafId = requestAnimationFrame(tick); };
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function syncPlayback() {
+      const src = resolveClip(currentEvo);
+      if (!src) {
+        cancelLoop();
+        v.pause();
+        showStaticFallback(Math.max(0, currentEvo));
+        return;
+      }
+      if (!isHomeVisible() || animationsOff()) {
+        cancelLoop();
+        v.pause();
+        if (v.readyState >= 2) renderFrame();
+        else showStaticFallback(currentEvo);
+      } else if (sleepPingPong) {
+        renderFrame();
+        scheduleLoop();
+      } else {
+        v.play().then(() => { renderFrame(); scheduleLoop(); }).catch(() => {
+          if (v.readyState >= 2) renderFrame();
+        });
+      }
+    }
+
+    function setEvolution(evoIndex) {
+      const evo = Number.isInteger(evoIndex) ? evoIndex : 0;
+      const nextSrc = resolveClip(evo);
+      if (evo === currentEvo && nextSrc === loadedSrc) {
+        syncPlayback();
+        return;
+      }
+      if (evo!==0) action='';
+      currentEvo = evo;
+      stageEl.dataset.form = evo === 0 ? 'awakening' : evo === 1 ? 'disciple' : 'other';
+      cancelLoop();
+      keyCalibrated = false;
+      clearSleepBuffer();
+
+      if (!nextSrc) {
+        loadedSrc = '';
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+        showStaticFallback(evo);
+        return;
+      }
+      const keepFrame = !canvas.hidden && (Object.values(living).includes(loadedSrc) || Object.values(living).includes(nextSrc));
+      loadedSrc = nextSrc;
+      v.loop = nextSrc!==living.staff && nextSrc!==living.yawn;
+      if (!keepFrame) showStaticFallback(evo);
+      v.src = nextSrc;
+      v.load();
+      syncPlayback();
+    }
+
+    v.onloadeddata = () => {
+      if (!resolveClip(currentEvo)) return;
+      keyCalibrated = false;
+      clearSleepBuffer();
+      renderFrame();
+      syncPlayback();
+    };
+    window.addEventListener('vow:dailyPower',livingPower);
+    document.addEventListener('visibilitychange',updateLiving);
+    window.addEventListener('pageshow',updateLiving);
+    setInterval(updateLiving,1000);
+    v.onended = finishLiving;
+    v.onerror = () => {
+      if (currentEvo===0 && Object.values(living).includes(loadedSrc)) {
+        failedLiving.add(loadedSrc);
+        if (loadedSrc===living.staff) { workout=false; staffDue=Infinity; }
+        if (loadedSrc===living.yawn) { tired=false; yawnDue=Infinity; }
+        action='';
+        setEvolution(0);
+        return;
+      }
+      cancelLoop();
+      showStaticFallback(Math.max(0, currentEvo));
+    };
+    reducedMotion.addEventListener('change', syncPlayback);
+    window.addEventListener('pagehide', () => { cancelLoop(); v.pause(); });
+
+    function setBand(band) {
+      const next = band || 'rest';
+      if (prevLiveBand && /tight|snug/.test(prevLiveBand) && /loose|easing/.test(next)) {
+        inRelief = true;
+        clearTimeout(reliefTimer);
+        reliefTimer = setTimeout(() => {
+          inRelief = false;
+          const wanted = resolveClip(currentEvo);
+          if (wanted !== loadedSrc) setEvolution(currentEvo);
+        }, 2600);
+      } else if (!/loose|easing/.test(next)) {
+        inRelief = false;
+        clearTimeout(reliefTimer);
+      }
+      prevLiveBand = next;
+      currentBand = next;
+      if (currentEvo >= 0) {
+        const wanted = resolveClip(currentEvo);
+        if (wanted !== loadedSrc) setEvolution(currentEvo);
+      }
+    }
+
+    return {
+      setEvolution,
+      setBand,
+      sync: syncPlayback,
+      redrawNow: () => { if (isHomeVisible() && resolveClip(currentEvo) && v.readyState >= 2) renderFrame(); },
+      onSlotChange: () => {
+        const nextSrc = resolveClip(currentEvo);
+        if (nextSrc !== loadedSrc) setEvolution(currentEvo);
+      }
+    };
+  })();
+
+  // ---------- 7. Live Data Binding (Reads app.js / WukongHabitProgression / WukongForms without altering saves) ----------
+  function readProfileName() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
+      const n = typeof raw.name === 'string' ? raw.name.trim().slice(0, 24) : '';
+      return n && n !== 'Profile' ? n : 'Stone Pilgrim';
+    } catch { return 'Stone Pilgrim'; }
+  }
+  function saveProfileName(name) {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name || 'Stone Pilgrim' })); } catch {}
+    if (window.WukongProfile?.renderHeaderButton) WukongProfile.renderHeaderButton();
+  }
+
+  function headbandCopy(h) {
+    const pct = n => Math.round(Math.abs(n - 1) * 100);
+    const looseAtk = typeof WukongHabitProgression !== 'undefined' ? pct(WukongHabitProgression.HEADBAND.LOOSE_ATTACK) : 25;
+    return ({
+      loose: ['Headband loose', '+' + pct(h.atkMult) + '% attack \u00b7 ' + pct(h.dmgTakenMult) + '% less damage taken'],
+      rest: ['Headband at rest', 'Keep one vow today for +' + looseAtk + '% attack'],
+      snug: ['Restless', 'Keep one vow to restore your bonus'],
+      easing: ['Headband easing', 'Penalty gone \u00b7 finish today\u2019s vows'],
+      tight: ['Headband tight', '+20% damage taken · '+(h.done||0)+' / '+(h.target||1)+' vows to clear']
+    })[h.band] || ['Headband at rest', 'Keep your vows today'];
+  }
+
+  let savedProfileName = readProfileName();
+  function syncSaveNameBtn() {
+    const inp = byId('v2PfNameInput'), btn = byId('v2PfSaveBtn');
+    if (!inp || !btn) return;
+    const val = inp.value.trim();
+    btn.hidden = !val || val === savedProfileName;
+  }
+
+  function syncLiveData() {
+    if (typeof db === 'undefined' || typeof day === 'undefined') return;
+    const evo = typeof stage === 'number' ? stage : 0;
+
+    // Headband status (live from WukongHabitProgression, or optional Settings preview)
+    let activeBand = 'rest';
+    if (typeof WukongHabitProgression !== 'undefined' && typeof key === 'function') {
+      const aura = WukongHabitProgression.getDailyAura(db.days, key);
+      const previewBand = prefs.band || '';
+      const displayAura = previewBand ? { ...aura, band: previewBand, missed: aura.missed || 2, dmgTakenMult: previewBand === 'tight' && aura.dmgTakenMult <= 1 ? 1.2 : aura.dmgTakenMult } : aura;
+      activeBand = displayAura.band || 'rest';
+      const [bt, bb] = headbandCopy(displayAura);
+      v2Hero.dataset.band = activeBand;
+      byId('v2BandTitle').textContent = bt;
+      byId('v2BandBuffs').textContent = bb;
+    }
+
+    // Date & Grace Scrolls
+    byId('v2TodayDate').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const scrolls = db.grace?.scrolls ?? 0;
+    const rested = !!day.grace;
+    byId('v2GraceCount').textContent = rested ? 'Rested' : (scrolls === 1 ? '1 Grace Scroll' : scrolls + ' Grace Scrolls');
+
+    // Today's vows count, XP bar & dismissible reminder pill
+    const recs = typeof vowRecords === 'function' ? vowRecords().filter(r => !r.archived) : (db.tasks || []).map(t => ({ title: t }));
+    const isDue = r => typeof vowDue === 'function' ? vowDue(r) : true;
+    const wkLeft = r => typeof weekLeft === 'function' ? weekLeft(r) : 0;
+    const counted = recs.filter(r => isDue(r) || day.done.includes(r.title) || (r.sched?.type === 'week' && wkLeft(r) > 0));
+    const total = counted.length;
+    const done = counted.filter(r => day.done.includes(r.title)).length;
+    const left = Math.max(0, total - done);
+    const earnedXp = typeof VowFocus==='undefined'?done*10:VowFocus.earned(day);
+    const projection = {...day};
+    let maxXp = earnedXp;
+    for(const r of counted)if(!day.done.includes(r.title)){
+      maxXp += typeof VowFocus==='undefined'?10:(day.focusChecks?.find(v=>v[0]===r.title)?.[1]??VowFocus.paidCheck(projection,'focusXpFraction'));
+    }
+    const dayPct = total ? Math.round((done / total) * 100) : 0;
+
+    byId('v2QiFill').style.width = dayPct + '%';
+    byId('v2QiLabel').textContent = `${done} / ${total} vows \u00b7 +${earnedXp} / ${maxXp} XP`;
+
+    const remPill = byId('v2ReminderPill');
+    const showRem = !reminderDismissed && left > 0;
+    remPill.hidden = !showRem;
+    if (showRem) byId('v2ReminderText').textContent = left === 1 ? '1 vow left today' : `${left} vows left today`;
+
+    // Animated Wukong evolution & headband state binding
+    if (wukongReady) {
+      wukongVideo.setBand(activeBand);
+      wukongVideo.setEvolution(evo);
+    }
+
+    // Journey (Profile) screen live data
+    const formName = (typeof names !== 'undefined' && names[evo]) || 'Awakening';
+    const levelNum = (db.wins || 0) + 1;
+    const streak = typeof activeStreak === 'function' ? activeStreak() : 0;
+    const totalHabits = typeof habitsDone === 'function' ? habitsDone() : Object.values(db.days || {}).reduce((s, d) => s + (d.done?.length || 0), 0);
+    const clearedStages = (db.wins || 0) * 8 + (db.checkpoint?.level === (db.wins || 0) ? (db.checkpoint?.wave || 0) : 0);
+
+    byId('v2PfAvatar').src = (typeof WukongForms !== 'undefined' && WukongForms.face) ? WukongForms.face(evo) : 'art/head-awakening.webp';
+    byId('v2PfFormTag').textContent = `${formName.toUpperCase()} \u00b7 LV ${levelNum}`;
+    savedProfileName = readProfileName();
+    byId('v2PfNameDisplay').textContent = savedProfileName;
+    const nameInp = byId('v2PfNameInput');
+    if (document.activeElement !== nameInp) {
+      nameInp.value = savedProfileName;
+      syncSaveNameBtn();
+    }
+    byId('v2PfStreakText').textContent = `${streak}-day streak \u00b7 ${scrolls === 1 ? '1 Grace Scroll' : scrolls + ' Grace Scrolls'}`;
+    byId('v2PfHabitsVal').textContent = totalHabits.toLocaleString('en-US');
+    byId('v2PfStageVal').textContent = String(clearedStages);
+
+    // Merged Cultivation / Evolution progress bar
+    let progPct = 0, progText = 'Peak reached';
+    try {
+      const curXp = typeof xp === 'number' ? xp : 0;
+      if ((db.wins || 0) === 0 && typeof WukongHabitProgression?.getCultivationState === 'function') {
+        const cleared = db.checkpoint?.level === 0 ? (db.checkpoint?.wave || 0) : 0;
+        const fighting = !db.checkpoint || db.checkpoint.fighter;
+        const fXp = fighting && typeof Fighter?.habitXP === 'function' ? Fighter.habitXP() : curXp;
+        const st = WukongHabitProgression.getCultivationState(fXp, 0, fighting ? Math.max(4, cleared) : cleared);
+        progPct = Math.max(0, Math.min(100, Math.round(st.progressPct || 0)));
+        progText = `${progPct}% to next title`;
+      } else if (typeof levels !== 'undefined' && levels[evo + 1]) {
+        const span = Math.max(1, levels[evo + 1] - levels[evo]);
+        progPct = Math.max(0, Math.min(100, Math.round(((curXp - levels[evo]) / span) * 100)));
+        progText = `${progPct}% to ${names[evo + 1]}`;
+      } else {
+        progPct = 100;
+        progText = 'Peak enlightenment';
+      }
+    } catch {}
+    byId('v2PfCultFill').style.width = progPct + '%';
+    byId('v2PfCultPct').textContent = progText;
+
+    // Lore archive
+    const loreBody = byId('v2PfLoreBody');
+    if (typeof window.buildLoreArchiveHTML === 'function') {
+      loreBody.innerHTML = window.buildLoreArchiveHTML();
+    } else if (!loreBody.innerHTML) {
+      loreBody.innerHTML = '<div class="loreItem"><b>Flower-Fruit Mountain</b><p>Where the stone egg cracked open beneath the spring wind. Every daily vow loosens the golden band and awakens older strength.</p></div>';
+    }
+
+    // Rucksack button visibility (keep accessible; live satchel opens for Level 1+)
+    if (byId('v2DailyCopper')) byId('v2DailyCopper').textContent = (db.satchel?.copper || 0).toLocaleString('en-US') + ' copper';
+    // Traveler's Kit live Equipment & Rucksack preview
+    if (byId('v2KitForm')) {
+      if (byId('v2KitForm')) byId('v2KitForm').textContent = `${formName.toUpperCase()} · LV ${levelNum}`;
+      try {
+        const rawLo = JSON.parse(localStorage.getItem('wukong25_loadout_v1') || 'null');
+        if (typeof WukongHabitProgression !== 'undefined' && WukongHabitProgression.normalizeLoadout) {
+          const worn = WukongHabitProgression.normalizeLoadout(rawLo, totalHabits, db.wins || 0);
+          const st = WukongHabitProgression.loadoutStats(worn, totalHabits, db.wins || 0, true);
+          const wTier = Math.min(worn.weapon ?? 0, WukongHabitProgression.loadoutCap('weapon', totalHabits, db.wins || 0, true));
+          const cTier = Math.min(worn.chest ?? 0, WukongHabitProgression.loadoutCap('chest', totalHabits, db.wins || 0, true));
+          const wName = WukongHabitProgression.LOADOUT?.weapon?.[wTier]?.[0] || 'Bare fists';
+          const cName = WukongHabitProgression.LOADOUT?.chest?.[cTier]?.[0] || 'Plain cloth';
+          if (byId('v2KitWorn')) byId('v2KitWorn').textContent = `${wName} · ${cName}`;
+          if (byId('v2KitAtk')) byId('v2KitAtk').textContent = `+${st.atk} ATK`;
+          if (byId('v2KitDef')) byId('v2KitDef').textContent = `+${st.def} DEF`;
+        }
+      } catch {}
+      const sat = db.satchel || {};
+      const counts = {
+        berries: sat.berries || 0,
+        lingzhi: sat.lingzhi || 0,
+        ginseng: sat.ginseng || 0,
+        peaches: Array.isArray(db.checkpoint?.collected) ? [40,41,42,43,44].filter(i => db.checkpoint.collected.includes(i)).length : 0
+      };
+      const totalItems = counts.berries + counts.lingzhi + counts.ginseng + counts.peaches;
+      if (byId('v2KitBagSub')) byId('v2KitBagSub').textContent = totalItems ? `${totalItems} ${totalItems === 1 ? 'item' : 'items'} · Food & herbs` : 'Food, herbs & supplies';
+      const slotsEl = byId('v2KitSlots');
+      if (slotsEl) {
+        slotsEl.querySelectorAll('.v2-kit-slot').forEach(slot => {
+          const n = counts[slot.dataset.item] || 0;
+          slot.classList.toggle('empty', n <= 0);
+          const b = slot.querySelector('b');
+          if (b) b.textContent = n > 0 ? '×' + n : '';
+        });
+      }
+    }
+    if (byId('v2DailyCopperToday')) byId('v2DailyCopperToday').textContent = 'Today +' + (day.copper || 0);
+    syncSpiritCompanions();
+    const slept = day.log?.[0] || 0;
+    const goal = db.goals?.[0] || 8;
+    if (byId('v2SleepPill')) byId('v2SleepPill').textContent = slept ? `${slept} / ${goal} h` : '+ Log sleep';
+
+    // Sync story-area Home background (follows live HomeScreen.area() unless overridden in Settings)
+    const liveArea = (window.HomeScreen?.area ? HomeScreen.area() : document.body.dataset.area) || 'foothills';
+    document.body.dataset.v2Area = prefs.area || liveArea;
+    if (byId('v2KitChapter')) {
+      const areaNames = {
+        foothills: 'Flower-Fruit Mountain',
+        peach: 'Peach Blossom Valley',
+        bamboo: 'Bamboo Gorge',
+        lingtai: 'Mount Lingtai',
+        frost: 'Frosty Mountain',
+        palace: 'Dragon Palace',
+        underworld: 'The Underworld'
+      };
+      byId('v2KitChapter').textContent = areaNames[liveArea] || 'Flower-Fruit Mountain';
+    }
+
+    // Sync Settings toggles with real live game state
+    byId('v2LightSel').value = prefs.light || '';
+    byId('v2AreaSel').value = prefs.area || '';
+    byId('v2BandSel').value = prefs.band || '';
+    byId('v2AnimToggle').checked = prefs.animations !== false;
+    document.body.dataset.anim = animationsOff() ? 'off' : 'on';
+    const motionToggle = byId('v2MotionToggle');
+    if (motionToggle) motionToggle.checked = prefs.motion !== false;
+    syncMotionState();
+    if (window.HomeSounds?.on) byId('v2SetHomeSounds').checked = !!HomeSounds.on();
+    if (window.GameMusic?.on) byId('v2SetMusic').checked = !!GameMusic.on();
+    if (window.Footsteps?.on) byId('v2SetSteps').checked = !!Footsteps.on();
+    if (window.FightSounds?.on) byId('v2SetFightSounds').checked = !!FightSounds.on();
+    const hasStaff = !!window.StaffMoves?.has?.();
+    byId('v2SetStaffRow').hidden = !hasStaff;
+    if (hasStaff) byId('v2SetCarryStaff').checked = !!StaffMoves.wants();
+    if (typeof speedMeter !== 'undefined') byId('v2SetFps').checked = !!speedMeter.on;
+    if (typeof freeMode !== 'undefined') byId('v2SetFree').checked = !!freeMode;
+    if (typeof habitPowerHTML === 'function') byId('v2HabitPowerBody').innerHTML = habitPowerHTML();
+  }
+
+  // ---------- 8. Wire Interactive Controls to Existing Live Functions ----------
+  byId('v2ReminderDismiss').onclick = e => {
+    e.stopPropagation();
+    reminderDismissed = true;
+    byId('v2ReminderPill').hidden = true;
+  };
+  byId('v2ReminderPill').onclick = () => habitsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  function openCalendar() {
+    if (window.WukongTodayFeedback?.openScroll) {
+      WukongTodayFeedback.openScroll();
+    } else if (typeof historyView === 'function') {
+      historyView();
+    }
+    syncHomeVisibility();
+  }
+  byId('v2HistoryBtn').onclick = openCalendar;
+  byId('v2PfCalendarBtn').onclick = openCalendar;
+  byId('v2GraceBtn').onclick = () => { if (typeof graceSheet === 'function') graceSheet(); syncHomeVisibility(); };
+
+  byId('v2PfNameInput').addEventListener('input', syncSaveNameBtn);
+  byId('v2PfNameForm').onsubmit = e => {
+    e.preventDefault();
+    const val = byId('v2PfNameInput').value.trim() || 'Stone Pilgrim';
+    savedProfileName = val;
+    saveProfileName(val);
+    byId('v2PfNameDisplay').textContent = val;
+    byId('v2PfNameInput').value = val;
+    syncSaveNameBtn();
+  };
+  byId('v2PfEvoBtn').onclick = () => { if (typeof evolution === 'function') evolution(); syncHomeVisibility(); };
+
+  // Two-step Erase confirmation (exact same safe keys as profile-button-addon.js)
+  const SAVE_KEYS = ['wukong1', 'wukong1_unreadable', 'wukong1_before_v2', 'wukongUnlimited', 'wukong25_habits_first_v1',
+    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime'];
+  const TRIP_KEYS = ['wukong.eastSea.trip', 'wukong.eastSea.trip.frames'];
+  byId('v2PfEraseBtn').onclick = () => {
+    if (typeof popup !== 'function') return;
+    popup(`
+      <div class="pfErase">
+        <h2>Erase all progress?</h2>
+        <p>This wipes your vows, streaks, XP, copper, gear and story on this device, and starts the game from the beginning.</p>
+        <p>Save a backup first if you might want it back. Settings can load it again.</p>
+        <div class="pfActions">
+          <button type="button" class="gold" id="v2Keep1">Keep my progress</button>
+          <button type="button" id="v2Bak1">Save a backup</button>
+          <button type="button" class="pfDanger" id="v2Next1">Continue to erase</button>
+        </div>
+      </div>
+    `);
+    byId('v2Keep1').onclick = () => modal.close();
+    byId('v2Bak1').onclick = e => { if (typeof backup === 'function') backup(); e.currentTarget.textContent = 'Backup saved \u2713'; };
+    byId('v2Next1').onclick = () => {
+      const totalH = typeof habitsDone === 'function' ? habitsDone() : 0;
+      const lvl = (db?.wins || 0) + 1;
+      popup(`
+        <div class="pfErase">
+          <h2>Last check</h2>
+          <p>${totalH.toLocaleString('en-US')} habits logged and Lv ${lvl} will be gone for good. This can\u2019t be undone.</p>
+          <div class="pfActions">
+            <button type="button" class="pfDanger" id="v2Wipe2">Yes, erase everything</button>
+            <button type="button" class="gold" id="v2Keep2">Keep my progress</button>
+          </div>
+        </div>
+      `);
+      byId('v2Keep2').onclick = () => modal.close();
+      byId('v2Wipe2').onclick = () => {
+        if (typeof persist !== 'undefined') persist = () => true;
+        try {
+          SAVE_KEYS.forEach(k => localStorage.removeItem(k));const roadSave=JSON.parse(localStorage.getItem('vow.pilgrimage.1')||'null');if(roadSave?.road){delete roadSave.road.xp;delete roadSave.road.qi;delete roadSave.road.qiDay;localStorage.setItem('vow.pilgrimage.1',JSON.stringify(roadSave))}
+          TRIP_KEYS.forEach(k => sessionStorage.removeItem(k));
+        } catch {}
+        history.replaceState(null, '', location.pathname);
+        location.reload();
+      };
+    };
+  };
+
+  byId('v2BagBtn').onclick = () => { if (typeof satchel !== 'undefined') satchel.open(); syncHomeVisibility(); };
+  byId('v2VestBtn').onclick = () => { if (window.LoadoutSheet?.open) LoadoutSheet.open(); syncHomeVisibility(); };
+  if (byId('v2CopperHelpBtn')) byId('v2CopperHelpBtn').onclick = () => { if (typeof copperHelp === 'function') copperHelp(); syncHomeVisibility(); };
+  if (byId('v2SleepBtn')) byId('v2SleepBtn').onclick = () => { if (typeof edit === 'function') edit(0); syncHomeVisibility(); };
+  journeyBook.querySelectorAll('.v2-habit-power button').forEach(b => {
+    b.onclick = () => { if (typeof pillarHelp === 'function') pillarHelp(); syncHomeVisibility(); };
+  });
+
+  // Settings controls
+  byId('v2ClimateBtn').onclick = () => { weatherDlg.showModal(); syncHomeVisibility(); };
+  byId('v2LightSel').onchange = e => { prefs.light = e.target.value; savePrefs(); relight(); startRabbitAnimator(); };
+  byId('v2AreaSel').onchange = e => {
+    prefs.area = e.target.value;
+    savePrefs();
+    const liveArea = (window.HomeScreen?.area ? HomeScreen.area() : document.body.dataset.area) || 'foothills';
+    document.body.dataset.v2Area = prefs.area || liveArea;
+  };
+  byId('v2BandSel').onchange = e => {
+    prefs.band = e.target.value;
+    savePrefs();
+    syncLiveData();
+  };
+  // ---------- 8b. CoreMotion Living 3D Parallax & Browser Pointer/Gyro Fallback ----------
+  const nativeMotion = window.webkit?.messageHandlers?.vowMotion;
+  const rootStyle = document.documentElement.style;
+  let mTargetX = 0, mTargetY = 0, mCurX = 0, mCurY = 0, mRaf = 0;
+
+  function motionAllowed() {
+    return !animationsOff() && prefs.motion !== false && !document.hidden;
+  }
+  function applyMotionVars(x, y) {
+    const cx = Math.max(-1, Math.min(1, Number(x) || 0));
+    const cy = Math.max(-1, Math.min(1, Number(y) || 0));
+    rootStyle.setProperty('--mx', cx.toFixed(3));
+    rootStyle.setProperty('--my', cy.toFixed(3));
+  }
+  window.__wvApplyMotion = (x, y) => {
+    if (!motionAllowed()) return;
+    applyMotionVars(x, y);
+  };
+  function stepBrowserMotion() {
+    mRaf = 0;
+    if (!motionAllowed()) { applyMotionVars(0, 0); return; }
+    mCurX += (mTargetX - mCurX) * 0.12;
+    mCurY += (mTargetY - mCurY) * 0.12;
+    applyMotionVars(mCurX, mCurY);
+    if (Math.abs(mTargetX - mCurX) > 0.004 || Math.abs(mTargetY - mCurY) > 0.004) {
+      mRaf = requestAnimationFrame(stepBrowserMotion);
+    }
+  }
+  function nudgeBrowserMotion(nx, ny) {
+    if (nativeMotion || !motionAllowed()) return;
+    mTargetX = Math.max(-1, Math.min(1, nx));
+    mTargetY = Math.max(-1, Math.min(1, ny));
+    if (!mRaf) mRaf = requestAnimationFrame(stepBrowserMotion);
+  }
+  if (!nativeMotion) {
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const nx = (e.clientX / (window.innerWidth || 1)) * 2 - 1;
+      const ny = (e.clientY / (window.innerHeight || 1)) * 2 - 1;
+      nudgeBrowserMotion(nx, ny);
+    }, { passive: true });
+    window.addEventListener('deviceorientation', e => {
+      if (e.gamma == null || e.beta == null) return;
+      nudgeBrowserMotion(e.gamma / 22, (e.beta - 45) / 22);
+    }, { passive: true });
+  }
+  function syncMotionState() {
+    const on = prefs.motion !== false && !animationsOff();
+    document.body.dataset.motion = on ? 'on' : 'off';
+    if (!on) {
+      mTargetX = mTargetY = mCurX = mCurY = 0;
+      applyMotionVars(0, 0);
+    }
+    try { nativeMotion?.postMessage(on ? 'start' : 'stop'); } catch {}
+  }
+
+  byId('v2AnimToggle').onchange = e => {
+    prefs.animations = !!e.target.checked;
+    savePrefs();
+    document.body.dataset.anim = animationsOff() ? 'off' : 'on';
+    syncMotionState();
+    syncHomeVisibility();
+  };
+  byId('v2MotionToggle').onchange = e => {
+    prefs.motion = !!e.target.checked;
+    savePrefs();
+    syncMotionState();
+  };
+
+  // ---------- 8c. Real-World Climbing (CMAltimeter Barometer Mist & Peak Pill) ----------
+  let climbTodayM = 0;
+  let climbPillTimer = 0;
+  let climbMistTimer = 0;
+
+  function playClimbWindSwell() {
+    try {
+      if (localStorage.getItem('wv.home.breeze.muted') === '1') return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = (window.__wvUiAudioCtx && window.__wvUiAudioCtx.state !== 'closed')
+        ? window.__wvUiAudioCtx
+        : (window.__wvUiAudioCtx = new AC());
+      const fire = () => {
+        try {
+          const now = ctx.currentTime;
+          const dur = 2.4;
+          const len = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            last = (last + 0.045 * w) / 1.045;
+            ch[i] = last * 2.2;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 1.4;
+          bp.frequency.setValueAtTime(260, now);
+          bp.frequency.exponentialRampToValueAtTime(640, now + 1.15);
+          bp.frequency.exponentialRampToValueAtTime(320, now + dur);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.065, now + 0.75);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+          src.stop(now + dur + 0.05);
+        } catch {}
+      };
+      if (ctx.state !== 'running') {
+        ctx.resume().then(fire).catch(() => {});
+      } else {
+        fire();
+      }
+    } catch {}
+  }
+
+  function updateSpiritRoadClimbBadge() {
+    const meters = Math.round(climbTodayM);
+    const badge = document.getElementById('v2ClimbStat');
+    if (badge) {
+      if (meters >= 1) {
+        badge.textContent = `\u2191 ${meters}m climbed today`;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+  }
+
+  function triggerClimbEffect(gainM = 3, isPreview = false) {
+    if (animationsOff()) return;
+    const rounded = Math.max(1, Math.round(Number(gainM) || 3));
+    const pillText = byId('v2ClimbPillText');
+    if (pillText) {
+      pillText.textContent = isPreview
+        ? `Ascending the Peak \u00b7 +${rounded}m (Preview)`
+        : `Ascending the Peak \u00b7 +${rounded}m`;
+    }
+    // Restart CSS keyframe drift cleanly
+    v2ClimbMist.classList.remove('ascending');
+    void v2ClimbMist.offsetWidth;
+    v2ClimbMist.classList.add('ascending');
+    v2ClimbPill.classList.add('show');
+
+    playClimbWindSwell();
+
+    clearTimeout(climbPillTimer);
+    clearTimeout(climbMistTimer);
+    climbPillTimer = setTimeout(() => v2ClimbPill.classList.remove('show'), 4200);
+    climbMistTimer = setTimeout(() => v2ClimbMist.classList.remove('ascending'), 5400);
+  }
+
+  window.__wvTriggerClimb = (gainM = 3, isPreview = true) => triggerClimbEffect(gainM, isPreview);
+  window.__wvGetClimbTodayM = () => Math.round(climbTodayM);
+
+  window.addEventListener('wv:altitude', e => {
+    const d = e.detail || {};
+    if (typeof d.todayM === 'number' && !Number.isNaN(d.todayM)) {
+      climbTodayM = Math.max(0, d.todayM);
+      updateSpiritRoadClimbBadge();
+    }
+    if (d.climbing && prefs.motion !== false && !animationsOff()) {
+      triggerClimbEffect(d.gainM || 3, false);
+    }
+  });
+
+  try { nativeMotion?.postMessage('altitudeSync'); } catch {}
+
+  // ---------- 8d. Spirit Companions (100% Cosmetic UI — Read-Only Milestone Tracking) ----------
+  const COMP_UI_KEY = 'wv.ui.companions.v1';
+  const SPIRIT_COMPANIONS = [
+    { id: 'jade-rabbit', name: 'Jade Rabbit', glyph: '\u5154', req: 'Complete 10 Focus sessions', goal: 10, unit: 'Focus sessions', art: 'art/companions/jade-rabbit.png' },
+    { id: 'golden-cicada', name: 'Golden Cicada', glyph: '\u8749', req: 'Maintain a 14-day streak', goal: 14, unit: 'day streak', art: '' },
+    { id: 'cloud-crane', name: 'Cloud Crane', glyph: '\u9e64', req: 'Walk 100,000 steps', goal: 100000, unit: 'steps', art: '' },
+    { id: 'white-tiger', name: 'White Tiger', glyph: '\u864e', req: 'Complete 20 workouts', goal: 20, unit: 'workouts', art: '' },
+    { id: 'spirit-fox', name: 'Spirit Fox', glyph: '\u72d0', req: 'Discover 15 encounters', goal: 15, unit: 'encounters', art: '' },
+    { id: 'baby-dragon', name: 'Baby Dragon', glyph: '\u9f99', req: 'Complete 30 perfect days', goal: 30, unit: 'perfect days', art: '' }
+  ];
+
+  let compUi = { active: '', preview: '', jadeSkin: 'classic', focusSessions: 0, lastFocusStamp: '', workoutDays: [] };
+  try {
+    const raw = JSON.parse(localStorage.getItem(COMP_UI_KEY) || '{}');
+    if (raw && typeof raw === 'object') {
+      compUi = {
+        active: typeof raw.active === 'string' ? raw.active : '',
+        preview: typeof raw.preview === 'string' ? raw.preview : '',
+        jadeSkin: raw.jadeSkin === 'hat' ? 'hat' : 'classic',
+        focusSessions: Math.max(0, Number(raw.focusSessions) || 0),
+        lastFocusStamp: typeof raw.lastFocusStamp === 'string' ? raw.lastFocusStamp : '',
+        workoutDays: Array.isArray(raw.workoutDays) ? raw.workoutDays.filter(Boolean) : []
+      };
+    }
+  } catch {}
+
+  const JADE_SKINS = {
+    classic: {
+      full: 'art/companions/jade-rabbit.png',
+      body: 'art/companions/jade-rabbit-body.png',
+      earL: 'art/companions/jade-rabbit-ear-l.png',
+      earR: 'art/companions/jade-rabbit-ear-r.png',
+      earLPivot: [86, 122],
+      earRPivot: [128, 112],
+      ox: 21
+    },
+    hat: {
+      full: 'art/companions/jade-rabbit-skin2.png',
+      body: 'art/companions/jade-rabbit-skin2-body.png',
+      earL: 'art/companions/jade-rabbit-skin2-ear-l.png',
+      earR: 'art/companions/jade-rabbit-skin2-ear-r.png',
+      earLPivot: [80, 94],
+      earRPivot: [124, 88],
+      ox: 16
+    }
+  };
+  function currentJadeSkin() {
+    return JADE_SKINS[compUi.jadeSkin] || JADE_SKINS.classic;
+  }
+
+  function saveCompUi() {
+    try { localStorage.setItem(COMP_UI_KEY, JSON.stringify(compUi)); } catch {}
+  }
+
+  function recordFocusSessionUi() {
+    const stamp = String(Math.floor(Date.now() / 10000));
+    if (compUi.lastFocusStamp === stamp) return;
+    compUi.lastFocusStamp = stamp;
+    compUi.focusSessions = (compUi.focusSessions || 0) + 1;
+    saveCompUi();
+    syncSpiritCompanions();
+  }
+
+  function readCompanionStats() {
+    let focusSessions = compUi.focusSessions || 0;
+    try {
+      const f = JSON.parse(localStorage.getItem('vow.focus.v1') || 'null');
+      if (f && (f.state === 'done' || f.completed) && focusSessions === 0) {
+        focusSessions = 1;
+      }
+    } catch {}
+
+    let streak = typeof activeStreak === 'function' ? activeStreak() : 0;
+    let perfectDays = 0;
+    let habitWorkoutDays = new Set(compUi.workoutDays || []);
+    try {
+      const todayStamp = typeof key === 'function' ? key() : new Date().toISOString().slice(0, 10);
+      if (typeof WVHealthPower !== 'undefined' && WVHealthPower.workout && WVHealthPower.workout()) {
+        if (!habitWorkoutDays.has(todayStamp)) {
+          habitWorkoutDays.add(todayStamp);
+          compUi.workoutDays = [...habitWorkoutDays];
+          saveCompUi();
+        }
+      }
+    } catch {}
+
+    try {
+      if (typeof db !== 'undefined' && db?.days) {
+        const dueCount = Array.isArray(db.habits) ? db.habits.length : 0;
+        const exerciseIds = new Set(
+          (db.habits || [])
+            .filter(h => /exercise|workout|gym|run|train|lift|swim|walk/i.test(String(h?.title || h?.name || '')))
+            .map(h => h.id)
+        );
+        const dayKeys = Object.keys(db.days).sort();
+        let runStreak = 0, bestStreak = 0, prevTime = 0;
+        for (const k of dayKeys) {
+          const d = db.days[k];
+          if (!d) continue;
+          const doneArr = Array.isArray(d.done) ? d.done : [];
+          if (doneArr.length > 0) {
+            const t = Date.parse(k + 'T00:00:00Z');
+            if (prevTime && Math.round((t - prevTime) / 86400000) === 1) runStreak++;
+            else runStreak = 1;
+            prevTime = t;
+            if (runStreak > bestStreak) bestStreak = runStreak;
+          }
+          if (dueCount > 0 && doneArr.length >= dueCount) perfectDays++;
+          if (exerciseIds.size > 0 && doneArr.some(id => exerciseIds.has(id))) {
+            habitWorkoutDays.add(k);
+          }
+        }
+        if (bestStreak > streak) streak = bestStreak;
+      }
+    } catch {}
+
+    let steps = 0, encounters = 0;
+    try {
+      const pil = JSON.parse(localStorage.getItem('vow.pilgrimage.1') || 'null');
+      if (pil?.days && typeof pil.days === 'object') {
+        steps = Object.values(pil.days).reduce((sum, v) => sum + Math.max(0, Number(v) || 0), 0);
+      }
+      if (pil?.road) {
+        const r = pil.road;
+        const c = Array.isArray(r.counts) ? r.counts : [];
+        encounters = Math.max(0, Number(r.cleared) || 0)
+          + Math.max(0, Number(c[2]) || 0)
+          + Math.max(0, Number(c[3]) || 0)
+          + Math.max(0, Number(c[4]) || 0);
+      }
+    } catch {}
+
+    return {
+      'jade-rabbit': focusSessions,
+      'golden-cicada': streak,
+      'cloud-crane': steps,
+      'white-tiger': habitWorkoutDays.size,
+      'spirit-fox': encounters,
+      'baby-dragon': perfectDays
+    };
+  }
+
+  function syncSpiritCompanions() {
+    const vals = readCompanionStats();
+    let unlockedCount = 0;
+    const unlockedMap = {};
+    for (const c of SPIRIT_COMPANIONS) {
+      const ok = (vals[c.id] || 0) >= c.goal;
+      unlockedMap[c.id] = ok;
+      if (ok) unlockedCount++;
+    }
+
+    // Auto-summon Jade Rabbit once naturally unlocked if nothing chosen yet
+    if (unlockedMap['jade-rabbit'] && !compUi.active) {
+      compUi.active = 'jade-rabbit';
+      saveCompUi();
+    }
+
+    const shownId = (compUi.active && unlockedMap[compUi.active])
+      ? compUi.active
+      : (compUi.preview || '');
+    const shownComp = SPIRIT_COMPANIONS.find(c => c.id === shownId && c.art);
+
+    const stageEl = byId('v2Companion');
+    const stageImg = byId('v2CompanionImg');
+    const skin = currentJadeSkin();
+    if (stageEl && stageImg) {
+      if (shownComp) {
+        const artSrc = shownComp.id === 'jade-rabbit' ? skin.full : shownComp.art;
+        if (stageImg.getAttribute('src') !== artSrc) stageImg.setAttribute('src', artSrc);
+        stageImg.alt = shownComp.name;
+        stageEl.dataset.companion = shownComp.id;
+        stageEl.dataset.skin = compUi.jadeSkin || 'classic';
+        stageEl.hidden = false;
+        if (typeof startRabbitAnimator === 'function') startRabbitAnimator();
+      } else {
+        stageEl.hidden = true;
+        if (typeof stopRabbitAnimator === 'function') stopRabbitAnimator();
+      }
+    }
+
+    const jadeCardArt = byId('v2JadeCardImg');
+    if (jadeCardArt && jadeCardArt.getAttribute('src') !== skin.full) {
+      jadeCardArt.setAttribute('src', skin.full);
+    }
+    document.querySelectorAll('#wvSpiritQuests .v2-comp-skinBtn').forEach(btn => {
+      const on = btn.dataset.skin === (compUi.jadeSkin || 'classic');
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+
+    const countEl = byId('v2CompCount');
+    if (countEl) countEl.textContent = `${unlockedCount} / ${SPIRIT_COMPANIONS.length}`;
+    const hudCountEl = byId('v2RoadQuestsCount');
+    if (hudCountEl) hudCountEl.textContent = `${unlockedCount} / ${SPIRIT_COMPANIONS.length}`;
+
+    // Featured Jade Rabbit card
+    const jadeVal = vals['jade-rabbit'] || 0;
+    const jadeUnlocked = unlockedMap['jade-rabbit'];
+    const jadePct = Math.min(100, Math.round((jadeVal / 10) * 100));
+    const jadeShown = shownId === 'jade-rabbit';
+    if (byId('v2JadeBar')) byId('v2JadeBar').style.width = `${jadePct}%`;
+    if (byId('v2JadeProg')) byId('v2JadeProg').textContent = `${Math.min(jadeVal, 10)} / 10 Focus sessions`;
+    const jadeTag = byId('v2JadeTag');
+    if (jadeTag) {
+      jadeTag.textContent = jadeUnlocked ? 'Unlocked' : `${Math.min(jadeVal, 10)} / 10`;
+      jadeTag.classList.toggle('unlocked', jadeUnlocked);
+    }
+    const jadeBtn = byId('v2JadeToggleBtn');
+    if (jadeBtn) {
+      if (jadeUnlocked) {
+        jadeBtn.textContent = jadeShown ? 'With Wukong' : 'Summon';
+      } else {
+        jadeBtn.textContent = jadeShown ? 'On Home (Preview)' : 'Preview on Home';
+      }
+      jadeBtn.classList.toggle('active', jadeShown);
+    }
+
+    // Remaining 5 companion slots (ready for Hayden's drawings!)
+    const moreList = byId('v2CompMoreList');
+    if (moreList) {
+      const fmtNum = n => Number(n || 0).toLocaleString();
+      moreList.innerHTML = SPIRIT_COMPANIONS.slice(1).map(c => {
+        const cur = vals[c.id] || 0;
+        const pct = Math.min(100, Math.round((cur / c.goal) * 100));
+        const ok = cur >= c.goal;
+        return `<div class="v2-comp-row">
+          <div class="v2-comp-glyph" aria-hidden="true">${c.glyph}</div>
+          <div class="v2-comp-rowInfo">
+            <div class="v2-comp-rowTop"><b>${c.name}</b><span>${ok ? 'Unlocked · art slot' : 'Art slot'}</span></div>
+            <div class="v2-comp-rowSub"><span>${c.req}</span><span>${fmtNum(Math.min(cur, c.goal))} / ${fmtNum(c.goal)}</span></div>
+            <div class="v2-comp-bar"><i style="width:${pct}%"></i></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // ---------- 8e. Animated Jade Rabbit Rig & Exact Scene-Lighting Integration ----------
+  const rabCanvas = byId('v2CompanionCanvas');
+  const rabCtx = rabCanvas ? rabCanvas.getContext('2d') : null;
+  const rabOff = document.createElement('canvas');
+  rabOff.width = 320;
+  rabOff.height = 548;
+  const rabOffCtx = rabOff.getContext('2d');
+
+  const rabRigCache = {};
+  let rabRaf = 0;
+  let rabLastT = 0;
+  let rabNextBlink = 0;
+  let rabBlinkStart = -1;
+  let rabBlinkDur = 175;
+  let rabDoubleBlink = false;
+  let rabNextTwitch = 0;
+  let rabTwitchStart = -1;
+  let rabTwitchSide = 0;
+  let rabNextHop = 0;
+  let rabHopStart = -1;
+  let rabJoyUntil = 0;
+
+  function getRabbitRig(skinKey) {
+    const key = JADE_SKINS[skinKey] ? skinKey : 'classic';
+    if (!rabRigCache[key]) {
+      const cfg = JADE_SKINS[key];
+      const rig = { body: new Image(), earL: new Image(), earR: new Image(), loaded: 0, cfg };
+      const onLoad = () => {
+        rig.loaded++;
+        if (rig.loaded >= 3 && (compUi.jadeSkin || 'classic') === key) {
+          const el = byId('v2Companion');
+          if (el) el.classList.remove('fallback');
+          renderRabbitFrame(performance.now());
+        }
+      };
+      rig.body.onload = onLoad;
+      rig.earL.onload = onLoad;
+      rig.earR.onload = onLoad;
+      rig.body.src = cfg.body;
+      rig.earL.src = cfg.earL;
+      rig.earR.src = cfg.earR;
+      rabRigCache[key] = rig;
+    }
+    return rabRigCache[key];
+  }
+
+  function loadRabbitRig() {
+    return getRabbitRig(compUi.jadeSkin || 'classic');
+  }
+
+  function rabbitLightingPalette() {
+    const light = document.body.dataset.light || 'day';
+    const wet = document.body.hasAttribute('data-wet');
+    // Match the exact --v2-sky-mid / --v2-tone multiply colors used on #today::before & Wukong
+    let mult = '#f2edd9';      // soft warm storybook watercolor paper tone in daylight
+    let bounce = 'rgba(66, 94, 58, 0.30)'; // mossy pine root bounce light on paws
+    let shadow = 'rgba(18, 28, 18, 0.44)';
+    let jadeGlow = 0.08;
+    let sleeping = false;
+
+    if (light === 'sunrise') {
+      mult = '#e8c4a4';
+      bounce = 'rgba(92, 74, 52, 0.30)';
+      shadow = 'rgba(34, 22, 14, 0.42)';
+      jadeGlow = 0.14;
+    } else if (light === 'morning') {
+      mult = '#f3eedc';
+      bounce = 'rgba(68, 96, 62, 0.28)';
+      shadow = 'rgba(18, 28, 18, 0.40)';
+      jadeGlow = 0.10;
+    } else if (light === 'dusk') {
+      mult = '#bf7c62';
+      bounce = 'rgba(84, 48, 38, 0.38)';
+      shadow = 'rgba(30, 16, 14, 0.52)';
+      jadeGlow = 0.22;
+    } else if (light === 'night') {
+      mult = '#47688c';
+      bounce = 'rgba(16, 30, 44, 0.56)';
+      shadow = 'rgba(6, 12, 22, 0.66)';
+      jadeGlow = 0.38;
+      sleeping = true;
+    }
+    return { mult, bounce, shadow, jadeGlow, wet, sleeping };
+  }
+
+  function renderRabbitFrame(now) {
+    const rig = loadRabbitRig();
+    if (!rabCtx || !rabOffCtx || !rig || rig.loaded < 3) return;
+    const CW = 320, CH = 548;
+    const OX = rig.cfg.ox, OY = 30;
+    const staticMode = animationsOff();
+    const pal = rabbitLightingPalette();
+    const asleep = pal.sleeping && now > rabJoyUntil;
+
+    // Schedule organic timers
+    if (!rabNextBlink) rabNextBlink = now + 2200 + Math.random() * 2400;
+    if (!rabNextTwitch) rabNextTwitch = now + 2600 + Math.random() * 3400;
+    if (!rabNextHop) rabNextHop = now + 9000 + Math.random() * 7000;
+
+    // 1. Breathing (slower & gentler when dozing at night)
+    const breathPhase = staticMode ? 0 : Math.sin(now * (asleep ? 0.00145 : 0.00215));
+    let scaleY = 1 + breathPhase * (asleep ? 0.022 : 0.016);
+    let scaleX = 1 - breathPhase * (asleep ? 0.010 : 0.007);
+    let hopY = 0;
+
+    // 2. Cute little bunny hop (daytime idle or vow celebration)
+    if (!staticMode) {
+      if (!asleep && rabHopStart < 0 && now >= rabNextHop) {
+        rabHopStart = now;
+        rabNextHop = now + 13000 + Math.random() * 9000;
+      }
+      if (rabHopStart >= 0) {
+        const dt = (now - rabHopStart) / 680;
+        if (dt >= 1) {
+          rabHopStart = -1;
+        } else if (dt < 0.18) {
+          // anticipation squash
+          const p = Math.sin((dt / 0.18) * Math.PI);
+          scaleY *= 1 - p * 0.075;
+          scaleX *= 1 + p * 0.055;
+        } else if (dt < 0.78) {
+          // airy arc
+          const p = (dt - 0.18) / 0.60;
+          const arc = Math.sin(p * Math.PI);
+          hopY = -arc * 22;
+          scaleY *= 1 + arc * 0.045;
+          scaleX *= 1 - arc * 0.03;
+        } else {
+          // soft mossy landing squash
+          const p = Math.sin(((dt - 0.78) / 0.22) * Math.PI);
+          scaleY *= 1 - p * 0.06;
+          scaleX *= 1 + p * 0.045;
+        }
+      }
+    }
+
+    // 3. Ear angles (gentle sway + adorable springy twitch + sleepy droop at night)
+    let earLDeg = asleep ? -7.5 : Math.sin(now * 0.0011) * 1.4;
+    let earRDeg = asleep ? -3.5 : Math.cos(now * 0.00095) * 1.3;
+    if (!staticMode) {
+      if (rabTwitchStart < 0 && now >= rabNextTwitch) {
+        rabTwitchStart = now;
+        rabTwitchSide = Math.random() < 0.62 ? 0 : (Math.random() < 0.5 ? 1 : 2);
+        rabNextTwitch = now + (asleep ? 7500 : 3800) + Math.random() * 4200;
+      }
+      if (rabTwitchStart >= 0) {
+        const dt = (now - rabTwitchStart) / 480;
+        if (dt >= 1) {
+          rabTwitchStart = -1;
+        } else {
+          const flick = Math.sin(dt * Math.PI * 2.5) * (1 - dt) * 10.5;
+          if (rabTwitchSide === 0 || rabTwitchSide === 2) earLDeg -= flick;
+          if (rabTwitchSide === 1 || rabTwitchSide === 2) earRDeg += flick * 0.85;
+        }
+      }
+      if (hopY < -1) {
+        earLDeg -= Math.abs(hopY) * 0.28;
+        earRDeg -= Math.abs(hopY) * 0.20;
+      }
+    }
+
+    // 4. Blink state (natural blink during day, peacefully closed eyes at night)
+    let blinkAmt = asleep ? 1 : 0;
+    if (!staticMode && !asleep) {
+      if (rabBlinkStart < 0 && now >= rabNextBlink) {
+        rabBlinkStart = now;
+        rabDoubleBlink = Math.random() < 0.24;
+        rabBlinkDur = 175;
+        rabNextBlink = now + (rabDoubleBlink ? 270 : 3100 + Math.random() * 3200);
+      }
+      if (rabBlinkStart >= 0) {
+        const dt = (now - rabBlinkStart) / rabBlinkDur;
+        if (dt >= 1) {
+          rabBlinkStart = -1;
+        } else {
+          blinkAmt = Math.sin(dt * Math.PI);
+        }
+      }
+    }
+
+    // ---- Draw rabbit into offscreen canvas so ambient scene multiply affects the whole silhouette cleanly ----
+    rabOffCtx.clearRect(0, 0, CW, CH);
+    rabOffCtx.save();
+    // Anchor squash/stretch, forward rock-slope tilt (+7.5deg), & hop at the paws resting on the mossy boulder
+    const pivotX = OX + 145, pivotY = OY + 486;
+    const forwardTilt = 7.5 * Math.PI / 180;
+    rabOffCtx.translate(pivotX, pivotY + hopY);
+    rabOffCtx.rotate(forwardTilt);
+    rabOffCtx.scale(scaleX, scaleY);
+    rabOffCtx.translate(-pivotX, -pivotY);
+
+    // Left ear
+    const [eLX, eLY] = rig.cfg.earLPivot;
+    rabOffCtx.save();
+    rabOffCtx.translate(OX + eLX, OY + eLY);
+    rabOffCtx.rotate(earLDeg * Math.PI / 180);
+    rabOffCtx.translate(-(OX + eLX), -(OY + eLY));
+    rabOffCtx.drawImage(rig.earL, OX, OY);
+    rabOffCtx.restore();
+
+    // Right ear
+    const [eRX, eRY] = rig.cfg.earRPivot;
+    rabOffCtx.save();
+    rabOffCtx.translate(OX + eRX, OY + eRY);
+    rabOffCtx.rotate(earRDeg * Math.PI / 180);
+    rabOffCtx.translate(-(OX + eRX), -(OY + eRY));
+    rabOffCtx.drawImage(rig.earR, OX, OY);
+    rabOffCtx.restore();
+
+    // Body on top (includes straw hat & carrot on Skin 2!)
+    rabOffCtx.drawImage(rig.body, OX, OY);
+
+    // Seamless warm cream eyelid + curved hand-drawn sleeping lash when blinking / sleeping
+    if (blinkAmt > 0.32) {
+      const a = Math.min(1, (blinkAmt - 0.32) / 0.42);
+      rabOffCtx.save();
+      rabOffCtx.globalAlpha = a;
+      rabOffCtx.fillStyle = '#f5eee4';
+      rabOffCtx.beginPath();
+      rabOffCtx.ellipse(OX + 130, OY + 163, 21.5, 16, -0.08, 0, Math.PI * 2);
+      rabOffCtx.fill();
+      rabOffCtx.strokeStyle = '#2d231b';
+      rabOffCtx.lineWidth = 3.3;
+      rabOffCtx.lineCap = 'round';
+      rabOffCtx.beginPath();
+      rabOffCtx.moveTo(OX + 113, OY + 164);
+      rabOffCtx.quadraticCurveTo(OX + 130, OY + 173, OX + 147, OY + 162);
+      rabOffCtx.stroke();
+      rabOffCtx.restore();
+    }
+
+    // ---- Blend Jade Rabbit DIRECTLY into the mountain lighting (multiply + moss ground bounce) ----
+    rabOffCtx.save();
+    rabOffCtx.globalCompositeOperation = 'source-atop';
+
+    // Exact scene ambient light multiply (so white fur melts into sunset/moonlight like Wukong!)
+    rabOffCtx.globalCompositeOperation = 'source-atop';
+    rabOffCtx.fillStyle = pal.mult;
+    // Apply via multiply on pixels already present by using multiply over the alpha mask:
+    // Use a lightweight 2-pass: multiply tint clipped to rabbit's silhouette
+    rabOffCtx.restore();
+
+    // True alpha-preserving multiply tint using destination-in on a scratch? Even cleaner:
+    // Save alpha by drawing multiply into a second composite step directly via rabCtx!
+    rabOffCtx.restore();
+
+    // Composite onto visible #v2CompanionCanvas
+    rabCtx.clearRect(0, 0, CW, CH);
+
+    // 1. Soft grounded contact shadow tilted to match the mossy rock slope
+    const shScale = Math.max(0.68, 1 + hopY * 0.012);
+    rabCtx.save();
+    const shGrad = rabCtx.createRadialGradient(pivotX + 4, pivotY + 6, 8, pivotX + 4, pivotY + 6, 102 * shScale);
+    shGrad.addColorStop(0, pal.shadow);
+    shGrad.addColorStop(0.55, pal.shadow.replace(/[\d.]+\)$/, '0.16)'));
+    shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    rabCtx.fillStyle = shGrad;
+    rabCtx.beginPath();
+    rabCtx.ellipse(pivotX + 4, pivotY + 6, 102 * shScale, 21 * shScale, 7.5 * Math.PI / 180, 0, Math.PI * 2);
+    rabCtx.fill();
+    rabCtx.restore();
+
+    // 2. Apply scene ambient lighting multiply inside rabOff (preserve alpha via globalCompositeOperation = 'multiply' + 'destination-in')
+    // Wait: we can do the exact multiply cleanly on rabOff right now without another canvas!
+    // Actually draw rabOff onto rabCtx with ambient multiply using a reusable 320x548 tint buffer
+    if (!renderRabbitFrame.tintBuf) {
+      const tb = document.createElement('canvas');
+      tb.width = CW; tb.height = CH;
+      renderRabbitFrame.tintBuf = tb;
+      renderRabbitFrame.tintCtx = tb.getContext('2d');
+    }
+    const tCtx = renderRabbitFrame.tintCtx;
+    tCtx.clearRect(0, 0, CW, CH);
+    tCtx.globalCompositeOperation = 'source-over';
+    tCtx.drawImage(rabOff, 0, 0);
+
+    // Multiply exact sky/mountain ambient color onto rabbit
+    tCtx.globalCompositeOperation = 'multiply';
+    tCtx.fillStyle = pal.mult;
+    tCtx.fillRect(0, 0, CW, CH);
+
+    // If raining/overcast, add cool misty overcast wash
+    if (pal.wet) {
+      tCtx.fillStyle = '#c4cfd4';
+      tCtx.fillRect(0, 0, CW, CH);
+    }
+
+    // Soft mossy root bounce light rising across lower paws so the rabbit sits IN the moss
+    tCtx.globalCompositeOperation = 'source-atop';
+    const mossGrad = tCtx.createLinearGradient(0, OY + 350, 0, OY + 506);
+    mossGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    mossGrad.addColorStop(1, pal.bounce);
+    tCtx.fillStyle = mossGrad;
+    tCtx.fillRect(0, OY + 350, CW, 170);
+
+    // Restore exact original alpha mask (critical after multiply fillRect!)
+    tCtx.globalCompositeOperation = 'destination-in';
+    tCtx.drawImage(rabOff, 0, 0);
+
+    // Subtle moonlit jade pendant shimmer (softly glows at dusk/night or when celebrating a vow!)
+    const joyBoost = now < rabJoyUntil ? 0.55 : 0;
+    const glint = pal.jadeGlow + joyBoost + (staticMode ? 0 : Math.sin(now * 0.0026) * 0.06);
+    if (glint > 0.06) {
+      tCtx.globalCompositeOperation = 'lighter';
+      const gx = OX + 159, gy = OY + 292 + hopY;
+      const jg = tCtx.createRadialGradient(gx, gy, 2, gx, gy, 28 + joyBoost * 24);
+      jg.addColorStop(0, `rgba(148, 240, 196, ${Math.min(0.65, glint).toFixed(3)})`);
+      jg.addColorStop(1, 'rgba(148, 240, 196, 0)');
+      tCtx.fillStyle = jg;
+      tCtx.beginPath();
+      tCtx.arc(gx, gy, 28 + joyBoost * 24, 0, Math.PI * 2);
+      tCtx.fill();
+    }
+
+    // Draw final scene-blended animated rabbit onto visible stage canvas
+    rabCtx.drawImage(renderRabbitFrame.tintBuf, 0, 0);
+  }
+
+  function tickRabbit(now) {
+    rabRaf = 0;
+    const stageEl = byId('v2Companion');
+    if (!stageEl || stageEl.hidden || document.hidden || document.body.classList.contains('playing') || activeOverlay) return;
+    if (now - rabLastT >= 28) { // ~35fps storybook frame cadence (silky & battery-friendly!)
+      rabLastT = now;
+      renderRabbitFrame(now);
+    }
+    if (!animationsOff()) {
+      rabRaf = requestAnimationFrame(tickRabbit);
+    }
+  }
+
+  function startRabbitAnimator() {
+    const rig = loadRabbitRig();
+    const stageEl = byId('v2Companion');
+    if (!stageEl || stageEl.hidden) return;
+    if (rig && rig.loaded >= 3) renderRabbitFrame(performance.now());
+    if (!rabRaf && !animationsOff() && !document.hidden) {
+      rabRaf = requestAnimationFrame(tickRabbit);
+    }
+  }
+
+  function stopRabbitAnimator() {
+    if (rabRaf) { cancelAnimationFrame(rabRaf); rabRaf = 0; }
+  }
+
+  // Happy hop + jade sparkle whenever Hayden stamps a vow!
+  window.addEventListener('vow:tap', e => {
+    if (e.detail === 'stamp' || e.detail === 'relief') {
+      const now = performance.now();
+      rabHopStart = now;
+      rabTwitchStart = now;
+      rabTwitchSide = 2;
+      rabJoyUntil = now + 2600;
+      startRabbitAnimator();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopRabbitAnimator();
+    else startRabbitAnimator();
+  });
+
+  window.__wvSyncSpiritCompanions = syncSpiritCompanions;
+  window.__wvSetJadeSkin = skinKey => {
+    compUi.jadeSkin = skinKey === 'hat' ? 'hat' : 'classic';
+    saveCompUi();
+    syncSpiritCompanions();
+  };
+  window.__wvToggleJadeCompanion = () => {
+    const vals = readCompanionStats();
+    const unlocked = (vals['jade-rabbit'] || 0) >= 10;
+    if (unlocked) {
+      compUi.active = compUi.active === 'jade-rabbit' ? '' : 'jade-rabbit';
+      compUi.preview = '';
+    } else {
+      compUi.preview = compUi.preview === 'jade-rabbit' ? '' : 'jade-rabbit';
+    }
+    saveCompUi();
+    syncSpiritCompanions();
+  };
+
+  window.addEventListener('wukong:focus-completed', recordFocusSessionUi);
+  window.addEventListener('vow:powerChanged', syncSpiritCompanions);
+
+  byId('v2TestClimbBtn').onclick = () => {
+    selectTab('home');
+    setTimeout(() => triggerClimbEffect(3, true), 180);
+  };
+  byId('v2SetHomeSounds').onchange = e => { window.HomeSounds?.set?.(e.target.checked); };
+  byId('v2SetMusic').onchange = e => { window.GameMusic?.set?.(e.target.checked); };
+  byId('v2SetSteps').onchange = e => { window.Footsteps?.set?.(e.target.checked); };
+  byId('v2SetFightSounds').onchange = e => { window.FightSounds?.set?.(e.target.checked); };
+  byId('v2SetCarryStaff').onchange = e => { window.StaffMoves?.setCarry?.(e.target.checked); };
+  byId('v2SetFps').onchange = e => { if (typeof speedMeter !== 'undefined') speedMeter.set(e.target.checked); };
+  byId('v2SetFree').onchange = e => { if (typeof setFree === 'function') setFree(e.target.checked); };
+  byId('v2EditGoalsBtn').onclick = () => { if (typeof edit === 'function') edit(2); syncHomeVisibility(); };
+  byId('v2CodexBtn').onclick = () => { if (typeof codex === 'function') codex(); syncHomeVisibility(); };
+  byId('v2HistoryListBtn').onclick = () => { if (typeof historyView === 'function') historyView(); syncHomeVisibility(); };
+  byId('v2ExportBtn').onclick = () => { if (typeof backup === 'function') backup(); };
+  byId('v2ImportBtn').onclick = () => byId('v2RestoreFile').click();
+  byId('v2RestoreFile').onchange = e => { if (typeof restore === 'function') restore(e.target); };
+
+  // ---------- 9. Floating Nav Island Routing ----------
+  const navBtns = [...navIsland.querySelectorAll('button[data-tab]')];
+  function updateNavHighlight() {
+    const current = activeOverlay ? activeOverlay : (location.hash === '#game' ? 'game' : 'home');
+    navBtns.forEach(b => {
+      const on = b.dataset.tab === current;
+      b.classList.toggle('chosen', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function selectTab(tab) {
+    if (tab === 'home') {
+      activeOverlay = null;
+      journeyBook.hidden = true;
+      settingsBook.hidden = true;
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+      if (location.hash === '#game') location.hash = '#today';
+      startRabbitAnimator();
+    } else if (tab === 'game') {
+      activeOverlay = null;
+      journeyBook.hidden = true;
+      settingsBook.hidden = true;
+      if (location.hash !== '#game') location.hash = '#game';
+    } else if (tab === 'journey') {
+      if (location.hash === '#game') location.hash = '#today';
+      activeOverlay = 'journey';
+      settingsBook.hidden = true;
+      syncLiveData();
+      journeyBook.hidden = false;
+      journeyBook.scrollTop = 0;
+    } else if (tab === 'settings') {
+      if (location.hash === '#game') location.hash = '#today';
+      activeOverlay = 'settings';
+      journeyBook.hidden = true;
+      syncLiveData();
+      settingsBook.hidden = false;
+      settingsBook.scrollTop = 0;
+    }
+    updateNavHighlight();
+    syncHomeVisibility();
+  }
+  navBtns.forEach(b => { b.onclick = () => selectTab(b.dataset.tab); });
+
+  // ---------- 10. Non-Invasive Hooks into draw() / route() / dialog / body.playing ----------
+  if (typeof draw === 'function') {
+    const origDraw = draw;
+    draw = function () {
+      const res = origDraw.apply(this, arguments);
+      syncLiveData();
+      return res;
+    };
+  }
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#game') {
+      activeOverlay = null;
+      journeyBook.hidden = true;
+      settingsBook.hidden = true;
+    }
+    updateNavHighlight();
+    setTimeout(() => { syncLiveData(); syncHomeVisibility(); }, 20);
+  });
+  document.addEventListener('visibilitychange', () => {
+    relight();
+    syncHomeVisibility();
+    if (!document.hidden) weatherState.refresh();
+  });
+  window.addEventListener('pageshow', () => { relight(); syncLiveData(); syncHomeVisibility(); });
+
+  // Watch body.playing and native modal/satchel dialogs to pause/resume cleanly
+  new MutationObserver(() => {
+    syncHomeVisibility();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('close', () => { syncLiveData(); syncHomeVisibility(); });
+  });
+
+  // Boot cleanly
+  weatherReady = true;
+  wukongReady = true;
+  document.body.dataset.anim = animationsOff() ? 'off' : 'on';
+  relight();
+  syncLiveData();
+  updateNavHighlight();
+  syncHomeVisibility();
+  setInterval(relight, 15000);
+
+  for (const ev of ['wukong:focus-completed', 'wukong:focus-broken', 'wukong:focus-reset']) window.addEventListener(ev, syncLiveData);
+  window.WukongHomeUIv2 = { selectTab, syncLiveData, relight };
+})();
+
+/* Trail and haptics 2 */
+;(() => {
+  const book=document.getElementById('v2Journey')
+  if(!book || document.getElementById('pilgrim'))return
+  const slot='vow.pilgrimage.1'
+  const stops=[
+    [1000,'Pine Gate','A broken bell lies beside the trail. A scout has taken its bronze tongue.','Bell of Dawn','The first note carries to the valley floor.'],
+    [5000,'Reed Crossing','The ferryman has hidden his boat from the river bandits.','Reed Boat','A lantern drifts out across the water.'],
+    [10000,'Peach Hollow','Someone has cut a path into the sacred orchard.','Wild Peach','A single pink blossom falls into your palm.'],
+    [25000,'Shrine of Rain','A patrol has driven the keeper into the hills.','Summer Rain','The keeper lights incense for the travellers.'],
+    [50000,'Cloud Stair','Shadows wait at the top of the stone steps.','White Cloud','The mist parts above the last stair.'],
+    [100000,'Eastern Sea','The harbour watch has gone silent.','Jade Tide','The fishing fleet sails home at sunrise.']
+  ]
+
+  // WV_LIVING_ROAD — coordinates in percent, from upper left
+  const spiritMap={
+    route:[[14.834,96.197],[22.762,93.214],[34.868,90.231],[44.501,86.726],[47.57,84.787],[49.872,82.476],[52.685,80.984],[56.522,81.357],[60.699,80.239],[63.598,80.462],[71.697,78.673],[75.618,77.107],[76.215,75.988],[74.339,74.944],[70.332,74.273],[63.939,73.9],[62.234,72.931],[64.109,71.514],[69.48,69.575],[73.487,67.562],[74.169,66.219],[82.438,58.762],[84.143,57.644],[82.609,56.301],[82.012,55.257],[83.376,54.288],[85.337,53.542],[86.104,52.647],[85.337,51.827],[81.074,50.559],[72.634,49.292],[69.736,48.62],[59.165,50.037],[53.026,49.217],[50.213,48.471],[49.361,47.726],[50.043,46.905],[52.771,46.085],[55.072,45.488],[56.181,44.594],[56.095,43.326],[54.39,42.655],[47.656,41.611],[45.524,40.865],[44.416,40.194],[39.727,39.374],[38.448,38.628],[39.642,37.733],[42.711,37.136],[46.974,36.764],[49.616,35.57],[54.561,34.899],[56.181,34.079],[54.987,33.184],[56.692,32.513],[62.916,31.394],[65.132,30.574],[64.621,29.754],[62.148,29.008],[58.909,28.337],[58.568,27.89],[59.761,27.293],[62.319,26.622],[62.489,25.951],[58.994,24.981],[60.188,24.161],[61.637,23.565]],
+    milestones:[.12,.27,.42,.59,.79,1].map((fraction,i)=>({fraction,steps:stops[i][0],name:stops[i][1]})),
+    lights:[[63,20],[72,57],[81,58],[51,85]],
+    mist:[[29,33,44,5,19],[70,49,48,6,24],[32,73,38,4,16]],
+    particles:[{type:'petal',x:0,y:73,w:100,h:26,n:10},{type:'wisp',x:37,y:36,w:52,h:29,n:7}],
+    cranes:{x:-20,y:14,w:144,period:14}
+  }
+  const fmt=n=>n.toLocaleString('en-AU')
+  const date=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
+  const box=document.createElement('div')
+  box.id='pilgrim'
+  book.prepend(box)
+  const style=document.createElement('style')
+  style.textContent=`
+#pilgrim{margin:0 auto 24px;color:#382618;font:15px/1.4 'Loadout Sans',system-ui,sans-serif;text-align:left;max-width:400px}
+#pilgrim .hill{position:relative;aspect-ratio:0.87;background:linear-gradient(transparent 70%,#f4e6c9 100%),url(art/home-ui/mountain_extended.jpg) center top/100% auto;isolation:isolate;border-radius:10px;overflow:hidden}
+#pilgrim .top{padding:17px 16px 0;font:600 14px Georgia,serif;color:#56442a}
+#pilgrim h2{font:normal 29px/1.15 'Wukong Wei',Georgia,serif;text-align:left;color:#372517;margin:0 0 9px}
+#pilgrim .count{font:600 28px/1.1 Georgia,serif;color:#294d37}
+#pilgrim .route{position:absolute;bottom:1px;left:5%;width:90%;font-weight:650;display:flex;justify-content:space-between;gap:5px;align-items:center}
+#pilgrim .piltrack{height:5px;background:#b7a685;margin:10px 5% 6px;border-radius:4px}
+#pilgrim .piltrack i{display:block;height:100%;background:#375c42;border-radius:4px}
+#pilgrim .sub{margin:0 5% 15px;color:#624d37;font-size:14px}
+#pilgrim .pilsheet{padding:15px 16px;background:#fffae650;border-block:1px solid #9a753f80}
+#pilgrim .pilover{color:#92422b;letter-spacing:1.4px;font:bold 11px system-ui;text-transform:uppercase}
+#pilgrim b{color:#74371f}
+#pilgrim h4{font:bold 22px Georgia,serif;margin:6px 0;color:#36271a}
+#pilgrim p{font:inherit;color:inherit;margin:6px 0 12px}
+#pilgrim button,#pilgrim summary{display:block;box-sizing:border-box;width:100%;background:url(art/red-brush.webp) center/100% 100% no-repeat;color:#fff6de;border:0;border-radius:0;padding:12px 20px;min-height:48px;text-align:center;font:400 17px/1.1 'Wukong Wei',Georgia,serif;box-shadow:none;text-shadow:0 1px 2px #4c1109;margin:0;cursor:pointer}
+#pilgrim summary{background:transparent;color:#58412a;text-align:left;border-radius:0;border-bottom:1px solid #a78760;list-style:none}
+#pilgrim summary:after{content:'+';float:right}
+#pilgrim details[open] summary:after{content:'−'}
+#pilgrim .entry{border-bottom:1px solid #ac906c70;padding:12px 6px}
+#pilgrim .seal{display:inline-block;color:#963b28;border:2px solid;padding:3px 7px;font:bold 15px Georgia;transform:rotate(-3deg);margin:3px 0}
+`
+  document.head.append(style)
+  let s
+  function error(){box.textContent='Travel journal unavailable. Check device storage. Your adventure can continue.'}
+  try{
+    s=JSON.parse(localStorage.getItem(slot)||'{"days":{},"won":0,"armed":false}')
+    if(!s.days||!Number.isInteger(s.won)||s.won<0||s.won>stops.length||Object.values(s.days).some(n=>!Number.isSafeInteger(n)||n<0))throw Error()
+  }catch{return error()}
+  const total=()=>Object.values(s.days).reduce((a,b)=>a+b,0)
+  const found=()=>stops.filter(([n])=>total()>=n).length
+  function save(next){
+    next={...next,road:advance(next.road?JSON.parse(JSON.stringify(next.road)):fresh(),Object.values(next.days).reduce((a,b)=>a+b,0))}
+    try{localStorage.setItem(slot,JSON.stringify(next))}catch{return error()}
+    s=next
+    draw()
+    return true
+  }
+  let note='',busy=false,checked=''
+  const week=()=>Array.from({length:7},(_,i)=>{
+    const d=new Date();d.setDate(d.getDate()-6+i)
+    const key=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')
+    return {key,label:d.toLocaleDateString('en-AU',{weekday:'short'}),count:s.days[key]||0}
+  })
+  async function catchup(force=false){
+    const toggle=document.querySelector('#healthSwitch')
+    if(!s.sync||busy||!toggle?.checked||toggle.disabled||(!force&&checked===date()))return
+    busy=true;note='Checking Apple Health…';draw()
+    try{
+      const results=await window.webkit.messageHandlers.vowHealth.postMessage('trail')
+      if(!s.sync||!toggle.checked)return
+      if(!results||typeof results!=='object')throw Error()
+      const days={...s.days}
+      let added=0
+      for(const {key,count} of week().slice(0,6)){
+        const value=Math.floor(results[key])
+        if(Number.isSafeInteger(value)&&value>count){days[key]=value;added+=value-count}
+      }
+      checked=date()
+      note=added?'Recovered '+fmt(added)+' steps.':'No additional steps found.'
+      save({...s,days})
+    }catch{note='Unlock your phone and retry in Journey.'}
+    finally{busy=false;draw()}
+  }
+  const gap=()=>2500+Math.floor(Math.random()*2001)
+  const kinds=['','Trial','Wayfarer','Cache','Omen']
+  const tales=[null,
+    ['Bamboo Ambush','A shadowed mountain spirit steps onto the misty path, blocking your ascent.','Face the Trial','A broken blade marks the reopened pass.'],
+    ['Lantern at the Shrine','A cloaked stranger tends the shrine lantern. He asks you to carry a story down the mountain.','Hear his story','“Two brothers built this bridge from opposite shores. They met at the keystone.”'],
+    ['Mist-Sealed Hollow','Beneath the roots, paper charms seal a stone chest.','Open the cache','You found a map fragment. Discovery Fortune rises by 15%.'],
+    ['Watcher in the Clouds','The mountain fog parts to reveal an ancient silhouette above the steps.','Read the omen','The watcher lowers his blade. The next discovery has greater Fortune.']
+  ]
+  let active=0,message=''
+  const fresh=()=>({cursor:0,next:gap(),last:0,omen:0,fortune:0,flags:[],serial:0,cleared:0,counts:[0,0,0,0,0],history:[]})
+  function advance(r,n){
+    if(n<=r.cursor)return r
+    while(r.flags.length<5&&n>=r.next){
+      const at=r.next, roll=Math.random(),luck=r.fortune/100
+      const kind=at-r.omen>=25000||roll<.05+.20*luck?4:roll<.30+.30*luck?3:roll<.60?2:1
+      if(kind===4)r.omen=at
+      r.fortune=0
+      r.flags.push({id:++r.serial,kind,at})
+      r.last=at
+      r.next=at+gap()
+      if(r.next>r.omen+25000){
+        const remaining=r.omen+25000-at
+        if(remaining>=2500)r.next=r.omen+25000
+        else if(kind!==4){r.flags[r.flags.length-1].kind=4;r.omen=at}
+      }
+    }
+    if(r.flags.length===5){
+      const extra=n-Math.max(r.cursor,r.last)
+      r.fortune=Math.min(100,r.fortune+extra/100)
+      r.next+=extra;r.last+=extra
+    }
+    r.cursor=n
+    return r
+  }
+  const copyRoad=()=>JSON.parse(JSON.stringify(s.road))
+  const selected=()=>s.road.flags.find(e=>e.id===active)
+  function finish(r,e){
+    r.flags=r.flags.filter(x=>x.id!==e.id)
+    r.counts[e.kind]++
+    if(e.kind===3||e.kind===4)r.fortune=Math.min(100,r.fortune+(e.kind===3?15:30))
+    r.history.unshift(e);r.history.length=Math.min(20,r.history.length)
+    if(e.kind===1)r.cleared++
+  }
+  // Painted route in source pixels. Each subpath skips a ridge that hides the trail.
+  const trails=[
+    [[174,1290],[267,1250],[409,1210],[522,1163],[558,1137],[585,1106],[618,1086],[663,1091],[712,1076],[746,1079],[841,1055],[887,1034],[894,1019],[872,1005],[825,996],[750,991],[730,978],[752,959],[815,933],[862,906],[870,888]],
+    [[967,788],[987,773],[969,755],[962,741],[978,728],[1001,718],[1010,706],[1001,695],[951,678],[852,661],[818,652]],
+    [[694,671],[622,660],[589,650],[579,640],[587,629],[619,618],[646,610],[659,598],[658,581],[638,572],[559,558],[534,548],[521,539],[466,528],[451,518],[465,506],[501,498],[551,493],[582,477],[640,468],[659,457],[645,445],[665,436],[738,421],[764,410],[758,399],[729,389],[691,380],[687,374],[701,366],[731,357],[733,348],[692,335],[706,324],[723,316]]
+  ]
+  let length=0
+  const segments=trails.flatMap(points=>points.slice(1).map(([x,y],i)=>{
+    const [a,b]=points[i],size=Math.hypot(x-a,y-b),start=length
+    length+=size
+    return {a,b,x,y,start,size}
+  }))
+  function point(unit){
+    const d=unit*length
+    const {x,y,a,b,start,size}=segments.find(p=>p.start+p.size>=d)||segments[segments.length-1]
+    const t=(d-start)/size
+    return [(a+t*(x-a))*400/1173,(b+t*(y-b))*460/1341,x<a]
+  }
+  const frame=document.createElement('div')
+  frame.className='roadFrame'
+  frame.innerHTML='<div class="terrain"><div class="roadPin"><img alt="Wukong"></div></div><div class="visions" aria-hidden="true">'+[1,2,3,4].map(i=>'<img src="art/spirit-road/'+i+'.webp" alt="">').join('')+'</div>'
+  const panel=document.createElement('div'),heading=document.createElement('div')
+  box.append(heading,frame,panel)
+  function paintRoad(n,e){
+    const unit=n?((n-1)%25000+1)/25000:0,[x,y]=point(unit)
+    const walker=frame.querySelector('.roadPin'),img=walker.firstElementChild
+    const form=typeof stage==='number'?Math.min(4,Math.max(0,stage)):0
+    const src=typeof WukongForms!=='undefined' && WukongForms.face ? WukongForms.face(form) : (document.getElementById('v2PfAvatar')?.src || 'art/head-awakening.webp')
+    if(img.getAttribute('src')!==src)img.src=src
+    walker.style.left='clamp(19px,'+x/4+'%,calc(100% - 19px))'
+    walker.style.top='clamp(19px,'+y/4.6+'%,calc(100% - 19px))'
+    frame.querySelector('.terrain').inert=!!e
+    frame.querySelectorAll('.visions img').forEach((v,i)=>v.style.opacity=e?.kind===i+1?'1':'0')
+  }
+  function card(n,k,current,e){
+    const r=s.road,waiting=k-s.won
+    const trial=e?.kind===1
+    const button=(attr,text)=>'<button type="button" data-'+attr+'>'+text+'</button>'
+    const game=button('game','Open Game')
+    const close=button('leave','Leave for later')
+    const story=waiting?'<h4>'+current[1]+'</h4><p>'+current[2]+' Win a fight for the <b>'+current[3]+'</b> seal.</p>'+button('fight','Quick ambush')+game:''
+    if(e){
+      const [title,desc,verb]=tales[e.kind]
+      return '<div class="pilover">'+kinds[e.kind]+' · '+fmt(e.at)+' steps</div><h4>'+title+'</h4><p>'+desc+'</p>'+(e.kind===2?button('resolve',verb)+button('bless','Ask for a blessing'):button('fight',e.kind===4?'Challenge the watcher':e.kind===3?'Break the seal':verb))+(trial?game:'')+close
+    }
+    return '<div class="pilover">'+r.flags.length+' / 5 encounters · Fortune '+Math.floor(r.fortune)+'%</div><p role="status">'+(message||(r.flags.length?'Choose an encounter.':'Your spirit follows your steps.'))+'</p><p>'+(r.flags.length===5?'Five encounters waiting. Extra steps increase Fortune.':fmt(r.next-n)+' steps until the next encounter.')+'</p>'+r.flags.map(v=>button('discovery="'+v.id+'"',kinds[v.kind]+' · '+fmt(v.at)+' steps')).join('')+story
+  }
+  function wire(){
+    const on=(name,fn)=>panel.querySelector('[data-'+name+']')?.addEventListener('click',fn)
+    panel.querySelectorAll('[data-discovery]').forEach(b=>b.onclick=()=>{
+      active=Number(b.dataset.discovery);message='';draw()
+      panel.querySelector('[data-leave]')?.focus({preventScroll:true})
+      frame.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    })
+    on('leave',()=>{active=0;draw()})
+    on('game',()=>document.querySelector('#v2Nav [data-tab="game"]')?.click())
+    on('fight',ambush)
+    on('bless',()=>{
+      const e=selected()
+      if(e?.kind!==2)return
+      const sheet=panel.querySelector('.pilsheet')
+      sheet.innerHTML='<h4>Lantern Shrine</h4><p>Choose one blessing for your next duel. It replaces any unused blessing.</p>'
+      for(const [key,label] of [['fire','Incense · +20% strike'],['life','Peach · +20 HP'],['water','Water · +2 Qi'],['','Back']]){
+        const b=document.createElement('button')
+        b.type='button';b.textContent=label;sheet.append(b)
+        b.onclick=()=>{
+          if(!key)return draw()
+          if(selected()?.id!==e.id)return
+          const r=copyRoad();finish(r,e);r.blessing=key
+          active=0;message=label+' on your next duel';save({...s,road:r})
+        }
+      }
+    })
+    on('resolve',()=>{
+      const e=selected();if(!e||e.kind===1)return
+      const r=copyRoad();finish(r,e);message=tales[e.kind][3];active=0
+      if(save({...s,road:r}))window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
+    })
+  }
+  function draw(){
+    const n=total(),k=found(),r=s.road,e=selected()
+    const current=stops[s.won],open=panel.querySelector('details')?.open
+    const rows=week(),max=Math.max(1,...rows.map(d=>d.count))
+    const health=document.querySelector('#healthSwitch')?.checked
+    const climbedM = typeof window.__wvGetClimbTodayM === 'function' ? window.__wvGetClimbTodayM() : 0
+    heading.innerHTML=`<div class="pilover">Pilgrimage · Crossing ${Math.max(1,Math.ceil(n/25000))}</div><h2>The Spirit Road</h2><div class="distance"><b>${fmt(n)} steps</b><span>+${fmt(s.days[date()]||0)} today</span><span id="v2ClimbStat" class="v2-climb-badge"${climbedM>=1?'':' hidden'}>${climbedM>=1?`\u2191 ${climbedM}m climbed today`:''}</span></div>`
+    paintRoad(n,e);frame.hidden=!e
+    panel.innerHTML=`<div class="pilsheet">${card(n,k,current,e)}</div>
+      <details ${open?'open':''}><summary>Travel journal · ${s.won} / 6 seals</summary>
+      <p>${r.cleared} trials won · ${r.counts[2]} stories · ${r.counts[3]} caches · ${r.counts[4]} omens</p>
+      <p>Walk 2,500–4,500 steps per encounter. Fortune favours caches and omens. At five encounters, resolve one to make space. Each crossing covers 25,000 steps.</p>
+      ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tales[v.kind][3]}</div>`).join('')}
+      ${stops.map(([limit,name,,seal,lore],j)=>`<div class="entry"><b>${name}</b> · ${fmt(limit)} steps<br>${j<s.won?`<div class="seal">${seal}</div><br>${lore}`:j<k?'Discovered · waiting':'Unexplored'}</div>`).join('')}</details>
+      <div style="margin-top:16px" class="pilover">Last 7 days · ${fmt(rows.reduce((a,d)=>a+d.count,0))} steps</div>
+      <div class="weekRows">${rows.map((d,i)=>`<div style="font-size:12px;text-align:center;width:14%"><div style="height:${Math.max(2,d.count/max*50)}px;margin:0 auto 6px;width:12px;background:${i===6?'#973a26':'#596c43'};border-radius:3px"></div>${d.label}<br>${d.count?fmt(d.count):'–'}</div>`).join('')}</div>
+      <label style="display:flex;justify-content:space-between;min-height:44px">Catch up missed days (iOS only)<input disabled type="checkbox" role="switch" ${s.sync?'checked':''}></label>
+      <p style="font-size:13px">With catch-up on, Journey checks the previous six days of Apple Health steps. Only the highest daily totals stay on this phone. No past vows or XP change.</p>
+      ${!health?'<p>Log steps on Home.</p>':s.sync?'<button type="button" class="again">Check previous days</button>':''}
+      <p role="status">${s.sync&&health?note:''}</p>`
+    box.querySelector('input').onchange=e=>{
+      checked='';note=''
+      save({...s,sync:e.target.checked})
+      catchup()
+    }
+    const retry=box.querySelector('.again')
+    if(retry){retry.disabled=busy;retry.onclick=()=>catchup(true)}
+    wire()
+    updateMap()
+  }
+  // Spirit Duels 1
+
+  // WV_MOUNTAIN_TRIO_2
+  const roadStyle=document.createElement('style')
+  roadStyle.textContent=`
+#v2Journey #pilgrim,#v2Journey #pilgrim *{font-family:'Loadout Sans',sans-serif!important}
+#v2Journey #pilgrim :is(h2,h3,h4,summary,.seal){font-family:'Wukong Wei',serif!important;font-weight:400!important}
+body:has(#trailDuel[open]) #v2Nav{display:none!important}
+#trailDuel{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;color:#ffeecc;background:#14232a;padding:calc(env(safe-area-inset-top,0px) + 9px) 0 calc(env(safe-area-inset-bottom,0px) + 6px);overflow:auto;overscroll-behavior:contain;font:16px/1.2 'Loadout Sans',sans-serif;text-align:center}
+#trailDuel[open]{display:flex;flex-direction:column;align-items:center}
+#trailDuel::backdrop{background:#101e22}
+#trailDuel::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#112336bc,#17334769 48%,#081620df),url(art/spirit-road/0.webp) center/cover;background-blend-mode:multiply;filter:saturate(.74)}
+#trailDuel *{box-sizing:border-box}
+#trailDuel [hidden]{display:none!important}
+#trailDuel .paper{background:url(data:image/webp;base64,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) 7.5% top/6% 100% no-repeat,url(data:image/webp;base64,UklGRkQSAABXRUJQVlA4WAoAAAAQAAAARwAAwwAAQUxQSGAHAAABoEZrmyFJejMrUbO2bdu2bdu2bdvo6bVt27bVY7OUGRHvObWdX1RVxOhfRECQJDduM5Ag85DkJCQAHvkA2pcEt7FGQWrsRgwnEuHgodQ+gDKOZMMLUhzLTKDOOxF5oTLe5Ak1dvmTPaETYe+ejjxoAmr/Me6QqfMORD6onC8ujdBRlSXeFpt/g5chClwQAK+Kd9Nono/IEe+xLpGxaya4Uu/KNHgyynClbJyK1BneqHdtnDbhq9fkB+V8ZB4EcCNLvcOMst3zxj70dWgfrEzo9qqEDT+lEnkAkSu2/UG0w4oDjwECD/xCzp+3gTP/ewhz0dB8vporYqzxGQU01W2uEil2Gm9kx/CZO3apablnf+iKIMLOpPFAIcV6EnU+gZK7G9eXUOx/uDOVYIUB9irOHjpXRi3wqTsizDtaLPjCqTJUPiRCRHuPKh6a+WMRQmcH/mNW7Nj/bhq4vPQwK15v/j/hgWrwA2/4CoAPaKrHXVaJm9mCJR6eouRQiQx1RojyGeOpPFARZvqANBJ9nCUCzNzfw2xD/eysiLyoMnJ+BIEXiv/Nh9gDqMlFkTjjXzsTvHqPxkgs4TD7RdJ4oABM9THr0o0Pz4/IVUfCm6xLahVEcIklMeXMG3acySnDqfygm8pMfLI9Vc7kLW+Vs/Owgcz98AufUHtkz33zd4qVgxOEzvhLZMy6gA9xBQ3HLYTYGT+Jd6pHZ0HkjN+Z+xrn+JE91lV2hJk/tcS307qKS2PMMYqGXsTbs/e3qNShGmZXLseznqC9wUxsmLNCPXFRc4yV1UCH7X+Wb3xp/3NWBaU49rKpEPgzr+JMjReU5qgXnp4Tkatx8XvNbJv9dMU7cpWRCyEInPVre7YHVRr8bq5FEgQu+5EH2THmFdHMu2dC5F4pDj8+ROjI2wU7G2qxShy6momf+UpDI/C5y3nLBf3ojzEW/4Q0xfNRlACX88zy+u+EToJNZLomeBVh5VekdVKTn+XHen2DV6EUuLqeMC4ztnVAl+tcEqcghbt1t7qUPX4Pd0ORc0ZLvtewa36UXK6TSmyOMlzxjoUtkcIbNfnKRO62oxEEXqz7Kx7gzf6BE1H2AjN6VyR+ZO+FKPCD55Zx5xas+3MOc2aHw/DR5sW5XwiARb5nw7qPxRGH9FD5uK8m4+1TIXDE+5Z2q3g5Irf7auS4wm3CgzjnvDHUMg+43Scm3/wR3FSOcVMzaV+v90BpjrukF2HalHKpo1H7Vt9R2/fRxX16PyJKHO4zfKBJkmC5m6+8+vK7N0afToalxzGT7MzD8yKMcebz79NQc+ARCF3FkyejD/CApmo0pWZ4a7vtviAtJD5eD5jh1+an3n+qKj9t09ZZHnWKuLa5FbDKT2L43R4BpltskUUXXWTJOcI4LGH7n6mL5BviXOZGMDuKfds6Z+piRir2HNJLrfudMPP54hyXib2hbipnotROz+nm+LwpVf625bxpiKnPlH6BH/0i/VJq/HHTtqxphK5Cz1GGH8wEuYqSBpI654PzYar2GljfYg/MFbsXwbHibUoLLbh+fBlpe5buygq1ZHc3xMznkIY2yTh4zzCI2nkXwqOHMackz66EjVog59CTUQrbe0Ww6Z8yim/MupadGi9Fn6BtA77O38wsO0oPXWCU9bPK9kfSAU/QpZWRf+bbsLGhlo9BayLtiMXsli1mxgcOlcsM81dnR9wZi3lof9uPrRuWFw1PO+SqghKukYuZNyx38P1pEHbKpZxrcSmWvJyfztUxBxMEOI6mRXI+ttZCHfVNS35I6taOAdshCTt6LFShaYoVza1RDjs8R1T6dMAI2g5Dfr9858PkIMZdHEIb6oIZUXLgwLfa40QZxcpxZYRuQoolPqa8QPFv5GpeL5zlNPGNGYdMi3Lk4lLGygPkQOmHBXrZs9BBwa7jjVzSc/49n/35+Hodr5PiamYt9AFjTN/Oxl1BiN1+l/xKXvC5WhvFkWuUk469Iwyx2M/CaeyP/W0VpEnckWdEWHWkuIJYe+GZkZZNwRevtCiCtKVHl8ppmia9J1qjGH0OHaaM+KLQMr1CrfjWwYdGLfi7OC0VHpcmSRphzZcsEe0vy6Wb/W5xgo3cMLtxBnvnjLHja/c9/PDtZyyDErDrIz3UukiVH64M9DCzWsBaxg+XRWzhrm//7PVrN3++/dH7745hlolGYeTh/xvCh+t2Q2iq3BFlC5+wljdF2EGhRRO1Vzh9CES4ppgUX7a9jVGN4jfWqim2n3etXi4yTHF4wVm0898Aj45o1XjrOs1cSIJCS97bHhbUea6F50e1iFFs3DFNsS3EWPKHhjHtQWVaOqv88ZFbgFBqTLPlrOZygTkMicgFA5i3QL3CG5HGgRhKTX9JD/NqJrr0k21u4gaaRgt+9qrdVkXZGrqssePbbGQFafDxJSw9oE90P3OlLUZOHxC3YOCCtITlNj6++DLVQrvFXLOcJN+SceDSKLXkaEtJhKlWWr4gK8+MwG6e+sw656kjqAp//3eDoOV5mDBuzeEBVlA4IL4KAABQLQCdASpIAMQAPjEWiEMiISEXKJVUIAMEsRukwYPIDK6cADNAF8AfgAjZ9g/mf4AdtZaLtH8g/a/8o/mGsv9K++3EUGe9O/cL97/U+qb5gf67dJz+r/8X1AfsB+uXs3/7f+ie5v9jPYA/kX9T/9vrK+w9+wHsAfxD+q+rF/yPYg/bb9w/gR/nH9w/9fWAf+j1AOwt/m/bb/jPxv8//LqJWNoNt1RP17v9NVzwPrhNAD86f7T2W/8jyH/U/sC/zj+pf9T1xvOO9iP9eEXMovKFud8vqrA+rnVMkpSs3/kBSQLbIZw7M4+xkf9hLOpOSuBpvZRufKn8EpqrF6LYG93+vbJZsFOibkU4pFhby7pzE5ZkPpnkl39O/np1RSJKJLwoHk2kyng1X7zDYfOLvo6pXv3qOG8ACleJ3J7mJt0LS1pjFHEOQF8IM9LSbEt7rSUc8NZcrJVSHL5E1eVaeQWNMrXn60lmYZwCgvmNkPn0FOwoQAD+8cf2OgugDEODGKQt4/O1djuEAYXTqAF2L7LqMDyWoEdBwFmRLHkJsLwMYI2CDv2hUCIat8tZnqvapqZKGcYNcvqSm3W9PtPzCd0M/D5uv/57528j9/kWxGSiFsSPouKonhezUW6U/YUVhhe0TlvTfpT9+18/zb1m6T9+a3gAP2uvn+Tr//l34eO4UicAcZOpAIqPMkJDttbF7FloODuwKXUAcqviCZmo6N/KTntL8OIlugdaERr+NxKufmtbe172HvKAG5JnmexqP+GZypcBlGuuzxtqOxcU5FoMWn+/KVcsjqL/4+PaNVJLMUOANSUhEvqpSTFcGqSzHTPW/em2F6fzqP/Dar43Nhpq4nTSh/VJkYR6mhN4wFfzm0KiRMRn9mhc6xIBfrcIM8kLfVR7b+s+gUdz9fKR9YdlsfNqBS//yFPbRYmHShUdKViAE8JYffpr38KvnPEaXT858mUvPu2Rt5iP1tLYOI7fzC4sdyJwrPdMBIA3816fkQqfRO5M8ANddMPc4MbvzXmph0i9A/+0YF74i9YXw/K7+arW0s1/2KhJ/L9AAOzgdzxZsLYkPjXlmwie4XCd36cJ7aIyVxlM248Q3VQAv75RYlpJtCJ0YWY4r/YrJy/gJlPUQKWCSSThvuQasfpVGFmsAo7leDx3/5RHriH+VluusGcjLynt1l6d78y1siBc/M8RsiSd8EF185/Fqjl5f2lr58LkF7ZoG1YZgHIzpU1p0LoA7tWHwI4HL6vr4tRTRm+famuvdE7/mJgXAb2coA7/80w4ygMEW2Ce5LopT7bdGHCSOs/N/JxzOSgfLivsJBGYcX7kLvVq994ycA1Eg/exNNTzt8iFtR9YYhw6xHyO0mabPTvHRazsiFvTFy2p5Kk/gCynOyts3fhL9R9O1XHQBx5dupBKY3ErWnF+dpov3qPeBp2ekvBrL6sg9SIPUXwfxzThmk6WsjrCKENnNjLmjF5fB8vxjO+LZVFztb0TDVTi8Kv0gwBMqqjJnOjJbXCRtYyAHpWt5i+10IVHtAd7XxbTmP/Ce5/7Em5KqhrpWpAyrm0WEX3LhUuDcdRhbE5BQ+nbrx3k6wPoNwAYbAvFoJziU3wiOxJ9UlGFzqUZ2/UB8wys3W55yWLUeFG9YBbOVc/d5IERv/1l/g/4A4dcmb3o9gC8U8Sz2C4+9OvrVhICq0kALqlBXOIiEdP8Cx5bjwpt6iifFbkcQVHnBj8qzs093959KEI/R5ROIzFsmJIRWWtbcBYMNURpTfMdd5EE89DcwR6x/2c1kxF7zJtpSe6TCziwiiYnOXh+VtxxHlNNme/AgJTV3ax/El2bEFP+yySSUh8fCKpP+IbVl8AXYmeMyZUB2qnexRJo02dQ/CIfEX0MjcZ+J4E9vE0Q32efKJf/SgO0n+tE4gNmboRkKrNoWMaG62XIo66ne7x6eL9meBJldDZSPqSDHUNLSAvPhhlmNoqDF03K7QBezOyA8c+CUNaNkmVsSL7DLwy5EPwBNTo89GOUzXy0ehQ//ndWi9KlxGYAepyBC3nz3NeRg+MNlJC+ZvdoQWINTKzXLp6wk2jIIeZjEFoCfR+XVff7haxSXnIQ6MV2+Qp96TJ+dHb6Sp3pcWGCwcspsMuK45od6wgoOwVOnXTo3nE/+BC/Wb6RiTVIwuwiDCPpIeagepxrO3ddhtbD3Y4iLNh8oD/50G14l+uP7Vs7PqzpbM3UqCPH7+FqIOAKEPYV4WVsuR5p4eQcu8NcP0BiA4mfpf0vmpqtrmkmfM7nAUXOO5MO7Zc6RpkrMt5r1HkfKRELiV68r3WT+XRZ/kl0rwdQ+CYrOk2+nu+cWHDpIuHAhTwHXgwOrbj3WVnbWwkAZ8QCy6j26sUzZ8XCSiXC3eBcOU9tfFFdnhRzl2DTl4Iw7/AdEE5IndFFXbblFafzLSka6lasG7x6UX1JGwyaEgIcXnlfJMFtT9xltlARYUpDSXCrG7w0NS2tC/aQ3o59r1WNi78Q/LKuec4/nOu+ACl+l0zy0qruXHHSi91xTR/djgd4kyomvaoIRpbSwXj1/Pip/bkR5YRG5wHJRWJLoYZOSj9YR10+AB2hUYPDg55BaVkXWDWlLK76PbiRE08/H/p1HrFYvB9ruuj9uJXtL8GKLz9XD/QIMQ6JQ2uYzxEtJ4zr8/D13G6ADtDace1PpzaRGLk1zrJTeJFmofJGXqozGM5qoZkaCulHzvo0BrEEJRfiXosX3aqVl5RegHNx51GKV4vTWyxnavibZh/5Q6G02AmkMhSELCrYNBJHPSOsUqAheZToMnr6eBAcM0sFKXvbkOHvGtMxV6EX3asnf+sH8SfWUo6zvHyLZEIJzvtshXoF4IdyODUh3SMoUDLq+VLVoay4qQ4T36Pz3/7lhBBwuvSSyP//V3mGQ7pkAXDV0rz+lvK6oVuHQextmDPls0yhwiJ4S0oz9kcAN7HaAnHwR/4m57sq8G4M/g+sADFtNBQhKQd+Z3KhZV1K+IJIj6441CJ5q5xrxQSaEDOuo+qwhFGJGDeI5WnMxdqp8VaaItOLhSKgN7VEeA68n5W5e6Gfls9zJ/ohYg+8Py2D8t+rivr73WnSa6Z2L4g0bBVEWdpU60QkPP3GzJUIuDGaN5DCWxvyYYF+573L6smYz5uv07lqvx19/gWZ2cIgW/GVo0MJwHNGeyuyE5H5EDbXF5p+nevfUgasEXPDYMAw1i42sk8OYRDM2PG3/xhYVn/VupHFL2jkWX0bFKt3921nGGFmdaF/F0H4u6VuOz+rev/Y5pNQd/sCNTuLQsl7GOmTSBc2feckV+o16TOfY6mMNhC0wrAr92Ka82VYNT14bpqP//9CiXxy7PaeXb5AQDvWORhPPcKXVSR0wV4sbCnRbCk9FkkCSRXdz1Kau4EF7FWQXFooz/hiiUGNFNomEFwja83W8a7pQP84nX5hvC8c/PyZEP7pT7+PjbPhAZnDnJvVg/lV4+GuGuYwPEgCpyEcSfyTBH23f/qnXP+FQn+fm1e3+/Uf5OUfK0fXMGnOgb5AQ/l/o13nX89P/Pz07/KZz7r4JrWzRB1VhXp53E+uKz1YltAoKNDtw0LzQlD/1jV6fDvrkqA9vscPOBtiA65XaoemPoBNQOw0odfjsuwA6Of9Lftcu5vPCC5LgAAAAA==) 92.5% top/6% 100% no-repeat,url(art/slat0.png) center top/100% 100% no-repeat;color:#362112;width:min(98%,460px);padding:12px 10%;flex:none}
+#trailDuel h2,#trailDuel h3{font:normal clamp(20px,6vw,28px)/1.05 'Wukong Wei',serif;color:inherit;margin:0;text-align:center}
+#trailDuel .gauge{background:#3e2a23;display:block;border-radius:12px;height:10px;overflow:hidden;box-shadow:0 0 0 1px #dab571}
+#trailDuel .gauge i{display:block;height:100%;background:linear-gradient(#e75d45,#9d261e);transition:width .3s}
+#trailDuel .enemyhp{width:min(76%,360px);margin:6px auto;flex:none}
+#trailDuel .badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:420px}
+#trailDuel .badges span{padding:5px 8px;border-radius:25px;background:#163d32ed;border:1px solid #a6dbbb;font-size:13px}
+#trailDuel svg{width:13px;height:13px;fill:currentColor;vertical-align:-2px}
+#trailDuel .arena{position:relative;flex:1;width:min(100%,480px);min-height:122px}
+#trailDuel .arena>:not(header){position:absolute;bottom:3%;width:45%;height:min(83%,50vw,220px);background:center bottom/contain no-repeat}
+#trailDuel .arena .hero{left:3%;background-image:url(art/home-wukong.webp);filter:drop-shadow(0 0 11px var(--fire,transparent)) drop-shadow(0 0 12px var(--jade,transparent))}
+#trailDuel .arena .enemy{right:4%;width:min(42%,19dvh,195px);height:auto;aspect-ratio:1;filter:drop-shadow(0 0 8px #a7dbda60)}
+#trailDuel .info{background:#101e21c9;padding:6px 14px;border-radius:14px;max-width:94%;margin:4px 0;min-height:32px}
+#trailDuel button{touch-action:manipulation;cursor:pointer;font:600 17px 'Loadout Sans',sans-serif;min-height:44px;border:none;border-radius:36px;color:#fff2ce;background:#153b30;padding:7px 16px;margin:0;box-shadow:none}
+#trailDuel .tap{width:min(60%,260px);margin-top:8px}
+#trailDuel .back{font-size:14px;background:transparent;text-shadow:0 1px 4px black}
+#trailDuel .track{width:100%;height:48px;background:linear-gradient(#3e281d,#533d30) center/100% 26px no-repeat;position:relative;display:block;overflow:visible;padding:0;border-radius:0}
+#trailDuel .track span{position:absolute;top:11px;height:26px;transform:translateX(-50%);color:#ffd570;background:#c17b24;box-shadow:0 0 9px currentColor;border-inline:2px solid currentColor}
+#trailDuel .guard span{color:#a5ffdb;background:#2c906d}
+#trailDuel .track em{display:block;height:100%;background:currentColor;margin:auto;box-shadow:0 0 7px currentColor}
+#trailDuel .track i{position:absolute;top:5px;height:38px;width:5px;background:#fff6cf;border-radius:50%;box-shadow:0 0 0 1px #4b2817,0 0 6px white;transform:translateX(-50%)}
+#trailDuel .pair{display:grid;grid-template-columns:36% 60%;gap:4%;text-align:left;align-items:end;font-size:14px}
+#trailDuel .pair .gauge{margin-top:4px}
+#trailDuel .pair .gauge i.q{background:#19765d}
+#trailDuel button.burst{font-size:14px;min-height:40px;width:100%;padding:4px;background:#195e47;box-shadow:0 0 10px #fff8ae}
+#trailDuel button.burst:disabled{background:#42503d;box-shadow:none}
+@media(max-height:640px){#trailDuel .paper{padding-block:7px}#trailDuel .arena{min-height:94px}#trailDuel .info{font-size:14px}}
+`
+  roadStyle.textContent+=`
+#trailDuel.diagonal{isolation:isolate;overflow-x:hidden}
+#trailDuel.diagonal::before{background:linear-gradient(#101e2330,transparent 50%,#160e0833);filter:none;z-index:-1}
+#trailDuel.diagonal .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 50%;z-index:-2}
+#trailDuel.diagonal .arena{width:min(100%,570px);min-height:295px}
+#trailDuel.diagonal .arena:before,#trailDuel.diagonal .arena:after{content:'';position:absolute;pointer-events:none;top:29%;width:95%;height:22%;background:radial-gradient(ellipse,#fffbe36b,transparent 68%);animation:valleyWind 11s ease-in-out infinite alternate}
+#trailDuel.diagonal .arena:after{width:15%;height:11%;top:51%;left:29%;background:radial-gradient(ellipse,#ffbb5170,transparent 67%);animation:campGlow 1.8s infinite alternate}
+@keyframes valleyWind{from{transform:translateX(-40%)}to{transform:translateX(40%)}}
+@keyframes campGlow{to{opacity:.28;transform:scale(.8)}}
+#trailDuel.diagonal .arena :is(.hero,.enemy){background:none;filter:none;aspect-ratio:1;height:auto;width:calc(min(45vw,21dvh,212px)*var(--size));translate:-50% calc(-1 * var(--foot));z-index:1}
+#trailDuel.diagonal .arena :is(.hero,.enemy):before{content:'';position:absolute;left:11%;width:78%;height:15%;top:calc(var(--foot) + var(--shadow) - 8%);background:radial-gradient(ellipse,#190e07cf,transparent 70%)}
+#trailDuel.diagonal .arena :is(.hero,.enemy)>div{height:100%;background:center bottom/contain no-repeat;animation:roadBreath 3s ease-in-out infinite alternate;transform-origin:50% 94%;filter:drop-shadow(0 0 9px var(--fire,transparent)) drop-shadow(0 0 8px var(--jade,transparent))}
+#trailDuel.diagonal .arena .enemy>div{background-size:400% 400%;background-position:left top;scale:-1 1;animation-delay:-1.6s}
+@keyframes roadBreath{to{transform:scale(.994,1.023)}}
+#trailDuel.diagonal .arena header.paper,#trailDuel.diagonal .arena .status{height:auto;bottom:auto;width:54%;left:1%;top:3%;text-align:center;z-index:2}
+#trailDuel.diagonal .arena header.paper{position:absolute;padding:12px 7%}
+#trailDuel.diagonal .arena .status{left:auto;right:0;top:auto;bottom:2%;width:55%}
+#trailDuel.diagonal .status .paper{width:100%;padding:11px 14% 15px}
+#trailDuel.diagonal h2{font-size:clamp(17px,5vw,24px)}
+#trailDuel.diagonal small{font:bold 11px 'Loadout Sans';letter-spacing:.14em;text-transform:uppercase}
+#trailDuel.diagonal .gauge{height:7px;width:100%}
+#trailDuel.diagonal .pair{display:block;font-size:13px}
+#trailDuel.diagonal .pair>div{display:grid;grid-template-columns:44% 56%;align-items:center;margin-top:3px}
+#trailDuel.diagonal .pair .gauge{margin:0}
+#trailDuel.diagonal .badges span{font-size:11px;padding:3px 7px;color:#fff2d8}
+#trailDuel.diagonal .badges{margin-top:3px;gap:2px}
+#trailDuel.diagonal .info{font-size:14px;text-align:center}
+#trailDuel.diagonal section.paper{min-height:210px;padding:17px min(13vw,60px) 21px}
+#trailDuel.diagonal .commands{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#trailDuel.diagonal .commands button{width:100%;margin:0;min-height:44px;font-size:16px;padding:3px;background:#133d32}
+#trailDuel.diagonal .commands button:disabled{opacity:.56;box-shadow:none}
+#trailDuel.diagonal .commands .burst:enabled{background:#126449;box-shadow:0 0 10px #8bffbf,inset 0 0 0 2px #89efc5}
+#trailDuel.diagonal .commands .back{background:#263f35}
+#trailDuel.diagonal .choose{position:absolute;top:105%;left:10%;font-size:13px;min-height:36px}
+#trailDuel.diagonal:not(.settled) .track[hidden]{display:block!important;visibility:hidden}
+#trailDuel.diagonal.settled section.paper{min-height:0}
+#trailDuel.diagonal.settled .tap{grid-column:1/-1}
+#trailDuel.diagonal.settled .commands{margin-top:10px}
+@media(prefers-reduced-motion:reduce){#trailDuel.diagonal .arena:before,#trailDuel.diagonal .arena:after,#trailDuel.diagonal .arena :is(.hero,.enemy)>div{animation:none}}
+`
+  roadStyle.textContent+=`
+#trailDuel.diagonal{padding:0 0 max(12px,env(safe-area-inset-bottom));--paperInk:#372417}
+#trailDuel.diagonal::before{background:linear-gradient(#10181c94,transparent 30%,#42281510 65%,#2e1f1833)}
+#trailDuel.diagonal .arena{min-height:310px}
+#trailDuel.diagonal .arena :is(.hero,.enemy){width:calc(min(60vw,33dvh,330px)*var(--size))}
+#trailDuel.diagonal .arena .hero{z-index:1}
+#trailDuel.diagonal .arena .status{bottom:3%;width:51%;right:1%}
+#trailDuel.diagonal .arena header.paper{top:max(15%,calc(env(safe-area-inset-top) + 8px));padding:12px 8%;width:54%}
+#trailDuel.diagonal .status .paper{padding:13px 15% 15px}
+#trailDuel.diagonal h2{text-align:left;font-size:clamp(16px,4.7vw,23px)}
+#trailDuel.diagonal .hpLine,#trailDuel.diagonal .pair>div{display:flex;align-items:center;gap:5px;font:500 clamp(11px,3.3vw,15px) 'Loadout Sans',sans-serif;white-space:nowrap;margin-top:4px}
+#trailDuel.diagonal .pair strong{min-width:1.25em}
+#trailDuel.diagonal :is(small,b,strong){font:inherit;text-transform:none;letter-spacing:normal}
+#trailDuel.diagonal .gauge{flex:1;margin:0;height:9px;border:1px solid #775233;border-radius:12px;padding:1px;background:#f3daaa80;box-shadow:none}
+#trailDuel.diagonal .gauge i{border-radius:10px}
+#trailDuel.diagonal .badges{justify-content:flex-start;margin-top:6px;gap:3px}
+#trailDuel.diagonal .badges:empty{display:none}
+#trailDuel.diagonal .badges span{font:500 clamp(10px,2.85vw,14px) 'Loadout Sans',sans-serif;padding:3px 6px;border:none}
+#trailDuel.diagonal .badges svg{width:1em;height:1em}
+#trailDuel.diagonal .info{position:absolute;top:calc(env(safe-area-inset-top) + 6px);z-index:5;pointer-events:none}
+#trailDuel.diagonal.playing:not(.feedback,.settled) .info{opacity:0}
+#trailDuel.diagonal.playing .choose{display:none}
+#trailDuel.diagonal section.paper{position:relative;z-index:3;min-height:0;width:min(100%,500px);padding:16px min(12vw,60px) 19px;background-size:100% 100%}
+#trailDuel.diagonal .paper{background-color:transparent;background-blend-mode:normal;isolation:isolate}
+#trailDuel.diagonal section.paper{background-size:6% 54%,6% 54%,100% 54%}
+#trailDuel.diagonal section.paper:before{content:'';position:absolute;inset:47% 0 0;z-index:-1;background:inherit;background-size:6% 100%,6% 100%,100% 100%}
+#trailDuel.diagonal .status .paper{position:relative}
+#trailDuel.diagonal .commands{gap:7px 10px}
+#trailDuel.diagonal .commands button{min-height:44px;background:#153c34;color:#fff1d4;font-size:17px;box-shadow:0 3px 5px #4b311734}
+#trailDuel.diagonal .commands button:disabled{opacity:1;background:#29483e;color:#d1c8ac}
+#trailDuel.diagonal .commands button:enabled:not(.back){box-shadow:0 0 0 1px #fbedbb,0 3px 6px #54300b55}
+#trailDuel.diagonal .commands button.burst:enabled{box-shadow:0 0 10px #23bb8e,inset 0 0 0 2px #98ffd6}
+#trailDuel.diagonal .track{background:none;height:46px;isolation:isolate}
+#trailDuel.diagonal .track:before{content:'';position:absolute;inset:13px 0;background:linear-gradient(#37261d,#53402c);border-radius:22px;box-shadow:0 0 0 2px #f6dbab,0 0 0 3px #805c39;z-index:-1}
+#trailDuel.diagonal .track span{top:13px;height:20px;background:linear-gradient(90deg,#ce842364,#ffb328bf,#ce842364);border-radius:6px}
+#trailDuel.diagonal .track.guard span{background:linear-gradient(90deg,#206e5b,#42cea4,#206e5b)}
+#trailDuel.diagonal .track em{border-radius:50%;box-shadow:0 0 11px 3px currentColor}
+#trailDuel.diagonal .track i{height:32px;top:7px;width:4px}
+@media(max-height:680px){
+ #trailDuel.diagonal .arena header.paper{padding-block:9px}
+ #trailDuel.diagonal section.paper{padding-block:10px 14px}
+ #trailDuel.diagonal .arena :is(.hero,.enemy){width:calc(min(60vw,29dvh)*var(--size))}
+ #trailDuel.diagonal .arena .status{bottom:1%}
+ #trailDuel.diagonal .status .paper{padding-block:9px}
+}
+`
+  // WV_COMPACT_COURT
+  roadStyle.textContent+=`
+#trailDuel.diagonal .arena :is(.hero,.enemy){width:calc(min(43vw,23dvh,236px)*var(--size))}
+#trailDuel.diagonal .arena header.paper{width:44%;padding:9px 6%;left:3%}
+#trailDuel.diagonal .arena .status{width:43%;right:3%;bottom:6%}
+#trailDuel.diagonal .status .paper{padding:10px 13% 11px}
+#trailDuel.diagonal h2{font-size:clamp(14px,3.95vw,20px)}
+#trailDuel.diagonal .hpLine,#trailDuel.diagonal .pair>div{font-size:clamp(11px,3vw,14px);margin-top:2px;gap:4px}
+#trailDuel.diagonal .gauge{height:7px;padding:0}
+#trailDuel.diagonal .badges{margin-top:4px}
+#trailDuel.diagonal .badges span{font-size:clamp(10px,2.6vw,12px);padding:2px 4px}
+#trailDuel.diagonal section.paper{width:min(84%,410px);padding:10px min(10.5vw,51px) 12px}
+#trailDuel.diagonal h3{font-size:clamp(18px,5vw,23px)}
+#trailDuel.diagonal .commands{gap:3px 7px}
+#trailDuel.diagonal .commands button{font-size:15px;min-height:44px}
+#trailDuel.diagonal .track{height:44px}
+#trailDuel.diagonal .track span{height:18px}
+#trailDuel.diagonal .track i{height:30px}
+@media(max-width:365px){
+ #trailDuel.diagonal .arena .status{width:47%}
+ #trailDuel.diagonal .arena header.paper{width:47%}
+ #trailDuel.diagonal .badges span{padding-inline:3px}
+}
+#trailDuel.diagonal{
+ --duelTop:max(env(safe-area-inset-top,0px),var(--v2-top-pad,0px));
+ --duelBottom:env(safe-area-inset-bottom,0px);
+ --duelEdge:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+ padding-bottom:max(20px,calc(var(--duelBottom) + 10px))
+}
+#trailDuel.diagonal .arena header.paper{left:var(--duelEdge);top:calc(var(--duelTop) + 14px)}
+#trailDuel.diagonal .arena .status{right:var(--duelEdge)}
+#trailDuel.diagonal .info{top:calc(var(--duelTop) + 80px);max-width:calc(100% - 2 * var(--duelEdge))}
+#trailDuel.diagonal .choose{top:calc(100% + 58px)}
+`
+  roadStyle.textContent+=`
+html body dialog#trailDuel#trailDuel{box-sizing:border-box!important;border:0!important;border-image:none!important;border-radius:0!important;max-width:none!important;max-height:none!important;width:100vw!important;height:100dvh!important;margin:0!important;--duelTop:max(env(safe-area-inset-top,0px),var(--v2-top-pad,0px));--duelEdge:max(20px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));padding:0 0 max(26px,calc(env(safe-area-inset-bottom,0px) + 14px))!important;filter:none!important;color:#fff2ce!important}
+html body dialog#trailDuel#trailDuel.diagonal:not(.settled) .info{display:none!important}
+html body dialog#trailDuel#trailDuel.diagonal.settled .info{position:static!important;transform:none!important;width:max-content!important;max-width:calc(100% - 40px)!important;margin:0 auto 8px!important;padding:6px 14px!important;background:#122421e6!important;border:1px solid #d7b87a70!important;border-radius:999px!important;color:#fff2ce!important;font:600 13px/1.3 'Loadout Sans',system-ui!important;text-align:center!important;text-shadow:0 1px 2px #000!important;min-height:0!important;z-index:6!important}
+html body dialog#trailDuel#trailDuel.diagonal .arena header.paper{box-sizing:border-box!important;display:block!important;position:absolute!important;left:var(--duelEdge,20px)!important;top:calc(var(--duelTop,env(safe-area-inset-top,0px)) + 16px)!important;width:min(64%,256px)!important;height:auto!important;padding:15px 32px 16px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-align:left!important;overflow:visible!important}
+html body dialog#trailDuel#trailDuel.diagonal .arena header.paper h2,html body dialog#trailDuel#trailDuel.diagonal .status .paper h2{display:block!important;padding:0!important;margin:0 0 2px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#372417!important;font-size:clamp(12px,3.2vw,15px)!important;line-height:1.1!important}
+html body dialog#trailDuel#trailDuel.diagonal .arena .hpLine,html body dialog#trailDuel#trailDuel.diagonal .status .pair>div{display:flex!important;align-items:center!important;gap:5px!important;width:100%!important;margin-top:2px!important;color:#372417!important;font-size:clamp(9.5px,2.4vw,11.5px)!important;line-height:1.1!important}
+html body dialog#trailDuel#trailDuel.diagonal .status{position:absolute!important;right:var(--duelEdge,20px)!important;bottom:4%!important;left:auto!important;top:auto!important;width:min(58%,236px)!important;height:auto!important}
+html body dialog#trailDuel#trailDuel.diagonal .status .paper{display:block!important;width:100%!important;box-sizing:border-box!important;padding:16px 30px 17px!important;margin:0!important;border:0!important;border-radius:0!important;text-align:left!important}
+html body dialog#trailDuel#trailDuel.diagonal section.paper{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:8px!important;box-sizing:border-box!important;width:min(calc(100% - 40px),340px)!important;margin:0 auto!important;padding:4px 0 0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;text-align:center!important;background:none!important;background-image:none!important}
+html body dialog#trailDuel#trailDuel.diagonal section.paper::before{display:none!important;content:none!important}
+html body dialog#trailDuel#trailDuel.diagonal:not(.playing,.settled) section.paper h3,html body dialog#trailDuel#trailDuel.diagonal:not(.playing,.settled) section.paper .track{display:none!important}
+html body dialog#trailDuel#trailDuel.diagonal section.paper h3{display:block!important;width:100%!important;padding:0!important;margin:0!important;text-align:center!important;color:#372417!important;font:400 clamp(16px,4.2vw,20px)/1.1 'Wukong Wei',Georgia!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px 8px!important;width:100%!important;margin:0!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-height:40px!important;height:auto!important;margin:0!important;padding:6px 10px!important;border:0!important;border-image:none!important;border-radius:0!important;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff6de!important;font:400 15px/1.1 'Wukong Wei',Georgia,serif!important;text-shadow:0 1px 2px #4c1109!important;box-shadow:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button:disabled{opacity:.48!important;filter:grayscale(.22)!important;color:#f5ebd0!important;box-shadow:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button.back{filter:brightness(.82) saturate(.75)!important;color:#fff1d4!important}
+html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;width:100%!important;max-width:none!important;height:36px!important;margin:2px 0!important;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
+`
+  document.head.append(roadStyle)
+  const duelRegions=[
+    {name:'Camp Chieftain',hp:100,atk:32,ms:2200,width:.32,positions:[.5],pace:[1],tile:'0% 0%'},
+    {name:'Stone Guardian',hp:108,atk:34,ms:2100,width:.29,positions:[.42,.62,.36],pace:[1,.94,1.07],tile:'100% 100%'},
+    {name:'Thunder General',hp:114,atk:36,ms:1950,width:.27,positions:[.65,.38,.55],pace:[1,1.1,.94],tile:'0% 100%'},
+    {name:'Heavenly Marshal',hp:122,atk:38,ms:1900,width:.26,positions:[.44,.63,.31,.5],pace:[1,1.09,1.16],tile:'100% 0%'}
+  ]
+  // WV_COURT
+  // WV_DIAGONAL — x and y measure foot position in the arena, shadow is relative to sprite height.
+  const battleStage={
+    scene:'art/spirit-road/camp-battle.jpg',
+    hero:{src:'art/home-wukong.webp',x:25,y:95,scale:100,shadow:0,foot:95},
+    enemy:{src:'art/mob-camp-chieftain.webp',x:72,y:69,scale:82,shadow:0,foot:90}
+  }
+  function ambush(){
+    const ev=selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
+    if(kind===2||(!ev&&index>=found())||document.getElementById('trailDuel'))return
+    const region=kind===4?3:Math.min(2,Math.floor((ev?.at||stops[index][0])/25000))
+    const cfg={...duelRegions[region]}
+    if(ev&&kind===1&&region>0){
+      const variants=[
+        {name:'Fox Demon',positions:[.32,.69,.38,.62],tile:'0% 0%'},
+        {name:'Shadow Assassin',pace:[1.13,.97,1.15],tile:'0% 100%'},
+        {name:'Mist Serpent',positions:[.25,.4,.55,.7],tile:'100% 100%'},
+        {name:'Six-Eared Macaque',pace:[1,.87,1.13],tile:'100% 0%'},{}
+      ]
+      Object.assign(cfg,variants[ev.id%variants.length])
+    }
+    const d=document.createElement('dialog')
+    d.id='trailDuel';d.setAttribute('aria-labelledby','duelName')
+    d.innerHTML=`<header class="paper"><h2 id="duelName">${cache?'Mist-Sealed Hollow':cfg.name}</h2></header>
+    <div class="gauge enemyhp"><i></i></div><div class="badges"></div>
+    <div class="arena"><div class="hero"></div><div class="enemy"></div></div>
+    <div class="info" role="status"></div>
+    <section class="paper"><h3></h3>
+    <button class="track" aria-label="Time your action"><span><em></em></span><i></i></button>
+    <div class="pair"><div><b></b><div class="gauge"><i class="hp"></i></div></div>
+    <div><button class="burst"></button><div class="gauge"><i class="q"></i></div></div></div></section>
+    <button class="tap">Begin</button><button class="back">Retreat</button>`
+    const q=x=>d.querySelector(x),hit=q('.tap'),bar=q('.track'),burst=q('.burst'),exit=q('.back'),hero=q('.hero'),enemy=q('.enemy'),info=q('.info')
+    const parry=document.createElement('button')
+    if(cache){
+      enemy.style.maskImage='radial-gradient(ellipse,black 39%,transparent 71%)'
+      enemy.style.backgroundSize='cover'
+      enemy.style.backgroundImage='url(art/spirit-road/'+kind+'.webp)'
+    }else{
+      d.classList.add('diagonal')
+      const arena=q('.arena'),head=q('header'),panel=q('section'),pair=q('.pair')
+      const bg=new Image()
+      bg.className='scene';bg.alt='';// WV_SCENE_RECOVERY
+      bg.onerror=()=>{bg.onerror=null;bg.src='art/spirit-road/0.webp'}
+      bg.src=battleStage.scene
+      d.prepend(bg)
+      arena.append(head)
+      head.insertAdjacentHTML('beforeend','<div class="hpLine">HP <small>Tier '+(region+1)+'</small></div>')
+      head.lastChild.insertBefore(q('.enemyhp'),head.querySelector('small'))
+      const hud=document.createElement('div')
+      hud.className='status'
+      hud.innerHTML='<div class="paper"><h2>Wukong</h2></div>'
+      arena.append(hud)
+      hud.firstChild.append(pair)
+      hud.firstChild.append(q('.badges'))
+      pair.firstChild.prepend('HP')
+      pair.firstChild.append(pair.querySelector('b'))
+      pair.lastElementChild.insertAdjacentHTML('afterbegin','<strong>Qi</strong>')
+      const buttons=document.createElement('div')
+      buttons.className='commands';panel.append(buttons)
+      parry.textContent='Deflect';parry.onclick=()=>{if(guard&&!locked)bar.click()}
+      buttons.append(hit,parry,burst,exit)
+      for(const [el,c] of [[hero,battleStage.hero],[enemy,battleStage.enemy]]){
+        el.style.cssText='left:'+c.x+'%;top:'+c.y+'%;--foot:'+c.foot+'%;--shadow:'+c.shadow+'%;--size:'+c.scale/100
+        const img=document.createElement('div')
+        img.style.backgroundImage='url('+c.src+')'
+        el.append(img)
+      }
+    }
+    const focus=VowFocus.rate(),today=db.days[key()],due=dueVows()
+    const rusty=!cache&&focus<=0&&!today?.done?.length&&WukongHabitProgression.getDailyAura(db.days,key).id==='rusty'
+    const kept=due.length&&due.every(v=>today?.done?.includes(v.title))
+    const fit=!cache&&WVHealthPower.workout(),rest=WVHealthPower.rested(),gift=!cache&&s.road.blessing
+    const badge=(label,color,path='M12 1L21 12L12 23L3 12Z')=>q('.badges').insertAdjacentHTML('beforeend','<span style="background:'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg> '+label+'</span>')
+    if(fit){hero.style.setProperty('--fire','#ffac35b8');badge('Workout · +15% ATK','#753715','M13 1Q14 8 6 11Q0 22 12 23Q25 22 18 6L15 11Z')}
+    if(rest){hero.style.setProperty('--jade','#70ffdfb8');badge('Rested · Wider Zone','#15513e','M18 2A11 11 0 1 0 22 18A11 11 0 0 1 18 2')}
+    if(rusty)badge('Tight Band · +20% damage taken','#802e22')
+    if(!cache&&focus)badge(focus>0?'Focus · +1 Qi':'Broken Focus · −20% rewards',focus>0?'#175345':'#802e22')
+    if(!cache&&kept)badge('Vows · +1 Qi','#175345')
+    if(gift)badge(({water:'Water · +2 Qi',fire:'Incense · +20% ATK',life:'Peach · +20 HP'})[gift],'#664623')
+    if(!cache)for(const pill of d.querySelectorAll('.badges span')){
+      pill.title=pill.textContent.trim()
+      pill.lastChild.textContent=pill.lastChild.textContent.split(' · ')[0]
+    }
+    const width=cfg.width*(cache?1:.69)*(rest?1.16:1),max=cache?3:100+(gift==='life'?20:0),cap=cache?3:cfg.hp
+    let hp=max,foe=cap,qi=cache?0:Number(!!kept)+Number(focus>0)+(gift==='water'?2:0)
+    let turn=0,guard=false,raf,timer,locked=true,over=false,last,elapsed,pos,center
+    const valid=()=>d.open&&index===s.won&&(!ev||s.road.flags.some(x=>x.id===ev.id))
+    function paint(){
+      q('.enemyhp i').style.width=100*foe/cap+'%'
+      q('.enemyhp').setAttribute('aria-label',foe+' remaining')
+      q('.hp').style.width=100*hp/max+'%';q('b').textContent=hp+(cache?' tries':' HP')
+      q('.q').style.width=100*qi/6+'%'
+      burst.textContent=cache?foe+' locks':qi>=6?'Qi Burst · Ready':'Qi Burst · '+qi+'/6'
+      burst.disabled=cache||locked||qi<6
+      hit.disabled=bar.disabled=locked
+      if(!cache){
+        parry.disabled=locked||!guard;hit.disabled=locked||guard
+        q('.pair strong').textContent='QI';q('.pair strong').ariaLabel='Qi '+qi+' of 6'
+        burst.textContent='Qi Burst'
+      }
+    }
+    function stop(){
+      locked=true;clearTimeout(timer);cancelAnimationFrame(raf)
+    }
+    function finishDuel(title,text){
+      stop();over=true;paint()
+      q('h3').textContent=title;info.textContent=text
+      bar.hidden=q('.pair').hidden=exit.hidden=true
+      if(!cache){d.classList.add('settled');burst.hidden=parry.hidden=true;q('.pair').hidden=false}
+      hit.disabled=false;hit.textContent='Return to trail';hit.onclick=()=>d.close()
+    }
+    function win(){
+      const r=copyRoad(),seal=!cache&&index<found(),award=cache?0:VowFocus.award(10)
+      if(ev)finish(r,ev)
+      if(!cache){
+        r.xp=(r.xp||0)+award
+        r.qi=(r.qiDay===key()?r.qi||0:0)+award
+        r.qiDay=key()
+      }
+      const summary=cache?'Cache opened · +15 Fortune':'+'+award+' XP · +'+award+' Qi today'+(seal?' · '+stops[index][3]:'')+(kind===4?' · +30 Fortune':'')
+      active=0;message=summary
+      if(!save({...s,road:r,won:index+Number(seal),armed:seal?false:s.armed})){
+        message=''
+        return finishDuel('Storage full','Could not save. Your discovery remains.')
+      }
+      finishDuel('Victory',summary)
+      window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
+      if(!cache)window.dispatchEvent(new Event('wv:roadAward'))
+    }
+    function next(){
+      if(!valid())return d.close()
+      if(!cache){d.classList.add('playing');d.classList.remove('feedback')}
+      guard=!cache&&turn%2===1
+      const round=cache?turn:Math.floor(turn/2)
+      // WV_CAMP_CHALLENGE
+       const anchor=cfg.positions[round%cfg.positions.length]
+       if(cache)center=anchor
+       else{
+         const prior=center
+         const aim=.23+Math.random()*.54+(anchor-.5)*.22
+         center=Math.abs(aim-prior)<.15?(prior>.5?.29:.71):aim
+       }
+      const period=cfg.ms*(cache?1.18:.76-.026*round)/(cfg.pace[round%cfg.pace.length]*(rusty?1.1:1))
+      bar.hidden=false;bar.classList.toggle('guard',guard)
+      q('.track span').style.left=center*100+'%';q('.track span').style.width=width*100+'%'
+      q('.track em').style.width=(cache?5:3.2)/width+'%'
+      q('h3').textContent=cache?'Break seal':guard?'Deflect':'Strike'
+      hit.textContent=cache?'Tap to unlock':'Strike'
+      hit.onclick=bar.onclick=()=>score(false,false)
+      elapsed=0;last=null;locked=false;paint()
+      info.textContent=cache?'Hit gold to open three locks':'Round '+(round+1)+' / 5 · '+(guard?'Block in jade':'Strike in gold')+' · Centre for Perfect'
+      function move(t){
+        if(locked||!d.open)return
+        if(last!==null&&!document.hidden)elapsed+=Math.min(t-last,75)
+        last=t
+        const phase=elapsed/period
+        pos=1-Math.abs(phase%2-1)
+        q('.track i').style.left=pos*100+'%'
+        if(phase>=2)return score(false,true)
+        raf=requestAnimationFrame(move)
+      }
+      move(performance.now())
+    }
+    function score(power,timeout){
+      if(locked||over||(power&&qi<6))return
+      if(!valid())return d.close()
+      stop()
+      const diff=Math.abs(pos-center),good=!timeout&&diff<=width/2,perfect=good&&diff<=(cache?.025:.016)
+      let dealt=0,hurt=0,label=''
+      if(cache){
+        if(good)dealt=1;else hurt=1
+        label=good?'Lock released':'The lock resists'
+      }else if(power){
+        qi=0;dealt=60;label='Spirit Strike'
+      }else if(guard){
+        if(!good)hurt=cfg.atk*(rusty?1.2:1)
+        else{qi+=perfect?2:1;if(perfect)dealt=6}
+        label=perfect?'Perfect deflect':good?'Deflected':'Guard broken'
+      }else{
+        if(good){qi+=perfect?2:1;dealt=perfect?36:20}
+        label=perfect?'Perfect strike':good?'Good strike':'Miss'
+      }
+      if(!cache&&(!guard||power))dealt*= (fit?1.15:1)*(gift==='fire'?1.2:1)
+      dealt=Math.round(dealt*10)/10
+      hp=Math.max(0,Math.round((hp-hurt)*10)/10);foe=Math.max(0,Math.round((foe-dealt)*10)/10)
+      qi=Math.min(qi,6);paint()
+      if(!cache)d.classList.add('feedback')
+      info.textContent=label+(cache?'':hurt?' · −'+hurt+' HP':dealt?' · '+dealt+' damage':'')
+      window.dispatchEvent(new CustomEvent('vow:tap',{detail:guard&&!power?'dodge':'slam'}))
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const fx=(el,frames)=>el.animate?.(frames,{duration:420,easing:'ease-out'})
+        const actor=guard&&!power?enemy:hero
+        fx(actor,[{}, {transform:actor===hero?'translate(23%,-16%)':'translate(-23%,16%)'},{}])
+        if(!cache&&guard&&good&&!power)fx(hero,[{},{filter:'brightness(1.7) drop-shadow(0 0 18px #78ffda)'},{}])
+        if(!cache&&hurt)fx(q('.scene'),[{},{filter:'sepia(.8) saturate(4) hue-rotate(-40deg)'},{}])
+        if(hurt){
+          fx(hero,[{},{transform:'translateX(-7px)',filter:'sepia(1) saturate(6)'},{transform:'translateX(5px)'},{}])
+          fx(d,[{},{boxShadow:'inset 0 0 80px #cb241dce'},{}])
+        }else if(dealt||good)fx(dealt?enemy:hero,[{},{filter:'brightness(1.6) drop-shadow(0 0 18px '+(guard&&!power?'#79ffdb':'#ffd369')+')'},{}])
+      }
+      turn++
+      if(!foe)return win()
+      if(!hp||(!cache&&turn>=10))return finishDuel('Driven back','Discovery saved · No rewards this time')
+      timer=setTimeout(next,1800)
+    }
+    burst.onclick=()=>score(true,false)
+    exit.onclick=()=>!cache?d.close():finishDuel('Retreated','Discovery saved · No rewards this time')
+    d.oncancel=e=>{if(!over){e.preventDefault();exit.click()}}
+    d.onclose=()=>{stop();d.remove();panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
+    document.body.append(d);d.showModal()
+    paint();bar.hidden=true;hit.disabled=false
+    q('h3').textContent=cache?'Three locks':'Spirit Duel'
+    info.textContent=cache?'Break three locks before three misses.':'Strike in gold · Deflect in jade · Aim for centre'
+    hit.onclick=()=>{
+      if(!valid())return d.close()
+      if(gift){
+        const r=copyRoad();delete r.blessing
+        if(!save({...s,road:r}))return d.close()
+      }
+      next()
+    }
+  }
+  window.addEventListener('vow:trailSteps',e=>{
+    const steps=Math.floor(e.detail),d=date()
+    if(Number.isSafeInteger(steps)&&steps>(s.days[d]||0))save({...s,days:{...s.days,[d]:steps}})
+  })
+  window.addEventListener('vow:trailSteps',()=>catchup())
+  window.addEventListener('vow:trailWin',()=>{
+    const e=selected()?.kind===1?selected():s.road.flags.find(v=>v.kind===1)
+    const seal=s.won<found()
+    if(!seal&&!e)return
+    const r=copyRoad()
+    if(e)finish(r,e)
+    if(e?.id===active)active=0
+    message=[seal?'Seal earned · '+stops[s.won][3]:'',e?'Trial won':''].filter(Boolean).join(' · ')
+    if(save({...s,road:r,won:s.won+Number(seal),armed:false}))
+      window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
+  })
+
+  const map=document.createElement('div'),sheet=document.createElement('div'),questsSheet=document.createElement('div')
+  map.id='wvRoadMap';sheet.id='wvRoadBook';sheet.hidden=true
+  questsSheet.id='wvSpiritQuests';questsSheet.hidden=true
+  map.innerHTML=`
+    <div class="land"><canvas aria-hidden="true"></canvas><div class="traveller"><img alt="Wukong" src="art/home-wukong.webp"><span></span></div></div>
+    <div class="hud"><div class="scroll">
+    <button class="journal" title="Travel journal" aria-label="Open travel journal"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg></button>
+    <strong></strong>
+    <button class="wind" title="Wind sounds" aria-label="Wind sounds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 9H13a3 3 0 1 0-3-3M3 13H19a2 2 0 1 0-2-2M5 17H13a2.5 2.5 0 1 1-2.5 2.5"/><path class="slash" d="M4 3L21 21"/></svg></button>
+    <div class="distanceBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <button type="button" class="quests" id="v2RoadQuestsBtn" aria-label="Open Spirit Quests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4L20.5 9.3l-4.2 4.1 1 5.8L12 16.4l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9Z"/></svg>Spirit Quests <em id="v2RoadQuestsCount">0 / 6</em></button>
+    <div class="badges"></div></div><button class="enter"></button>`
+  const closeMap=document.createElement('button')
+  closeMap.textContent='Return to map'
+  sheet.append(closeMap,heading,frame,panel)
+  questsSheet.innerHTML=`
+    <button type="button" class="sq-close" id="v2CloseQuestsBtn">Return to map</button>
+    <div class="sq-head">
+      <div class="pilover">Spirit Road · Mythical Companions · <span id="v2CompCount">0 / 6</span></div>
+      <h2>Spirit Quests</h2>
+      <p>Unlock cosmetic spirit companions through real-world milestones to rest beside Wukong on the mountain.</p>
+    </div>
+    <div class="sq-sectionLabel">Spirit Companions</div>
+    <div class="v2-comp-featured" id="v2CompJadeCard">
+      <div class="v2-comp-artWrap"><img id="v2JadeCardImg" src="art/companions/jade-rabbit.png" alt="Jade Rabbit"></div>
+      <div class="v2-comp-meta">
+        <div class="v2-comp-topLine">
+          <b>Jade Rabbit</b>
+          <span class="v2-comp-tag" id="v2JadeTag">0 / 10</span>
+        </div>
+        <div class="v2-comp-req">Complete 10 Focus sessions</div>
+        <div class="v2-comp-bar"><i id="v2JadeBar"></i></div>
+        <div class="v2-comp-skins" role="group" aria-label="Jade Rabbit skins">
+          <button type="button" class="v2-comp-skinBtn active" data-skin="classic" aria-pressed="true">Skin 1 · Classic</button>
+          <button type="button" class="v2-comp-skinBtn" data-skin="hat" aria-pressed="false">Skin 2 · Bamboo Hat</button>
+        </div>
+        <div class="v2-comp-foot">
+          <small id="v2JadeProg">0 / 10 Focus sessions</small>
+          <button type="button" class="v2-comp-btn" id="v2JadeToggleBtn">Preview on Home</button>
+        </div>
+      </div>
+    </div>
+    <div class="sq-sectionLabel">Upcoming Companion Quests</div>
+    <div class="v2-comp-list" id="v2CompMoreList"></div>
+  `
+  box.append(map,sheet,questsSheet)
+  questsSheet.querySelector('#v2JadeToggleBtn').onclick=()=>{window.__wvToggleJadeCompanion?.()}
+  questsSheet.querySelectorAll('.v2-comp-skinBtn').forEach(btn=>{
+    btn.onclick=()=>{window.__wvSetJadeSkin?.(btn.dataset.skin)}
+  })
+  if(window.__wvSyncSpiritCompanions)window.__wvSyncSpiritCompanions()
+  const el=sel=>map.querySelector(sel),land=el('.land'),canvas=el('canvas'),c=canvas.getContext('2d'),trav=el('.traveller'),enter=el('.enter'),wind=el('.wind')
+  const nav=document.getElementById('v2Nav')
+  const css=document.createElement('style')
+  css.textContent=`
+#v2Journey[data-page=trail]:has(#wvRoadMap){max-width:none!important;overflow:hidden!important;padding:0!important;background:#223429!important}
+#v2Journey[data-page=trail]:has(#wvRoadMap)>.wvTip{display:none!important}
+#v2Journey[data-page=trail] #pilgrim:has(#wvRoadMap){position:absolute;inset:0;max-width:none!important;padding:0!important;margin:0!important}
+#wvRoadMap{position:absolute;inset:0;isolation:isolate;overflow:hidden;--nav:calc(76px + env(safe-area-inset-bottom,0px));background:#1c3028}
+#wvRoadMap:before{content:'';position:absolute;inset:-5px;background:linear-gradient(#18242980,transparent 30%,#1b302344 66%,#182c21ba 90%,#13271fef),url(art/spirit-road/0.webp) center 97%/100% 215% no-repeat;filter:blur(5px)}
+#wvRoadMap:after{content:'';position:absolute;inset:0 0 68%;background:linear-gradient(#18242999,transparent),url(art/spirit-road/0.webp) center top/100% 310% no-repeat;mask-image:linear-gradient(black 50%,transparent);-webkit-mask-image:linear-gradient(black 50%,transparent);z-index:-1}
+#wvRoadMap:before{z-index:-2}
+#wvRoadMap .land{position:absolute;inset:var(--sky,90px) 0 calc(var(--nav) + 65px)}
+#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:url(art/spirit-road/0.webp) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
+#wvRoadMap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wvRoadMap .hud{position:absolute;top:calc(var(--v2-top-pad,env(safe-area-inset-top,0px)) + 7px);width:min(98%,440px);left:50%;transform:translateX(-50%);text-align:center}
+#wvRoadMap .scroll{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 14% 6px;height:clamp(54px,8dvh,70px);box-sizing:border-box;background:url(data:image/webp;base64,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) 7.5% top/6% 100% no-repeat,url(data:image/webp;base64,UklGRkQSAABXRUJQVlA4WAoAAAAQAAAARwAAwwAAQUxQSGAHAAABoEZrmyFJejMrUbO2bdu2bdu2bdvo6bVt27bVY7OUGRHvObWdX1RVxOhfRECQJDduM5Ag85DkJCQAHvkA2pcEt7FGQWrsRgwnEuHgodQ+gDKOZMMLUhzLTKDOOxF5oTLe5Ak1dvmTPaETYe+ejjxoAmr/Me6QqfMORD6onC8ujdBRlSXeFpt/g5chClwQAK+Kd9Nono/IEe+xLpGxaya4Uu/KNHgyynClbJyK1BneqHdtnDbhq9fkB+V8ZB4EcCNLvcOMst3zxj70dWgfrEzo9qqEDT+lEnkAkSu2/UG0w4oDjwECD/xCzp+3gTP/ewhz0dB8vporYqzxGQU01W2uEil2Gm9kx/CZO3apablnf+iKIMLOpPFAIcV6EnU+gZK7G9eXUOx/uDOVYIUB9irOHjpXRi3wqTsizDtaLPjCqTJUPiRCRHuPKh6a+WMRQmcH/mNW7Nj/bhq4vPQwK15v/j/hgWrwA2/4CoAPaKrHXVaJm9mCJR6eouRQiQx1RojyGeOpPFARZvqANBJ9nCUCzNzfw2xD/eysiLyoMnJ+BIEXiv/Nh9gDqMlFkTjjXzsTvHqPxkgs4TD7RdJ4oABM9THr0o0Pz4/IVUfCm6xLahVEcIklMeXMG3acySnDqfygm8pMfLI9Vc7kLW+Vs/Owgcz98AufUHtkz33zd4qVgxOEzvhLZMy6gA9xBQ3HLYTYGT+Jd6pHZ0HkjN+Z+xrn+JE91lV2hJk/tcS307qKS2PMMYqGXsTbs/e3qNShGmZXLseznqC9wUxsmLNCPXFRc4yV1UCH7X+Wb3xp/3NWBaU49rKpEPgzr+JMjReU5qgXnp4Tkatx8XvNbJv9dMU7cpWRCyEInPVre7YHVRr8bq5FEgQu+5EH2THmFdHMu2dC5F4pDj8+ROjI2wU7G2qxShy6momf+UpDI/C5y3nLBf3ojzEW/4Q0xfNRlACX88zy+u+EToJNZLomeBVh5VekdVKTn+XHen2DV6EUuLqeMC4ztnVAl+tcEqcghbt1t7qUPX4Pd0ORc0ZLvtewa36UXK6TSmyOMlzxjoUtkcIbNfnKRO62oxEEXqz7Kx7gzf6BE1H2AjN6VyR+ZO+FKPCD55Zx5xas+3MOc2aHw/DR5sW5XwiARb5nw7qPxRGH9FD5uK8m4+1TIXDE+5Z2q3g5Irf7auS4wm3CgzjnvDHUMg+43Scm3/wR3FSOcVMzaV+v90BpjrukF2HalHKpo1H7Vt9R2/fRxX16PyJKHO4zfKBJkmC5m6+8+vK7N0afToalxzGT7MzD8yKMcebz79NQc+ARCF3FkyejD/CApmo0pWZ4a7vtviAtJD5eD5jh1+an3n+qKj9t09ZZHnWKuLa5FbDKT2L43R4BpltskUUXXWTJOcI4LGH7n6mL5BviXOZGMDuKfds6Z+piRir2HNJLrfudMPP54hyXib2hbipnotROz+nm+LwpVf625bxpiKnPlH6BH/0i/VJq/HHTtqxphK5Cz1GGH8wEuYqSBpI654PzYar2GljfYg/MFbsXwbHibUoLLbh+fBlpe5buygq1ZHc3xMznkIY2yTh4zzCI2nkXwqOHMackz66EjVog59CTUQrbe0Ww6Z8yim/MupadGi9Fn6BtA77O38wsO0oPXWCU9bPK9kfSAU/QpZWRf+bbsLGhlo9BayLtiMXsli1mxgcOlcsM81dnR9wZi3lof9uPrRuWFw1PO+SqghKukYuZNyx38P1pEHbKpZxrcSmWvJyfztUxBxMEOI6mRXI+ttZCHfVNS35I6taOAdshCTt6LFShaYoVza1RDjs8R1T6dMAI2g5Dfr9858PkIMZdHEIb6oIZUXLgwLfa40QZxcpxZYRuQoolPqa8QPFv5GpeL5zlNPGNGYdMi3Lk4lLGygPkQOmHBXrZs9BBwa7jjVzSc/49n/35+Hodr5PiamYt9AFjTN/Oxl1BiN1+l/xKXvC5WhvFkWuUk469Iwyx2M/CaeyP/W0VpEnckWdEWHWkuIJYe+GZkZZNwRevtCiCtKVHl8ppmia9J1qjGH0OHaaM+KLQMr1CrfjWwYdGLfi7OC0VHpcmSRphzZcsEe0vy6Wb/W5xgo3cMLtxBnvnjLHja/c9/PDtZyyDErDrIz3UukiVH64M9DCzWsBaxg+XRWzhrm//7PVrN3++/dH7745hlolGYeTh/xvCh+t2Q2iq3BFlC5+wljdF2EGhRRO1Vzh9CES4ppgUX7a9jVGN4jfWqim2n3etXi4yTHF4wVm0898Aj45o1XjrOs1cSIJCS97bHhbUea6F50e1iFFs3DFNsS3EWPKHhjHtQWVaOqv88ZFbgFBqTLPlrOZygTkMicgFA5i3QL3CG5HGgRhKTX9JD/NqJrr0k21u4gaaRgt+9qrdVkXZGrqssePbbGQFafDxJSw9oE90P3OlLUZOHxC3YOCCtITlNj6++DLVQrvFXLOcJN+SceDSKLXkaEtJhKlWWr4gK8+MwG6e+sw656kjqAp//3eDoOV5mDBuzeEBVlA4IL4KAABQLQCdASpIAMQAPjEWiEMiISEXKJVUIAMEsRukwYPIDK6cADNAF8AfgAjZ9g/mf4AdtZaLtH8g/a/8o/mGsv9K++3EUGe9O/cL97/U+qb5gf67dJz+r/8X1AfsB+uXs3/7f+ie5v9jPYA/kX9T/9vrK+w9+wHsAfxD+q+rF/yPYg/bb9w/gR/nH9w/9fWAf+j1AOwt/m/bb/jPxv8//LqJWNoNt1RP17v9NVzwPrhNAD86f7T2W/8jyH/U/sC/zj+pf9T1xvOO9iP9eEXMovKFud8vqrA+rnVMkpSs3/kBSQLbIZw7M4+xkf9hLOpOSuBpvZRufKn8EpqrF6LYG93+vbJZsFOibkU4pFhby7pzE5ZkPpnkl39O/np1RSJKJLwoHk2kyng1X7zDYfOLvo6pXv3qOG8ACleJ3J7mJt0LS1pjFHEOQF8IM9LSbEt7rSUc8NZcrJVSHL5E1eVaeQWNMrXn60lmYZwCgvmNkPn0FOwoQAD+8cf2OgugDEODGKQt4/O1djuEAYXTqAF2L7LqMDyWoEdBwFmRLHkJsLwMYI2CDv2hUCIat8tZnqvapqZKGcYNcvqSm3W9PtPzCd0M/D5uv/57528j9/kWxGSiFsSPouKonhezUW6U/YUVhhe0TlvTfpT9+18/zb1m6T9+a3gAP2uvn+Tr//l34eO4UicAcZOpAIqPMkJDttbF7FloODuwKXUAcqviCZmo6N/KTntL8OIlugdaERr+NxKufmtbe172HvKAG5JnmexqP+GZypcBlGuuzxtqOxcU5FoMWn+/KVcsjqL/4+PaNVJLMUOANSUhEvqpSTFcGqSzHTPW/em2F6fzqP/Dar43Nhpq4nTSh/VJkYR6mhN4wFfzm0KiRMRn9mhc6xIBfrcIM8kLfVR7b+s+gUdz9fKR9YdlsfNqBS//yFPbRYmHShUdKViAE8JYffpr38KvnPEaXT858mUvPu2Rt5iP1tLYOI7fzC4sdyJwrPdMBIA3816fkQqfRO5M8ANddMPc4MbvzXmph0i9A/+0YF74i9YXw/K7+arW0s1/2KhJ/L9AAOzgdzxZsLYkPjXlmwie4XCd36cJ7aIyVxlM248Q3VQAv75RYlpJtCJ0YWY4r/YrJy/gJlPUQKWCSSThvuQasfpVGFmsAo7leDx3/5RHriH+VluusGcjLynt1l6d78y1siBc/M8RsiSd8EF185/Fqjl5f2lr58LkF7ZoG1YZgHIzpU1p0LoA7tWHwI4HL6vr4tRTRm+famuvdE7/mJgXAb2coA7/80w4ygMEW2Ce5LopT7bdGHCSOs/N/JxzOSgfLivsJBGYcX7kLvVq994ycA1Eg/exNNTzt8iFtR9YYhw6xHyO0mabPTvHRazsiFvTFy2p5Kk/gCynOyts3fhL9R9O1XHQBx5dupBKY3ErWnF+dpov3qPeBp2ekvBrL6sg9SIPUXwfxzThmk6WsjrCKENnNjLmjF5fB8vxjO+LZVFztb0TDVTi8Kv0gwBMqqjJnOjJbXCRtYyAHpWt5i+10IVHtAd7XxbTmP/Ce5/7Em5KqhrpWpAyrm0WEX3LhUuDcdRhbE5BQ+nbrx3k6wPoNwAYbAvFoJziU3wiOxJ9UlGFzqUZ2/UB8wys3W55yWLUeFG9YBbOVc/d5IERv/1l/g/4A4dcmb3o9gC8U8Sz2C4+9OvrVhICq0kALqlBXOIiEdP8Cx5bjwpt6iifFbkcQVHnBj8qzs093959KEI/R5ROIzFsmJIRWWtbcBYMNURpTfMdd5EE89DcwR6x/2c1kxF7zJtpSe6TCziwiiYnOXh+VtxxHlNNme/AgJTV3ax/El2bEFP+yySSUh8fCKpP+IbVl8AXYmeMyZUB2qnexRJo02dQ/CIfEX0MjcZ+J4E9vE0Q32efKJf/SgO0n+tE4gNmboRkKrNoWMaG62XIo66ne7x6eL9meBJldDZSPqSDHUNLSAvPhhlmNoqDF03K7QBezOyA8c+CUNaNkmVsSL7DLwy5EPwBNTo89GOUzXy0ehQ//ndWi9KlxGYAepyBC3nz3NeRg+MNlJC+ZvdoQWINTKzXLp6wk2jIIeZjEFoCfR+XVff7haxSXnIQ6MV2+Qp96TJ+dHb6Sp3pcWGCwcspsMuK45od6wgoOwVOnXTo3nE/+BC/Wb6RiTVIwuwiDCPpIeagepxrO3ddhtbD3Y4iLNh8oD/50G14l+uP7Vs7PqzpbM3UqCPH7+FqIOAKEPYV4WVsuR5p4eQcu8NcP0BiA4mfpf0vmpqtrmkmfM7nAUXOO5MO7Zc6RpkrMt5r1HkfKRELiV68r3WT+XRZ/kl0rwdQ+CYrOk2+nu+cWHDpIuHAhTwHXgwOrbj3WVnbWwkAZ8QCy6j26sUzZ8XCSiXC3eBcOU9tfFFdnhRzl2DTl4Iw7/AdEE5IndFFXbblFafzLSka6lasG7x6UX1JGwyaEgIcXnlfJMFtT9xltlARYUpDSXCrG7w0NS2tC/aQ3o59r1WNi78Q/LKuec4/nOu+ACl+l0zy0qruXHHSi91xTR/djgd4kyomvaoIRpbSwXj1/Pip/bkR5YRG5wHJRWJLoYZOSj9YR10+AB2hUYPDg55BaVkXWDWlLK76PbiRE08/H/p1HrFYvB9ruuj9uJXtL8GKLz9XD/QIMQ6JQ2uYzxEtJ4zr8/D13G6ADtDace1PpzaRGLk1zrJTeJFmofJGXqozGM5qoZkaCulHzvo0BrEEJRfiXosX3aqVl5RegHNx51GKV4vTWyxnavibZh/5Q6G02AmkMhSELCrYNBJHPSOsUqAheZToMnr6eBAcM0sFKXvbkOHvGtMxV6EX3asnf+sH8SfWUo6zvHyLZEIJzvtshXoF4IdyODUh3SMoUDLq+VLVoay4qQ4T36Pz3/7lhBBwuvSSyP//V3mGQ7pkAXDV0rz+lvK6oVuHQextmDPls0yhwiJ4S0oz9kcAN7HaAnHwR/4m57sq8G4M/g+sADFtNBQhKQd+Z3KhZV1K+IJIj6441CJ5q5xrxQSaEDOuo+qwhFGJGDeI5WnMxdqp8VaaItOLhSKgN7VEeA68n5W5e6Gfls9zJ/ohYg+8Py2D8t+rivr73WnSa6Z2L4g0bBVEWdpU60QkPP3GzJUIuDGaN5DCWxvyYYF+573L6smYz5uv07lqvx19/gWZ2cIgW/GVo0MJwHNGeyuyE5H5EDbXF5p+nevfUgasEXPDYMAw1i42sk8OYRDM2PG3/xhYVn/VupHFL2jkWX0bFKt3921nGGFmdaF/F0H4u6VuOz+rev/Y5pNQd/sCNTuLQsl7GOmTSBc2feckV+o16TOfY6mMNhC0wrAr92Ka82VYNT14bpqP//9CiXxy7PaeXb5AQDvWORhPPcKXVSR0wV4sbCnRbCk9FkkCSRXdz1Kau4EF7FWQXFooz/hiiUGNFNomEFwja83W8a7pQP84nX5hvC8c/PyZEP7pT7+PjbPhAZnDnJvVg/lV4+GuGuYwPEgCpyEcSfyTBH23f/qnXP+FQn+fm1e3+/Uf5OUfK0fXMGnOgb5AQ/l/o13nX89P/Pz07/KZz7r4JrWzRB1VhXp53E+uKz1YltAoKNDtw0LzQlD/1jV6fDvrkqA9vscPOBtiA65XaoemPoBNQOw0odfjsuwA6Of9Lftcu5vPCC5LgAAAAA==) 92.5% top/6% 100% no-repeat,url(art/slat0.png) center top/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #140e0c66)}
+#v2Journey #pilgrim #wvRoadMap .scroll{padding:12px 14%!important;height:clamp(60px,8.6dvh,72px)!important}
+#v2Journey #pilgrim #wvRoadMap .scroll strong{font:400 clamp(15px,4.6vw,21px)/1 'Wukong Wei',serif!important;color:#3f2215;white-space:nowrap}
+#pilgrim #wvRoadMap .scroll button{display:grid;place-items:center;padding:0;background:none;color:#492b1b;width:34px;height:34px;flex:none;justify-content:center!important;align-content:center!important}
+#wvRoadMap .scroll svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#wvRoadMap .wind[aria-pressed=true] .slash{display:none}
+#wvRoadMap .distanceBar{position:absolute;bottom:16%;left:20%;width:60%;height:5px;border-radius:8px;background:#5a412b;overflow:hidden}
+#wvRoadMap .distanceBar i{display:block;height:100%;background:linear-gradient(90deg,#a77924,#ffe296);border-radius:8px}
+#wvRoadMap .badges{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:3px}
+#wvRoadMap .badges span{border-radius:24px;color:#fff1ce;font-size:clamp(11px,3.25vw,14px);padding:4px 8px;border:1px solid #ffe2a380;box-shadow:0 1px 5px #15201344}
+#wvRoadMap .badges svg{width:13px;height:13px;vertical-align:-2px;fill:currentColor}
+#wvRoadMap .traveller{position:absolute;pointer-events:none;width:0;height:0}
+#wvRoadMap .traveller img{display:block;position:absolute;width:var(--figure,48px);height:var(--figure,48px);object-fit:contain;max-width:none;left:0;bottom:0;filter:drop-shadow(0 1px 2px #31221199) drop-shadow(0 0 5px #ffd06688);transform:translate(-50%,var(--feet,3%))}
+#wvRoadMap .traveller span{position:absolute;top:7px;left:0;transform:translateX(-50%);white-space:nowrap;color:#352312;font-size:13px;font-weight:700;text-shadow:0 1px 2px #fff6d1;background:radial-gradient(ellipse,#fff2cfff 34%,#fff0c7aa 55%,transparent 72%);padding:4px 22px}
+#pilgrim #wvRoadMap .enter{position:absolute;bottom:var(--nav);width:max-content;max-width:92%;min-width:210px;min-height:50px;padding:12px 32px;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;left:50%;transform:translateX(-50%);font:400 18px/1.1 'Wukong Wei',Georgia,serif!important;color:#fff6de!important;text-shadow:0 1px 2px #4c1109!important}
+#pilgrim #wvRoadMap .enter:disabled{opacity:.9;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff4d8!important;font-size:16px!important}
+#pilgrim #wvRoadBook{position:absolute;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));background:linear-gradient(#fff5deba,#f5e7ca 38%),url(art/menu-peaks.webp) top center/100% auto no-repeat,#f5e7ca}
+#pilgrim #wvRoadBook[hidden],#pilgrim #wvRoadBook .roadFrame[hidden]{display:none!important}
+#pilgrim #wvRoadBook>button:first-child{width:auto;padding-inline:20px;margin:0 auto 12px}
+`
+  document.head.append(css)
+  const route=spiritMap.route,regions=spiritMap.milestones
+  // Length in artwork space keeps progress independent of device aspect ratio.
+  const dist=[0]
+  for(let i=1;i<route.length;i++)dist.push(dist[i-1]+Math.hypot((route[i][0]-route[i-1][0])*1.173,(route[i][1]-route[i-1][1])*1.341))
+  const endDist=dist[dist.length-1]
+  function at(f){
+    const d=f*endDist
+    let i=1
+    while(i<dist.length-1&&dist[i]<d)i++
+    const a=route[i-1],b=route[i],t=(d-dist[i-1])/(dist[i]-dist[i-1]||1)
+    return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]
+  }
+  let unit=0,W=0,H=0,live=false,raf=0,clock=0,prev=0,timer=0
+  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const animate=()=>!motion.matches&&document.body.dataset.anim!=='off'
+  const dotList=Array.from({length:130},(_,i)=>at(i/129))
+  const motes=spiritMap.particles.flatMap(z=>Array.from({length:z.n},(_,i)=>({z,i,seed:(.17+i*.618)%1})))
+  const tau=Math.PI*2
+  function render(t){
+    if(!W||!H)return
+    const X=x=>x*W/100,Y=y=>y*H/100
+    c.clearRect(0,0,W,H)
+    function halo(x,y,w,h,rgb,alpha){
+      c.save();c.translate(x,y);c.scale(w,h)
+      const g=c.createRadialGradient(0,0,0,0,0,1)
+      g.addColorStop(0,'rgba('+rgb+','+alpha+')');g.addColorStop(1,'rgba('+rgb+',0)')
+      c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+    }
+    for(const [x,y,w,h,rate] of spiritMap.mist){
+      const phase=t*5/rate+y, drift=23*Math.sin(phase)
+      halo(X(x+drift),Y(y),X(w),Y(h),'246,248,239',.38)
+      for(let j=-2;j<=2;j++){
+        const u=x+drift+j*10, v=y+1.7*Math.sin(phase+j*.95)
+        halo(X(u),Y(v),X(16+j),Y(2.1+.6*Math.sin(phase+j)),'252,250,237',.23)
+        halo(X(100-u),Y(v+4),X(18),Y(1.25),'222,240,237',.16)
+      }
+    }
+    for(const [x,y] of spiritMap.lights)halo(X(x),Y(y),19,21,'255,177,56',.55+.13*Math.sin(t*2+x)+.04*Math.sin(t*5+y))
+    const step=H<455?2:1
+    for(let i=0;i<dotList.length;i+=step){
+      const [x,y]=dotList[i],lit=i/129<=unit
+      c.fillStyle=lit?'#ffdf7b':'#583d25a6'
+      c.beginPath();c.arc(X(x),Y(y),lit?1.8:1.25,0,tau);c.fill()
+      if(lit){c.fillStyle='#ffb83e40';c.beginPath();c.arc(X(x),Y(y),3.5,0,tau);c.fill()}
+    }
+    for(const r of regions){
+      const [x,y]=at(r.fraction)
+      c.beginPath();c.arc(X(x),Y(y),4,0,tau);c.fillStyle=r.fraction<=unit?'#ffd56a':'#364737';c.fill();c.strokeStyle='#ffdf9c';c.stroke()
+    }
+    for(const {z,i,seed} of motes){
+      const x=X(z.x+z.w*seed+2*Math.sin(t*.54+i))
+      if(z.type==='petal'){
+        const f=(t/(17+i)+i*.38)%1
+        c.globalAlpha=.81*Math.sin(Math.PI*f);c.fillStyle='#ffc1c4'
+        c.beginPath();c.ellipse(x,Y(z.y+z.h*f),3.7,1.65,i+t*.55,0,tau);c.fill();c.globalAlpha=1
+      }else{
+        const y=Y(z.y+z.h*((i*.37)%1)+1.4*Math.sin(t+i))
+        halo(x,y,9,11,'118,255,201',.53+.17*Math.sin(i+t))
+        c.fillStyle='#cbffeb';c.beginPath();c.arc(x,y,1.7,0,tau);c.fill()
+      }
+    }
+    const flock=spiritMap.cranes,f=(t%flock.period)/flock.period
+    if(f<.79){
+      c.strokeStyle='#212920be';c.lineWidth=1.25;c.lineCap='round'
+      for(let i=0;i<5;i++){
+        const x=X(flock.x+flock.w*f/.79)-i*12,y=Y(flock.y+Math.sin(f*5))+[0,6,-5,10,-9][i]
+        const flap=3*Math.sin(t*3+i)
+        c.beginPath();c.moveTo(x-6,y+flap);c.quadraticCurveTo(x-3,y-3,x,y);c.quadraticCurveTo(x+2,y-3,x+6,y+flap);c.moveTo(x-3,y);c.lineTo(x+4,y);c.stroke()
+      }
+    }
+    const [x,y]=at(unit),pulse=Math.sin(t*2)
+    halo(X(x),Y(y),36,14,'255,200,73',.65)
+    c.strokeStyle='#ffed9f';c.lineWidth=1.7;c.beginPath();c.ellipse(X(x),Y(y),21+pulse*2,6+pulse,0,0,tau);c.stroke()
+    trav.style.marginTop=(-1.4*pulse)+'px'
+  }
+  function layoutMap(){
+    if(!live)return
+    const bottom=nav?.getBoundingClientRect()
+    if(bottom?.height)map.style.setProperty('--nav',Math.max(70,map.getBoundingClientRect().bottom-bottom.top+10)+'px')
+    const hud=el('.hud')
+    map.style.setProperty('--sky',Math.max(0,hud.offsetTop+hud.offsetHeight-map.clientHeight*.026)+'px')
+    W=land.clientWidth;H=land.clientHeight
+    const markerX=at(unit)[0];el(".traveller span").style.marginLeft=markerX<23?Math.max(0,85-W*markerX/100)+"px":"0"
+    land.style.setProperty("--figure",Math.max(34,Math.min(H*.105,58))+"px")
+    const scale=Math.min(1.5,devicePixelRatio||1)
+    canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);c.setTransform(scale,0,0,scale,0,0)
+    render(clock)
+  }
+  const resizeMap=new ResizeObserver(layoutMap)
+  resizeMap.observe(map);resizeMap.observe(el('.hud'));if(nav)resizeMap.observe(nav)
+  const pic=el('.traveller img')
+  function ground(){
+    try{
+      const tmp=document.createElement('canvas');tmp.width=tmp.height=96
+      const ctx=tmp.getContext('2d'),k=96/Math.max(pic.naturalWidth,pic.naturalHeight)
+      const w=pic.naturalWidth*k,h=pic.naturalHeight*k
+      ctx.drawImage(pic,(96-w)/2,(96-h)/2,w,h)
+      const pixels=ctx.getImageData(0,0,96,96).data
+      for(let y=95;y>34;y--){
+        let n=0
+        for(let x=0;x<96;x++)if(pixels[(y*96+x)*4+3]>150)n++
+        if(n>=2){pic.style.setProperty('--feet',(95-y)/.96+'%');break}
+      }
+    }catch{}
+  }
+  pic.onload=ground;if(pic.complete)ground()
+  function updateMap(){
+    if(!s.road)return
+    const n=total(),k=found(),r=s.road,ready=k>s.won||r.flags.length>0
+    const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||0,base=prevStop?.fraction||0
+    const part=next?Math.max(0,Math.min(1,(n-low)/(next.steps-low))):1
+    unit=next?base+(next.fraction-base)*part:1
+    const [x,y]=at(unit)
+    trav.style.left=x+'%';trav.style.top=y+'%'
+    const name=next?(prevStop?.name||'Flower Fruit Mountain'):'Journey West'
+    el('.traveller span').textContent=name
+    el('.traveller span').style.top=y>93?'-1px':'7px'
+    el('.traveller span').style.marginLeft=x<23?Math.max(0,85-land.clientWidth*x/100)+'px':'0'
+    el('.scroll strong').textContent=fmt(s.days[date()]||0)+' steps'
+    const bar=el('.distanceBar')
+    bar.firstChild.style.width=(part*100)+'%'
+    bar.setAttribute('aria-valuenow',Math.round(part*100));bar.setAttribute('aria-label',next?'To '+next.name:'Journey complete')
+    const badges=el('.badges'),focus=typeof VowFocus!=='undefined'&&VowFocus.rate()>0
+    const power=typeof WVHealthPower==='undefined'?null:WVHealthPower
+    const flags=[power?.workout(),power?.rested(),focus].join('/')
+    if(flags!==badges.dataset.power){
+      badges.dataset.power=flags;badges.replaceChildren()
+      const badge=(label,color,path)=>badges.insertAdjacentHTML('beforeend','<span style="background:'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg> '+label+'</span>')
+      if(power?.workout())badge('Workout · +15% ATK','#753715','M13 1Q14 8 6 11Q0 22 12 23Q25 22 18 6L15 11Z')
+      if(power?.rested())badge('Rested · Wider Zone','#15513e','M18 2A11 11 0 1 0 22 18A11 11 0 0 1 18 2')
+      if(focus)badge('Focus · +1 Qi','#175345','M12 1L21 12L12 23L3 12Z')
+    }
+    badges.hidden=!badges.childElementCount
+    enter.disabled=!ready
+    enter.textContent=ready?'Enter Encounter':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
+    if(live)render(clock)
+  }
+  function showBook(){
+    questsSheet.hidden=true;sheet.hidden=false;map.inert=true;sheet.scrollTop=0;closeMap.focus({preventScroll:true});syncMap()
+  }
+  function showQuests(){
+    sheet.hidden=true;questsSheet.hidden=false;map.inert=true;questsSheet.scrollTop=0
+    window.__wvSyncSpiritCompanions?.()
+    questsSheet.querySelector('#v2CloseQuestsBtn')?.focus({preventScroll:true})
+    syncMap()
+  }
+  closeMap.onclick=()=>{
+    sheet.hidden=true;map.inert=false;active=0;draw();syncMap()
+    el('.journal').focus({preventScroll:true})
+  }
+  questsSheet.querySelector('#v2CloseQuestsBtn').onclick=()=>{
+    questsSheet.hidden=true;map.inert=false;syncMap()
+    el('.quests')?.focus({preventScroll:true})
+  }
+  el('.quests').onclick=()=>showQuests()
+  el('.journal').onclick=()=>{active=0;draw();panel.querySelector('details').open=true;showBook()}
+  enter.onclick=()=>{
+    const encounter=s.road.flags[0]
+    active=encounter?.id||0
+    draw()
+    if(encounter?.kind===2){showBook();return}
+    ambush()
+    const duel=document.getElementById('trailDuel')
+    if(duel)duel.addEventListener('close',()=>{active=0;draw();syncMap()},{once:true})
+    syncMap()
+  }
+  // Quiet wind, synthesized locally. Only a user gesture unlocks audio.
+  let audio,gain,wants=false,fade
+  const windKey='vow.road.wind'
+  try{wants=localStorage.getItem(windKey)==='on'}catch{}
+  function windState(gesture=false){
+    clearTimeout(fade)
+    const on=wants&&live
+    if(on&&gesture&&(!audio||audio.state==='closed')){
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext
+        try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
+        audio=(window.__wvUiAudioCtx&&window.__wvUiAudioCtx.state!=='closed')?window.__wvUiAudioCtx:(window.__wvUiAudioCtx=new AC())
+        const noise=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate),samples=noise.getChannelData(0)
+        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+        const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),swing=audio.createGain()
+        source.buffer=noise;source.loop=true;filter.type='bandpass';filter.frequency.value=405;filter.Q.value=.78
+        lfo.frequency.value=.093;swing.gain.value=146;lfo.connect(swing).connect(filter.frequency)
+        gain=audio.createGain();gain.gain.value=0;source.connect(filter).connect(gain).connect(audio.destination)
+        lfo.start();source.start()
+      }catch{wants=false;audio=null;wind.title='Wind unavailable'}
+    }
+    if(audio&&gain){
+      if(on&&audio.state!=='running')audio.resume().catch(()=>wind.setAttribute('aria-pressed','false'))
+      gain.gain.setTargetAtTime(on?.054:0,audio.currentTime,on?.38:.055)
+    }
+    wind.setAttribute('aria-pressed',String(wants&&!!audio))
+  }
+  wind.onclick=()=>{
+    wants=!(wants&&audio&&audio.state==='running')
+    windState(true)
+    try{localStorage.setItem(windKey,wants?'on':'off')}catch{}
+  }
+  function tick(now){
+    if(!live||!animate()){raf=0;return}
+    if(now-prev>=48){clock+=Math.min(110,now-prev)/1000;prev=now;render(clock)}
+    raf=requestAnimationFrame(tick)
+  }
+  function syncMap(){
+    if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;map.inert=false}
+    const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&!document.querySelector('dialog[open]')&&map.getClientRects().length>0
+    if(live!==visible){
+      live=visible;clearInterval(timer)
+      if(live){updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
+      windState()
+    }
+    if(live&&animate()&&!raf){prev=performance.now();raf=requestAnimationFrame(tick)}
+    if(!live||!animate()){cancelAnimationFrame(raf);raf=0}
+  }
+  const watch=new MutationObserver(syncMap)
+  watch.observe(book,{attributes:true,attributeFilter:['hidden','data-page']})
+  watch.observe(document.body,{attributes:true,attributeFilter:['data-anim','open'],subtree:true})
+  motion.addEventListener('change',syncMap)
+  document.addEventListener('visibilitychange',syncMap)
+  window.addEventListener('pageshow',syncMap)
+  window.addEventListener('pagehide',()=>{live=false;clearInterval(timer);cancelAnimationFrame(raf);raf=0;windState()})
+  document.addEventListener('click',()=>{
+    syncMap()
+    if(live&&wants&&audio?.state!=='running')windState(true)
+  })
+  for(const signal of ['vow:powerChanged','wukong:focus-completed','wukong:focus-broken','wukong:focus-reset'])window.addEventListener(signal,()=>{if(live)updateMap()})
+  queueMicrotask(syncMap)
+  if(!s.road){if(!save({...s}))return}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()})
+  document.querySelector('#v2Nav [data-tab="journey"]')?.addEventListener('click',()=>{draw();catchup()})
+  draw()
+})()
+
+;(()=>{
+ const bridge=window.webkit?.messageHandlers?.vowTaps
+ const anchor=document.querySelector('#v2SetHomeSounds')?.closest('label')
+ if(!bridge||!anchor||document.getElementById('vowTaps'))return
+ const slot='vow.taps.1'
+ let state={on:true,daily:true,battle:true,strength:55},last=-Infinity
+ try{Object.assign(state,JSON.parse(localStorage.getItem(slot)||'{}'))}catch{}
+ const send=cue=>{try{bridge.postMessage({cue,strength:state.strength/100})}catch{}}
+ const pulse=(cue,preview=false)=>{
+   const battle=cue==='slam'||cue==='dodge'
+   if(document.hidden||!state.on||!state[battle?'battle':'daily'])return
+   const now=performance.now()
+   if(!preview&&now-last<(cue==='dodge'?90:350))return
+   last=now;send(cue)
+ }
+ const root=document.createElement('details')
+ root.id='vowTaps'
+ root.innerHTML=`<style>
+ #vowTaps{color:#442e1c;margin:10px 0}
+ #vowTaps summary{font:600 18px Georgia,serif}
+ #vowTaps label{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px}
+ #vowTaps input[type=range]{appearance:auto;accent-color:#3a573b;width:100%;height:36px}
+ #vowTaps .vgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ #vowTaps .vgrid button{min-height:46px;padding:6px;justify-content:center;background:linear-gradient(#edd09a,#dfb673);border:1px solid #99673380;border-radius:6px;color:#412b17;font:600 15px Georgia,serif;text-shadow:none}
+ #vowTaps button:disabled{opacity:.45}
+ </style><summary>Haptics <small></small></summary>
+ <label>Haptic feedback<input type="checkbox" role="switch" data-k="on"></label>
+ <div class="controls"><label for="vStrength">Intensity <output></output></label>
+ <input type="range" id="vStrength" min="10" max="100" step="5" data-k="strength">
+ <label>Vows, seals and focus<input type="checkbox" role="switch" data-k="daily"></label>
+ <label>Combat<input type="checkbox" role="switch" data-k="battle"></label>
+ <p>Tap to feel each pattern</p><div class="vgrid">
+ <button type="button" data-c="stamp">Vow stamp</button><button type="button" data-c="band">Golden Band</button>
+ <button type="button" data-c="dodge">Perfect dodge</button><button type="button" data-c="slam">Heavy hit</button></div></div>`
+ anchor.after(root)
+ const draw=()=>{
+   root.querySelector('small').textContent=state.on?state.strength+'%':'Off'
+   root.querySelector('output').textContent=state.strength+'%'
+   root.querySelector('.controls').hidden=!state.on
+   root.querySelectorAll('button').forEach(b=>b.disabled=!state[/slam|dodge/.test(b.dataset.c)?'battle':'daily'])
+ }
+ for(const el of root.querySelectorAll('input')){
+   const k=el.dataset.k,range=k==='strength'
+   if(range)el.value=state[k];else el.checked=state[k]
+   el.oninput=()=>{
+     state[k]=range?Number(el.value):el.checked
+     if(!state[k])send('stop')
+     try{localStorage.setItem(slot,JSON.stringify(state))}catch{}
+     draw()
+   }
+ }
+ root.querySelectorAll('button').forEach(b=>b.onclick=()=>pulse(b.dataset.c,true))
+ draw()
+ addEventListener('vow:tap',e=>pulse(e.detail))
+ addEventListener('wukong:focus-broken',()=>pulse('band'))
+ addEventListener('wukong:focus-completed',()=>pulse('relief'))
+})()
+
+;(()=>{
+ if(!window.webkit?.messageHandlers?.vowCompanion || typeof VowFocus==='undefined')return
+ const profile=document.querySelector('#v2ProfileCard .v2-pfDrawerBody')
+ if(!profile)return
+ const note=document.createElement('div')
+ note.id='vowEffects'
+ note.style.cssText='padding:10px 0;color:#472f1e;font:500 16px/1.35 "Loadout Sans",system-ui;white-space:pre-line;border-block:1px solid #91623c50;margin-bottom:12px'
+ profile.prepend(note)
+ const avatar=document.getElementById('v2PfAvatar')
+ let activity=null
+ function refresh(){
+   if(!day||day!==db.days[key()])return
+   const r=VowFocus.rate(),sleep=day.log[0]
+   let lines=[names[stage]+' · '+xp+' XP',WukongHabitProgression.getDailyAura(db.days,key).id==='rusty'?'Restless · +20% damage taken until half your scheduled vows are kept':'Headband · '+WukongHabitProgression.getDailyAura(db.days,key).label,day.done.length+' vows kept · '+VowFocus.earned(day)+' vow XP · '+HabitQi.max(null)+' starting Qi in Story',
+   r<0?'Tightened Band · −20% XP and Qi':r>0?'Enlightened Mind · +'+r+'% XP and Qi':'Focus · '+(VowFocus.settle().end?'In session':'At rest')]
+   if(sleep>0)lines.push(rewards(day)[1]?'Rested · +20 sleep XP':'Below sleep goal · no rest bonus')
+   if(activity?.date===key()&&document.querySelector('#healthSwitch')?.checked){
+     if(activity.exercise>=30)lines.push('Training complete · 30 min')
+     if(activity.mind>=10)lines.push('Meditation complete · 10 min')
+   }
+   try{
+     const t=JSON.parse(localStorage.getItem('vow.pilgrimage.1'))
+     if(t)lines.push((t.days?.[[new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate()].join('-')]||0).toLocaleString()+' steps today · '+t.won+' seals'+(t.armed?' · Trial active':''))
+   }catch{}
+   const text=lines.join('\n')
+   if(note.textContent!==text)note.textContent=text
+ }
+ window.addEventListener('vow:training',e=>{activity={...e.detail,date:key()};refresh()})
+ for(const event of ['vow:trailSteps','vow:trailWin','wukong:focus-broken','wukong:focus-completed','wukong:focus-reset'])window.addEventListener(event,()=>queueMicrotask(refresh))
+ avatar?.addEventListener('load',refresh)
+ const box=document.getElementById('pilgrim')
+ if(box)new MutationObserver(refresh).observe(box,{childList:true})
+ new MutationObserver(refresh).observe(document.getElementById('v2Journey'),{attributes:true,attributeFilter:['hidden','data-page']})
+ document.getElementById('v2ProfileCard').addEventListener('toggle',refresh)
+ refresh()
+})()

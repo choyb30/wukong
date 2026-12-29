@@ -1,0 +1,114 @@
+/* The buttons of the game screen (look C, picked by Hayden 2026-12-25): a picture is a red
+   seal stamp, words are carved into bamboo. The buttons themselves are in hud-bars.js,
+   game-hud.js and app.js. Pictures: tools/make-game-buttons.py. The map screen, the hall and
+   the fight buttons keep their own look. */
+
+/* GAME BUTTON TUNING */
+.pillHud{--gb-small:27px;        /* stamps at the top right */
+ --gb-big:40px;                  /* map and wind stamps */
+ --gb-hit:44px;                  /* how wide a finger's target is */
+ --gb-word:15.5px;               /* carved words */
+ --gb-slip:28px;                 /* one slip of the menu */
+ --gb-wide:86px;                 /* the menu */
+ --gb-slip-word:13px}            /* its words */
+
+/* The iPhone paints the strip behind its clock itself, in the colour of what fills the screen. Without a
+   plain colour here it kept the cream of the start screen. */
+.playing #game #field{background:#14261c}
+
+/* Stamps: the picture is ::before, the button round it is the finger's target. The words
+   stay in the page for screen readers. */
+.playing #field#field:not(.special) :is(#quickPause,#pillBar #pillToggle,#mapBtn.stamp,#hud.crossing.follow>#attack){--s:var(--gb-small);box-sizing:border-box;flex:none;display:grid;place-items:center;width:var(--gb-hit);min-width:0;max-width:none;height:calc(var(--s) + 4px);min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-size:0;color:transparent}
+.playing #field#field:not(.special) :is(#quickPause,#pillToggle,#mapBtn.stamp,#hud.follow>#attack)[hidden]{display:none}
+#field:not(.special) :is(#quickPause,#pillToggle,#mapBtn.stamp,#hud.crossing.follow>#attack)::before{content:"";width:var(--s);height:var(--s);background:url(art/btn-stamps.webp) calc(var(--n)*100%/3) 0/400% 100% no-repeat;filter:drop-shadow(0 1px 2px #0009)}
+#field:not(.special) :is(#quickPause,#pillToggle,#mapBtn.stamp,#hud.crossing.follow>#attack):active::before{transform:scale(.92)}
+#field #mapBtn.stamp{--n:0}#field #hud.follow>#attack{--n:1}#field #pillToggle{--n:2}#field #quickPause{--n:3}
+.playing #field#field:not(.special) :is(#mapBtn.stamp,#hud.crossing.follow>#attack){--s:var(--gb-big);position:absolute;bottom:0;height:var(--gb-hit)}
+.playing #field#field:not(.special) #mapBtn.stamp{left:0}
+.playing #field#field:not(.special) #hud.crossing.follow>#attack{right:0;left:auto}
+.playing #field:not(.special) #hud.crossing:not([hidden]){min-height:var(--gb-hit)}
+
+/* The staff stamp, above the wind: only once the staff is his. Red picture on paper = the staff is out. */
+.playing #field#field:not(.special) #hud.crossing>#staffBtn:not([hidden]){--s:var(--gb-big);position:absolute;right:0;bottom:calc(var(--gb-hit) + 6px);box-sizing:border-box;display:grid;place-items:center;width:var(--gb-hit);min-width:0;height:var(--gb-hit);min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:0;color:transparent;touch-action:none}
+#hud>#staffBtn{display:none}
+#field #staffBtn::before{content:"";width:var(--s);height:var(--s);background:url(art/staff-stamp.webp) 0 0/200% 100% no-repeat;filter:drop-shadow(0 1px 2px #0009)}
+#field #staffBtn.out::before{background-position:100% 0}
+#field #staffBtn:active::before{transform:scale(.92)}
+.playing #field#field:not(.special) #hud.crossing:not(.follow):has(#staffBtn:not([hidden]))>#attack{max-width:calc(100% - 2*var(--gb-hit) - 12px)}
+
+/* Bamboo for words: the quest, what he can do here, Leave cave */
+.playing #field#field:not(.special) :is(#taskToggle,#hud.crossing:not(.follow)>#attack,#hud.crossing #mapBtn:not(.stamp)){box-sizing:border-box;height:36px;min-height:36px;min-width:104px;padding:0 5px 0 8px;border:solid transparent;border-width:12px 14px 12px 16px;border-image:var(--bamboo) 36 42 36 48 fill/12px 14px 12px 16px;border-radius:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center;overflow:visible;white-space:nowrap;font:400 var(--gb-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8;filter:drop-shadow(0 1px 2px #0009)}
+.playing #field#field:not(.special) :is(#attack,#mapBtn)[hidden]{display:none}
+.playing #field#field:not(.special) .crossing #taskCard{bottom:4px;max-width:calc(100% - 2*var(--gb-hit) - 12px)}
+.playing #field#field:not(.special) #hud.crossing:not(.follow)>#attack{position:absolute;bottom:48px;max-width:100%}
+.playing #field#field #taskCard #taskToggle :is(strong,span){font:inherit;color:inherit;letter-spacing:0}
+.playing #field#field #taskToggle>span>span{display:none}          /* number, heals and raft are in the card it opens */
+#field:not(.special) #taskToggle>span{overflow:hidden;text-overflow:ellipsis}
+.playing #field#field:not(.special) #taskToggle i{font:700 11px/1 system-ui;color:#7a4f26}
+
+/* The menu: a short bamboo scroll under its stamp. */
+.pillHud.playing #field#field:not(.special) #quickPause{top:8px;height:38px!important;align-items:end!important}   /* the finger's target reaches further than the stamp: up here, down for the menu */
+.playing #field#field:not(.special) #pillBar #pillToggle{height:38px!important;align-items:start!important}
+.playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:49px;gap:0}
+#pillBar #pillList{position:relative;width:var(--gb-wide);gap:0;margin:-6px 0 4px;filter:drop-shadow(0 2px 3px #0009)}
+#pillList::after{content:"";width:calc(100% + 4px);height:13px;margin:-1px -2px 0 0;background:url(art/home-roll4.webp) 0 0/230% 400%}
+.playing #field#field #pillBar #pillList button{position:relative;width:100%;max-width:none;height:var(--gb-slip);min-height:0;padding:0 5px 0 23px;border:0;border-radius:5px;box-shadow:inset 0 0 0 1.6px #2b1d14;background:url(art/home-mat0.webp) 12% 0/220px 100%;justify-content:flex-start;font:400 var(--gb-slip-word)/1 'Wukong Wei',Georgia,serif;color:#33190a;text-shadow:0 1px 0 #fbe8b8}
+.playing #field#field #pillBar #pillList button+button{margin-top:-1px;background-position:34% 0}
+#pillBar #pillList button[hidden]{display:none}
+#pillBar #pillList button::before{content:"";position:absolute;left:6px;top:-1px;bottom:-1px;width:12px;background:url(art/home-cord0.webp) 0 0/100% 100%}
+@media(orientation:landscape) and (max-height:500px){
+ .pillHud.playing #field#field:not(.special) #quickPause{right:44px;top:17px;align-items:start!important}
+ .playing #field#field:not(.special):not(:has(.defeatOverlay)) #pillBar{top:17px}
+ #pillBar #pillList{flex-direction:column}
+ .playing #field#field:not(.special) .crossing #taskCard{left:50px;bottom:4px;max-width:min(48vw,100% - 194px)}
+ .playing #field#field:not(.special) #hud.crossing:not(.follow)>#attack{bottom:4px;left:auto;right:0}
+}
+
+/* Ability symbols: calligraphy drawings, painted in the text's own colour (asked for by Hayden 2026-12-25). `--n` = which one. */
+.ink{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.4em;background:currentColor;-webkit-mask:url(art/ability-ink.webp) calc(var(--n)*100%/14) 0/1500% 100% no-repeat;mask:url(art/ability-ink.webp) calc(var(--n)*100%/14) 0/1500% 100% no-repeat}
+#diamondHud .d-in .ink{display:block;width:30px;height:30px;margin:-2px auto -1px}
+#jadeRow b .ink{display:block;width:26px;height:26px;margin:auto}
+#hud #choices button .ink{display:block;width:34px;height:34px;margin:0 auto 2px}
+@media(max-height:600px){
+ #diamondHud .d-in .ink{width:24px;height:24px}
+ #hud #choices button .ink{width:26px;height:26px}
+}
+
+/* The fight buttons, the place name, the tips and the small cards of the HUD (2026-12-25): wood and paper
+   with ink, places and sizes as before. The slab picture has two halves: ready, and red while the skill is on. */
+.pillHud{--gb-ink:#33200f;--gb-paper:#f0dfb4;--gb-text:'Loadout Sans',system-ui,sans-serif}
+.playing #field#field #hud#hud #diamondHud .d-btn{border:0;border-radius:0;background:url(art/fight-slab.webp) 0 0/200% 100% no-repeat;box-shadow:none;filter:drop-shadow(0 2px 3px #0009)}
+.playing #field#field #hud#hud #diamondHud .d-btn:active:not(:disabled){filter:brightness(1.1)}
+.playing #field#field #hud#hud #diamondHud .d-btn.active{background-position:100% 0;box-shadow:none}
+.playing #field#field #hud#hud #diamondHud .d-btn:disabled{filter:saturate(.45) brightness(.84)}
+.playing #field#field #hud#hud #diamondHud .d-btn.active:disabled{filter:none}
+.playing #field#field #hud#hud #diamondHud .d-btn.spent{opacity:.72;filter:saturate(.25) brightness(.78)}
+.playing #field#field #hud#hud #diamondHud .d-in{color:var(--gb-ink);text-shadow:none}
+/* The picture and word sit a little high, so the longer words clear the lower corner. */
+.playing #field#field #hud#hud #diamondHud :is(.d-top,.d-bottom) .d-in{translate:-3px -3px}
+.playing #field#field #hud#hud #diamondHud .d-lbl{font:700 12px/1 var(--gb-text);color:var(--gb-ink);letter-spacing:0}
+.playing #field#field #hud#hud #diamondHud .d-glyph{color:var(--gb-ink);text-shadow:none}
+.playing #field#field #hud#hud #diamondHud .d-btn.active :is(.d-in,.d-lbl,.d-glyph){color:#fdf0cd}
+.playing #field#field #hud#hud #diamondHud .qiLow{filter:saturate(.5)}.playing #field#field #hud#hud #diamondHud .qiLow .d-lbl{color:#8d1c15}
+
+@media(max-height:600px){
+ .playing #field#field #hud#hud #diamondHud .d-lbl{font-size:10.5px}
+}
+
+.pillHud.playing #field#field:not(.special) #location{border:1.2px solid var(--gb-ink);border-radius:3px 6px 4px 7px;background:var(--gb-paper);height:21px;line-height:18.5px;font-family:var(--gb-text);font-size:13px;font-weight:500;color:var(--gb-ink);text-shadow:none}
+#field #location strong{color:var(--gb-ink);font-weight:700}
+#field #damage{border:1.2px solid var(--gb-ink);border-radius:3px 6px 4px 7px;background:var(--gb-paper);color:#8d1c15;font:700 12.5px/15px var(--gb-text)}
+#field #campBanner{border:1.6px solid var(--gb-ink);border-radius:5px 8px 6px 9px;background:var(--gb-paper);box-shadow:0 3px 8px #0006}
+#field #campBanner strong{font:400 19px/1.1 'Wukong Wei',Georgia,serif;letter-spacing:0;color:var(--gb-ink);text-shadow:none}
+#field #campBanner span{font:500 14px/1.2 var(--gb-text);letter-spacing:0;color:#5f4526}
+
+#firstTip#firstTip{border:1.6px solid #33200f;border-radius:5px 8px 6px 9px;background:#f0dfb4;color:#33200f;box-shadow:0 3px 9px #0006}
+#firstTip#firstTip p{font:500 17px/1.28 'Loadout Sans',system-ui,sans-serif}#firstTip#firstTip b{color:#a0231b;font-weight:700}
+#firstTip#firstTip button{color:#33200f;font:700 16px/1 'Loadout Sans',system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px}
+
+/* The quest card and the skill picker */
+#field #hud #taskDetail,#field:not(.special) #hud #choices:not([hidden]){border:1.6px solid var(--gb-ink);border-radius:5px 8px 6px 9px;background:var(--gb-paper);-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--gb-ink);font:500 15px/1.32 var(--gb-text);text-shadow:none}
+#field #hud #taskDetail :is(strong,b),#field:not(.special) #hud #choices strong{font:400 18px/1.15 'Wukong Wei',Georgia,serif;color:var(--gb-ink);letter-spacing:0;text-shadow:none}
+#field #hud #taskDetail :is(span,small,#taskBody),#field:not(.special) #hud #choices small{color:var(--gb-ink);font-family:var(--gb-text);font-size:14.5px;text-shadow:none}
+#field #hud#hud #taskDetail button,#field:not(.special) #hud#hud #choices button{border:1.4px solid var(--gb-ink)!important;border-radius:4px 6px 5px 7px;background:#e2c48a!important;box-shadow:none;color:var(--gb-ink)!important;font:700 14px/1.15 var(--gb-text);text-shadow:none}
+#field:not(.special) #hud#hud #choices button small{font:500 13px/1.2 var(--gb-text)}
