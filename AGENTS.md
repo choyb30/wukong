@@ -65,10 +65,10 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | 8083–8431 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
 | 8432–8495 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
 | 8496–8847 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8848–9584 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9585–9891 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9892–10367 | Southern Foothills camp and quests | `southCamp` |
-| 10368–10596 | Satchel, then service worker start-up | `satchel` |
+| 8848–9586 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9587–9893 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9894–10369 | Southern Foothills camp and quests | `southCamp` |
+| 10370–10598 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files

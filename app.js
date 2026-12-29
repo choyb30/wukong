@@ -9487,9 +9487,13 @@ function paint(){
  $('player').style.display='none'
  if(!r){scenery();return}
  r.px=r.x;r.py=r.y
+ const still=c.getTransform()
  c.save();MobAnimator.camera(c,r)
  const camOn=ArenaMist.applyCam(c,r)
  walkView(r)
+ // The mist wall goes on before the fighters, so it can never hide Wukong or an enemy at the edge of the ring.
+ // It has its own camera, hence the plain transform.
+ c.save();c.setTransform(still);ArenaMist.draw(c,r);c.restore()
  c.save();c.translate(200-r.x,gameHUD.center()-r.y)
  AbilityArt.cracks(c,r)   // on the ground, under everybody
  if(r.mobFX&&(!r.roam||r.roam.pack?.pvCamp))MobAnimator.effects(c,r,false);else warnings(r)
@@ -9556,8 +9560,6 @@ function paint(){
  c.restore()
  if(camOn)c.restore()
  c.restore()
- // Swirling Mountain Mist Barrier drawn cleanly in screen space above world/sprites and below DOM HUD!
- ArenaMist.draw(c,r)
  for(const f of r.foes){
   const sp=ArenaMist.worldToScreen(r,f.x,f.y)
   if(sp.x>-gameHUD.wing+14&&sp.x<400+gameHUD.wing-14&&sp.y>118&&sp.y<gameHUD.height-140)continue
