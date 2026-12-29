@@ -42,16 +42,17 @@ const WukongForms=(()=>{
  // The seam lies under the hem of his skirt. belt = middle of his belt in each picture, from his feet, in the
  // pixels of the art: first the four walking pictures, then every attack picture. s_ = the staff sheet.
  const LEGS_ART={
-  infant:{walk:[[-3,-128],[1,-130],[1,-130],[-1,-132]],jab0:[-4,-125],jab1:[3,-125],hook:[2,-125],attack3:[6,-120],s_coil:[5,-103],s_half:[10,-103],s_thrust:[8,-105],s_sw1:[5,-98],s_sw2:[-5,-117],s_sw3:[0,-108],s_sm1:[-3,-110],s_sm2:[1,-108],s_sm3:[5,-103],s_up:[-13,-123]},
-  disciple:{walk:[[0,-130],[0,-127],[1,-130],[-3,-128]],jab0:[-4,-128],jab1:[-10,-121],hook:[-4,-120],attack3:[-8,-119],s_coil:[-4,-102],s_half:[10,-101],s_thrust:[13,-112],s_sw1:[4,-95],s_sw2:[-13,-115],s_sw3:[-6,-107],s_sm1:[-14,-110],s_sm2:[-9,-104],s_sm3:[-10,-101],s_up:[-22,-124]},
-  warrior:{walk:[[-2,-126],[-1,-127],[-4,-124],[-4,-126]],jab0:[-4,-128],jab1:[-8,-122],hook:[-6,-123],attack3:[2,-124],s_coil:[9,-103],s_half:[6,-102],s_thrust:[11,-108],s_sw1:[3,-99],s_sw2:[-12,-114],s_sw3:[-6,-106],s_sm1:[-10,-112],s_sm2:[-9,-108],s_sm3:[-9,-102],s_up:[-20,-124]},
-  monkeyking:{walk:[[20,-122],[18,-123],[18,-123],[20,-123]],jab0:[18,-118],jab1:[15,-120],hook:[10,-120],attack3:[22,-118],s_coil:[22,-107],s_half:[18,-111],s_thrust:[28,-113],s_sw1:[18,-99],s_sw2:[10,-117],s_sw3:[10,-111],s_sm1:[8,-113],s_sm2:[10,-106],s_sm3:[15,-107],s_up:[-2,-124]},
-  awakening:{walk:[[5,-64],[8,-70],[5,-67],[-5,-72]],s_coil:[-2,-75],s_half:[15,-82],s_thrust:[10,-80],s_sw1:[13,-75],s_sw2:[0,-83],s_sw3:[5,-80],s_sm1:[0,-80],s_sm2:[-3,-80],s_sm3:[5,-78],s_up:[-10,-95]},
+  infant:{walk:[[-3,-128],[1,-130],[1,-130],[-1,-132]],s_charge:[8,-100],jab0:[-4,-125],jab1:[3,-125],hook:[2,-125],attack3:[6,-120],s_coil:[5,-103],s_half:[10,-103],s_thrust:[8,-105],s_sw1:[5,-98],s_sw2:[-5,-117],s_sw3:[0,-108],s_sm1:[-3,-110],s_sm2:[1,-108],s_sm3:[5,-103],s_up:[-13,-123]},
+  disciple:{walk:[[0,-130],[0,-127],[1,-130],[-3,-128]],s_charge:[0,-97],jab0:[-4,-128],jab1:[-10,-121],hook:[-4,-120],attack3:[-8,-119],s_coil:[-4,-102],s_half:[10,-101],s_thrust:[13,-112],s_sw1:[4,-95],s_sw2:[-13,-115],s_sw3:[-6,-107],s_sm1:[-14,-110],s_sm2:[-9,-104],s_sm3:[-10,-101],s_up:[-22,-124]},
+  warrior:{walk:[[-2,-126],[-1,-127],[-4,-124],[-4,-126]],s_charge:[8,-97],jab0:[-4,-128],jab1:[-8,-122],hook:[-6,-123],attack3:[2,-124],s_coil:[9,-103],s_half:[6,-102],s_thrust:[11,-108],s_sw1:[3,-99],s_sw2:[-12,-114],s_sw3:[-6,-106],s_sm1:[-10,-112],s_sm2:[-9,-108],s_sm3:[-9,-102],s_up:[-20,-124]},
+  monkeyking:{walk:[[20,-122],[18,-123],[18,-123],[20,-123]],s_charge:[25,-100],jab0:[18,-118],jab1:[15,-120],hook:[10,-120],attack3:[22,-118],s_coil:[22,-107],s_half:[18,-111],s_thrust:[28,-113],s_sw1:[18,-99],s_sw2:[10,-117],s_sw3:[10,-111],s_sm1:[8,-113],s_sm2:[10,-106],s_sm3:[15,-107],s_up:[-2,-124]},
+  awakening:{walk:[[5,-64],[8,-70],[5,-67],[-5,-72]],s_charge:[5,-75],s_coil:[-2,-75],s_half:[15,-82],s_thrust:[10,-80],s_sw1:[13,-75],s_sw2:[0,-83],s_sw3:[5,-80],s_sm1:[0,-80],s_sm2:[-3,-80],s_sm3:[5,-78],s_up:[-10,-95]},
  }
  const HEM=[[30,26,30],[44,28,46],[48,30,46],[42,26,46],[50,30,46]]   // his skirt, from the middle: how wide to the left, to the right, and how far down the hem is
  // How far below the belt the attack picture still counts behind his back: his cape and the Warrior's tail do, the tail
  // of the others does not (it comes with the legs). One number per form, then the pictures that differ.
- const LEFT_LOW=[8,4,4,24,34],LEFT_ODD=[{},{hook:-6},{hook:-8},{},{hook:24,s_coil:26,s_half:25,s_thrust:27,s_sw1:[17,-4],s_sm2:20,s_sm3:20,s_up:46}]
+ const LEFT_LOW=[8,4,4,24,34],LEFT_ODD=[{s_charge:[32,18]},{hook:-6,s_charge:[-34,0]},{hook:-8,s_charge:[-34,0]},{s_charge:[-34,0]},{hook:24,s_charge:[16,16],s_coil:26,s_half:25,s_thrust:27,s_sw1:[17,-4],s_sm2:20,s_sm3:20,s_up:46}]
+ const UNDER_ROD=[52,49,58,53,34]                       // charging a Heavy the staff is painted in the picture and slants down past his hip: how far from his belt it passes, per form
  const STAND_IN={attack0:'jab0',s_guard:'s_half',s_sw4:'s_sw3',s_sm4:'s_sw3'}         // pictures whose arms hang over his legs: these take their place on the move
  const legPicture=legs=>((Math.floor(legs/(Math.PI/2))%4)+4)%4
  // How far the attack picture moves so that its belt sits on the walking legs, or null when it can't.
@@ -63,17 +64,20 @@ const WukongForms=(()=>{
  // A form with its own pictures for this (legs0 to legs3, and key_top = the attack without legs) needs no cutting.
  function onTheMove(ctx,form,key,legs,torso){
   const art=LEGS_ART[names[form]],at=art[key];if(!at||!sheet(form))return false
-  if(has(form,'legs0')){
+  if(has(form,'legs0')&&key!=='s_charge'){   // the charge has no picture without legs: it is cut
    frame(ctx,form,'legs'+legPicture(legs))
    ctx.save();ctx.translate(...hipShift(form,key,legs));torso('_top');ctx.restore();return true
   }
   const i=legPicture(legs),hip=art.walk[i],k=HEIGHT[form]/packed[form],[w,v,h]=HEM[form]
   const [low,near=low]=[].concat(LEFT_ODD[form][key]??(form===3&&key.startsWith('s_')&&key!=='s_up'?8:LEFT_LOW[form]))
   const cut=(list,x,y)=>{ctx.beginPath();list.forEach(([a,b],j)=>ctx[j?'lineTo':'moveTo']((x+a)*k,(y+b)*k));ctx.closePath();ctx.clip()}
-  ctx.save();cut([[-300,h-10],[-w+8,h-10],[-w+8,12],[v-8,12],[v-8,h+8],[300,h+8],[300,300],[-300,300]],...hip)
+  if(has(form,'legs0'))frame(ctx,form,'legs'+i)
+  else{
+  ctx.save();cut([...(form?[[-300,h-10]]:[[-300,h+2],[-w-2,h+2]]),[-w+8,h-10],[-w+8,12],[v-8,12],[v-8,h+8],[300,h+8],[300,300],[-300,300]],...hip)
   frame(ctx,form,(form?'walk':'run')+i);ctx.restore()
+  }
   ctx.save();ctx.translate(...hipShift(form,key,legs))
-  cut([[-300,-400],[400,-400],[400,4],[v+4,6],[v,h-14],[v-8,h],[-w-4,h],[-w-4,near],[-120,low],[-300,low]],...at)
+  cut([[-300,-400],[400,-400],...(key==='s_charge'?[[400,400-UNDER_ROD[form]],[UNDER_ROD[form]+4,4]]:[[400,4]]),[v+4,6],[v,h-14],[v-8,h],[-w-4,h],[-w-4,near],[-120,low],[-300,low]],...at)
   torso();ctx.restore()
   return true
  }
@@ -160,6 +164,10 @@ const WukongForms=(()=>{
   if(r.dodge){
    const q=clamp(r.dodge.t/DODGE_TIME)
    return {key:has(form,'dash0')?q<.45?'dash0':'dash1':'run'+run[form][q<.6?0:1],y:-7*Math.sin(q*Math.PI),tilt:.2*Math.sin(q*Math.PI),sx:1+.1*Math.sin(q*Math.PI),sy:1-.1*Math.sin(q*Math.PI),dash:q}
+  }
+  if(r.charging>0&&!form&&r.legs&&!r.travel&&runSheet()){   // the smallest form walks on while he gathers his strength
+   const col=Math.floor(((r.legs*.7/(Math.PI/2))%4+4)%4)
+   return {run:[0,col],y:-1}
   }
   if(r.charging>0)return {key:'attack0',x:Math.sin(t*70)*.6*r.charging}
   if(p?.heavy){
@@ -273,7 +281,7 @@ const WukongForms=(()=>{
    if(!r.aloft)shade(ctx,form)   // no shadow while he rides a cloud in a picture
    if(p===armed)ctx.scale(r.face||1,1)
    else if(p.run?p.run[0]!==1&&p.run[0]!==2:!/^(up|down|idle)/.test(p.key)||form)ctx.scale(r.face||1,1)
-   const legs=form&&!r.travel&&!r.dodge&&!r.punch?.heavy&&!(r.charging>0)&&!r.qiCast&&!r.hitAnim&&r.legs||0
+   const legs=form&&!r.travel&&!r.dodge&&!r.punch?.heavy&&!r.qiCast&&!r.hitAnim&&r.legs||0
    const place=back=>{ctx.translate((p.x||0)-back,p.y||0);ctx.rotate(p.tilt||0);ctx.scale(p.sx||1,p.sy||1);
     if(p===armed)return StaffMoves.frame(ctx,form,p)
     if(legs&&!armed){const key=STAND_IN[p.key]||p.key;if(onTheMove(ctx,form,key,legs,(part='')=>frame(ctx,form,key+part)))return}

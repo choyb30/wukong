@@ -172,7 +172,7 @@ const StaffMoves=(()=>{
    return q<.5?{key:'leap',y:up*.8}:{key:'guard'}
   }
   if(r.dodge)return {back:true}
-  if(r.charging>0)return {key:'charge',x:Math.sin(t*70)*.6*r.charging}
+  if(r.charging>0)return {key:'charge',x:Math.sin(t*70)*.6*r.charging,legs:!r.travel&&!r.hitAnim&&r.legs||0}
   if(p?.heavy){
    const down=HEAVY_HIT_AT-.05
    if(p.t<HEAVY_CHARGE)return {key:'charge'}
