@@ -148,7 +148,7 @@
         </div>
         <div class="v2-pfCultWrap" aria-label="Cultivation progress">
           <div class="v2-pfCultFill" id="v2PfCultFill"></div>
-          <span class="v2-pfCultPct" id="v2PfCultPct">0% to next title</span>
+          <span class="v2-pfCultPct" id="v2PfCultPct">0%</span>
         </div>
       </summary>
       <div class="v2-pfDrawerBody">
@@ -1330,20 +1330,13 @@
     byId('v2PfHabitsVal').textContent = totalHabits.toLocaleString('en-US');
     byId('v2PfStageVal').textContent = String(clearedStages);
 
-    // Merged Cultivation / Evolution progress bar
+    // Progress to the next evolution (EVOLUTION TUNING in app.js)
     let progPct = 0, progText = 'Peak reached';
     try {
       const curXp = typeof xp === 'number' ? xp : 0;
-      if ((db.wins || 0) === 0 && typeof WukongHabitProgression?.getCultivationState === 'function') {
-        const cleared = db.checkpoint?.level === 0 ? (db.checkpoint?.wave || 0) : 0;
-        const fighting = !db.checkpoint || db.checkpoint.fighter;
-        const fXp = fighting && typeof Fighter?.habitXP === 'function' ? Fighter.habitXP() : curXp;
-        const st = WukongHabitProgression.getCultivationState(fXp, 0, fighting ? Math.max(4, cleared) : cleared);
-        progPct = Math.max(0, Math.min(100, Math.round(st.progressPct || 0)));
-        progText = `${progPct}% to next title`;
-      } else if (typeof levels !== 'undefined' && levels[evo + 1]) {
-        const span = Math.max(1, levels[evo + 1] - levels[evo]);
-        progPct = Math.max(0, Math.min(100, Math.round(((curXp - levels[evo]) / span) * 100)));
+      if (typeof levels !== 'undefined' && levels[evo + 1]) {
+        const from = formFrom(), span = Math.max(1, levels[evo + 1] - from);
+        progPct = Math.max(0, Math.min(100, Math.round(((curXp - from) / span) * 100)));
         progText = `${progPct}% to ${names[evo + 1]}`;
       } else {
         progPct = 100;

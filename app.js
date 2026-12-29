@@ -1,10 +1,15 @@
-const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Wanderer','Disciple','Warrior','Monkey King'],levels=[0,100,300,700,1500],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)']
+const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),names=['Awakening','Wanderer','Disciple','Warrior','Monkey King'],units=['Sleep (hours)','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)']
 // Save format. Version 2 adds a version number and backup reminder fields.
 // Older saves (no version) load unchanged apart from filling in missing fields.
 const SAVE_VERSION=2
 // Coloured shapes on the ground that show where a melee attack will land. Hayden turned these off;
 // anything thrown at the floor always keeps its marker. Set to true to bring them all back.
 const DANGER_ZONES=false
+// ===== EVOLUTION TUNING · total XP for each of Wukong's five forms (tweak freely) =====
+// Measured with the game's own XP rules: most players have about 750 XP after 45 habits, the end of the first map.
+// After that about 24 days, 7 weeks and 11 weeks of play. DIFFICULTY TUNING (typicalHit) counts on these.
+const levels=[0,750,1800,3500,6000]   // Awakening, Wanderer, Disciple, Warrior, Monkey King
+const OLD_LEVELS=[0,100,300,700,1500] // until v171. Only used once per older save, so nobody loses a form he had
 // ===== VOW TUNING · custom vows, stat pillars and Grace Scrolls (tweak freely) =====
 const PILLAR_STEP=10              // checks of a pillar's vows needed for each pillar level
 const PILLAR_MAX_LEVEL=10         // highest level each pillar can reach
@@ -115,7 +120,7 @@ const PLACE_NAMES=false           // true brings back the floating place names a
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
 const PATROL_BREWS=1              // used brews that come back for beating a patrol; a cleared camp, a won quest fight or a new habit gives all back
-function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[]}}
+function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[],form:0}}
 function migrate(x){
  const base=freshSave()
  if(!x||typeof x!=='object'||Array.isArray(x))return base
@@ -181,6 +186,8 @@ function migrate(x){
  if(x.palace)x.palace={step:Number.isInteger(x.palace.step)&&x.palace.step>=0&&x.palace.step<9?x.palace.step:0,in:x.palace.in===true,at:Number.isFinite(x.palace.at?.x)&&Number.isFinite(x.palace.at?.y)?{x:x.palace.at.x,y:x.palace.at.y}:null,tried:Array.isArray(x.palace.tried)?[0,1,2].filter(i=>x.palace.tried.includes(i)):[]}
  // Monkey village games (2026-12-24): best scores, trophies, tales and fish. Older saves have none.
  if(x.village)x.village=VillageGames.clean(x.village)
+ // The form he had before evolutions got slower (2026-12-29). Older saves have none: draw works it out once.
+ if(!(Number.isInteger(x.form)&&x.form>=0&&x.form<5))delete x.form
  x.version=SAVE_VERSION
  return x
 }
@@ -233,16 +240,20 @@ const habitAdapter=WukongHabitsFirstW25.createW25Adapter({
  getTasks:()=>db.tasks,setTasks:tasks=>db.tasks=tasks,getDay:()=>day,
  current:()=>day===db.days[key()],check:checkHabit,draw,popup,warn:()=>habitStorageProblem=true
 })
+// Where the bar to the next form starts. A kept form may be ahead of its XP: then it starts at 0.
+const formFrom=()=>xp<levels[stage]?0:levels[stage]
 function draw(){
 day=db.days[key()]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}
 habitAdapter.syncDay()
 persist()
 xp=Object.values(db.days).reduce((s,d)=>s+score(d),db.wins*25)
-stage=levels.filter(x=>x<=xp).length-1
+// A save from before v172 keeps the form it had reached (db.form); a new one starts at 0.
+if(!Number.isInteger(db.form)){db.form=OLD_LEVELS.filter(x=>x<=xp).length-1;persist()}
+stage=Math.max(db.form,levels.filter(x=>x<=xp).length-1)
 Abilities.keepOld(stage,habitsDone())
-let next=levels[stage+1],s=activeStreak()
+let next=levels[stage+1],from=formFrom(),s=activeStreak()
 earnGrace(s)
-$('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div class=homeTitle><h1>'+names[stage]+'</h1><p>'+(next?xp+' of '+next+' XP to '+names[stage+1]:xp+' XP, fully evolved')+'</p><progress aria-label="XP to the next form" value="'+(next?xp-levels[stage]:1)+'" max="'+(next?next-levels[stage]:1)+'"></progress><button onclick="evolution()">Evolution</button></div>'
+$('hero').innerHTML='<div class=orbit>'+picture(stage)+'</div><div class=homeTitle><h1>'+names[stage]+'</h1><p>'+(next?xp+' of '+next+' XP to '+names[stage+1]:xp+' XP, fully evolved')+'</p><progress aria-label="XP to the next form" value="'+(next?xp-from:1)+'" max="'+(next?next-from:1)+'"></progress><button onclick="evolution()">Evolution</button></div>'
 HeadbandHome.show()
 $('date').textContent='Today · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
 $('streak').textContent=s+' day streak'
@@ -605,10 +616,10 @@ function habitPowerHTML(){
 }
 function evolution(){
  const nextXp=levels[stage+1]
- const pct=nextXp?Math.min(100,Math.round((xp-levels[stage])/Math.max(1,nextXp-levels[stage])*100)):100
+ const pct=nextXp?Math.min(100,Math.round((xp-formFrom())/Math.max(1,nextXp-formFrom())*100)):100
  const rows=names.map((t,i)=>{
-  const cur=stage===i,unlocked=xp>=levels[i]
-  return '<button type="button" class="track evoRow'+(cur?' cur':'')+'" onclick="gallery('+i+')">'+picture(i)+'<div><b>'+t+'</b><small>'+(cur?'Active form · '+xp+' XP':unlocked?'Unlocked · '+levels[i]+' XP':'Unlocks at '+levels[i]+' XP')+'</small></div><span class="evoBadge'+(cur?' cur':'')+'">'+(cur?'Current':unlocked?'Ready':'<i class=lock></i>Locked')+'</span></button>'
+  const cur=stage===i,unlocked=i<=stage
+  return '<button type="button" class="track evoRow'+(cur?' cur':'')+'" onclick="gallery('+i+')">'+picture(i)+'<div><b>'+t+'</b><small>'+(cur?'Active form · '+xp+' XP':unlocked?'Unlocked':'Unlocks at '+levels[i]+' XP')+'</small></div><span class="evoBadge'+(cur?' cur':'')+'">'+(cur?'Current':unlocked?'Ready':'<i class=lock></i>Locked')+'</span></button>'
  }).join('')
  popup('<div class="evoModal"><h2>Evolution</h2>'+(nextXp?'<div class="evoProg"><div class="row"><small>'+names[stage]+' → '+names[stage+1]+'</small><b>'+xp+' / '+nextXp+' XP</b></div><progress value="'+pct+'" max="100"></progress></div>':'<div class="evoProg"><small>Peak Enlightenment Reached · '+xp+' XP</small></div>')+'<div class="evoList">'+rows+'</div></div>')
 }
@@ -7606,8 +7617,8 @@ function gallery(initialIdx){
  selectPortrait(startIdx)
 }
 function selectPortrait(i){
- const cur=stage===i,unlocked=xp>=levels[i]
- $('detail').innerHTML='<div class="formStagePreview"><div class="formGlowRing">'+picture(i)+'</div></div><h3>'+names[i]+' · '+(cur?'Active Form':unlocked?'Unlocked · '+levels[i]+' XP':levels[i]+' XP')+'</h3>'+(freeMode?'<button class="gold" onclick="chooseForm('+i+')">Practice as '+names[i]+'</button>':'')
+ const cur=stage===i,unlocked=i<=stage
+ $('detail').innerHTML='<div class="formStagePreview"><div class="formGlowRing">'+picture(i)+'</div></div><h3>'+names[i]+' · '+(cur?'Active Form':unlocked?'Unlocked':'Unlocks at '+levels[i]+' XP')+'</h3>'+(freeMode?'<button class="gold" onclick="chooseForm('+i+')">Practice as '+names[i]+'</button>':'')
  document.querySelectorAll('.forms button').forEach((button,j)=>button.classList.toggle('chosen',i===j))
 }
 function chooseForm(i){modal.close();$('formPick').value=i;resetPractice();location.hash='game'}

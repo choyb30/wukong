@@ -1265,3 +1265,9 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 
 ## v166: Hayden's fourth Wukong, the Warrior (2026-12-27)
 - All pictures of the fourth form repainted from Hayden's drawing (pose sheets by ChatGPT, evened out and cut by tools/fourth-wukong). Four story looks like forms 2 and 3. He holds the staff in every big picture; in fights he still gets it in quest 13. Old steel-armour art is gone.
+
+## v172: slower evolutions (2026-12-29)
+- Hayden: the second evolution should come close to the end of map 1. Forms now need 0, 750, 1800, 3500, 6000 XP (were 0, 100, 300, 700, 1500). Measured with the game's own `score` on 12 kinds of player: 750 XP is about 45 habits for a typical one.
+- Older saves keep their form (`db.form`, worked out once with `OLD_LEVELS`); their bar then starts at 0.
+- He stays small for longer and so has 2 to 4 attack less on map 1: `typicalHit` follows the new pace and enemy health in CAMP_SCALING and STAGE_SCALING is about 5 to 9% lower. Hits needed per quest are the same as in v171.
+- The profile's bar shows the next evolution instead of the next title.
