@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
   #today #v2Hero #wvPortrait{z-index:3;left:37%;top:36%;width:35%;height:50%;border-radius:40%}
   #today #v2Hero .v2-stage:not(.whole-tree) #wvPortrait{left:26%;top:21%;width:46%;height:62%}
   #today #v2Hero #wvPortrait:focus-visible,#today #v2Hero #wvCog:focus-visible{outline:2px solid #a42c21}
-  #today #v2Hero .wvBubble{box-sizing:border-box;position:absolute;left:4%;top:26%;width:39%;z-index:5;pointer-events:auto;color:#4a2d18;display:flex;align-items:center;background:#fff1ce;border:1px solid #b59663;border-radius:14px 14px 2px 14px;box-shadow:0 3px 10px #44230733}
+  #today #v2Hero .wvBubble{box-sizing:border-box;position:absolute;left:4%;top:calc(162px + var(--v2-top-pad));width:39%;z-index:12;pointer-events:auto;color:#4a2d18;display:flex;align-items:center;background:#fff1ce;border:1px solid #b59663;border-radius:14px 14px 2px 14px;box-shadow:0 3px 10px #44230733}
   #today #v2Hero .wvBubble:after{content:"";position:absolute;bottom:-10px;right:4px;width:13px;height:10px;clip-path:polygon(0 0,100% 0,100% 100%);background:#fff1ce}
   #today #v2Hero .wvBubble button{font:700 clamp(13px,3.65vw,16px)/1.12 'Loadout Sans',system-ui,sans-serif;min-height:44px;background:none;box-shadow:none;color:#482d1e;border:none;margin:0;padding:6px 0 6px 10px;text-align:left;cursor:pointer}
   #today #v2Hero .wvBubble .wvSkip{position:static;width:44px;font:22px Georgia;text-align:center;padding:0}
@@ -375,17 +375,18 @@ document.addEventListener('DOMContentLoaded', () => {
       b.setAttribute('aria-pressed',String(selected))
     }
   }
+  const hero=id('v2Hero')
   function bubble(){
-    if(seen.profile||stage.querySelector('.wvBubble'))return
+    if(seen.profile||hero.querySelector('.wvBubble'))return
     const hint=make('div','wvBubble'),open=make('button','','Tap me for my profile'),skip=make('button','wvSkip','×')
     skip.setAttribute('aria-label','Dismiss profile tip')
     open.onclick=()=>target.click()
     skip.onclick=()=>{remember('profile');hint.remove()}
-    hint.append(open,skip);stage.append(hint)
+    hint.append(open,skip);hero.append(hint)
   }
   target.onclick=()=>{
     remember('profile')
-    stage.querySelector('.wvBubble')?.remove()
+    hero.querySelector('.wvBubble')?.remove()
     page('profile')
   }
   trail.onclick=()=>page('trail')
