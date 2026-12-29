@@ -14,6 +14,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000',shots=process.env.SHOTS
    sessionStorage.s=1
    if(s)localStorage.wukong1=JSON.stringify(s)
    if(done)localStorage.wukong25_onboarding_v1='done'
+   for(const k of ['home','game','pilgrimage'])localStorage['wukong_intro_'+k+'_done']='true'   // the picture cards of intro-art/intro.js would cover the tips
   },[save,seen])
   await p.goto(base+'/'+query);await p.waitForTimeout(500)
   p.shot=n=>shots&&p.screenshot({path:shots+'/'+n+'.jpg',type:'jpeg',quality:85})

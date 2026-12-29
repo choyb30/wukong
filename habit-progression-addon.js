@@ -58,7 +58,7 @@ const WukongHabitProgression = (() => {
     LOOSE_ATTACK: 1.25,        // a vow is kept today
     LOOSE_DAMAGE_TAKEN: 0.85,
     LOOSE_GUARD_WAIT: 0.85,    // faster stone form
-    TIGHT_DAMAGE_TAKEN: [[2, 1.3], [3, 1.4], [5, 1.5]] // [days missed in a row, damage taken]
+    TIGHT_DAMAGE_TAKEN: [[1, 1.2]] // [days missed in a row, damage taken]
   };
   // The ids are older than the headband and other files still use them.
   const steady = { atkMult: 1, dmgTakenMult: 1, cooldownMult: 1, missed: 0 };
@@ -206,14 +206,17 @@ const WukongHabitProgression = (() => {
     if (Object.keys(daysMap).some(k => k < today && kept(k))) {
       for (let i = 1; i <= 60 && !kept(dateKeyFn(i)); i++) if (!excused(dateKeyFn(i))) missed++;
     }
-    if (kept(today)) {
-      // One vow ends the penalty. After a tight band, the bonus waits for the full day.
-      const allDone = typeof dueVows !== 'function' || dueVows().every(r => daysMap[today].done.includes(r.title));
-      return missed < HEADBAND.TIGHT_DAMAGE_TAKEN[0][0] || allDone ? AURAS.cultivated : AURAS.easing;
+    const due = typeof dueVows==='function' ? dueVows(today) : null;
+    if(excused(today)||due?.length===0)return AURAS.neutral;
+    // WV_QUIET_1. Clear only today's combat penalty, without altering vow history.
+    let cleared = false;
+    try { cleared = typeof VowFocus !== 'undefined' && VowFocus.quietClear?.(today); } catch {}
+    if(missed && !cleared){
+      const target=Math.ceil((due?.length??1)/2);
+      const done=due?due.filter(r=>daysMap[today]?.done?.includes(r.title)).length:kept(today);
+      if(done<target)return {...AURAS.rusty,missed,target,done};
     }
-    if (!missed || excused(today)) return AURAS.neutral;
-    const step = HEADBAND.TIGHT_DAMAGE_TAKEN.filter(([days]) => missed >= days).pop();
-    return step ? { ...AURAS.rusty, missed, dmgTakenMult: step[1] } : { ...AURAS.snug, missed };
+    return kept(today)?AURAS.cultivated:AURAS.neutral;
   }
 
   /**
@@ -354,7 +357,7 @@ const WukongHabitProgression = (() => {
     const tips = [];
 
     if (aura.id === 'rusty') {
-      tips.push(`Your headband is tight: ${aura.missed} days missed, so enemies hit ${Math.round((aura.dmgTakenMult - 1) * 100)}% harder. Keep 1 vow today to end the penalty.`);
+      tips.push(`Your headband is tight: ${aura.missed} days missed, so enemies hit ${Math.round((aura.dmgTakenMult - 1) * 100)}% harder. Keep ${aura.target} scheduled vows today to end the penalty.`);
     } else if (aura.band === 'easing') {
       tips.push('Your headband is easing. Finish today’s vows for +25% attack and 15% less damage taken.');
     } else if (aura.id === 'neutral') {
