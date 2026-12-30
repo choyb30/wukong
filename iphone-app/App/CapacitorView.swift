@@ -62,13 +62,32 @@ class GameViewController: CAPBridgeViewController {
     var playing = false {
         didSet {
             guard playing != oldValue else { return }
-            setNeedsUpdateOfSupportedInterfaceOrientations()
-            view.window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-            // Leaving the game while the phone is sideways: turn the screen back at once.
-            if !playing, UIDevice.current.userInterfaceIdiom == .phone {
-                view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-            }
+            turn()
         }
+    }
+
+    /// iOS only looks again when the phone is moved, so a phone that is already held another way is turned here.
+    private func turn() {
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        view.window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let scene = self.view.window?.windowScene else { return }
+            var way = UIInterfaceOrientationMask.portrait
+            if self.playing {
+                switch UIDevice.current.orientation {
+                case .landscapeLeft: way = .landscapeRight   // the phone turned left shows the screen turned right
+                case .landscapeRight: way = .landscapeLeft
+                default: return
+                }
+            }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: way))
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        turn()   // opened with the phone held sideways
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {

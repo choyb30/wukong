@@ -17,7 +17,7 @@ final class TurnTests: XCTestCase {
         app.launch()
         at("home", wide: false)
         phone.orientation = .portrait; sleep(1); phone.orientation = .landscapeRight
-        at("home", wide: false)
+        at("home-again", wide: false)
         at("start", wide: false)
         at("game", wide: true)
         phone.orientation = .portrait; sleep(2)
