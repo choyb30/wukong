@@ -1309,7 +1309,7 @@ Two flags on the frost painting had made-up writing too; they are plain torn clo
 ## v178 · Mist no longer hides fighters (2026-12-29)
 The painted mist wall used to be drawn over everybody, so Wukong and enemies vanished at the edge of the ring (he may walk to .92 of it, the mist is solid from about .9). `paint` in app.js now draws `ArenaMist` right after the ground, before warnings and fighters. The walking limit and the fights are unchanged.
 
-## v184: gear from 18 to 42 habits, and the dragon kings' gifts (2026-12-30)
+## v185: gear from 18 to 42 habits, and the dragon kings' gifts (2026-12-30)
 - Map 1 gear used to stop at 15 habits. T4 is now open there (no iron staff), each piece changes one thing in a fight (gear.js). Quest 13 gives the staff, boots, mail and crown for real; he puts them on at once.
 - Measured with a simulated player against v182: patrols of quests 7 and 9 take about 15% less out of him with the full T4 set, Havoc (quest 10) is as hard as before. The numbers were weakened once after the first measurement.
 - Fixed: Home showed the wrong gear, it read the skill slots instead of `db.loadout`.
