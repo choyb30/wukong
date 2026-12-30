@@ -1367,3 +1367,8 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - They wind up, strike and flinch; angry ones glow red. The spirit is kept with the encounter, so opening it again changes nothing.
 - Two loops from Flow Music, wind, whispers, chains and bells of the Underworld, the approved fight sounds, four new ones made in code.
 - The words over the bar are light now (they were dark on dark), and the empty bar no longer lies over "Victory".
+
+## v199: Home screens upright, only the game sideways (2026-12-30)
+- Hayden: "the game should not be able to enter horiztonal mode while on the home screens, only the actual game".
+- App: a real lock, in CapacitorView.swift, told by upright.js. Website: iPhone browsers only allow a lock in full screen, which they don't offer to pages, so Home shows a "Turn your phone upright" cover instead.
+- A paused game counts as the game, or every pause would turn the screen.
