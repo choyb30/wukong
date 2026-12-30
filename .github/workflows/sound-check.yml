@@ -1,0 +1,29 @@
+name: iPhone app opening sound check
+on:
+  push:
+    branches: ['claude/project-thread-hw73z1']
+    paths: ['iphone-app/**', '.github/workflows/sound-check.yml']
+permissions:
+  contents: read
+jobs:
+  sound:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1); [ -n "$X" ] || X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+          cd iphone-app; cp ci/soundtest.js App/public/
+          sed -i '' 's#<script src="sound-rest.js"></script>#&<script src="soundtest.js"></script>#' App/public/index.html
+          grep -c soundtest App/public/index.html
+          sed -i '' 's/"loggingBehavior": "none"/"loggingBehavior": "production"/' App/capacitor.config.json
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dds CODE_SIGNING_ALLOWED=NO build > /tmp/sim.txt 2>&1 || { grep error: /tmp/sim.txt | tail; exit 1; }
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null
+          xcrun simctl install $ID /tmp/dds/Build/Products/Debug-iphonesimulator/App.app
+          for run in first second; do
+            echo "== $run open"; xcrun simctl launch --terminate-running-process --console-pty $ID com.wukongsvow.game > log.txt 2>&1 &
+            for i in $(seq 1 60); do grep -q "SELFTEST finished" log.txt 2>/dev/null && break; sleep 1; done
+            grep SELFTEST log.txt || tail -40 log.txt; sleep 1; mv log.txt log-$run.txt
+          done

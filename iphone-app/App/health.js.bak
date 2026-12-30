@@ -1,0 +1,54 @@
+;(()=>{
+ const bridge=window.webkit?.messageHandlers?.vowHealth
+ const sound=document.getElementById('v2SetHomeSounds')
+ if(!bridge || !sound || document.getElementById('healthSwitch'))return
+ const box=document.createElement('div')
+ box.innerHTML='<h3>Apple Health</h3><label>Sync daily activity<input type="checkbox" role="switch" id="healthSwitch" disabled></label><small>Completes matching walking, exercise and meditation vows. Fills empty sleep logs. Turning off stops future imports.</small><p role="status"></p>'
+ sound.closest('label').previousElementSibling.before(box)
+ const toggle=box.querySelector('input'),status=box.querySelector('p')
+ let epoch=0
+ const send=action=>bridge.postMessage(action)
+ async function refresh(){
+   if(!toggle.checked||toggle.disabled||document.hidden||document.body.classList.contains('playing'))return
+   const ticket=++epoch
+   try{
+     const v=await send('read')
+     if(ticket!==epoch||!toggle.checked||document.hidden||document.body.classList.contains('playing'))return
+     if(day!==db.days[key()]||day.grace)return
+     const goals=new Set()
+     if(v.steps>=8000)goals.add('walk')
+     if(v.exercise>=30)goals.add('exercise')
+     if(v.mind>=10)goals.add('meditate')
+     for(const row of document.querySelectorAll('#habits [data-record]')){
+       const title=row.querySelector('.vowName')?.textContent.trim()
+       const input=row.querySelector('input[type=checkbox]')
+       if(input&&!input.disabled&&!input.checked&&title&&goals.has(title.toLowerCase())&&!day.done.includes(title)){
+         const rec=typeof vowRecords==='function'&&vowRecords().find(r=>r.title===title)
+         if(rec&&(rec.archived||typeof vowDue==='function'&&!vowDue(rec)))continue
+         input.click()
+         // Rendering a completion can replace all remaining rows.
+         if(!row.isConnected&&day.done.includes(title)){refresh();return}
+       }
+     }
+     if(v.sleep>=6&&v.sleep<=1440&&day.log&&!day.log[0]&&typeof draw==='function'){
+       day.log[0]=Math.round(v.sleep/6)/10
+       day.goals=db.goals.slice()
+       draw()
+     }
+     status.textContent=Object.values(v).some(n=>n>0)?[v.steps&&Math.floor(v.steps)+' steps',v.exercise&&Math.floor(v.exercise)+' min workout',v.mind&&Math.floor(v.mind)+' min mindful',v.sleep&&Math.round(v.sleep/6)/10+' h sleep',v.kcal&&Math.floor(v.kcal)+' active kcal'].filter(Boolean).join(' · '):'No data available. Check Health permissions.'
+   }catch{if(ticket===epoch)status.textContent='Unable to sync. Unlock your phone and check Health permissions.'}
+ }
+ toggle.onchange=async()=>{
+   ++epoch
+   const wanted=toggle.checked
+   toggle.disabled=true
+   try{
+     toggle.checked=await send(wanted?'enable':'off')
+     status.textContent=toggle.checked?'Checking Health…':'Sync off. Previous logs kept.'
+   }catch{toggle.checked=false;status.textContent=wanted?'Could not enable Health.':'Could not confirm switch-off. Check Health permissions.'}
+   toggle.disabled=false
+   if(toggle.checked)refresh()
+ }
+ document.addEventListener('visibilitychange',refresh)
+ send('status').then(on=>{toggle.checked=on;toggle.disabled=false;refresh()}).catch(()=>box.remove())
+})()
