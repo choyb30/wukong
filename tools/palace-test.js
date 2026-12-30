@@ -10,6 +10,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  const errors=[]
  async function open(){
   const x=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await require('./fast')(x)
+  await x.addInitScript(()=>new MutationObserver(()=>{const d=document.querySelector('#firstSteps');if(d?.open)d.close()}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['open']}))   // the picture card for new players
   const p=await x.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(60000)
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
   await p.goto(base+'?nosplash#game');return p

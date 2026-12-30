@@ -1580,12 +1580,12 @@
     if (byId('v2KitForm')) {
       if (byId('v2KitForm')) byId('v2KitForm').textContent = `${formName.toUpperCase()} · LV ${levelNum}`;
       try {
-        const rawLo = JSON.parse(localStorage.getItem('wukong25_loadout_v1') || 'null');
+        const rawLo = db.loadout; // the gear he wears; wukong25_loadout_v1 holds the skill slots
         if (typeof WukongHabitProgression !== 'undefined' && WukongHabitProgression.normalizeLoadout) {
           const worn = WukongHabitProgression.normalizeLoadout(rawLo, totalHabits, db.wins || 0);
-          const st = WukongHabitProgression.loadoutStats(worn, totalHabits, db.wins || 0, true);
-          const wTier = Math.min(worn.weapon ?? 0, WukongHabitProgression.loadoutCap('weapon', totalHabits, db.wins || 0, true));
-          const cTier = Math.min(worn.chest ?? 0, WukongHabitProgression.loadoutCap('chest', totalHabits, db.wins || 0, true));
+          const st = WukongHabitProgression.loadoutStats(worn, totalHabits, db.wins || 0, true, undefined, Gear.gifts());
+          const wTier = Math.min(worn.weapon ?? 0, WukongHabitProgression.loadoutCap('weapon', totalHabits, db.wins || 0, true, Gear.gifts()));
+          const cTier = Math.min(worn.chest ?? 0, WukongHabitProgression.loadoutCap('chest', totalHabits, db.wins || 0, true, Gear.gifts()));
           const wName = WukongHabitProgression.LOADOUT?.weapon?.[wTier]?.[0] || 'Bare fists';
           const cName = WukongHabitProgression.LOADOUT?.chest?.[cTier]?.[0] || 'Plain cloth';
           if (byId('v2KitWorn')) byId('v2KitWorn').textContent = `${wName} · ${cName}`;

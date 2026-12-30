@@ -1,6 +1,6 @@
 // Character Loadout: rice-paper sheet with 8 slots, 5 tiers, with Wukong in his present form in the middle.
 // Tier numbers and unlock rules: LOADOUT in habit-progression-addon.js. Styles: end of style.css.
-// Art: art/loadout.webp (armour, built by tools/build-loadout-art.py) and art/loadout-ui/ (paper from Hayden's painting,
+// Art: art/gear-icons.webp (the 40 pieces, built by tools/build-gear-icons.py) and art/loadout-ui/ (paper from Hayden's painting,
 // frames and buttons, built by tools/build-loadout-paper.py and build-loadout-ui.js). Fonts: fonts/.
 const LoadoutSheet=(()=>{
  const FEET=19                // how far Wukong's feet are below his middle; the jade mist ring sits there
@@ -13,25 +13,24 @@ const LoadoutSheet=(()=>{
  const LEFT=['head','chest','belt','weapon'],RIGHT=['shoulders','gloves','pants','shoes']
  // One line per locked tier (T2-T5). Never a number or a formula.
  const CLUES={
-  head:['Thunder marks the band of one who keeps small promises.','Guanyin’s gift of gold tightens only on a wandering mind. Steady yours.','A jade dragon sleeps in a circlet beneath the Eastern Sea.','Four sea kings keep a phoenix crown for the guest who honours them.'],
-  chest:['The mountain weaves its vest one faithful morning at a time.','Bronze remembers every dawn its wearer rose to meet.','Cloud mail drifts beyond this shore, past the Eastern Sea.','The West Sea king guards golden mail for the Great Sage.'],
-  belt:['A hunter’s belt is earned by the trail walked every day.','Subhuti inks a talisman for each vow a disciple keeps.','Jade cord is braided in the Dragon Palace, for guests who return.','A lion guards this belt at Heaven’s southern gate.'],
-  weapon:['River stones grow smooth through patience. So do fists.','The old willow yields a branch to a hand that does not quit.','Iron sleeps in the Dragon King’s armoury, beneath the waves.','The pillar that stilled the seas glows for its true master.'],
-  shoulders:['Hunters hand down their hide to those who carry their share.','Bronze sits lightly on shoulders used to daily burdens.','Celestial guards wear cloud plate. Their gate is far from here.','Heaven gilds the shoulders that once held up a mountain.'],
-  gloves:['Tough hide suits hands that have found honest work.','Subhuti’s disciples earn bronze by sweeping the same steps.','These bracers were cast where the clouds touch the sea.','Vermilion and gold, for hands that shook the Peach Banquet.'],
-  pants:['The foothill weavers dye russet for travellers who come back.','Bronze scales guard the hips of those who train at dawn.','Tide-blue cloth is cut only in the Dragon Palace.','Night silk is woven by the Seven Fairies, between two vows.'],
-  shoes:['Good boots are won by walking a little every day.','Bronze greaves ring on the path of an unbroken journey.','Jade wings unfold on a shore you have not seen.','The North Sea king keeps boots that walk upon clouds.']
+  head:['Thunder marks the band of one who keeps small promises.','Guanyin’s gift of gold tightens only on a wandering mind. Steady yours.','Jade horns are for a brow that looks before leaping.','Ao Qin of the south keeps a helmet with phoenix feathers.'],
+  chest:['The troop sews this tunic one faithful morning at a time.','Bronze remembers every dawn its wearer rose to meet.','A jade dragon wakes for those who keep coming back.','Ao Run of the Western Sea owns the golden dragon mail.'],
+  belt:['A red sash is earned by the trail walked every day.','Subhuti ties a sash for each vow a disciple keeps.','A torn sash belongs to the one who keeps coming home.','Its jade buckle waits at Heaven’s southern gate.'],
+  weapon:['River stones grow smooth through patience. So do fists.','The old willow yields a branch to a hand that does not quit.','No iron on this mountain is heavy enough for him.','The pillar that stilled the seas glows for its true master.'],
+  shoulders:['The troop shares its cloth with those who carry their share.','Spikes sit lightly on shoulders used to daily burdens.','Jade is slow stone. It waits for shoulders that have carried long.','Two dragons guard the shoulders that held up a mountain.'],
+  gloves:['Clean linen suits hands that have found honest work.','Subhuti’s disciples earn bronze by sweeping the same steps.','Green scales, one for each day the hands did their work.','Jade and gold, for hands that shook the Peach Banquet.'],
+  pants:['The foothill weavers sew these for travellers who come back.','Bronze scales guard the hips of those who train at dawn.','Jade plates, added one by one, a little heavier each day.','The Seven Fairies sew these plates, between two vows.'],
+  shoes:['Good sandals are won by walking a little every day.','Bronze greaves ring on the path of an unbroken journey.','Jade guards the legs that have come this far.','Ao Shun of the Northern Sea keeps boots that walk upon clouds.']
  }
- const A=/* atlas:start */{"weapon4":[0,0,416,517,17,21],"weapon3":[418,0,363,454,37,51],"weapon2":[783,0,352,450,35,53],"chest4":[1137,0,294,316,10,35],"chest3":[0,519,290,312,6,36],"chest0":[292,519,224,300,27,49],"chest1":[518,519,263,297,9,50],"chest2":[783,519,222,296,33,51],"headbase":[1007,519,280,262,6,6],"belt4":[0,833,249,252,23,66],"tail":[251,833,240,229,2,13],"belt2":[493,833,244,223,15,90],"pants0":[739,833,187,223,10,6],"pants1":[928,833,187,223,10,6],"belt3":[1117,833,240,212,22,105],"shoes4":[1359,833,122,199,17,48],"shoes3":[0,1087,129,195,10,50],"shoes2":[131,1087,117,194,12,52],"gloveL4":[250,1087,122,194,7,32],"belt1":[374,1087,233,192,21,105],"gloveR4":[609,1087,121,191,92,54],"belt0":[732,1087,231,183,15,127],"gloveR3":[965,1087,114,183,89,60],"gloveR2":[1081,1087,107,182,86,60],"shin":[1190,1087,154,180,51,139],"gloveL3":[1346,1087,117,180,8,40],"gloveL2":[0,1284,106,179,14,39],"shoes1":[108,1284,124,173,5,73],"gloveR1":[234,1284,108,168,85,72],"upper":[344,1284,303,166,4,5],"pants2":[649,1284,169,165,15,6],"pants3":[820,1284,169,165,15,6],"pants4":[991,1284,169,165,15,6],"gloveL1":[1162,1284,100,165,13,49],"shoulders2":[1264,1284,142,152,2,1],"shoes0":[1408,1284,123,145,4,98],"gloveR0":[0,1465,98,132,92,73],"strap0":[100,1465,108,130,4,98],"gloveL0":[210,1465,98,128,16,50],"head4":[310,1465,243,123,11,131],"i_belt0":[555,1465,122,122,0,0],"i_chest0":[679,1465,91,122,0,0],"i_chest1":[772,1465,108,122,0,0],"i_gloves1":[882,1465,116,122,0,0],"i_shoes1":[1000,1465,120,122,0,0],"i_belt2":[1122,1465,119,122,0,0],"i_chest2":[1243,1465,92,122,0,0],"i_weapon2":[1337,1465,95,122,0,0],"i_gloves2":[0,1599,107,122,0,0],"i_shoes2":[109,1599,105,122,0,0],"i_belt3":[216,1599,114,122,0,0],"i_chest3":[332,1599,113,122,0,0],"i_weapon3":[447,1599,97,122,0,0],"i_gloves3":[546,1599,118,122,0,0],"i_shoes3":[666,1599,110,122,0,0],"i_belt4":[778,1599,110,122,0,0],"i_chest4":[890,1599,114,122,0,0],"i_weapon4":[1006,1599,96,122,0,0],"i_gloves4":[1104,1599,117,122,0,0],"i_shoes4":[1223,1599,106,122,0,0],"shoulders3":[1331,1599,151,118,1,1],"i_belt1":[0,1723,122,118,0,0],"i_shoes0":[124,1723,122,111,0,0],"shoulders4":[248,1723,134,110,2,1],"shoulders1":[384,1723,150,109,2,2],"i_gloves0":[536,1723,122,108,0,0],"head3":[660,1723,240,106,8,144],"weapon0":[902,1723,128,106,7,49],"shoulders0":[1032,1723,156,105,13,8],"i_weapon1":[1190,1723,122,105,0,0],"weapon1":[1314,1723,119,102,14,49],"i_weapon0":[0,1843,122,101,0,0],"i_head4":[124,1843,122,87,0,0],"head0":[248,1843,209,86,14,145],"head1":[459,1843,209,86,17,146],"head2":[670,1843,211,86,19,146],"i_head3":[883,1843,122,83,0,0],"i_head0":[1007,1843,122,79,0,0],"i_head1":[1131,1843,122,79,0,0],"i_head2":[1255,1843,122,79,0,0],"i_pants0":[1379,1843,122,78,0,0],"i_pants1":[0,1946,122,78,0,0],"ring":[124,1946,68,71,65,49],"i_shoulders2":[194,1946,122,65,0,0],"i_pants2":[318,1946,122,58,0,0],"i_pants3":[442,1946,122,58,0,0],"i_pants4":[566,1946,122,58,0,0],"i_shoulders4":[690,1946,122,49,0,0],"i_shoulders3":[814,1946,122,47,0,0],"i_shoulders1":[938,1946,122,44,0,0],"i_shoulders0":[1062,1946,122,36,0,0]}/* atlas:end */
+ const CELL=232,COLUMN={head:0,chest:1,belt:2,weapon:3,shoulders:4,gloves:5,pants:6,shoes:7}   // art/gear-icons.webp: a row per tier, a column per slot
  const sheetArt=SeaMemory.image()
- function loadArt(){if(sheetArt.src)return;sheetArt.src='art/loadout.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/camp-shrine.webp'}
+ function loadArt(){if(sheetArt.src)return;sheetArt.src='art/gear-icons.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/camp-shrine.webp'}
  const el=(tag,cls,html='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.innerHTML=html;if(tag==='button')n.type='button';return n}
- let root,sheet,doll,g,seals,slotName,statusLine,numbers,pill,attuneBtn,closeBtn
+ let root,sheet,doll,g,seals,slotName,statusLine,perkLine,numbers,pill,attuneBtn,closeBtn
  let tiles={},slot='shoulders',tier=0,shown=false,wasActive=false,back=null,raf=0,lastDraw=0,shrineHere=false,bloomAt=-9999,inerted=[],slideTimer=0
 
  // ----- rules
- const cap=k=>HP.loadoutCap(k,habitsDone(),db.wins,!freeMode)
- const worn=k=>Math.min(db.loadout?.[k]??0,cap(k))
+ const cap=Gear.cap,worn=Gear.worn
  const canUpgrade=()=>!freeMode&&SLOTS.some(k=>cap(k)>worn(k))
  const fighting=()=>!!(run&&!run.travel&&!run.hall)
  // Shrines you can see on the map. Forts, villages and lit shrines have their own art.
@@ -108,12 +107,6 @@ const LoadoutSheet=(()=>{
   bloomAt=performance.now();ringsLeft=1;ringsAt=0;render();return true
  }
 
- // ----- painted pieces. x,y is where the pivot (in the piece's own box) lands.
- function part(c,name,x,y,s=1,rot=0,px=0,py=0,flip=1){
-  const m=A[name];if(!m)return
-  c.save();c.translate(x,y);c.rotate(rot);c.scale(s*flip,s)
-  c.drawImage(sheetArt,m[0],m[1],m[2],m[3],m[4]-px,m[5]-py,m[2],m[3]);c.restore()
- }
  function ready(){return sheetArt.complete&&sheetArt.naturalWidth>0}
  // Wukong himself: the painting of his present form (wukong-forms.js), the same one the game uses.
  // Space is 400 x 620. His armour is part of the painting, so gear shows in the slots beside him, not on his body.
@@ -146,10 +139,7 @@ const LoadoutSheet=(()=>{
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,size,size)
   if(!ready())return
   c.imageSmoothingQuality='high'
-  if(k==='pants'){   // both legs side by side
-   const q=size/222;c.setTransform(q,0,0,q,-90*q,-334*q);for(const [x,y,f] of [[168,370,1],[234,374,-1]])part(c,'pants'+worn(k),x,y,.72,0,0,0,f);return
-  }
-  const m=A[k==='shoulders'?k+worn(k):'i_'+k+worn(k)],q=size*.96/Math.max(m[2],m[3]);c.drawImage(sheetArt,m[0],m[1],m[2],m[3],(size-m[2]*q)/2,(size-m[3]*q)/2,m[2]*q,m[3]*q)
+  const q=size*.98;c.drawImage(sheetArt,COLUMN[k]*CELL,worn(k)*CELL,CELL,CELL,(size-q)/2,(size-q)/2,q,q)
  }
  function loop(now){
   if(!shown)return
@@ -190,7 +180,7 @@ const LoadoutSheet=(()=>{
   const foot=el('div','loFoot'),strip=el('div','loStrip')
   seals=[0,1,2,3,4].map(i=>{const b=el('button','loSeal','<b>T'+(i+1)+LOCK+'</b>');b.onclick=()=>{tier=i;learn();render()};strip.append(b);return b})
   const status=el('p','loStatus');status.setAttribute('aria-live','polite')
-  slotName=el('p','loSlot');statusLine=el('span');status.append(statusLine)
+  slotName=el('p','loSlot');statusLine=el('span');perkLine=el('small');status.append(statusLine,perkLine)
   const row=el('div','loActions')
   attuneBtn=el('button','loAttune','<span>Attune / Equip</span>');closeBtn=el('button','loClose','<span>Close</span>')
   attuneBtn.onclick=attune;closeBtn.onclick=()=>close();row.append(attuneBtn,closeBtn)
@@ -255,17 +245,18 @@ const LoadoutSheet=(()=>{
   }
   seals.forEach((b,i)=>{
    const open=i<=top
-   b.classList.toggle('open',open);b.classList.toggle('next',i===top+1&&!freeMode&&i<=(db.wins===0?HP.getMaxGearIndex(0):4));b.classList.toggle('worn',i===on);b.classList.toggle('sel',i===tier)
+   b.classList.toggle('open',open);b.classList.toggle('next',i===top+1&&!freeMode&&i<=HP.getMaxGearIndex(db.wins,slot));b.classList.toggle('worn',i===on);b.classList.toggle('sel',i===tier)
    b.setAttribute('aria-pressed',i===tier);b.setAttribute('aria-label','Tier '+(i+1)+(open?', '+row[i][0]+(i===on?', attuned':''):', locked'))
   })
-  const now=HP.loadoutStats(db.loadout,n,db.wins,!freeMode),next=HP.loadoutStats(look(),n,db.wins,!freeMode)
+  const own=Gear.gifts(),now=HP.loadoutStats(db.loadout,n,db.wins,!freeMode,SLOTS,own),next=HP.loadoutStats(look(),n,db.wins,!freeMode,SLOTS,own)
   numbers.innerHTML=SWORDS+'<span>ATK '+Math.round(stats.atk+next.atk-now.atk)+'</span><span> · </span>'+SHIELD+'<span>DEF '+next.def+'</span>'
   const diff=next.atk+next.def-now.atk-now.def;numbers.dataset.diff=diff>0?'up':diff<0?'down':''
   const locked=tier>top,ok=!locked&&tier!==on
   slotName.textContent=slot;slotName.title=row[tier][0]
   statusLine.className=locked?'clue':''
   const need=row[tier][1]
-  statusLine.textContent=locked?CLUES[slot][tier-1]:!ok?row[tier][0]+' · Attuned':freeMode?'Practice keeps your story gear':fighting()?'Not while enemies are near':(need?need+' habits · ':'')+(shrineHere?'Camp Shrine attunement':'Find a Camp Shrine')
+  statusLine.textContent=locked?CLUES[slot][tier-1]:!ok?row[tier][0]+' · Attuned':freeMode?'Practice keeps your story gear':fighting()?'Not while enemies are near':(tier===4&&HP.GIFTS.includes(slot)?'Dragon Palace · ':need?need+' habits · ':'')+(shrineHere?'Camp Shrine attunement':'Find a Camp Shrine')
+  perkLine.textContent=Gear.perk(slot,tier,!locked);perkLine.hidden=!perkLine.textContent
   attuneBtn.disabled=!ok||fighting()||freeMode||!shrineHere
  }
  function letGo(){drag=null;combatTouch=null;travelTouch=null;keys.clear();if(run){run.charging=0;run.tapQueued=null}}
