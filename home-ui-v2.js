@@ -141,6 +141,10 @@
         <canvas id="v2CompanionCanvas" width="320" height="548"></canvas>
         <img id="v2CompanionImg" src="art/companions/jade-rabbit.png" alt="Jade Rabbit companion">
       </div>
+      <div id="v2DragonCompanion" class="v2-dragon-companion" hidden role="button" tabindex="0" aria-label="Interact with Jade Dragon">
+        <canvas id="v2DragonCanvas" width="420" height="360"></canvas>
+        <img id="v2DragonImg" src="art/companions/jade-dragon.png" alt="Jade Dragon companion">
+      </div>
     </div>
   `;
 
@@ -1852,7 +1856,7 @@
 
   // Settings controls
   byId('v2ClimateBtn').onclick = () => { weatherDlg.showModal(); syncHomeVisibility(); };
-  byId('v2LightSel').onchange = e => { prefs.light = e.target.value; savePrefs(); relight(); startRabbitAnimator(); };
+  byId('v2LightSel').onchange = e => { prefs.light = e.target.value; savePrefs(); relight(); startRabbitAnimator(); startDragonAnimator(); };
   byId('v2AreaSel').onchange = e => {
     prefs.area = e.target.value;
     savePrefs();
@@ -2057,14 +2061,14 @@
   const COMP_UI_KEY = 'wv.ui.companions.v1';
   const SPIRIT_COMPANIONS = [
     { id: 'jade-rabbit', name: 'Jade Rabbit', glyph: '\u5154', req: 'Complete 10 Focus sessions', goal: 10, unit: 'Focus sessions', art: 'art/companions/jade-rabbit.png' },
+    { id: 'jade-dragon', name: 'Jade Dragon', glyph: '\u9f99', req: 'Complete 30 perfect days', goal: 30, unit: 'perfect days', art: 'art/companions/jade-dragon.png' },
     { id: 'golden-cicada', name: 'Golden Cicada', glyph: '\u8749', req: 'Maintain a 14-day streak', goal: 14, unit: 'day streak', art: '' },
     { id: 'cloud-crane', name: 'Cloud Crane', glyph: '\u9e64', req: 'Walk 100,000 steps', goal: 100000, unit: 'steps', art: '' },
     { id: 'white-tiger', name: 'White Tiger', glyph: '\u864e', req: 'Complete 20 workouts', goal: 20, unit: 'workouts', art: '' },
-    { id: 'spirit-fox', name: 'Spirit Fox', glyph: '\u72d0', req: 'Discover 15 encounters', goal: 15, unit: 'encounters', art: '' },
-    { id: 'baby-dragon', name: 'Baby Dragon', glyph: '\u9f99', req: 'Complete 30 perfect days', goal: 30, unit: 'perfect days', art: '' }
+    { id: 'spirit-fox', name: 'Spirit Fox', glyph: '\u72d0', req: 'Discover 15 encounters', goal: 15, unit: 'encounters', art: '' }
   ];
 
-  let compUi = { active: '', preview: '', jadeSkin: 'classic', focusSessions: 0, lastFocusStamp: '', workoutDays: [] };
+  let compUi = { active: '', preview: '', jadeSkin: 'classic', dragonOn: false, dragonPreview: false, dragonSkin: 'classic', focusSessions: 0, lastFocusStamp: '', workoutDays: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(COMP_UI_KEY) || '{}');
     if (raw && typeof raw === 'object') {
@@ -2072,12 +2076,35 @@
         active: typeof raw.active === 'string' ? raw.active : '',
         preview: typeof raw.preview === 'string' ? raw.preview : '',
         jadeSkin: raw.jadeSkin === 'hat' ? 'hat' : 'classic',
+        dragonOn: !!raw.dragonOn,
+        dragonPreview: !!raw.dragonPreview,
+        dragonSkin: raw.dragonSkin === 'flaming' ? 'flaming' : 'classic',
         focusSessions: Math.max(0, Number(raw.focusSessions) || 0),
         lastFocusStamp: typeof raw.lastFocusStamp === 'string' ? raw.lastFocusStamp : '',
         workoutDays: Array.isArray(raw.workoutDays) ? raw.workoutDays.filter(Boolean) : []
       };
     }
   } catch {}
+
+  const DRAGON_SKINS = {
+    classic: {
+      full: 'art/companions/jade-dragon.png',
+      idle: 'art/companions/jade-dragon.png',
+      body: 'art/companions/jade-dragon.png',
+      flame: '',
+      eyeXOff: -122
+    },
+    flaming: {
+      full: 'art/companions/jade-dragon-skin2.png',
+      idle: 'art/companions/jade-dragon-skin2-idle.png',
+      body: 'art/companions/jade-dragon-skin2-body.png',
+      flame: 'art/companions/jade-dragon-skin2-flame.png',
+      eyeXOff: 0
+    }
+  };
+  function currentDragonSkin() {
+    return DRAGON_SKINS[compUi.dragonSkin] || DRAGON_SKINS.classic;
+  }
 
   const JADE_SKINS = {
     classic: {
@@ -2192,7 +2219,7 @@
       'cloud-crane': steps,
       'white-tiger': habitWorkoutDays.size,
       'spirit-fox': encounters,
-      'baby-dragon': perfectDays
+      'jade-dragon': perfectDays
     };
   }
 
@@ -2221,11 +2248,10 @@
     const stageImg = byId('v2CompanionImg');
     const skin = currentJadeSkin();
     if (stageEl && stageImg) {
-      if (shownComp) {
-        const artSrc = shownComp.id === 'jade-rabbit' ? skin.full : shownComp.art;
-        if (stageImg.getAttribute('src') !== artSrc) stageImg.setAttribute('src', artSrc);
+      if (shownComp && shownComp.id === 'jade-rabbit') {
+        if (stageImg.getAttribute('src') !== skin.full) stageImg.setAttribute('src', skin.full);
         stageImg.alt = shownComp.name;
-        stageEl.dataset.companion = shownComp.id;
+        stageEl.dataset.companion = 'jade-rabbit';
         stageEl.dataset.skin = compUi.jadeSkin || 'classic';
         stageEl.hidden = false;
         if (typeof startRabbitAnimator === 'function') startRabbitAnimator();
@@ -2235,12 +2261,40 @@
       }
     }
 
+    // Jade Dragon Home Stage visibility (independent companion slot floating in the upper-right sky!)
+    const dragonUnlocked = unlockedMap['jade-dragon'];
+    const dragonShown = dragonUnlocked ? !!compUi.dragonOn : !!compUi.dragonPreview;
+    const dSkin = currentDragonSkin();
+    const dragonStageEl = byId('v2DragonCompanion');
+    const dragonStageImg = byId('v2DragonImg');
+    if (dragonStageEl && dragonStageImg) {
+      if (dragonShown) {
+        if (dragonStageImg.getAttribute('src') !== dSkin.full) dragonStageImg.setAttribute('src', dSkin.full);
+        dragonStageEl.dataset.skin = compUi.dragonSkin || 'classic';
+        dragonStageEl.hidden = false;
+        if (typeof startDragonAnimator === 'function') startDragonAnimator();
+      } else {
+        dragonStageEl.hidden = true;
+        if (typeof stopDragonAnimator === 'function') stopDragonAnimator();
+      }
+    }
+
     const jadeCardArt = byId('v2JadeCardImg');
     if (jadeCardArt && jadeCardArt.getAttribute('src') !== skin.full) {
       jadeCardArt.setAttribute('src', skin.full);
     }
-    document.querySelectorAll('#wvSpiritQuests .v2-comp-skinBtn').forEach(btn => {
+    document.querySelectorAll('#v2CompJadeCard .v2-comp-skinBtn').forEach(btn => {
       const on = btn.dataset.skin === (compUi.jadeSkin || 'classic');
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+
+    const dragonCardArt = byId('v2DragonCardImg');
+    if (dragonCardArt && dragonCardArt.getAttribute('src') !== dSkin.full) {
+      dragonCardArt.setAttribute('src', dSkin.full);
+    }
+    document.querySelectorAll('#v2CompDragonCard .v2-comp-skinBtn').forEach(btn => {
+      const on = btn.dataset.skin === (compUi.dragonSkin || 'classic');
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-pressed', String(on));
     });
@@ -2272,11 +2326,31 @@
       jadeBtn.classList.toggle('active', jadeShown);
     }
 
-    // Remaining 5 companion slots (ready for Hayden's drawings!)
+    // Featured Jade Dragon card
+    const dragonVal = vals['jade-dragon'] || 0;
+    const dragonPct = Math.min(100, Math.round((dragonVal / 30) * 100));
+    if (byId('v2DragonBar')) byId('v2DragonBar').style.width = `${dragonPct}%`;
+    if (byId('v2DragonProg')) byId('v2DragonProg').textContent = `${Math.min(dragonVal, 30)} / 30 perfect days`;
+    const dragonTag = byId('v2DragonTag');
+    if (dragonTag) {
+      dragonTag.textContent = dragonUnlocked ? 'Unlocked' : `${Math.min(dragonVal, 30)} / 30`;
+      dragonTag.classList.toggle('unlocked', dragonUnlocked);
+    }
+    const dragonBtn = byId('v2DragonToggleBtn');
+    if (dragonBtn) {
+      if (dragonUnlocked) {
+        dragonBtn.textContent = dragonShown ? 'With Wukong' : 'Summon';
+      } else {
+        dragonBtn.textContent = dragonShown ? 'On Home (Preview)' : 'Preview on Home';
+      }
+      dragonBtn.classList.toggle('active', dragonShown);
+    }
+
+    // Remaining 4 companion slots (ready for Hayden's future drawings!)
     const moreList = byId('v2CompMoreList');
     if (moreList) {
       const fmtNum = n => Number(n || 0).toLocaleString();
-      moreList.innerHTML = SPIRIT_COMPANIONS.slice(1).map(c => {
+      moreList.innerHTML = SPIRIT_COMPANIONS.filter(c => c.id !== 'jade-rabbit' && c.id !== 'jade-dragon').map(c => {
         const cur = vals[c.id] || 0;
         const pct = Math.min(100, Math.round((cur / c.goal) * 100));
         const ok = cur >= c.goal;
@@ -2421,32 +2495,32 @@
   function rabbitLightingPalette() {
     const light = document.body.dataset.light || 'day';
     const wet = document.body.hasAttribute('data-wet');
-    // Match the exact --v2-sky-mid / --v2-tone multiply colors used on #today::before & Wukong
-    let mult = '#f2edd9';      // soft warm storybook watercolor paper tone in daylight
-    let bounce = 'rgba(66, 94, 58, 0.30)'; // mossy pine root bounce light on paws
-    let shadow = 'rgba(18, 28, 18, 0.44)';
+    // Gentle scene tint calibrated to match Wukong's crisp storybook brightness (never muddy/over-darkened)
+    let mult = '#fcfaf4';
+    let bounce = 'rgba(66, 94, 58, 0.14)';
+    let shadow = 'rgba(18, 28, 18, 0.34)';
     let jadeGlow = 0.08;
     let sleeping = false;
 
     if (light === 'sunrise') {
-      mult = '#e8c4a4';
-      bounce = 'rgba(92, 74, 52, 0.30)';
-      shadow = 'rgba(34, 22, 14, 0.42)';
+      mult = '#fae8d4';
+      bounce = 'rgba(92, 74, 52, 0.16)';
+      shadow = 'rgba(34, 22, 14, 0.34)';
       jadeGlow = 0.14;
     } else if (light === 'morning') {
-      mult = '#f3eedc';
-      bounce = 'rgba(68, 96, 62, 0.28)';
-      shadow = 'rgba(18, 28, 18, 0.40)';
+      mult = '#fcfaf4';
+      bounce = 'rgba(68, 96, 62, 0.14)';
+      shadow = 'rgba(18, 28, 18, 0.32)';
       jadeGlow = 0.10;
     } else if (light === 'dusk') {
-      mult = '#bf7c62';
-      bounce = 'rgba(84, 48, 38, 0.38)';
-      shadow = 'rgba(30, 16, 14, 0.52)';
+      mult = '#efd4bc';
+      bounce = 'rgba(84, 54, 40, 0.20)';
+      shadow = 'rgba(30, 16, 14, 0.38)';
       jadeGlow = 0.22;
     } else if (light === 'night') {
-      mult = '#47688c';
-      bounce = 'rgba(16, 30, 44, 0.56)';
-      shadow = 'rgba(6, 12, 22, 0.66)';
+      mult = '#92aec9';
+      bounce = 'rgba(20, 36, 52, 0.28)';
+      shadow = 'rgba(6, 12, 22, 0.50)';
       jadeGlow = 0.38;
       sleeping = true;
     }
@@ -2649,9 +2723,9 @@
     tCtx.fillStyle = pal.mult;
     tCtx.fillRect(0, 0, CW, CH);
 
-    // If raining/overcast, add cool misty overcast wash
+    // If raining/overcast, add subtle misty overcast wash
     if (pal.wet) {
-      tCtx.fillStyle = '#c4cfd4';
+      tCtx.fillStyle = '#e2eaee';
       tCtx.fillRect(0, 0, CW, CH);
     }
 
@@ -2739,7 +2813,501 @@
     if (rabRaf) { cancelAnimationFrame(rabRaf); rabRaf = 0; }
   }
 
-  // Happy hop + jade sparkle whenever Hayden stamps a vow!
+  // ---------- 8e2. Animated Jade Dragon Rig (Classic Pearl Glow + Flaming Animated Fire Breath!) ----------
+  const drgCanvas = byId('v2DragonCanvas');
+  const drgCtx = drgCanvas ? drgCanvas.getContext('2d') : null;
+  const drgTint = document.createElement('canvas');
+  drgTint.width = 420;
+  drgTint.height = 360;
+  const drgTintCtx = drgTint.getContext('2d');
+
+  const drgRigCache = {};
+  let drgRaf = 0;
+  let drgLastT = 0;
+  let drgJoyUntil = 0;
+  let drgBreathStart = -1;
+  let drgBreathDur = 2900;
+  let drgNextBreath = 0;
+  let drgNextBlink = 0;
+  let drgBlinkStart = -1;
+  let drgBlinkDur = 185;
+  let drgDoubleBlink = false;
+  let drgEmbers = [];
+  let drgSparkles = [];
+
+  function getDragonRig(skinKey) {
+    const key = DRAGON_SKINS[skinKey] ? skinKey : 'classic';
+    if (!drgRigCache[key]) {
+      const cfg = DRAGON_SKINS[key];
+      const hasSplitIdle = cfg.idle && cfg.idle !== cfg.body;
+      const need = 1 + (hasSplitIdle ? 1 : 0) + (cfg.flame ? 1 : 0);
+      const rig = {
+        cfg,
+        idle: hasSplitIdle ? new Image() : null,
+        body: new Image(),
+        flame: cfg.flame ? new Image() : null,
+        loaded: 0,
+        need
+      };
+      const onLoad = () => {
+        rig.loaded++;
+        if (rig.loaded >= rig.need && (compUi.dragonSkin || 'classic') === key) {
+          const el = byId('v2DragonCompanion');
+          if (el) el.classList.remove('fallback');
+          renderDragonFrame(performance.now());
+        }
+      };
+      rig.body.onload = onLoad;
+      rig.body.src = cfg.body;
+      if (rig.idle) {
+        rig.idle.onload = onLoad;
+        rig.idle.src = cfg.idle;
+      } else {
+        rig.idle = rig.body;
+      }
+      if (rig.flame) {
+        rig.flame.onload = onLoad;
+        rig.flame.src = cfg.flame;
+      }
+      drgRigCache[key] = rig;
+    }
+    return drgRigCache[key];
+  }
+
+  function playDragonFlameWhoosh() {
+    try {
+      if (localStorage.getItem('wv.home.breeze.muted') === '1' || localStorage.getItem('wukongHomeSounds') === 'off') return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch {}
+      const ctx = (window.__wvUiAudioCtx && window.__wvUiAudioCtx.state !== 'closed')
+        ? window.__wvUiAudioCtx
+        : (window.__wvUiAudioCtx = new AC());
+      const fire = () => {
+        try {
+          const now = ctx.currentTime + 0.01;
+          const dur = 1.45;
+          const len = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          let pink = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            pink = (pink + 0.055 * w) / 1.055;
+            ch[i] = pink * 2.5 + w * 0.25;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 1.1;
+          bp.frequency.setValueAtTime(220, now);
+          bp.frequency.exponentialRampToValueAtTime(760, now + 0.34);
+          bp.frequency.exponentialRampToValueAtTime(280, now + dur);
+          const gain = ctx.createGain();
+          gain.__wvChannel = 'bg';
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          src.connect(bp).connect(gain).connect(ctx.destination);
+          src.start(now);
+          src.stop(now + dur + 0.05);
+        } catch {}
+      };
+      if (ctx.state === 'running') fire();
+      else ctx.resume().then(fire).catch(() => {});
+    } catch {}
+  }
+
+  function spawnDragonEmbers(now, mouthX, mouthY, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = (122 + Math.random() * 34) * Math.PI / 180;
+      const spd = 72 + Math.random() * 98;
+      drgEmbers.push({
+        t0: now + Math.random() * 140,
+        dur: 680 + Math.random() * 620,
+        x0: mouthX + (Math.random() - 0.5) * 14,
+        y0: mouthY + (Math.random() - 0.5) * 12,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        lift: -26 - Math.random() * 30,
+        size: 1.8 + Math.random() * 2.8,
+        hot: Math.random() < 0.55
+      });
+    }
+    if (drgEmbers.length > 48) drgEmbers = drgEmbers.slice(-48);
+  }
+
+  function triggerDragonReaction(e) {
+    if (e) e.stopPropagation();
+    const now = performance.now();
+    drgJoyUntil = now + 2600;
+    const isFlaming = (compUi.dragonSkin || 'classic') === 'flaming';
+    if (isFlaming) {
+      drgBreathStart = now;
+      drgBreathDur = 2900;
+      drgNextBreath = now + 6800;
+      spawnDragonEmbers(now, 152, 146, 16);
+      playDragonFlameWhoosh();
+    } else {
+      for (let i = 0; i < 7; i++) {
+        const a = -Math.PI * 0.9 + (i / 6) * Math.PI * 0.8 + (Math.random() - 0.5) * 0.2;
+        drgSparkles.push({
+          t0: now + i * 35,
+          dur: 880 + Math.random() * 320,
+          x0: 76 + (Math.random() - 0.5) * 32,
+          y0: 215 + (Math.random() - 0.5) * 26,
+          vx: Math.cos(a) * (28 + Math.random() * 28),
+          vy: -42 - Math.random() * 38,
+          size: 4 + Math.random() * 3,
+          gold: i % 2 === 0
+        });
+      }
+      playJadeChime();
+    }
+    try { window.webkit?.messageHandlers?.vowTaps?.postMessage({ cue: 'stamp', strength: 0.30 }); } catch {}
+    startDragonAnimator();
+  }
+
+  const dragonHitEl = byId('v2DragonCompanion');
+  if (dragonHitEl) {
+    dragonHitEl.addEventListener('click', triggerDragonReaction);
+    dragonHitEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerDragonReaction(e);
+      }
+    });
+  }
+
+  function renderDragonFrame(now) {
+    const skinKey = compUi.dragonSkin || 'classic';
+    const rig = getDragonRig(skinKey);
+    if (!drgCtx || !rig || rig.loaded < rig.need) return;
+    const CW = 420, CH = 360;
+    const staticMode = animationsOff();
+    const pal = rabbitLightingPalette();
+    const isFlaming = skinKey === 'flaming';
+
+    const joyAmt = now < drgJoyUntil ? Math.sin(Math.min(1, (drgJoyUntil - now) / 2600) * Math.PI) : 0;
+    const glidePhase = staticMode ? 0 : now * 0.00058;
+    const glideX = staticMode ? 0 : Math.sin(glidePhase) * 14;
+    const bankDeg = staticMode ? 0 : Math.cos(glidePhase) * 1.4;
+    const dragonStageEl = byId('v2DragonCompanion');
+    if (dragonStageEl) {
+      dragonStageEl.style.transform = staticMode ? '' : `translate3d(${glideX.toFixed(2)}px, 0, 0)`;
+    }
+    const hoverY = staticMode ? 0 : Math.sin(now * 0.0021) * 10 - joyAmt * 14;
+    let swayDeg = staticMode ? 0 : Math.sin(now * 0.00145) * 2.1 + bankDeg - joyAmt * 3.5;
+    const breathe = staticMode ? 0 : Math.sin(now * 0.0028) * 0.014;
+
+    // Jaw-opening + billowing fire-breath cycle (tap-only: stays peacefully closed until tapped!)
+    let jawOpen = 0;
+    let breathIntensity = 0;
+    if (isFlaming && !staticMode && drgBreathStart >= 0) {
+      const p = (now - drgBreathStart) / drgBreathDur;
+      if (p >= 1) {
+        drgBreathStart = -1;
+      } else if (p < 0.14) {
+        // Mouth opens right before fire erupts + subtle inhale tilt
+        const k = p / 0.14;
+        jawOpen = Math.sin(k * Math.PI * 0.5);
+        swayDeg += Math.sin(k * Math.PI) * 3.2;
+        breathIntensity = k > 0.45 ? ((k - 0.45) / 0.55) * 0.55 : 0;
+      } else if (p < 0.74) {
+        jawOpen = 1;
+        const k = Math.min(1, (p - 0.14) / 0.10);
+        breathIntensity = (0.55 + k * 0.35) + Math.sin(now * 0.024) * 0.07 + Math.cos(now * 0.039) * 0.04;
+        swayDeg -= 1.8;
+      } else {
+        // Flame dies down first, then jaw closes smoothly back into idle pose
+        const k = (p - 0.74) / 0.26;
+        breathIntensity = Math.max(0, 1 - k * 1.45);
+        jawOpen = k < 0.35 ? 1 : Math.max(0, 1 - (k - 0.35) / 0.65);
+      }
+    }
+
+    // Natural blinking (just like Jade Rabbit! Blinks during day, closes eyes peacefully at night unless roaring/tapped)
+    const asleep = pal.sleeping && now > drgJoyUntil && jawOpen < 0.1;
+    let blinkAmt = asleep ? 1 : 0;
+    if (!staticMode && !asleep && jawOpen < 0.15) {
+      if (!drgNextBlink) drgNextBlink = now + 2400 + Math.random() * 2600;
+      if (drgBlinkStart < 0 && now >= drgNextBlink) {
+        drgBlinkStart = now;
+        drgDoubleBlink = Math.random() < 0.22;
+        drgBlinkDur = 185;
+        drgNextBlink = now + (drgDoubleBlink ? 290 : 3200 + Math.random() * 3400);
+      }
+      if (drgBlinkStart >= 0) {
+        const dt = (now - drgBlinkStart) / drgBlinkDur;
+        if (dt >= 1) {
+          drgBlinkStart = -1;
+        } else {
+          blinkAmt = Math.sin(dt * Math.PI);
+        }
+      }
+    }
+
+    const scale = isFlaming ? 0.455 : 0.48;
+    const drawW = rig.body.naturalWidth * scale;
+    const drawH = rig.body.naturalHeight * scale;
+    const dx = isFlaming ? 28 : 54;
+    const dy = (CH - drawH) * 0.5 + 4;
+
+    // Prepare dragon pose onto offscreen wiggle buffer so we can apply a slow serpentine body/tail wave!
+    if (!renderDragonFrame.poseBuf) {
+      const pb = document.createElement('canvas');
+      pb.width = CW; pb.height = CH;
+      renderDragonFrame.poseBuf = pb;
+      renderDragonFrame.poseCtx = pb.getContext('2d');
+    }
+    const pCtx = renderDragonFrame.poseCtx;
+    pCtx.clearRect(0, 0, CW, CH);
+    pCtx.globalCompositeOperation = 'source-over';
+
+    if (isFlaming && rig.idle && rig.idle !== rig.body) {
+      // Crisp 100%-opaque 2D frame swap (closed-mouth idle ↔ roaring open jaw) so alpha never drops or washes out white!
+      pCtx.drawImage(jawOpen >= 0.35 ? rig.body : rig.idle, dx, dy, drawW, drawH);
+    } else {
+      pCtx.drawImage(rig.body, dx, dy, drawW, drawH);
+    }
+
+    // Seamless jade-green eyelids + hand-drawn curved lashes when blinking / sleeping
+    if (blinkAmt > 0.28) {
+      const a = Math.min(1, (blinkAmt - 0.28) / 0.42);
+      const exOff = rig.cfg?.eyeXOff || 0;
+      const sx = x => dx + (x + exOff) * scale;
+      const sy = y => dy + y * scale;
+      pCtx.save();
+      pCtx.globalAlpha = a;
+      pCtx.fillStyle = '#82aa90';
+      // Left eye cover
+      pCtx.beginPath();
+      pCtx.ellipse(sx(222), sy(188), 14.5 * scale, 13.5 * scale, 0.14, 0, Math.PI * 2);
+      pCtx.fill();
+      // Right eye cover
+      pCtx.beginPath();
+      pCtx.ellipse(sx(301), sy(191), 21.5 * scale, 13.5 * scale, -0.14, 0, Math.PI * 2);
+      pCtx.fill();
+      // Hand-drawn curved ink closed lashes
+      pCtx.strokeStyle = '#261e18';
+      pCtx.lineWidth = Math.max(1.5, 3.6 * scale);
+      pCtx.lineCap = 'round';
+      pCtx.beginPath();
+      pCtx.moveTo(sx(209), sy(186));
+      pCtx.quadraticCurveTo(sx(222), sy(196), sx(235), sy(190));
+      pCtx.moveTo(sx(281), sy(194));
+      pCtx.quadraticCurveTo(sx(302), sy(201), sx(321), sy(186));
+      pCtx.stroke();
+      pCtx.restore();
+    }
+
+    drgTintCtx.clearRect(0, 0, CW, CH);
+    drgTintCtx.globalCompositeOperation = 'source-over';
+    drgTintCtx.save();
+    drgTintCtx.translate(CW * 0.5, CH * 0.5 + hoverY);
+    drgTintCtx.rotate(swayDeg * Math.PI / 180);
+    drgTintCtx.scale(1 - breathe * 0.5, 1 + breathe);
+    drgTintCtx.translate(-CW * 0.5, -CH * 0.5);
+
+    if (staticMode) {
+      drgTintCtx.drawImage(renderDragonFrame.poseBuf, 0, 0);
+    } else {
+      // Slow serpentine flight wave flowing from neck → coiled body → tail (head & mouth stay crisp and locked!)
+      const neckX = Math.floor(dx + (isFlaming ? 355 : 233) * scale);
+      const tailX = Math.min(CW, Math.ceil(dx + (isFlaming ? 765 : 643) * scale));
+      const span = Math.max(1, tailX - neckX);
+      const wavePhase = now * 0.00205;
+      // Draw steady head + front claw in one crisp pass
+      if (neckX > 0) {
+        drgTintCtx.drawImage(renderDragonFrame.poseBuf, 0, 0, neckX, CH, 0, 0, neckX, CH);
+      }
+      // Draw serpentine body + tail in smooth 2px vertical wave slices
+      const sliceW = 2;
+      for (let x = neckX; x < tailX; x += sliceW) {
+        const w = Math.min(sliceW, tailX - x);
+        const t = (x - neckX) / span;
+        const env = Math.pow(t, 1.35);
+        const wy = Math.sin(wavePhase - t * 4.8) * (9.5 * env);
+        drgTintCtx.drawImage(renderDragonFrame.poseBuf, x, 0, w, CH, x, wy, w, CH);
+      }
+    }
+
+    drgTintCtx.restore();
+
+    if (!renderDragonFrame.maskBuf) {
+      const mb = document.createElement('canvas');
+      mb.width = CW; mb.height = CH;
+      renderDragonFrame.maskBuf = mb;
+      renderDragonFrame.maskCtx = mb.getContext('2d');
+    }
+    const mCtx = renderDragonFrame.maskCtx;
+    mCtx.clearRect(0, 0, CW, CH);
+    mCtx.drawImage(drgTint, 0, 0);
+
+    drgTintCtx.globalCompositeOperation = 'multiply';
+    drgTintCtx.fillStyle = pal.mult;
+    drgTintCtx.fillRect(0, 0, CW, CH);
+    if (pal.wet) {
+      drgTintCtx.fillStyle = '#e2eaee';
+      drgTintCtx.fillRect(0, 0, CW, CH);
+    }
+    drgTintCtx.globalCompositeOperation = 'destination-in';
+    drgTintCtx.drawImage(renderDragonFrame.maskBuf, 0, 0);
+
+    if (isFlaming && breathIntensity > 0.05) {
+      drgTintCtx.globalCompositeOperation = 'source-atop';
+      const mouthX = dx + 260 * scale;
+      const mouthY = dy + 267 * scale + hoverY;
+      const fg = drgTintCtx.createRadialGradient(mouthX, mouthY, 4, mouthX, mouthY, 130);
+      fg.addColorStop(0, `rgba(255, 168, 62, ${(breathIntensity * 0.52).toFixed(3)})`);
+      fg.addColorStop(0.55, `rgba(255, 118, 36, ${(breathIntensity * 0.22).toFixed(3)})`);
+      fg.addColorStop(1, 'rgba(255, 118, 36, 0)');
+      drgTintCtx.fillStyle = fg;
+      drgTintCtx.fillRect(0, 0, CW, CH);
+    }
+
+    drgCtx.clearRect(0, 0, CW, CH);
+    drgCtx.drawImage(drgTint, 0, 0);
+
+    // Subtle pearlescent glow on the held dragon pearl whenever mouth is closed (tight radius, never washes out the dragon)
+    const showPearlGlow = !isFlaming || jawOpen < 0.35;
+    if (showPearlGlow) {
+      const pearlX = dx + (isFlaming ? 226 : 104) * scale;
+      const pearlY = dy + 356 * scale + hoverY;
+      const tapBoost = isFlaming ? 0 : joyAmt * 0.42;
+      const pGlow = pal.jadeGlow * 0.65 + 0.10 + tapBoost + (staticMode ? 0 : Math.sin(now * 0.0032) * 0.05);
+      const pRad = isFlaming ? 22 : (28 + joyAmt * 18);
+      drgCtx.save();
+      drgCtx.globalCompositeOperation = 'lighter';
+      const pg = drgCtx.createRadialGradient(pearlX, pearlY, 1, pearlX, pearlY, pRad);
+      pg.addColorStop(0, `rgba(255, 250, 224, ${Math.min(0.55, pGlow).toFixed(3)})`);
+      pg.addColorStop(0.5, `rgba(176, 245, 214, ${(Math.min(0.40, pGlow) * 0.5).toFixed(3)})`);
+      pg.addColorStop(1, 'rgba(176, 245, 214, 0)');
+      drgCtx.fillStyle = pg;
+      drgCtx.beginPath();
+      drgCtx.arc(pearlX, pearlY, pRad, 0, Math.PI * 2);
+      drgCtx.fill();
+      drgCtx.restore();
+    }
+
+    if (isFlaming && rig.flame && breathIntensity > 0.02) {
+      const mouthX = dx + 260 * scale;
+      const mouthY = dy + 267 * scale;
+      const flickX = staticMode ? 1 : 0.96 + Math.sin(now * 0.029) * 0.055 + Math.cos(now * 0.047) * 0.03;
+      const flickY = staticMode ? 1 : 0.96 + Math.cos(now * 0.025) * 0.065;
+      const tongueRot = staticMode ? 0 : Math.sin(now * 0.021) * 3.2;
+      const grow = 0.14 + breathIntensity * 0.92;
+
+      drgCtx.save();
+      drgCtx.translate(CW * 0.5, CH * 0.5 + hoverY);
+      drgCtx.rotate(swayDeg * Math.PI / 180);
+      drgCtx.scale(1 - breathe * 0.5, 1 + breathe);
+      drgCtx.translate(-CW * 0.5, -CH * 0.5);
+
+      drgCtx.translate(mouthX, mouthY);
+      drgCtx.rotate(tongueRot * Math.PI / 180);
+      drgCtx.scale(grow * flickX, grow * flickY);
+      drgCtx.translate(-mouthX, -mouthY);
+
+      drgCtx.save();
+      drgCtx.globalCompositeOperation = 'lighter';
+      const glowX = dx + 148 * scale, glowY = dy + 420 * scale;
+      const fg = drgCtx.createRadialGradient(glowX, glowY, 8, glowX, glowY, 128);
+      fg.addColorStop(0, `rgba(255, 185, 68, ${(breathIntensity * 0.44).toFixed(3)})`);
+      fg.addColorStop(0.55, `rgba(255, 96, 24, ${(breathIntensity * 0.24).toFixed(3)})`);
+      fg.addColorStop(1, 'rgba(255, 80, 16, 0)');
+      drgCtx.fillStyle = fg;
+      drgCtx.beginPath();
+      drgCtx.arc(glowX, glowY, 128, 0, Math.PI * 2);
+      drgCtx.fill();
+      drgCtx.restore();
+
+      drgCtx.globalAlpha = Math.min(1, breathIntensity * 1.15);
+      drgCtx.drawImage(rig.flame, dx, dy, drawW, drawH);
+
+      drgCtx.globalCompositeOperation = 'lighter';
+      drgCtx.globalAlpha = breathIntensity * (0.20 + (staticMode ? 0 : Math.sin(now * 0.036) * 0.08));
+      drgCtx.drawImage(rig.flame, dx, dy, drawW, drawH);
+      drgCtx.restore();
+
+      if (!staticMode && breathIntensity > 0.35 && Math.random() < 0.42) {
+        spawnDragonEmbers(now, mouthX, mouthY + hoverY, 1);
+      }
+    }
+
+    if (drgEmbers.length) {
+      drgEmbers = drgEmbers.filter(em => now - em.t0 < em.dur);
+      drgCtx.save();
+      drgCtx.globalCompositeOperation = 'lighter';
+      for (const em of drgEmbers) {
+        const dt = (now - em.t0) / em.dur;
+        if (dt < 0) continue;
+        const ex = em.x0 + em.vx * dt + Math.sin(dt * 9 + em.x0) * 6;
+        const ey = em.y0 + em.vy * dt + em.lift * dt * dt;
+        const a = Math.sin(dt * Math.PI) * 0.92;
+        drgCtx.globalAlpha = a;
+        drgCtx.fillStyle = em.hot ? '#fff0a8' : '#ff7a24';
+        drgCtx.beginPath();
+        drgCtx.arc(ex, ey, em.size * (1 - dt * 0.45), 0, Math.PI * 2);
+        drgCtx.fill();
+      }
+      drgCtx.restore();
+    }
+
+    if (drgSparkles.length) {
+      drgSparkles = drgSparkles.filter(sp => now - sp.t0 < sp.dur);
+      drgCtx.save();
+      for (const sp of drgSparkles) {
+        const dt = (now - sp.t0) / sp.dur;
+        if (dt < 0) continue;
+        const ease = 1 - Math.pow(1 - dt, 2);
+        const sx = sp.x0 + sp.vx * ease;
+        const sy = sp.y0 + sp.vy * ease;
+        const a = Math.sin(dt * Math.PI) * 0.94;
+        const r = sp.size * (0.7 + 0.5 * Math.sin(dt * Math.PI));
+        drgCtx.globalAlpha = a;
+        drgCtx.fillStyle = sp.gold ? '#fff2b0' : '#a8f7cf';
+        drgCtx.beginPath();
+        drgCtx.moveTo(sx, sy - r * 1.5);
+        drgCtx.quadraticCurveTo(sx, sy, sx + r * 1.5, sy);
+        drgCtx.quadraticCurveTo(sx, sy, sx, sy + r * 1.5);
+        drgCtx.quadraticCurveTo(sx, sy, sx - r * 1.5, sy);
+        drgCtx.quadraticCurveTo(sx, sy, sx, sy - r * 1.5);
+        drgCtx.fill();
+      }
+      drgCtx.restore();
+    }
+  }
+
+  function tickDragon(now) {
+    drgRaf = 0;
+    const stageEl = byId('v2DragonCompanion');
+    if (!stageEl || stageEl.hidden || document.hidden || document.body.classList.contains('playing') || activeOverlay) return;
+    if (now - drgLastT >= 28) {
+      drgLastT = now;
+      renderDragonFrame(now);
+    }
+    if (!animationsOff()) {
+      drgRaf = requestAnimationFrame(tickDragon);
+    }
+  }
+
+  function startDragonAnimator() {
+    const rig = getDragonRig(compUi.dragonSkin || 'classic');
+    const stageEl = byId('v2DragonCompanion');
+    if (!stageEl || stageEl.hidden) return;
+    if (rig && rig.loaded >= rig.need) renderDragonFrame(performance.now());
+    if (!drgRaf && !animationsOff() && !document.hidden) {
+      drgRaf = requestAnimationFrame(tickDragon);
+    }
+  }
+
+  function stopDragonAnimator() {
+    if (drgRaf) { cancelAnimationFrame(drgRaf); drgRaf = 0; }
+  }
+
+  // Happy hop + jade sparkle (and dragon celebration flame!) whenever Hayden stamps a vow!
   window.addEventListener('vow:tap', e => {
     if (e.detail === 'stamp' || e.detail === 'relief') {
       const now = performance.now();
@@ -2748,11 +3316,13 @@
       rabTwitchSide = 2;
       rabJoyUntil = now + 2600;
       startRabbitAnimator();
+      drgJoyUntil = now + 2600;
+      startDragonAnimator();
     }
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopRabbitAnimator();
-    else startRabbitAnimator();
+    if (document.hidden) { stopRabbitAnimator(); stopDragonAnimator(); }
+    else { startRabbitAnimator(); startDragonAnimator(); }
   });
 
   window.__wvSyncSpiritCompanions = syncSpiritCompanions;
@@ -2770,6 +3340,25 @@
     } else {
       compUi.preview = compUi.preview === 'jade-rabbit' ? '' : 'jade-rabbit';
     }
+    saveCompUi();
+    syncSpiritCompanions();
+  };
+  window.__wvSetDragonSkin = skinKey => {
+    compUi.dragonSkin = skinKey === 'flaming' ? 'flaming' : 'classic';
+    drgBreathStart = -1;
+    saveCompUi();
+    syncSpiritCompanions();
+  };
+  window.__wvToggleDragonCompanion = () => {
+    const vals = readCompanionStats();
+    const unlocked = (vals['jade-dragon'] || 0) >= 30;
+    if (unlocked) {
+      compUi.dragonOn = !compUi.dragonOn;
+      compUi.dragonPreview = false;
+    } else {
+      compUi.dragonPreview = !compUi.dragonPreview;
+    }
+    drgBreathStart = -1;
     saveCompUi();
     syncSpiritCompanions();
   };
@@ -3257,6 +3846,7 @@
       document.documentElement.style.overflow = '';
       if (location.hash === '#game') location.hash = '#today';
       startRabbitAnimator();
+      startDragonAnimator();
     } else if (tab === 'game') {
       activeOverlay = null;
       journeyBook.hidden = true;
@@ -4237,6 +4827,25 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         </div>
       </div>
     </div>
+    <div class="v2-comp-featured" id="v2CompDragonCard">
+      <div class="v2-comp-artWrap v2-comp-dragonArt"><img id="v2DragonCardImg" src="art/companions/jade-dragon.png" alt="Jade Dragon"></div>
+      <div class="v2-comp-meta">
+        <div class="v2-comp-topLine">
+          <b>Jade Dragon</b>
+          <span class="v2-comp-tag" id="v2DragonTag">0 / 30</span>
+        </div>
+        <div class="v2-comp-req">Complete 30 perfect days</div>
+        <div class="v2-comp-bar"><i id="v2DragonBar"></i></div>
+        <div class="v2-comp-skins" role="group" aria-label="Jade Dragon looks">
+          <button type="button" class="v2-comp-skinBtn active" data-skin="classic" aria-pressed="true">Classic</button>
+          <button type="button" class="v2-comp-skinBtn" data-skin="flaming" aria-pressed="false">Flaming</button>
+        </div>
+        <div class="v2-comp-foot">
+          <small id="v2DragonProg">0 / 30 perfect days</small>
+          <button type="button" class="v2-comp-btn" id="v2DragonToggleBtn">Preview on Home</button>
+        </div>
+      </div>
+    </div>
     <div class="sq-sectionLabel">More Companions</div>
     <div class="v2-comp-list" id="v2CompMoreList"></div>
   `
@@ -4281,8 +4890,12 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     }
   }
   questsSheet.querySelector('#v2JadeToggleBtn').onclick=()=>{window.__wvToggleJadeCompanion?.()}
-  questsSheet.querySelectorAll('.v2-comp-skinBtn').forEach(btn=>{
+  questsSheet.querySelectorAll('#v2CompJadeCard .v2-comp-skinBtn').forEach(btn=>{
     btn.onclick=()=>{window.__wvSetJadeSkin?.(btn.dataset.skin)}
+  })
+  questsSheet.querySelector('#v2DragonToggleBtn').onclick=()=>{window.__wvToggleDragonCompanion?.()}
+  questsSheet.querySelectorAll('#v2CompDragonCard .v2-comp-skinBtn').forEach(btn=>{
+    btn.onclick=()=>{window.__wvSetDragonSkin?.(btn.dataset.skin)}
   })
   if(window.__wvSyncSpiritCompanions)window.__wvSyncSpiritCompanions()
   const el=sel=>map.querySelector(sel),land=el('.land'),canvas=el('canvas'),c=canvas.getContext('2d'),trav=el('.traveller'),enter=el('.enter'),wind=el('.wind')
