@@ -15,12 +15,14 @@ window.HomeWeather=(()=>{
  }
  const NIGHT={birds:0,crickets:.055}             // after dark the birds sleep; crickets only when it is dry and not blowing hard
  const WINDY={fresh:{wind:.07,birds:.7},heavy:{wind:.2,birds:.15}}   // wind: at least this loud, birds: times this much
+ const HEAT={cicadas:.05,birds:.35,stream:.6},HEAT_NIGHT={cicadas:.018}   // a heatwave (home-temps.js): cicadas this loud, birds and stream times this much. Cicadas tire the ear fast, keep them low
+ const COLD={birds:.35,stream:.5,hush:.1}   // a freezing day: few birds, a half frozen stream, a thin hollow wind at least this loud; no crickets
  const QUIET_AREAS=['frost','palace','underworld']   // no birds or crickets in front of these paintings
  const FIRST=1.2,CHANGE=5                       // seconds to come in, to change from one weather to another
  const THUNDER={flash:11,after:[1.6,3.2],every:[3,6],at:[[0,9.4],[9.5,10.9]]}   // the picture flashes every 11 s; every third to fifth flash is heard, a little later
  const KEEP=20                                    // seconds after leaving Home before the sounds leave the memory
  const LEAD=.25                                   // overlap in the files, see the tool
- const FILES={birds:['birds',48],stream:['stream',23],crickets:['crickets',30],rain:['rain',32],wind:['wind',30],hush:['wind',30,520],thunder:['thunder',0]}   // file, seconds of the loop, only tones below this
+ const FILES={birds:['birds',48],stream:['stream',23],crickets:['crickets',30],cicadas:['cicadas',32],rain:['rain',32],wind:['wind',30],hush:['wind',30,520],thunder:['thunder',0]}   // file, seconds of the loop, only tones below this
  const got={},failed={},layers={}
  let ctx=null,out=null,breeze=null,on=false,closed=0,fresh=true,next=0,heard=0,now={}
  const look=()=>document.body.dataset
@@ -28,7 +30,9 @@ window.HomeWeather=(()=>{
   const d=look(),kind=MIX[d.weather]?d.weather:'Clear',m={...MIX[kind]},w=WINDY[d.wind]
   if(w){m.wind=Math.max(m.wind||0,w.wind);if(m.birds)m.birds*=w.birds;if(d.wind==='heavy')delete m.hush}
   if(d.light==='night'){delete m.birds;if(['Clear','Cloudy','Fog'].includes(kind)&&d.wind!=='heavy')m.crickets=NIGHT.crickets}
-  if(QUIET_AREAS.includes(d.area)){delete m.birds;delete m.crickets}
+  if(d.heat){m.cicadas=(d.light==='night'?HEAT_NIGHT:HEAT).cicadas;for(const n of ['birds','stream'])if(m[n])m[n]*=HEAT[n];if(d.wind==='heavy')m.cicadas*=.6}
+  if(d.cold){for(const n of ['birds','stream'])if(m[n])m[n]*=COLD[n];delete m.crickets;if(kind!=='Snow'&&!m.wind)m.hush=Math.max(m.hush||0,COLD.hush)}
+  if(QUIET_AREAS.includes(d.area)){delete m.birds;delete m.crickets;delete m.cicadas}
   return m
  }
  function load(file){
@@ -80,7 +84,7 @@ window.HomeWeather=(()=>{
  // `base` is the loudness of the made-up breeze. A new channel starts everything again from the sounds already in memory.
  function attach(c,o,base){for(const n in layers)stop(n);ctx=c;out=o;breeze={gain:base.gain,level:-1};fresh=true;next=0}
  function open(v){on=v;closed=v?0:Date.now();if(v)tick()}
- new MutationObserver(tick).observe(document.body,{attributes:true,attributeFilter:['data-weather','data-light','data-wind','data-area']})
+ new MutationObserver(tick).observe(document.body,{attributes:true,attributeFilter:['data-weather','data-light','data-wind','data-area','data-heat','data-cold']})
  setInterval(tick,500)
  return {attach,open,get state(){return {on,mix:now,playing:Object.fromEntries(Object.entries(layers).map(([k,l])=>[k,l.level])),memory:Object.keys(got),thunder:heard}},MIX,THUNDER}
 })()
