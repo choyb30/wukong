@@ -23,6 +23,10 @@ const all=t=>Object.fromEntries(['head','chest','belt','weapon','shoulders','glo
  assert.deepEqual(await p.evaluate(()=>[Gear.gifts(),['shoes','chest','head','weapon','belt'].map(Gear.cap),Gear.worn('weapon')]),[{weapon:4,shoes:4,chest:4,head:4},[4,4,4,4,3],3])
  const hp=await p.evaluate(()=>{const h=stats.hp;Gear.dress('shoes','chest','head');persist();return [h,stats.hp]});assert.equal(hp[1]-hp[0],4+35+6)
  await p.reload();await p.waitForFunction(()=>typeof Gear!=='undefined'&&!!stats);assert.deepEqual(await p.evaluate(()=>['shoes','chest','head','belt'].map(Gear.worn)),[4,4,4,3])
+ // no jade before he is a Warrior, no gold before he is the Monkey King; the strength is there all the same
+ const seen=await p.evaluate(()=>{const was=formStage,out=[0,2,3,4].map(f=>{formStage=f;return [Gear.name('belt',3),Gear.name('gloves',4),Gear.name('chest',4),Gear.look('chest',4),Gear.look('weapon',4),Gear.hidden('chest',4)]});formStage=was;return out})
+ const young=['Studded fighter’s sash','Master-made bronze bracers','Golden dragon mail',2,4,true]
+ assert.deepEqual(seen,[young,young,['Warrior’s sash','Master-made jade-scale bracers','Golden dragon mail',3,4,true],['Warrior’s sash','Golden jade bracers','Golden dragon mail',4,4,false]])
  // older saves: a later map keeps what was worn, the first map starts clean
  p=await page(save(40,{wins:1,loadout:{...all(0),chest:4,shoulders:3}}))
  assert.deepEqual(await p.evaluate(()=>[db.gearKept,Gear.worn('chest'),Gear.worn('shoulders'),Gear.cap('head')]),[{chest:4,shoulders:3},4,3,3])
@@ -40,9 +44,11 @@ const all=t=>Object.fromEntries(['head','chest','belt','weapon','shoulders','glo
  if(process.env.SHOTS){
   const shot=async(p,n)=>{await p.waitForTimeout(900);await p.screenshot({path:process.env.SHOTS+'/'+n+'.png'})}
   const near=p=>p.evaluate(()=>{document.querySelector('#firstSteps')?.remove();startFight();const f=run.land.wild.safeFire;run.px=f.x;run.py=f.y+50;run.travel.auto=false})
-  p=await page(save(36,{loadout:{...all(2),shoes:3,pants:3,gloves:3,belt:3}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest'));await shot(p,'sheet-ready')
+  p=await page(save(36,{form:0,loadout:{...all(2),shoes:3,pants:3,gloves:3,belt:3}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest'));await shot(p,'sheet-ready')
   await p.evaluate(()=>LoadoutSheet.close());await p.evaluate(()=>LoadoutSheet.open('shoulders',3));await shot(p,'sheet-locked')
-  p=await page(save(45,{loadout:{...all(3),weapon:4,chest:4,head:4,shoes:4},palace:{step:8}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('head',4));await shot(p,'sheet-gifts')
+  p=await page(save(45,{form:0,loadout:{...all(3),weapon:4,chest:4,head:4,shoes:4},palace:{step:8}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('head',4));await shot(p,'sheet-gifts')
+  p=await page(save(16,{form:0,loadout:{...all(1),chest:2,gloves:2,shoulders:0}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest'));await shot(p,'sheet-mix')
+  await p.evaluate(()=>{LoadoutSheet.close();LoadoutSheet.open('shoulders',2)});await shot(p,'sheet-try')
  }
  assert.deepEqual(errors,[]);await b.close();console.log('PASS gear steps, gifts, older saves, every piece in a fight')
 })().catch(e=>{console.error(e);process.exit(1)})

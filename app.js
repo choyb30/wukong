@@ -10481,8 +10481,8 @@ const satchel=(()=>{
   const n=habitsDone()
   gear.forEach((list,slot)=>{
    let next=false
-   list.forEach(([name,need,value],index)=>{
-    const have=index<=WukongHabitProgression.loadoutCap(gearSlots[slot],n,db.wins,true,Gear.gifts())
+   list.forEach(([,need,value],index)=>{
+    const name=Gear.name(gearSlots[slot],index),have=index<=WukongHabitProgression.loadoutCap(gearSlots[slot],n,db.wins,true,Gear.gifts())
     if(!have&&index>WukongHabitProgression.getMaxGearIndex(db.wins,gearSlots[slot])||!slot&&!index||next)return   // bare fists are not a thing in a bag
     next=!have                                              // one step ahead is enough
     out.push({key:'gear'+slot+index,name,icon:slot?11:index<2?9:10,rank:index>=4?'celestial':index>=2?'jade':'',

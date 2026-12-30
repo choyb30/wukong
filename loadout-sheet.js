@@ -22,6 +22,7 @@ const LoadoutSheet=(()=>{
   pants:['The foothill weavers sew these for travellers who come back.','Bronze scales guard the hips of those who train at dawn.','Jade plates, added one by one, a little heavier each day.','The Seven Fairies sew these plates, between two vows.'],
   shoes:['Good sandals are won by walking a little every day.','Bronze greaves ring on the path of an unbroken journey.','Jade guards the legs that have come this far.','Ao Shun of the Northern Sea keeps boots that walk upon clouds.']
  }
+ const FIRM=['The village smith makes it stronger for one who keeps coming back.','A master works on it slowly, one kept promise at a time.']   // T4 and T5 while his form is too young for jade or gold
  const CELL=232,COLUMN={head:0,chest:1,belt:2,weapon:3,shoulders:4,gloves:5,pants:6,shoes:7}   // art/gear-icons.webp: a row per tier, a column per slot
  const sheetArt=SeaMemory.image()
  function loadArt(){if(sheetArt.src)return;sheetArt.src='art/gear-icons.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/camp-shrine.webp'}
@@ -109,10 +110,11 @@ const LoadoutSheet=(()=>{
 
  function ready(){return sheetArt.complete&&sheetArt.naturalWidth>0}
  // Wukong himself: the painting of his present form (wukong-forms.js), the same one the game uses.
- // Space is 400 x 620. His armour is part of the painting, so gear shows in the slots beside him, not on his body.
+ // Space is 400 x 620. Small Wukong wears each piece (worn-gear.js), also the tier being tried on; for the other forms the
+ // armour is part of the painting.
  const BODY=[1.16,1.18,1.06,1.08,1.1],MIDDLE=[.507,.511,.5,.5,.496],GROUND=592   // per form: size, and where his middle is in the painting; then where he stands
  const bodyArt=SeaMemory.image();let bodySrc=''
- function loadBody(){const src=WukongForms.portrait(formStage);if(bodySrc!==src)bodyArt.src=bodySrc=src}
+ function loadBody(){WornGear.load();const src=WukongForms.portrait(formStage);if(bodySrc!==src)bodyArt.src=bodySrc=src}
  function drawBody(c,t,o={}){
   const breath=1+Math.sin(t*1.7)*.006
   c.save()
@@ -129,7 +131,8 @@ const LoadoutSheet=(()=>{
    c.globalAlpha=.75+.25*Math.sin(t*2.2);c.fillStyle=g2;c.fillRect(0,200,400,400);c.globalAlpha=1
   }
   const size=400*BODY[formStage]
-  if(bodyArt.naturalWidth)c.drawImage(bodyArt,200-size*MIDDLE[formStage],GROUND-size*breath,size,size*breath)
+  if(o.tiers&&WornGear.has(formStage))WornGear.draw(c,200,GROUND,o.tiers,breath)
+  else if(bodyArt.naturalWidth)c.drawImage(bodyArt,200-size*MIDDLE[formStage],GROUND-size*breath,size,size*breath)
   c.restore()
  }
  const floorArt=SeaMemory.image(),ringArt=SeaMemory.image(),shrineArt=SeaMemory.image()
@@ -139,7 +142,7 @@ const LoadoutSheet=(()=>{
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,size,size)
   if(!ready())return
   c.imageSmoothingQuality='high'
-  const q=size*.98;c.drawImage(sheetArt,COLUMN[k]*CELL,worn(k)*CELL,CELL,CELL,(size-q)/2,(size-q)/2,q,q)
+  const q=size*.98;c.drawImage(sheetArt,COLUMN[k]*CELL,Gear.icon(k,worn(k))*CELL,CELL,CELL,(size-q)/2,(size-q)/2,q,q)
  }
  function loop(now){
   if(!shown)return
@@ -152,7 +155,7 @@ const LoadoutSheet=(()=>{
   const k=Math.min(w/400,h/620)
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h)
   g.imageSmoothingQuality='high';g.setTransform(k,0,0,k,(w-400*k)/2,h-620*k)
-  drawBody(g,matchMedia('(prefers-reduced-motion: reduce)').matches?0:now/1000,{aura:pill.dataset.aura==='cultivated',floor:shrineHere,burst:Math.max(0,1-(now-bloomAt)/1100)})
+  drawBody(g,matchMedia('(prefers-reduced-motion: reduce)').matches?0:now/1000,{aura:pill.dataset.aura==='cultivated',floor:shrineHere,burst:Math.max(0,1-(now-bloomAt)/1100),tiers:look()})
  }
  // The gear the numbers are for: the real set, with an unlocked tier tried on.
  function look(){
@@ -240,22 +243,22 @@ const LoadoutSheet=(()=>{
   for(const k of SLOTS){
    const b=tiles[k],up=!freeMode&&cap(k)>worn(k)
    b.classList.toggle('on',k===slot);b.classList.toggle('up',up);b.setAttribute('aria-pressed',k===slot)
-   b.setAttribute('aria-label',k+': '+HP.LOADOUT[k][worn(k)][0]+', tier '+(worn(k)+1)+(up?', higher tier ready':''))
+   b.setAttribute('aria-label',k+': '+Gear.name(k,worn(k))+', tier '+(worn(k)+1)+(up?', higher tier ready':''))
    drawIcon(k)
   }
   seals.forEach((b,i)=>{
    const open=i<=top
    b.classList.toggle('open',open);b.classList.toggle('next',i===top+1&&!freeMode&&i<=HP.getMaxGearIndex(db.wins,slot));b.classList.toggle('worn',i===on);b.classList.toggle('sel',i===tier)
-   b.setAttribute('aria-pressed',i===tier);b.setAttribute('aria-label','Tier '+(i+1)+(open?', '+row[i][0]+(i===on?', attuned':''):', locked'))
+   b.setAttribute('aria-pressed',i===tier);b.setAttribute('aria-label','Tier '+(i+1)+(open?', '+Gear.name(slot,i)+(i===on?', attuned':''):', locked'))
   })
   const own=Gear.gifts(),now=HP.loadoutStats(db.loadout,n,db.wins,!freeMode,SLOTS,own),next=HP.loadoutStats(look(),n,db.wins,!freeMode,SLOTS,own)
   numbers.innerHTML=SWORDS+'<span>ATK '+Math.round(stats.atk+next.atk-now.atk)+'</span><span> · </span>'+SHIELD+'<span>DEF '+next.def+'</span>'
   const diff=next.atk+next.def-now.atk-now.def;numbers.dataset.diff=diff>0?'up':diff<0?'down':''
   const locked=tier>top,ok=!locked&&tier!==on
-  slotName.textContent=slot;slotName.title=row[tier][0]
+  slotName.textContent=slot;slotName.title=Gear.name(slot,tier)
   statusLine.className=locked?'clue':''
   const need=row[tier][1]
-  statusLine.textContent=locked?CLUES[slot][tier-1]:!ok?row[tier][0]+' · Attuned':freeMode?'Practice keeps your story gear':fighting()?'Not while enemies are near':(tier===4&&HP.GIFTS.includes(slot)?'Dragon Palace · ':need?need+' habits · ':'')+(shrineHere?'Camp Shrine attunement':'Find a Camp Shrine')
+  statusLine.textContent=locked?(slot!=='weapon'&&Gear.look(slot,tier)<tier&&!(tier===4&&HP.GIFTS.includes(slot))?FIRM[tier-3]:CLUES[slot][tier-1]):!ok?Gear.name(slot,tier)+(Gear.hidden(slot,tier)?' · Too big to show yet':' · Attuned'):freeMode?'Practice keeps your story gear':fighting()?'Not while enemies are near':(tier===4&&HP.GIFTS.includes(slot)?'Dragon Palace · ':need?need+' habits · ':'')+(shrineHere?'Camp Shrine attunement':'Find a Camp Shrine')
   perkLine.textContent=Gear.perk(slot,tier,!locked);perkLine.hidden=!perkLine.textContent
   attuneBtn.disabled=!ok||fighting()||freeMode||!shrineHere
  }
