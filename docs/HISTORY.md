@@ -1340,3 +1340,10 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Foes answer with combos (1 to 5 blows), feints, changes of speed and sliding zones, get angry below half health, hit back after a missed strike and gain part of Wukong's damage bonus as health. No more five-round limit: a duel ends when one of them is down. A Qi Burst only works on his own turn.
 - Simulated wins, average player without and with nearly all bonuses: Chieftain 81/93%, Guardian 39/66%, Thunder General 20/44%, Marshal 16/32%; an expert wins nearly always.
 - A tap counts when the finger lands, not when it lifts. What happened is shown in the line above the bar (the old message was hidden on phones), and the used-up buttons no longer stay on the result screen.
+
+## v193: cliff path and lock pick on the Spirit Road (2026-12-30)
+- Hayden: "a path on a high mountain that you have to balance your phone, the lock pick one can be for chests you encounter".
+- Cliff path = new encounter kind 5, 15% of finds, taken from the trials; the next find of every save is one. Pays like a trial (+10 XP, +10 Qi). Chests: three locks held open in the gold instead of tap timing, still +15 Fortune. Losing keeps the encounter.
+- The app's tilt fades back to centre while the phone is held tilted. The game adds it back, so no Swift change was needed.
+- Balance numbers were picked with simulated players that react .25 to .4 s late: too much steering made a heavy hand overshoot and fall. Never felt on a real phone by Claude.
+- The path is Hayden's own drawing, cropped to the upright strip a phone shows and otherwise untouched; it replaced an AI painting before release. The walk follows the bend of the path at an even pace, so most of it is over the drop.

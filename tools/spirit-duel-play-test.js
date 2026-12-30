@@ -1,4 +1,4 @@
-// Plays Spirit Duels on the real screen with real presses. Server on port 8000. PART=1 to 4 for one duel (run them side by side). SHOTS=folder saves pictures.
+// Plays Spirit Duels on the real screen with real presses. Server on port 8000. PART=1 to 3 for one duel (run them side by side). SHOTS=folder saves pictures.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
 ;(async()=>{
@@ -53,7 +53,6 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vow.pilgrimage.1')).road.cleared),1);await press(p,'.tap');await p.waitForTimeout(200);assert(!await p.$('#trailDuel'))}
   await p.context().close()}
   if(part(3)){p=await open(4,60000,3,{width:375,height:667});r=await play(p,1,'marshal');console.log('played',r);await p.context().close()}
-  if(part(4)){p=await open(3,9000,1);await press(p,'.tap');await p.waitForTimeout(500);await shot(p,'chest');console.log('chest',await state(p));await p.context().close()}
   assert.deepEqual(errors,[]);console.log('spirit duels on screen: ok')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

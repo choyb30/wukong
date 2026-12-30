@@ -2176,7 +2176,8 @@
         encounters = Math.max(0, Number(r.cleared) || 0)
           + Math.max(0, Number(c[2]) || 0)
           + Math.max(0, Number(c[3]) || 0)
-          + Math.max(0, Number(c[4]) || 0);
+          + Math.max(0, Number(c[4]) || 0)
+          + Math.max(0, Number(c[5]) || 0);
       }
     } catch {}
 
@@ -3437,20 +3438,22 @@
     finally{busy=false;draw()}
   }
   const gap=()=>2500+Math.floor(Math.random()*2001)
-  const kinds=['','Trial','Wayfarer','Cache','Omen']
+  const kinds=['','Trial','Wayfarer','Cache','Omen','Cliff path']   // caches and cliff paths are played in spirit-trials.js
   const tales=[null,
     ['Bamboo Ambush','A shadowed mountain spirit steps onto the misty path, blocking your ascent.','Face the Trial','A broken blade marks the reopened pass.'],
     ['Lantern at the Shrine','A cloaked stranger tends the shrine lantern. He asks you to carry a story down the mountain.','Hear his story','“Two brothers built this bridge from opposite shores. They met at the keystone.”'],
     ['Mist-Sealed Hollow','Beneath the roots, paper charms seal a stone chest.','Open the cache','You found a map fragment. Discovery Fortune rises by 15%.'],
-    ['Watcher in the Clouds','The mountain fog parts to reveal an ancient silhouette above the steps.','Read the omen','The watcher lowers his blade. The next discovery has greater Fortune.']
+    ['Watcher in the Clouds','The mountain fog parts to reveal an ancient silhouette above the steps.','Read the omen','The watcher lowers his blade. The next discovery has greater Fortune.'],
+    ['The Cliff Path','The trail runs out along a knife-edge of rock, high above the clouds. The wind is waiting.','Cross the path','He crossed the ridge without looking down.']
   ]
   let active=0,message=''
-  const fresh=()=>({cursor:0,next:gap(),last:0,omen:0,fortune:0,flags:[],serial:0,cleared:0,counts:[0,0,0,0,0],history:[]})
+  const fresh=()=>({cursor:0,next:gap(),last:0,omen:0,fortune:0,flags:[],serial:0,cleared:0,counts:[0,0,0,0,0,0],history:[]})
   function advance(r,n){
     if(n<=r.cursor)return r
     while(r.flags.length<5&&n>=r.next){
       const at=r.next, roll=Math.random(),luck=r.fortune/100
-      const kind=at-r.omen>=25000||roll<.05+.20*luck?4:roll<.30+.30*luck?3:roll<.60?2:1
+      // The first find after this update is a cliff path, so everybody meets it once; after that it is 15% of them, taken from the trials.
+      const kind=!r.cliff?5:at-r.omen>=25000||roll<.05+.20*luck?4:roll<.30+.30*luck?3:roll<.60?2:roll<.85?1:5
       if(kind===4)r.omen=at
       r.fortune=0
       r.flags.push({id:++r.serial,kind,at})
@@ -3461,6 +3464,7 @@
         if(remaining>=2500)r.next=r.omen+25000
         else if(kind!==4){r.flags[r.flags.length-1].kind=4;r.omen=at}
       }
+      if(r.flags[r.flags.length-1].kind===5)r.cliff=true
     }
     if(r.flags.length===5){
       const extra=n-Math.max(r.cursor,r.last)
@@ -3474,7 +3478,7 @@
   const selected=()=>s.road.flags.find(e=>e.id===active)
   function finish(r,e){
     r.flags=r.flags.filter(x=>x.id!==e.id)
-    r.counts[e.kind]++
+    r.counts[e.kind]=(r.counts[e.kind]||0)+1   // older saves have no place for cliff paths yet
     if(e.kind===3||e.kind===4)r.fortune=Math.min(100,r.fortune+(e.kind===3?15:30))
     r.history.unshift(e);r.history.length=Math.min(20,r.history.length)
     if(e.kind===1)r.cleared++
@@ -3499,7 +3503,7 @@
   }
   const frame=document.createElement('div')
   frame.className='roadFrame'
-  frame.innerHTML='<div class="terrain"><div class="roadPin"><img alt="Wukong"></div></div><div class="visions" aria-hidden="true">'+[1,2,3,4].map(i=>'<img src="art/spirit-road/'+i+'.webp" alt="">').join('')+'</div>'
+  frame.innerHTML='<div class="terrain"><div class="roadPin"><img alt="Wukong"></div></div><div class="visions" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<img src="art/spirit-road/'+i+'.webp" alt="">').join('')+'</div>'
   const panel=document.createElement('div'),heading=document.createElement('div')
   box.append(heading,frame,panel)
   function paintRoad(n,e){
@@ -3522,7 +3526,7 @@
     const story=waiting?'<h4>'+current[1]+'</h4><p>'+current[2]+' Win a fight for the <b>'+current[3]+'</b> seal.</p>'+button('fight','Quick ambush')+game:''
     if(e){
       const [title,desc,verb]=tales[e.kind]
-      return '<div class="pilover">'+kinds[e.kind]+' · '+fmt(e.at)+' steps</div><h4>'+title+'</h4><p>'+desc+'</p>'+(e.kind===2?button('resolve',verb)+button('bless','Ask for a blessing'):button('fight',e.kind===4?'Challenge the watcher':e.kind===3?'Break the seal':verb))+(trial?game:'')+close
+      return '<div class="pilover">'+kinds[e.kind]+' · '+fmt(e.at)+' steps</div><h4>'+title+'</h4><p>'+desc+'</p>'+(e.kind===2?button('resolve',verb)+button('bless','Ask for a blessing'):button('fight',e.kind===4?'Challenge the watcher':e.kind===3?'Pick the locks':verb))+(trial?game:'')+close
     }
     return '<div class="pilover">'+r.flags.length+' / 5 encounters · Fortune '+Math.floor(r.fortune)+'%</div><p role="status">'+(message||(r.flags.length?'Choose an encounter.':'Your spirit follows your steps.'))+'</p><p>'+(r.flags.length===5?'Five encounters waiting. Extra steps increase Fortune.':fmt(r.next-n)+' steps until the next encounter.')+'</p>'+r.flags.map(v=>button('discovery="'+v.id+'"',kinds[v.kind]+' · '+fmt(v.at)+' steps')).join('')+story
   }
@@ -3568,7 +3572,7 @@
     paintRoad(n,e);frame.hidden=!e
     panel.innerHTML=`<div class="pilsheet">${card(n,k,current,e)}</div>
       <details ${open?'open':''}><summary>Travel journal · ${s.won} / 6 seals</summary>
-      <p>${r.cleared} trials won · ${r.counts[2]} stories · ${r.counts[3]} caches · ${r.counts[4]} omens</p>
+      <p>${r.cleared} trials won · ${r.counts[2]} stories · ${r.counts[3]} caches · ${r.counts[4]} omens · ${r.counts[5]||0} cliff paths</p>
       <p>Walk 2,500–4,500 steps per encounter. Fortune favours caches and omens. At five encounters, resolve one to make space. Each crossing covers 25,000 steps.</p>
       ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tales[v.kind][3]}</div>`).join('')}
       ${stops.map(([limit,name,,seal,lore],j)=>`<div class="entry"><b>${name}</b> · ${fmt(limit)} steps<br>${j<s.won?`<div class="seal">${seal}</div><br>${lore}`:j<k?'Discovered · waiting':'Unexplored'}</div>`).join('')}</details>
@@ -3785,9 +3789,27 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     hero:{src:'art/home-wukong.webp',x:25,y:95,scale:100,shadow:0,foot:95},
     enemy:{src:'art/mob-camp-chieftain.webp',x:72,y:69,scale:82,shadow:0,foot:90}
   }
+  // The chest's lock and the cliff path: the games are in spirit-trials.js, what they pay is here.
+  function roadTrial(ev){
+    const cliff=ev.kind===5,valid=()=>s.road.flags.some(x=>x.id===ev.id)
+    const box=SpiritTrials.open({kind:cliff?'cliff':'lock',level:Math.min(2,Math.floor(ev.at/25000)),rested:WVHealthPower.rested(),valid,win(){
+      if(!valid())return {title:'Already done',text:'This discovery is behind you.'}
+      const r=copyRoad(),award=cliff?VowFocus.award(10):0
+      finish(r,ev)
+      if(cliff){r.xp=(r.xp||0)+award;r.qi=(r.qiDay===key()?r.qi||0:0)+award;r.qiDay=key()}
+      const text=cliff?'+'+award+' XP · +'+award+' Qi today':'+15 Fortune'
+      active=0;message=(cliff?'Cliff path crossed · ':'Cache opened · ')+text
+      if(!save({...s,road:r})){message='';return {title:'Storage full',text:'Could not save. Your discovery remains.'}}
+      window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
+      if(cliff)window.dispatchEvent(new Event('wv:roadAward'))
+      return {title:cliff?'Safely across':'The chest is open',text}
+    }})
+    box?.addEventListener('close',()=>panel.querySelector('[data-fight]')?.focus({preventScroll:true}))
+  }
   function ambush(){
     const ev=selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
     if(kind===2||(!ev&&index>=found())||document.getElementById('trailDuel'))return
+    if((cache||kind===5)&&window.SpiritTrials)return roadTrial(ev)
     const region=kind===4?3:Math.min(2,Math.floor((ev?.at||stops[index][0])/25000))
     const cfg={...duelRegions[region]}
     // Duel rules, foes and numbers: spirit-duel.js. The cfg above is only the chest's now.
@@ -4425,7 +4447,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     draw()
     if(encounter?.kind===2){showBook();return}
     ambush()
-    const duel=document.getElementById('trailDuel')
+    const duel=document.querySelector('#trailDuel,#roadTrial')
     if(duel)duel.addEventListener('close',()=>{active=0;draw();syncMap()},{once:true})
     syncMap()
   }
@@ -4468,7 +4490,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   }
   function syncMap(){
     if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;loreModal.hidden=true;map.inert=false}
-    const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open]')&&map.getClientRects().length>0
+    const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open],#roadTrial')&&map.getClientRects().length>0
     if(live!==visible){
       live=visible;clearInterval(timer)
       if(live){updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
