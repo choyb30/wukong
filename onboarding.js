@@ -9,6 +9,11 @@
   const PICK = 3
   const FORM_SECONDS = 1.5
   const HABITS = [['Drink water', 'body'], ['Exercise', 'body'], ['Read 10 pages', 'mind'], ['Plan my day', 'mind'], ['Meditate', 'spirit'], ['Sleep on time', 'spirit']] // [name, pillar]
+  const PILLAR_INFO = {
+    body: { label: 'Body', gain: '+HP & Armour' },
+    mind: { label: 'Mind', gain: '+Crit & Damage' },
+    spirit: { label: 'Spirit', gain: '+Extra Heals' }
+  }
   const PORTRAITS = ['awakening', 'second', 'third', 'fourth', 'monkeyking']
 
   const STORAGE_KEY = 'wukong25_onboarding_v1'
@@ -45,17 +50,22 @@
 #wukongGuide :is(.wgForms,.wgHero)::before{content:"";position:absolute;left:22%;width:58%;bottom:-2%;height:10%;border-radius:50%;background:radial-gradient(#070a03d0,#070a0370 45%,transparent 72%)}
 #wukongGuide .wgForms img{position:absolute;left:-5.55%;bottom:0;width:111.1%;height:100%;max-width:none;opacity:0;transition:opacity .5s}
 #wukongGuide .wgForms img.on{opacity:1}
-#wukongGuide .wgForm{margin:14px 0 0;text-align:center;color:var(--hs-on);font:400 24px/1.2 var(--hs-title);text-shadow:0 1px 4px #000c}
+#wukongGuide .wgForm{margin:10px 0 0;text-align:center;color:var(--hs-on);font:400 23px/1.15 var(--hs-title);text-shadow:0 1px 4px #000c}
+#wukongGuide .wgLoop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 2px}
+#wukongGuide .wgLoopItem{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 5px 7px;border-radius:5px 7px 4px 8px;background:rgba(246,233,198,.92);border:1.6px solid #33200f;box-shadow:0 2px 6px rgba(14,22,12,.25);text-align:center}
+#wukongGuide .wgLoopItem svg{width:17px;height:17px;stroke:#7a3819;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#wukongGuide .wgLoopItem b{display:block;font:400 14.5px/1.1 var(--hs-title);color:#33200f;letter-spacing:0}
+#wukongGuide .wgLoopItem small{display:block;font:500 11.5px/1.2 var(--hs-text);color:#5f4526;letter-spacing:0;text-transform:none}
 #wukongGuide .wgPose{position:relative;height:100%;aspect-ratio:1;background:url("art/opening-poses.webp") 0 0/400% 100% no-repeat}
 #wukongGuide .wgSay{order:0;min-height:118px}
 #wukongGuide .wgSay :is(h2,.wgGain){font-size:clamp(32px,9.6vw,44px)}
 #wukongGuide .wgHero{order:1}
 
 /* The habits: one bamboo scroll, a slat each; a brush tick on a picked one, the red seal on a kept one */
-#wukongGuide .wgList{order:2;position:relative;flex:none;display:grid;margin:18px -11px 0}
+#wukongGuide .wgList{order:2;position:relative;flex:none;display:grid;margin:14px -11px 0}
 #wukongGuide .wgHero~.wgList{margin-top:10px}
 #wukongGuide .wgList::after{content:"";height:0;padding-bottom:min(11.6%,54px);margin-top:-2px;background:url(art/slat-roll.webp) 0 0/100% 400% no-repeat}
-#wukongGuide .wgRow{position:relative;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:var(--og-slat);padding:12px calc(12.5% + 44px) 12px calc(9.2% + 17px);border-radius:0;background:url(art/slat0.png) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
+#wukongGuide .wgRow{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;min-height:var(--og-slat);padding:10px calc(12.5% + 44px) 10px calc(9.2% + 14px);border-radius:0;background:url(art/slat0.png) 0 0/100% 100% no-repeat;--seal:url(art/home-seal0.webp);--turn:-9deg;text-align:left}
 #wukongGuide .wgRow:nth-child(4n+2){background-image:url(art/slat1.png)}
 #wukongGuide .wgRow:nth-child(4n+3){background-image:url(art/slat2.png)}
 #wukongGuide .wgRow:nth-child(4n){background-image:url(art/slat3.png)}
@@ -63,7 +73,10 @@
 #wukongGuide .wgRow:nth-child(5n+3){--seal:url(art/home-seal2.webp);--turn:-3deg}
 #wukongGuide .wgRow:nth-child(5n+4){--seal:url(art/home-seal3.webp);--turn:10deg}
 #wukongGuide .wgRow:nth-child(5n+5){--seal:url(art/home-seal4.webp);--turn:-6deg}
-#wukongGuide .wgRow span{font:400 var(--og-name)/1.15 var(--hs-title);color:var(--hs-slip)}
+#wukongGuide .wgPic{flex:none;width:30px;height:30px;object-fit:contain;opacity:.92;pointer-events:none;filter:none}
+#wukongGuide .wgTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#wukongGuide .wgRow span{font:400 var(--og-name)/1.08 var(--hs-title);color:var(--hs-slip)}
+#wukongGuide .wgRow small{display:block;font:600 12.5px/1.15 var(--hs-text);color:var(--hs-slipsoft);letter-spacing:0;text-transform:none}
 #wukongGuide .wgRow::before,#wukongGuide .wgRow::after{content:"";position:absolute;z-index:1;top:0;bottom:-7px;left:calc(9.2% - 11px);width:22px;background:url(art/slat-rope0.webp) 0 0/100% 100%}
 #wukongGuide .wgRow::after{left:auto;right:calc(12.5% - 11px);background-image:url(art/slat-rope1.webp)}
 #wukongGuide .wgRow:nth-child(2n)::before{background-image:url(art/slat-rope3.webp)}
@@ -78,7 +91,7 @@
 #wukongGuide .wgRow:disabled{opacity:1}
 #wukongGuide .wgRow:disabled span{opacity:.5}
 
-@media (max-height:700px){#wukongGuide{--og-slat:50px;--og-name:21px;--og-pose:30dvh}#wukongGuide h2,#wukongGuide .wgGain{font-size:34px}#wukongGuide .wgMain{height:64px;font-size:25px}#wukongGuide .wgFoot{min-height:76px;padding-top:10px}#wukongGuide .wgSay{min-height:98px}#wukongGuide .wgList{margin-top:12px}}
+@media (max-height:700px){#wukongGuide{--og-him:min(260px,33dvh);--og-slat:50px;--og-name:20px;--og-pose:28dvh}#wukongGuide h2,#wukongGuide .wgGain{font-size:32px}#wukongGuide .wgMain{height:64px;font-size:25px}#wukongGuide .wgFoot{min-height:72px;padding-top:8px}#wukongGuide .wgSay{min-height:94px}#wukongGuide .wgList{margin-top:10px}#wukongGuide .wgLoop{margin-top:8px}#wukongGuide .wgLoopItem{padding:7px 4px}#wukongGuide .wgPic{width:26px;height:26px}}
 @media (orientation:landscape) and (max-height:500px){#wukongGuide{--og-him:150px;--og-pose:140px;background-attachment:local}#wukongGuide .wgPage{max-width:560px}#wukongGuide .wgForm{margin-top:6px}}
 @media (min-aspect-ratio:1){#wukongGuide{background-position:50% 74%}#wukongGuide .wgMain{max-width:380px;margin-inline:auto}}
 @media (prefers-reduced-motion:reduce){#wukongGuide,#wukongGuide *{transition:none!important;animation:none!important}}
@@ -109,24 +122,46 @@
   }
 
   // ----- Screens -----
-  const row = (kind, title, extra = '') => `<button type="button" class="wgRow" data-${kind}="${title}"${extra}><span>${title}</span><i></i></button>`
+  const row = (kind, title, pillar = '', extra = '') => {
+    const info = PILLAR_INFO[pillar]
+    const pic = info ? `<img class="wgPic" src="art/pillar-${pillar}.webp" alt="${info.label}">` : ''
+    const sub = info ? `<small>${info.label} · ${info.gain}</small>` : ''
+    return `<button type="button" class="wgRow" data-${kind}="${title}"${extra}>${pic}<span class="wgTxt"><span>${title}</span>${sub}</span><i></i></button>`
+  }
 
   const hook = () => `
     <h2 tabindex="-1">Your habits make Wukong stronger</h2>
     <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/opening-wukong-${n}.webp" alt="">`).join('')}</div>
     <div class="wgForm" aria-hidden="true"></div>
+    <div class="wgLoop" aria-label="Three pillars of the journey">
+      <div class="wgLoopItem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11L12 3 22 11M5 10V21H10V15H14V21H19V10"/></svg>
+        <b>Vows &amp; Focus</b>
+        <small>Power up Wukong</small>
+      </div>
+      <div class="wgLoopItem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 18.8L18.8 2.8A1.7 1.7 0 0 1 21.2 5.2L5.2 21.2A1.7 1.7 0 0 1 2.8 18.8ZM5.4 15L9 18.6M15 5.4L18.6 9"/></svg>
+        <b>Mountain</b>
+        <small>Fight &amp; evolve</small>
+      </div>
+      <div class="wgLoopItem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 21C5.5 16 11 15 10.5 11.2C10 8.2 7.5 6.8 10 3M20.5 21C19 16 15.5 14.8 15 11.2C14.6 8.2 12.6 6.8 14 3M12 19.8L12.4 17.2M12.8 14.1L12.7 11.8"/></svg>
+        <b>Spirit Road</b>
+        <small>Walk for companions</small>
+      </div>
+    </div>
     <div class="wgFoot"><button type="button" class="wgMain" data-act="next">Start</button></div>`
 
   const choose = () => `
     <h2 tabindex="-1">Pick ${PICK} habits</h2>
-    <p class="wgSub">You can change them later.</p>
-    <div class="wgList">${HABITS.map(([t, pillar]) => row('pick', t, ` data-pillar="${pillar}"`)).join('')}</div>
+    <p class="wgSub">Each vow trains Body (HP), Mind (Damage), or Spirit (Heals).</p>
+    <div class="wgList">${HABITS.map(([t, pillar]) => row('pick', t, pillar, ` data-pillar="${pillar}"`)).join('')}</div>
     <div class="wgFoot"><button type="button" class="wgMain" data-act="next"></button></div>`
 
   const tick = () => `
     <div class="wgHero" aria-hidden="true"><div class="wgPose"></div></div>
     <div class="wgSay" aria-live="polite"></div>
-    <div class="wgList">${picks.map(p => row('tick', p.title)).join('')}</div>
+    <div class="wgList">${picks.map(p => row('tick', p.title, p.pillar)).join('')}</div>
     <div class="wgFoot"></div>`
 
   function show(n) {
