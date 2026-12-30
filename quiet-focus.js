@@ -49,7 +49,17 @@
    html body dialog#quietVow#quietVow p{text-align:center!important;padding:0!important;font:16px/1.36 'Loadout Sans',system-ui!important;color:#f5ebcd!important;margin:10px auto!important;max-width:30ch!important}
    html body dialog#quietVow#quietVow output{display:block!important;width:100%!important;padding:0!important;margin:0 auto!important;text-align:center!important;color:#fbe4a6!important;font:400 clamp(44px,7.5dvh,66px)/1.1 Georgia!important;font-variant-numeric:tabular-nums!important}
    html body dialog#quietVow#quietVow :is(button,select){box-sizing:border-box!important;display:inline-block!important;width:auto!important;border:1px solid #d9c18a73!important;border-radius:28px!important;min-height:44px!important;margin:4px 0!important;padding:9px 22px!important;background:#16362f!important;color:#fff0ca!important;font:600 16px 'Loadout Sans',system-ui!important;touch-action:manipulation!important;text-align:center!important}
-   html body dialog#quietVow#quietVow #qPicker{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:10px 0 4px!important}
+   html body dialog#quietVow#quietVow #qPicker{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;padding:8px 0 4px!important;width:100%!important}
+   html body dialog#quietVow#quietVow #qIntentWrap{display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important;width:min(100%,292px)!important}
+   html body dialog#quietVow#quietVow #qIntent{box-sizing:border-box!important;width:100%!important;min-height:42px!important;padding:8px 14px!important;border:1px solid #d9c18a66!important;border-radius:12px!important;background:#102b25cc!important;color:#fff4d6!important;font:500 15px/1.25 'Loadout Sans',system-ui!important;text-align:center!important;outline:none!important}
+   html body dialog#quietVow#quietVow #qIntent::placeholder{color:#b7ccbfff!important;opacity:.76!important}
+   html body dialog#quietVow#quietVow #qIntent:focus{border-color:#f2d68d!important;background:#13332ce6!important}
+   html body dialog#quietVow#quietVow .qIntentChips{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important}
+   html body dialog#quietVow#quietVow .qIntentChips button{min-height:28px!important;padding:4px 11px!important;margin:0!important;border-radius:14px!important;border:1px solid #d9c18a42!important;background:#122e2788!important;color:#e7d5a8!important;font:500 12.5px/1 'Loadout Sans',system-ui!important}
+   html body dialog#quietVow#quietVow #qIntentLine{margin:2px auto 6px!important;font:italic 500 15px/1.3 'Loadout Sans',system-ui!important;color:#eed79b!important;letter-spacing:.02em!important;max-width:30ch!important}
+   html body dialog#quietVow#quietVow #qSoundBar{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:4px!important;margin:4px auto 6px!important;border-radius:24px!important;border:1px solid #d9c18a44!important;background:#0d2520b8!important}
+   html body dialog#quietVow#quietVow #qSoundBar button{min-height:34px!important;padding:6px 12px!important;margin:0!important;border:0!important;border-radius:18px!important;background:transparent!important;color:#cad8cc!important;font:600 13px/1 'Loadout Sans',system-ui!important;white-space:nowrap!important}
+   html body dialog#quietVow#quietVow #qSoundBar button.chosen{background:#ebd29c!important;color:#2a1d10!important}
    html body dialog#quietVow#quietVow #qStart,html body dialog#quietVow#quietVow #qDone{background:#ebd29c!important;color:#2f2112!important;min-width:176px!important;font-weight:700!important}
    html body dialog#quietVow#quietVow #qLeave{background:transparent!important;color:#f4ddaa!important;padding-inline:30px!important}
    html body dialog#quietVow#quietVow #qInfo{color:#c7d9cb!important;font-size:14px!important}
@@ -59,7 +69,25 @@
    html body dialog#quietVow#quietVow .qInner #qPicker[hidden],html body dialog#quietVow#quietVow .qInner [hidden]{display:none!important}
 </style><div class="qInner"><div class="qMoon"><img src="art/home-ui/wukong-meditating.png" alt="Meditating Wukong"></div>
    <small id="qLabel"></small><h2 id="qTitle" aria-live="polite"></h2><output aria-live="off"></output>
-   <p id="qCopy"></p><div id="qPicker"><select id="qLength" aria-label="Session length"><option value="15">15 seconds · test</option></select><button type="button" id="qStart">Start Focus</button></div>
+   <p id="qIntentLine" hidden></p>
+   <p id="qCopy"></p>
+   <div id="qSoundBar" role="group" aria-label="Focus soundscape">
+     <button type="button" data-sound="wind">Mountain Wind</button>
+     <button type="button" data-sound="rain">Soft Rain</button>
+     <button type="button" data-sound="silent">Silent</button>
+   </div>
+   <div id="qPicker">
+     <div id="qIntentWrap">
+       <input type="text" id="qIntent" maxlength="48" placeholder="What are you focusing on? (optional)" aria-label="Session intention">
+       <div class="qIntentChips" aria-label="Quick intentions">
+         <button type="button" data-intent="Study">Study</button>
+         <button type="button" data-intent="Deep work">Deep work</button>
+         <button type="button" data-intent="Drawing">Drawing</button>
+       </div>
+     </div>
+     <select id="qLength" aria-label="Session length"><option value="15">15 seconds · test</option></select>
+     <button type="button" id="qStart">Start Focus</button>
+   </div>
    <p id="qInfo"></p><button id="qLeave" type="button">Cancel</button> <button id="qDone" type="button">Return Home</button></div>`
    document.body.append(d)
    const q=id=>d.querySelector('#q'+id)
@@ -68,9 +96,118 @@
    for(let n=5;n<=120;n++)q('Length').add(new Option(n+' minutes',n*60))
    q('Length').value='1500'
    let s={phase:'idle'},setupOpen=false,confirm=false,pending=false,queue=Promise.resolve(),web=null,gongCtx=null,gongPlayedFor=''
-   const now=()=>Date.now()/1000,storage='wv.quiet.web.2'
+   const now=()=>Date.now()/1000,storage='wv.quiet.web.2',soundKey='wv.focus.sound.v1'
+   let soundMode='wind',ambNodes=null,ambKind=''
+   try{
+     const savedSound=localStorage.getItem(soundKey)
+     if(savedSound==='wind'||savedSound==='rain'||savedSound==='silent')soundMode=savedSound
+   }catch{}
    const active=()=>s.phase==='running'
    const title=(id,str)=>{if(q(id).textContent!==str)q(id).textContent=str}
+
+   // Serene Web Audio Focus soundscapes (Mountain Wind / Soft Rain / Silent — Gong only)
+   function stopFocusAmbience(immediate=false){
+     if(!ambNodes)return
+     const ref=ambNodes
+     ambNodes=null;ambKind=''
+     try{
+       const c=ref.ctx
+       if(c&&ref.out){
+         ref.out.gain.setTargetAtTime(0.0001,c.currentTime,immediate?0.03:0.22)
+       }
+       setTimeout(()=>{
+         for(const node of ref.stopList){try{node.stop()}catch{}}
+         try{ref.out?.disconnect()}catch{}
+       },immediate?120:900)
+     }catch{}
+   }
+   function syncFocusAmbience(gesture=false){
+     const want=active()&&!document.hidden&&soundMode!=='silent'
+     if(!want){stopFocusAmbience(false);return}
+     if(ambNodes&&ambKind===soundMode){
+       if(ambNodes.ctx&&ambNodes.ctx.state!=='running'&&gesture)ambNodes.ctx.resume().catch(()=>{})
+       return
+     }
+     stopFocusAmbience(true)
+     const c=ensureGongCtx()
+     if(!c)return
+     const startBed=()=>{
+       if(!active()||document.hidden||soundMode==='silent'||ambKind===soundMode)return
+       try{
+         const out=c.createGain()
+         out.__wvChannel='bg'
+         out.gain.setValueAtTime(0.0001,c.currentTime)
+         out.connect(c.destination)
+         const stopList=[]
+         const len=c.sampleRate*5
+         const buf=c.createBuffer(1,len,c.sampleRate)
+         const data=buf.getChannelData(0)
+         let pink=0
+         for(let i=0;i<len;i++){
+           const w=Math.random()*2-1
+           pink=(pink+0.04*w)/1.04
+           data[i]=soundMode==='rain'?pink*2.1+w*0.26:w
+         }
+         if(soundMode==='wind'){
+           for(const [hz,depth,rate,level,off] of [[340,95,0.058,0.048,0],[1120,260,0.092,0.011,2.2]]){
+             const src=c.createBufferSource(),bp=c.createBiquadFilter(),vol=c.createGain(),lfo=c.createOscillator(),sw=c.createGain()
+             src.buffer=buf;src.loop=true
+             bp.type='bandpass';bp.frequency.value=hz;bp.Q.value=0.82
+             vol.gain.value=level
+             lfo.frequency.value=rate;sw.gain.value=depth
+             lfo.connect(sw).connect(bp.frequency)
+             src.connect(bp).connect(vol).connect(out)
+             lfo.start();src.start(0,off)
+             stopList.push(src,lfo)
+           }
+         }else if(soundMode==='rain'){
+           // Warm low-passed steady rain wash + delicate high-mid patter
+           const src1=c.createBufferSource(),lp=c.createBiquadFilter(),g1=c.createGain()
+           src1.buffer=buf;src1.loop=true
+           lp.type='lowpass';lp.frequency.value=1250;lp.Q.value=0.55
+           g1.gain.value=0.055
+           src1.connect(lp).connect(g1).connect(out)
+           src1.start(0,0)
+           const src2=c.createBufferSource(),hp=c.createBiquadFilter(),g2=c.createGain(),lfo=c.createOscillator(),sw=c.createGain()
+           src2.buffer=buf;src2.loop=true
+           hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=0.9
+           g2.gain.value=0.016
+           lfo.frequency.value=0.14;sw.gain.value=380
+           lfo.connect(sw).connect(hp.frequency)
+           src2.connect(hp).connect(g2).connect(out)
+           lfo.start();src2.start(0,1.7)
+           stopList.push(src1,src2,lfo)
+         }
+         out.gain.setTargetAtTime(1,c.currentTime,0.65)
+         ambNodes={ctx:c,out,stopList}
+         ambKind=soundMode
+       }catch{}
+     }
+     if(c.state==='running')startBed()
+     else if(gesture)c.resume().then(startBed).catch(()=>{})
+   }
+   function syncSoundButtons(){
+     d.querySelectorAll('#qSoundBar button').forEach(b=>{
+       const on=b.dataset.sound===soundMode
+       b.classList.toggle('chosen',on)
+       b.setAttribute('aria-pressed',String(on))
+     })
+   }
+   d.querySelectorAll('#qSoundBar button').forEach(b=>{
+     b.onclick=()=>{
+       soundMode=b.dataset.sound||'wind'
+       try{localStorage.setItem(soundKey,soundMode)}catch{}
+       syncSoundButtons()
+       syncFocusAmbience(true)
+     }
+   })
+   d.querySelectorAll('.qIntentChips button').forEach(b=>{
+     b.onclick=()=>{
+       const inp=q('Intent')
+       if(inp){inp.value=b.dataset.intent||'';inp.focus()}
+     }
+   })
+   syncSoundButtons()
 
    // Authentic Northern Chinese Bronze Gong (大锣 / Chau Gong) synthesized locally via Web Audio API
    function ensureGongCtx(){
@@ -190,7 +327,8 @@
      }
      if(op==='start'&&w.phase==='idle'){
        const sec=data.seconds||1500
-       web={phase:'running',id:String(t),seconds:sec,startedAt:t,focusEndTime:t+sec}
+       const intent=typeof data.intention==='string'?data.intention.trim().slice(0,48):''
+       web={phase:'running',id:String(t),seconds:sec,startedAt:t,focusEndTime:t+sec,intention:intent}
      }else if(data.id===w.id){
        if(op==='break'&&w.phase==='running')finish('broken')
        if(op==='ack'&&['complete','broken','cancelled'].includes(w.phase))web={phase:'idle'}
@@ -202,6 +340,7 @@
    function show(){if(!d.open)d.showModal()}
    function paint(){
      if(s.phase==='idle'&&!setupOpen){
+       stopFocusAmbience(false)
        if(d.open)d.close()
        if(!focus.settle().end&&btn.textContent!=='Focus · 25 min')btn.textContent='Focus · 25 min'
        return
@@ -218,6 +357,16 @@
      const out=d.querySelector('output')
      out.hidden=!run
      out.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+     const intentText=(s.intention||'').trim()
+     const intentLine=q('IntentLine')
+     if(intentLine){
+       intentLine.hidden=!run||!intentText
+       if(run&&intentText)intentLine.textContent='Focusing on · '+intentText
+     }
+     const soundBar=q('SoundBar')
+     if(soundBar)soundBar.hidden=!picking&&!(run&&!confirm)
+     syncSoundButtons()
+     syncFocusAmbience(false)
      title('Copy',picking?(ios?'Flip your phone face down or tap Start Focus. Leaving for another app breaks your vow.':'Stay focused until the bell.'):run?(confirm?'Ending early breaks your vow.':ios?'You can lock your phone now. Your timer stays on your Lock Screen.':'Rest until the bell.'):won?"Wukong’s mind is clear.":s.reason||'Your Focus session ended early.')
      q('Picker').hidden=!picking
      const bonus=won&&sec>=1500&&focus.rate()>0
@@ -285,7 +434,9 @@
      try{
        const alerts=ios?await send('permission'):false
        const hero=['awakening','second','third','fourth','monkeyking'][typeof stage==='number'?stage:0]||'awakening'
-       await request('start',{alerts,hero,seconds:+q('Length').value})
+       const intention=(q('Intent')?.value||'').trim().slice(0,48)
+       await request('start',{alerts,hero,seconds:+q('Length').value,intention})
+       syncFocusAmbience(true)
      }catch(err){fail(err)}finally{pending=false}
    }
    q('Leave').onclick=()=>{
@@ -305,7 +456,10 @@
      }
    })
    window.addEventListener('wv:quiet',()=>request('status'))
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden)request('status')})
+   document.addEventListener('visibilitychange',()=>{
+     if(document.hidden)stopFocusAmbience(true)
+     else{request('status');syncFocusAmbience(false)}
+   })
    window.addEventListener('pageshow',()=>request('status'))
    setInterval(()=>{
      if(document.hidden||!active())return

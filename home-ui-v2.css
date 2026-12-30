@@ -429,17 +429,26 @@ body[data-wet] #v2Hero:before{display:none}
   filter:brightness(.58) saturate(.78) hue-rotate(12deg) drop-shadow(0 6px 10px rgba(8,14,22,.5));
 }
 
-/* Spirit Companion on Home Stage (100% Cosmetic UI, Blended Into Scene Lighting) */
+/* Spirit Companion on Home Stage (100% Cosmetic UI, Blended Into Scene Lighting, Tappable) */
 #v2Companion{
   position:absolute;
   left:18.8%;
   bottom:4.2%;
   width:11.6%;
-  z-index:2;
-  pointer-events:none;
+  z-index:4;
+  padding:8px;
+  margin:-8px;
+  pointer-events:auto;
+  cursor:pointer;
+  touch-action:manipulation;
   user-select:none;
   -webkit-user-drag:none;
+  -webkit-tap-highlight-color:transparent;
   transition:opacity .45s ease;
+}
+#v2Companion:focus-visible{
+  outline:2px solid #f4d68c;
+  border-radius:10px;
 }
 #v2CompanionCanvas{
   display:block;
