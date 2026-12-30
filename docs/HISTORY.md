@@ -1322,7 +1322,7 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - The Equipment screen shows every worn piece on small Wukong (worn-gear.js), also a tier he only tries on.
 - In the palace scene the kings hold the golden dragon mail, the phoenix helmet and the boots: art/palace-people2.webp, tools/cut-king-gifts.py.
 
-## v187: gear shows on all five Wukongs (2026-12-30)
+## v188: gear shows on all five Wukongs (2026-12-30)
 - Wanderer, Disciple, Warrior and Monkey King wear each piece on the Equipment screen like small Wukong does since v186, in any mix. Painted in Flow (each form bare and in every set, one pose), cut by tools/build-worn-forms.py.
 - His master's name on the sash, the wolf's claw marks on face and arm come from the save as before. The Disciple stands with his arms down here, so every piece can be seen.
 - The Monkey King on this screen is the new jade and gold one; his fights and portrait still show the old gold one.
