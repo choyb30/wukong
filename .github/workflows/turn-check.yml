@@ -25,7 +25,7 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
           xcodebuild test -project App.xcodeproj -scheme TurnTests -destination "id=$ID" -resultBundlePath /tmp/r.xcresult -derivedDataPath /tmp/dds -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > /tmp/t.txt 2>&1 || bad=1
           grep -E "TURN |error:|Test Case|\*\* TEST" /tmp/t.txt | head -60
-          mkdir -p /tmp/shots; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/shots || true; ls /tmp/shots
+          mkdir -p /tmp/shots; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/shots || true; cd /tmp/shots; python3 -c "import json;[print(a['exportedFileName'],a['suggestedHumanReadableName'].split('_')[0]) for t in json.load(open('manifest.json')) for a in t['attachments']]" | while read f n; do sips -Z 620 -s formatOptions 55 "$f" --out "s-$n.jpg" >/dev/null && echo "SHOT $n $(base64 -i "s-$n.jpg" | tr -d '\n')"; done
           [ -z "$bad" ] || { tail -15 /tmp/t.txt; exit 1; }
       - if: always()
         uses: actions/upload-artifact@v4
