@@ -37,7 +37,10 @@ const player=([way,skill])=>{
   const p=await page(hash,way==='phone'?app:null);await p.locator('#roadTrial .go').tap();await p.evaluate(player,[way,skill])
   let mid=0
   for(;;){await p.waitForTimeout(400);const end=await p.evaluate(()=>!document.querySelector('#roadTrial .go').hidden);if(end)break;if(++mid===22)await shot(p,name+'-middle')}
-  const r=await p.evaluate(()=>({title:document.querySelector('#roadTrial h2').textContent,...SpiritTrials.state}));console.log(name,JSON.stringify(r));await shot(p,name+'-end');await p.close();return r.title
+  const r=await p.evaluate(()=>({title:document.querySelector('#roadTrial h2').textContent,...SpiritTrials.state,sound:TrialSounds.state.counts}));console.log(name,JSON.stringify(r));await shot(p,name+'-end')
+  for(const k of hash==='#cliff'?skill?['step','bell']:['step','stone','thud']:['click','gold','pin','bolt','lid'])assert(r.sound[k]>0,name+': no sound '+k)
+  await p.locator('#roadTrial .go').tap();await p.waitForTimeout(900);if(!r.title.startsWith('Driven'))assert.notEqual(await p.evaluate(()=>TrialSounds.state.audio),'running',name+': the sound goes on after leaving')
+  await p.close();return r.title
  }
  const jobs=[]
  if(!PART||PART==='1')jobs.push(

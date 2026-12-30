@@ -14,9 +14,10 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
  await p.route('**/intro-art/intro.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
  try{
   const state=()=>p.evaluate(()=>({type:navigator.audioSession.type,made:__made.length,awake:__made.filter(c=>c.state==='running').length}))
-  for(const place of ['today','game']){
+  for(const place of ['today','game','cliff']){
    await p.goto(base+'?nosplash&at='+place+'#'+place);await p.waitForFunction(()=>window.PalaceQuests&&window.HomeSounds&&document.readyState==='complete');await p.waitForTimeout(700)
    if(place==='game')await p.evaluate(()=>{db.scenes=['birth','seal'];db.ravine={step:0,done:true};startFight();active=true})
+   if(place==='cliff'){await p.locator('#roadTrial .go').click();await p.waitForFunction(()=>TrialSounds.state.wind)}
    await p.mouse.click(195,420);await p.keyboard.press('c');await p.waitForTimeout(700)
    const before=await state();assert(before.awake>0,place+': sound should be on '+JSON.stringify(before))
    await p.evaluate(()=>__lock(true));await p.waitForTimeout(500)
