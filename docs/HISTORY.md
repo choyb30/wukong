@@ -1316,3 +1316,8 @@ The painted mist wall used to be drawn over everybody, so Wukong and enemies van
 - loadout-test and satchel-test stop at the same line in v182 too.
 
 Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armour of Wukong's five forms, names and clue lines changed to match. art/gear-icons.webp replaces art/loadout.webp.
+
+## v186: gear shows on small Wukong, no early jade, the kings' gifts repainted (2026-12-30)
+- Hayden: small Wukong should not get jade armour that early. T4 keeps its strength and its habits (18 to 42) but looks like, and is called, hardened bronze until he is a Warrior, then turns into jade. Gold shows only on the Monkey King; what the dragon kings give works at once and is worn underneath.
+- The Equipment screen shows every worn piece on small Wukong (worn-gear.js), also a tier he only tries on.
+- In the palace scene the kings hold the golden dragon mail, the phoenix helmet and the boots: art/palace-people2.webp, tools/cut-king-gifts.py.

@@ -11,6 +11,7 @@ const Gear=(()=>{
  const QI=14                   // circlet: Qi for a perfect dodge (8 without it)
  const HEAVY=.75               // pauldrons: wait for the next Heavy ×
  const RISE=1.3                // Phoenix helmet: seconds nothing can hurt him after it saved him
+ const JADE=3,GOLD=4           // the form he must have before jade and golden armour show on him (3 Warrior, 4 Monkey King)
  // =======================
  // Per slot: what the piece does, in numbers for one he owns and in words for one still locked.
  const PERKS={
@@ -23,6 +24,18 @@ const Gear=(()=>{
   shoulders:{3:['Your next Heavy is ready sooner','Your next Heavy is ready sooner']}
  }
  const perk=(slot,tier,open=true)=>{const p=PERKS[slot],t=p&&(p[tier]||tier>3&&p[3]);return t?t[open?0:1]:''}
+ // ---- What it looks like (Hayden, 2026-12-30: no jade armour that early) ----
+ // Strength still comes with habits. Before he is a Warrior a T4 piece is hardened bronze; it turns to jade when he evolves.
+ // What the dragon kings gave him is worn underneath until he is the Monkey King.
+ const FIRM={belt:'Studded'},given=(slot,tier)=>tier===4&&(freeMode||gifts()[slot]===4)&&WukongHabitProgression.GIFTS.includes(slot)
+ const look=(slot,tier)=>slot==='weapon'?tier:Math.min(tier,formStage>=GOLD?4:formStage>=JADE?3:2)
+ function name(slot,tier){
+  const row=WukongHabitProgression.LOADOUT[slot],as=look(slot,tier)
+  if(as===tier||given(slot,tier))return row[tier][0]
+  const plain=row[as][0];return (tier>3?'Master-made ':(FIRM[slot]||'Hardened')+' ')+plain[0].toLowerCase()+plain.slice(1)
+ }
+ const icon=(slot,tier)=>given(slot,tier)?tier:look(slot,tier)
+ const hidden=(slot,tier)=>given(slot,tier)&&look(slot,tier)<tier
  // The staff is his once the pillar is; the armour once the four kings have handed it over. `gearKept` = what a save wore before v184.
  const STAFF=5,ARMOUR=7        // steps of db.palace (palace-quests.js)
  function gifts(){
@@ -59,7 +72,7 @@ const Gear=(()=>{
  // Every blow that lands on him goes through here. Returns the damage that is left.
  function soften(r,damage){
   const t=worn('chest');r.blows=(r.blows||0)+1
-  if(t>2&&r.blows<=MAIL[t-2]){damage=Math.ceil(damage*MAIL[0]);r.callout={text:WukongHabitProgression.LOADOUT.chest[t][0].toUpperCase()+'!',col:'#d8e6ea',t:.8,x:r.x,y:r.y-40}}
+  if(t>2&&r.blows<=MAIL[t-2]){damage=Math.ceil(damage*MAIL[0]);r.callout={text:name('chest',t).toUpperCase()+'!',col:'#d8e6ea',t:.8,x:r.x,y:r.y-40}}
   if(damage>=r.hp&&r.hp>0&&!r.risen&&worn('head')>3){
    r.risen=true;damage=r.hp-1;r.saved=true
    r.callout={text:'PHOENIX CROWN!',col:'#ffda64',t:1.3,x:r.x,y:r.y-40}
@@ -67,6 +80,6 @@ const Gear=(()=>{
   return damage
  }
  const safe=(r,v)=>{const s=r.saved;r.saved=false;return s?RISE:v}
- return {PERKS,perk,gifts,cap,worn,dress,keepOld,tick,pace,dodged,rest,dodgeQi,finish,brew,heavyWait,soften,safe}
+ return {PERKS,perk,look,name,icon,hidden,gifts,cap,worn,dress,keepOld,tick,pace,dodged,rest,dodgeQi,finish,brew,heavyWait,soften,safe}
 })()
 window.Gear=Gear

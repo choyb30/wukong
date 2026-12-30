@@ -1586,8 +1586,8 @@
           const st = WukongHabitProgression.loadoutStats(worn, totalHabits, db.wins || 0, true, undefined, Gear.gifts());
           const wTier = Math.min(worn.weapon ?? 0, WukongHabitProgression.loadoutCap('weapon', totalHabits, db.wins || 0, true, Gear.gifts()));
           const cTier = Math.min(worn.chest ?? 0, WukongHabitProgression.loadoutCap('chest', totalHabits, db.wins || 0, true, Gear.gifts()));
-          const wName = WukongHabitProgression.LOADOUT?.weapon?.[wTier]?.[0] || 'Bare fists';
-          const cName = WukongHabitProgression.LOADOUT?.chest?.[cTier]?.[0] || 'Plain cloth';
+          const wName = Gear.name('weapon',wTier) || 'Bare fists';
+          const cName = Gear.name('chest',cTier) || 'Plain cloth';
           if (byId('v2KitWorn')) byId('v2KitWorn').textContent = `${wName} · ${cName}`;
           if (byId('v2KitAtk')) byId('v2KitAtk').textContent = `+${st.atk} ATK`;
           if (byId('v2KitDef')) byId('v2KitDef').textContent = `+${st.def} DEF`;
