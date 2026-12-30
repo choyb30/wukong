@@ -931,6 +931,18 @@ function pickGift(i){
 function arenaWins(){return freeMode?practice:db.wins}
 // Level 2 in Unlimited mode is the new map 2, the Underworld. The story still has the old one until its quests exist.
 function underLevel(){return freeMode&&!mountainReplay&&practice===1}
+// THE STORY AFTER MAP 1. Map 2 is the Underworld (its place is in db.under). A save that got past Map 1 without the staff
+// goes down to the Dragon Palace first. The old sea map, once level 2, keeps its own checkpoint and stays under More ways to play.
+const underStory=()=>!freeMode&&!mountainReplay&&db.wins===1
+const palaceDone=()=>(db.palace?.step||0)>=PalaceQuests.STEP.done
+function oldSea(){if(gift()?.index===-1)bossGift();else startFight()}
+function playStory(){
+ if(run||!underStory())return startFight()
+ if(palaceDone()){Underworld.preview('story');mountainReplay.own=true;refreshStats();return}
+ WolfCave.goBack()
+ if(db.palace?.step)return
+ PalaceQuests.begin()
+}
 function setFree(value){
  if(mountainReplay)exitMountainReplay()
  freeMode=value
@@ -948,7 +960,7 @@ $('levelPick').value=practice+1
 $('formPick').innerHTML=names.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')
 function adventure(){location.hash='game'}
 function refreshStats(inBag=false){
- formStage=freeMode?Number($('formPick').value):stage
+ formStage=freeMode&&!mountainReplay?.own?Number($('formPick').value):stage   // own = the story, played inside a replay
  $('sandbox').hidden=!freeMode||!!mountainReplay
  const n=Object.values(db.days).reduce((a,d)=>a+d.done.length,0)
  const old=stats
@@ -1087,15 +1099,16 @@ function dropTouches(){
  for(const id of [combatTouch?.id,combatTouch?.second?.id,travelTouch?.id,drag?.id])if(id!=null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)
  combatTouch=travelTouch=drag=null;keys.clear()
 }
-function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1){bossGift();return}if(run?.blessing){blessings();return}
+function menu(){$('arenaTitle').textContent=locationName();deck();if(!run&&gift()?.index===-1&&!underStory()){bossGift();return}if(run?.blessing){blessings();return}
  paint()
  panel.innerHTML=(run?'':'<div id=idleSpace></div>')+(run?'<small>LEVEL '+(arenaWins()+1)+'　 ·　 '+(freeMode?(run.challenge?'CHALLENGE':'PRACTICE'):many(stats.n,'HABIT','HABITS'))+'</small><h2>'+(mountainReplay?'Quest replay · Paused':'Battle paused')+'</h2><small>'+chapter()[2]+'</small>':
   // The place name is already the page heading, so the card only names the next goal.
-  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*10)/10)+' attack</p><button class=gold onclick="startFight()">'+(run?'Resume':freeMode?(underLevel()?'Walk the Underworld':'Unlimited practice · camp fights'):db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);startFight()">Story · Save progress</button>'+(underLevel()?'':'<button onclick="startFight(true)">Challenge · limited HP</button>'):'')+(!run&&underLevel()?'<p>Nothing saved here':'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory'))+'</p>'
+  '<h2>'+chapter()[2]+'</h2>')+'<p>'+(run?'':'Level '+(arenaWins()+1)+'　 ')+'♥ '+stats.hp+' max HP　 ✦ '+(Math.round(stats.atk*(run?.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*10)/10)+' attack</p><button class=gold onclick="playStory()">'+(run?'Resume':freeMode?(underLevel()?'Walk the Underworld':'Unlimited practice · camp fights'):db.checkpoint?'Continue story':'Start story')+'</button>'+(freeMode&&!run?'<button onclick="setFree(false);playStory()">Story · Save progress</button>'+(underLevel()?'':'<button onclick="startFight(true)">Challenge · limited HP</button>'):'')+(!run&&underLevel()?'<p>Nothing saved here':'<p>10 stages · '+(freeMode?'Story saves XP · Practice does not':'25 XP on victory'))+'</p>'
  if(run?.combat&&!run.travel&&!freeMode)satchel.battlePanel(run);if(run&&!run.travel)panel.insertAdjacentHTML('beforeend','<button id=abandon onclick="retreatFight()">'+(run.fighter?.locked?'Retreat (Reset camp)':'Retreat')+'</button>')
  if(!run&&!mountainReplay){
   Fighter.offerSwitch();if(freeMode||db.wins>0||db.checkpoint){
    panel.insertAdjacentHTML('beforeend','<button onclick="startMountainReplay(false,true)">Play Flower-Fruit quests</button><p>Quest replay · Unlimited HP · No story progress saved</p>')
+   if(underStory())panel.insertAdjacentHTML('beforeend','<button onclick="oldSea()">The old sea map</button>')
    if(freeMode&&!underLevel())panel.insertAdjacentHTML('beforeend','<button onclick="location.hash=\'underworld-story\'">Walk the Underworld</button><p>Map 2 so far · Its first two quests</p>')
   }else panel.insertAdjacentHTML('beforeend','<p>Demons have camped on your mountain. Drive them out of all four camps.</p>')
  }
@@ -8540,9 +8553,11 @@ function brewNote(r){
  if(r.ravine||!brewsUsed(r))return ''
  return '<p>Brews left: '+brewsLeft(r)+' of '+brewCap(r)+'. Keep a habit or '+(shrineRises(r)?'clear a camp to refill them. Beating a patrol gives one back.':'win a fight to refill them.')+'</p>'
 }
+// The Jade Lion's hall, Mount Lingtai and the Dragon Palace: no instant retry with full health, as on the rest of the first map.
+const bossPlace=r=>!!r.hall||r.subzone==='lingtai'||r.subzone==='palace'
 function showDefeatCard(r){
  if(!r)return
- const rises=shrineRises(r),sub=rises?'Your spirit wakes at '+nearestShrine(r).name:'Your spirit returns to the mountain shrine'
+ const rises=shrineRises(r),sub=rises?'Your spirit wakes at '+nearestShrine(r).name:bossPlace(r)?'Your spirit wakes close by':'Your spirit returns to the mountain shrine'
  // On the first map there is no instant retry: he walks back from the shrine.
  const retryLbl=(r.roam?.pack?.pvCamp||r.fighter||r.gorgeBattle)?'Retry Camp':'Retry Trial'
  panel.innerHTML='<div class="defeatOverlay" role="dialog" aria-label="Defeated">'+
@@ -8557,7 +8572,7 @@ function showDefeatCard(r){
    '<button type="button" class="defeatBtn primary" onclick="defeatRestAtShrine()">'+
     '<span>Rest at Shrine</span>'+
    '</button>'+
-   (rises?'':'<button type="button" class="defeatBtn secondary" onclick="defeatRetryCamp()"><span>'+retryLbl+'</span></button>')+
+   (rises||bossPlace(r)?'':'<button type="button" class="defeatBtn secondary" onclick="defeatRetryCamp()"><span>'+retryLbl+'</span></button>')+
   '</div>'+
  '</div>'
  if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
@@ -8597,7 +8612,7 @@ window.defeatRestAtShrine=function defeatRestAtShrine(){
  }
  if(wasRoam){
   roamDone(r,false)
-  r.hp=stats.hp;r.message='Rested at the mountain shrine';r.notice=(r.time||0)+3
+  r.hp=stats.hp;r.message=bossPlace(r)?'Rested · Go back in when you are ready':'Rested at the mountain shrine';r.notice=(r.time||0)+3
   active=true;deck();paint();return
  }
  r.hp=stats.hp;finish(false)

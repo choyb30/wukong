@@ -12,6 +12,11 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v182: the end of Map 1 leads the right way (2026-12-30)
+- After Havoc, "Go on to the next map" skipped quests 11 to 13 and the staff. The card now offers the wolf or the Dragon Palace; the next map button only shows once the palace is done (`palaceDone`).
+- Map 2 of the story is the Underworld (`playStory`, `underStory` in app.js). A save that skipped the palace is led back to it. The old sea map and its checkpoint stay under More ways to play (`oldSea`).
+- No Retry Trial in the Jade Lion's hall, on Mount Lingtai and in the Dragon Palace (`bossPlace`): it put the lion on top of Wukong and started the others in phase 2. Rest at Shrine stays. Test: tools/map1-end-test.js.
+
 ## v180: less lag, mostly for iPhone Safari (2026-12-29)
 Hayden: "see if you can improve fps and overall flow of the app so there's no lag", "mostly on the website the app is fine", "like the iphone safari". Measured on a cloud computer without a graphics card, never on Hayden's iPhone.
 - sw.js: each release downloaded all 57.2 MB again while playing; now 2.6 MB in the test (code only, plus changed pictures).

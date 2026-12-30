@@ -52,7 +52,7 @@ const WolfCave=(()=>{
  const here=r=>!!(M&&r?.land?.id===0&&r.land.wild&&r.land.route&&!r.ravine&&!r.subzone&&!r.hall&&!r.fighter)
  const quest=r=>here(r)&&r.collected.includes(190)
  const beaten=r=>quest(r)&&r.collected.includes(191)
- // He also comes along to the next map, the Dragon Palace. Further maps: add their numbers here.
+ // He also comes along to the Dragon Palace and the old sea map. Further maps: add their numbers here.
  const friend=r=>beaten(r)||!!db.wolf?.won&&ALONG.includes(r?.land?.id)&&!r.subzone&&!r.hall&&!r.ravine||r?.subzone==='palace'&&!r.room&&!!db.wolf?.won
  const home=()=>!!mountainReplay?.home
  const hole=(u,v)=>{const a=Math.atan2(v,u);return a>HOLE[0]&&a<HOLE[1]&&!!run&&quest(run)}
@@ -141,10 +141,10 @@ const WolfCave=(()=>{
  }
  function afterCard(r){
   active=false;keys.clear();drag=null;deck();paint()
-  panel.innerHTML='<small>THE ICE CAVE · COMPLETE</small><h2>He walks with you now</h2><p>The Frost Wolf King follows you now, here and on the next map. He doesn’t like you yet. Every day you keep all your vows, he trusts you a little more, and a missed day never takes it back.</p><button class="gold" onclick="WolfCave.stay()">Walk the mountain with him</button>'+(home()?'':'<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
+  panel.innerHTML='<small>THE ICE CAVE · COMPLETE</small><h2>He walks with you now</h2><p>The Frost Wolf King follows you now, here and down to the Dragon Palace. He doesn’t like you yet. Every day you keep all your vows, he trusts you a little more, and a missed day never takes it back.</p><button class="gold" onclick="WolfCave.stay()">Walk the mountain with him</button>'+(home()||!palaceDone()?'':'<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
  }
  function stay(){panel.innerHTML='';startFight();if(run){run.message='Take the wolf home to the monkey village';run.notice=run.time+4}}
- function moveOn(){const r=run;if(!r)return;panel.innerHTML='';if(r.den)leave(r);r.goOn=true;r.wave=stages;finish(true)}
+ function moveOn(){const r=run;if(!r)return;panel.innerHTML='';if(r.den)leave(r);r.goOn=true;r.wave=stages;finish(true);if(underStory()&&palaceDone())playStory()}
  // ---- After Havoc: the offer. Beating Havoc is saved first, so closing the game here loses nothing. ----
  const finishWas=finish
  finish=function(win){
@@ -154,7 +154,7 @@ const WolfCave=(()=>{
   r.land.nodes[9].pack=[];r.combat=null
   Object.assign(r,{travel:{},stone:0,animal:null,haste:0,bubble:0,punch:null,walk:0,swing:0,flare:null,pop:null,bursts:[],bound:0,hurt:0,hazards:[],foes:[],fallen:null,cam:null,hp:stats.hp});r.buff.fill(0)
   saveQuest(r);active=false;drag=null;keys.clear();deck();paint()
-  panel.innerHTML='<small>ONE LAST QUEST · BONUS</small><h2>The broken chain</h2><p>“My king, look at the back fence. Something tore its way out while you fought. Havoc kept a wolf on that chain, a king from the ice caves. Now nobody holds him.”</p><button class="gold" onclick="WolfCave.accept()">Follow the tracks</button><button onclick="WolfCave.moveOn()">Go on to the next map</button><p>You can come back for this later.</p>'
+  panel.innerHTML='<small>A NEW TRAIL · BONUS QUEST</small><h2>The broken chain</h2><p>“My king, look at the back fence. Something tore its way out while you fought. Havoc kept a wolf on that chain, a king from the ice caves. Now nobody holds him.”</p><button class="gold" onclick="WolfCave.accept()">Follow the tracks</button><button onclick="PalaceQuests.begin()">Go to the Dragon Palace first</button><p>The wolf can wait. You can come back for him later.</p>'
  }
  // A shrine by the mouth, so a lost fight doesn't mean the whole track again.
  function shrine(r){const l=r.land.campShrines||(r.land.campShrines=[]);if(!l.some(s=>s.den))l.push({x:M.x+SHRINE[0],y:M.y+SHRINE[1],name:'the Ice Cave Shrine',den:true})}
@@ -162,7 +162,7 @@ const WolfCave=(()=>{
  // ---- Back to the mountain, for saves that are already past it. Nothing of the story save changes, only the wolf's. ----
  function goBack(again=false){
   if(run||mountainReplay)return
-  mountainReplay={freeMode,practice,practiceGift,camps:false,home:true};practice=0;practiceGift=null;freeMode=true
+  mountainReplay={freeMode,practice,practiceGift,camps:false,home:true,own:!freeMode};practice=0;practiceGift=null;freeMode=true
   refreshStats();startFight(true)
   const r=run;r.wave=9;r.collected=[...new Set([...Array(10).keys(),10,11,12,20,30,31,32,45,...Array.from({length:10},(_,i)=>100+i),...Array.from({length:21},(_,i)=>110+i),83,84,85,86,87,88,89,90,180,181,182,190,...(db.wolf?.won?[191,192]:[])])]
   for(const n of r.land.nodes)n.pack=[]
@@ -179,7 +179,7 @@ const WolfCave=(()=>{
   if(home())for(const b of panel.querySelectorAll('button'))if(/exitMountainReplay/.test(b.getAttribute('onclick')||''))b.textContent='Leave the mountain'
   if(home()){const h=panel.querySelector('h2');if(h)h.textContent='Flower-Fruit Mountain · Paused'
    for(const q of panel.querySelectorAll('p,small'))if(/Story saves XP|LEVEL|Rescue the troop|Quest replay/i.test(q.textContent)&&!q.querySelector('button'))q.textContent=/XP/.test(q.textContent)?'Your story save stays as it is. Only the wolf’s trust is kept.':''}
-  else if(run.travel)panel.insertAdjacentHTML('beforeend','<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
+  else if(run.travel&&palaceDone())panel.insertAdjacentHTML('beforeend','<button onclick="WolfCave.moveOn()">Go on to the next map</button>')
   if(db.wolf?.won)trustLine()
  }
  function trustLine(){const t=TRUST[step()];panel.insertAdjacentHTML('beforeend','<p>Frost Wolf King · '+STEPS[step()-1]+(t?' · '+Math.min(db.wolf.trust,t)+' of '+t+' full days to the next step':'')+'</p>')}
