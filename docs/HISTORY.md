@@ -1348,6 +1348,6 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Balance numbers were picked with simulated players that react .25 to .4 s late: too much steering made a heavy hand overshoot and fall. Never felt on a real phone by Claude.
 - The path is Hayden's own drawing, cropped to the upright strip a phone shows and otherwise untouched; it replaced an AI painting before release. The walk follows the bend of the path at an even pace, so most of it is over the drop.
 
-## v194: sound from the moment the app opens (2026-12-30)
+## v195: sound from the moment the app opens (2026-12-30)
 - Hayden: "when I open the app there won't be any noise until I tick off a vow". Not from v191 (same without sound-rest.js). The wind on Home always waited for a touch, also in the app, and at about -51 dB was too faint to hear, so the vow bell was the first thing heard.
 - The app starts the wind as it opens; Safari only allows it from the first touch. Wind 2.6 times louder (`WIND`), about -44 dB. A touch also restarts a channel that says it runs but stands still. Never heard on a real iPhone by Claude.
