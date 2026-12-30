@@ -1326,3 +1326,7 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Wanderer, Disciple, Warrior and Monkey King wear each piece on the Equipment screen like small Wukong does since v186, in any mix. Painted in Flow (each form bare and in every set, one pose), cut by tools/build-worn-forms.py.
 - His master's name on the sash, the wolf's claw marks on face and arm come from the save as before. The Disciple stands with his arms down here, so every piece can be seen.
 - The Monkey King on this screen is the new jade and gold one; his fights and portrait still show the old gold one.
+
+## v189: the Game tab shows Wukong in the gear he has on (2026-12-30)
+- He stands on the stone in his exact mix of pieces, breathing, tail and wheat swaying (`WornGear.stand`). Drawn once each time the screen opens (about 12 ms here), then only moved by the browser.
+- The films on the Home tab stay: a film can't show a chosen mix.
