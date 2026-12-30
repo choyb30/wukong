@@ -510,6 +510,8 @@
       <option value="Fog">Fog</option>
       <option value="Snow">Snow</option>
       <option value="Windy">Heavy wind</option>
+      <option value="Heatwave">Heatwave</option>
+      <option value="Freezing">Freezing cold</option>
     </select>
     <div class="v2-w-foot">
       <button type="button" id="v2WeatherForget">Clear place</button>
@@ -781,7 +783,7 @@
       const slot = document.body.dataset.timeslot || 'arvo';
       const perfect = document.body.dataset.perfectDay === '1';
       return {
-        fireflies: light === 'night',
+        fireflies: light === 'night' && !document.body.dataset.cold,
         motes: !mode && (light === 'sunrise' || slot === 'morning'),
         petals: perfect
       };
@@ -994,7 +996,10 @@
     function redraw() {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       const windy = sample.value === 'Windy';   // a preview: the clear picture with the sound of heavy wind
-      mode = windy ? 'Clear' : sample.value || area?.kind || '';
+      const degrees = { Heatwave: 40, Freezing: 2 }[sample.value];   // previews: the clear picture at this temperature, see home-temps.js
+      mode = windy || degrees ? 'Clear' : sample.value || area?.kind || '';
+      const temp = String(degrees ? degrees : sample.value ? '' : area?.temp ?? '');
+      if ((document.body.dataset.temp || '') !== temp) document.body.dataset.temp = temp;
       const blow = windy ? 'heavy' : sample.value ? '' : area?.wind || '';
       if ((document.body.dataset.wind || '') !== blow) document.body.dataset.wind = blow;   // only heard, see home-weather.js
       document.body.toggleAttribute('data-wet', !!mode && mode !== 'Clear');
@@ -1032,13 +1037,13 @@
       } finally { clearTimeout(timeout); }
     }
     function status() {
-      msg.textContent = area ? area.name + ' \u00b7 ' + (area.kind || 'Waiting for weather') : 'Choose a city or preview weather below.';
+      msg.textContent = area ? area.name + ' \u00b7 ' + (!sample.value && /heat|cold/.test(window.HomeTemps?.now) && Number.isFinite(area.temp) ? (HomeTemps.now === 'heat' ? 'Heatwave' : 'Freezing cold') + ', ' + area.temp + '\u00b0' : area.kind || 'Waiting for weather') : 'Choose a city or preview weather below.';
     }
     async function refresh() {
       if (!area || busy || document.hidden || Date.now() - area.time < 1800000) return;
       const a = area; busy = true; msg.textContent = 'Checking ' + a.name + '\u2026';
       try {
-        const data = await getJson('https://api.open-meteo.com/v1/forecast?latitude=' + a.lat + '&longitude=' + a.lon + '&current=weather_code,wind_speed_10m,wind_gusts_10m');
+        const data = await getJson('https://api.open-meteo.com/v1/forecast?latitude=' + a.lat + '&longitude=' + a.lon + '&current=weather_code,wind_speed_10m,wind_gusts_10m,temperature_2m');
         if (a !== area) return;
         const k = data.current.weather_code;
         if (!Number.isFinite(k)) throw Error();
@@ -1046,8 +1051,9 @@
         // Wind in km/h. HEAVY: branches sway and it is hard to miss. FRESH: small trees move.
         const speed = data.current.wind_speed_10m || 0, gusts = data.current.wind_gusts_10m || 0;
         a.wind = speed >= 38 || gusts >= 60 ? 'heavy' : speed >= 22 || gusts >= 42 ? 'fresh' : '';
+        a.temp = Number.isFinite(data.current.temperature_2m) ? Math.round(data.current.temperature_2m) : '';   // Celsius, see home-temps.js
         a.time = Date.now();
-        saveArea(); status(); redraw();
+        saveArea(); redraw(); status();
       } catch {
         if (a === area) { status(); msg.textContent += a.kind ? ' \u00b7 Last saved weather' : ' \u00b7 Weather unavailable.'; }
       } finally { if (a === area) busy = false; }
@@ -1150,8 +1156,10 @@
 
     // Living Wukong 1 (Awakening & Wanderer)
     const LIVING = {
-      0: { sleep: 'art/home-ui/living-sleep.mp4', staff: 'art/home-ui/living-staff.mp4', yawn: 'art/home-ui/living-yawn.mp4' },
-      1: { sleep: 'art/home-ui/wanderer-living-sleep.mp4', staff: 'art/home-ui/wanderer-living-staff.mp4', yawn: 'art/home-ui/wanderer-living-yawn.mp4' }
+      0: { sleep: 'art/home-ui/living-sleep.mp4', staff: 'art/home-ui/living-staff.mp4', yawn: 'art/home-ui/living-yawn.mp4',
+           heat: 'art/home-ui/awakening-heat.mp4', heatSleep: 'art/home-ui/awakening-heat-sleep.mp4', cold: 'art/home-ui/awakening-cold.mp4', coldSleep: 'art/home-ui/awakening-cold-sleep.mp4' },
+      1: { sleep: 'art/home-ui/wanderer-living-sleep.mp4', staff: 'art/home-ui/wanderer-living-staff.mp4', yawn: 'art/home-ui/wanderer-living-yawn.mp4',
+           heat: 'art/home-ui/wanderer-heat.mp4', heatSleep: 'art/home-ui/wanderer-heat-sleep.mp4', cold: 'art/home-ui/wanderer-cold.mp4', coldSleep: 'art/home-ui/wanderer-cold-sleep.mp4' }
     };
     const livingFor = evo => LIVING[evo] || null;
     const isAnyLivingSrc = src => !!src && Object.values(LIVING).some(m => Object.values(m).includes(src));
@@ -1167,6 +1175,8 @@
     function livingSource(evo){
       const liv = livingFor(evo);
       if (!liv) return '';
+      const asleep = window.HomeTemps?.now + 'Sleep';   // sweating or freezing in his sleep
+      if (nightNow() && liv[asleep] && !failedLiving.has(liv[asleep])) return liv[asleep];
       if (nightNow() && !failedLiving.has(liv.sleep)) return liv.sleep;
       if (!nightNow() && action && healthDay===new Date().toDateString() && !failedLiving.has(liv[action])) return liv[action];
       return '';
@@ -1214,6 +1224,8 @@
         const special=livingSource(evoIndex);
         if (special) return special;
         if (currentBand === 'tight') return entry.tight;
+        const outside = !inRelief && livingFor(evoIndex)?.[window.HomeTemps?.now];   // sweating or freezing, see home-temps.js
+        if (outside && !failedLiving.has(outside)) return outside;
         if (currentBand === 'snug') return entry.snug;
         if (currentBand === 'easing' || inRelief) return entry.easing;
       }
@@ -1402,6 +1414,8 @@
         }
       } else if (wm === 'Fog') { tr *= 0.90; tg *= 0.92; tb *= 0.94; fog = 0.28; }
       else if (wm === 'Snow') { tr *= 0.92; tg *= 0.96; tb = Math.min(1.06, tb * 1.04); }
+      if (document.body.dataset.heat) { tr *= 1.06; tg *= 0.97; tb *= 0.84; }
+      else if (document.body.dataset.cold && wm !== 'Snow') { tr *= 0.93; tg *= 0.98; tb *= 1.05; }
       gl.uniform3f(uniforms.uTint, tr, tg, tb);
       gl.uniform1f(uniforms.uFog, fog);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

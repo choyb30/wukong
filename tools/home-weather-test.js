@@ -23,16 +23,16 @@ const db=p=>p.evaluate(()=>{const c=window.__wvUiAudioCtx;if(!c||c.state!=='runn
 const pick=(p,v)=>p.evaluate(v=>{const s=document.getElementById('v2WeatherSample');s.value=v;s.onchange()},v)
 const state=p=>p.evaluate(()=>HomeWeather.state)
 const names=s=>Object.entries(s.playing).filter(([,v])=>v>0).map(([k])=>k).sort().join()
-const SOUND={Clear:'birds,stream',Cloudy:'birds,stream,wind',Fog:'birds,stream',Rain:'rain',Thunderstorm:'rain,wind',Snow:'hush',Windy:'birds,stream,wind'}
+const SOUND={Clear:'birds,stream',Cloudy:'birds,stream,wind',Fog:'birds,stream',Rain:'rain',Thunderstorm:'rain,wind',Snow:'hush',Windy:'birds,stream,wind',Heatwave:'birds,cicadas,stream',Freezing:'birds,hush,stream'}
 const jobs=[],ONLY=process.env.ONLY   // ONLY=Rain runs one part
 const job=(name,o,f)=>(!ONLY||name.includes(ONLY))&&jobs.push(async b=>{const p=await open(b,o);await f(p);assert.deepEqual(p.errors,[],name);console.log('ok '+name);await p.context().close()})
-for(const [w,want] of Object.entries({...SOUND,Night:'crickets,stream'}))job(w,{light:w==='Night'?'night':'day'},async p=>{
- if(w!=='Night')await pick(p,w)
+for(const [w,want] of Object.entries({...SOUND,Night:'crickets,stream','Heatwave night':'cicadas,crickets,stream'}))job(w,{light:/night/i.test(w)?'night':'day'},async p=>{
+ if(w!=='Night')await pick(p,w.split(' ')[0])
  await p.waitForTimeout(5000);const s=await state(p);assert.equal(names(s),want,w)
  let top=-120,sum=0;for(let i=0;i<8;i++){const v=await db(p);top=Math.max(top,v);sum+=v/8;await p.waitForTimeout(350)}
  console.log('   '+w,'mean',sum.toFixed(1),'top',top.toFixed(1),'dB');assert(top<-24,w+' too loud '+top);assert(sum>-52,w+' silent '+sum)
  if(REC){
-  const secs=w==='Thunderstorm'?26:14
+  const secs=w==='Thunderstorm'?26:w==='Heatwave'||w==='Freezing'?20:14
   const data=await p.evaluate(async secs=>{
    while(performance.now()/1000%11>.05||performance.now()/1000%11<0)await new Promise(r=>setTimeout(r,15))   // the picture is filmed from the same moment
    const m=new MediaRecorder(__wvUiAudioCtx.tape.stream,{audioBitsPerSecond:192000}),parts=[];m.ondataavailable=e=>parts.push(e.data);m.start();await new Promise(r=>setTimeout(r,secs*1000));await new Promise(r=>{m.onstop=r;m.stop()})
@@ -45,6 +45,18 @@ job('real weather and wind',{saved:{name:'Test',lat:'1.00',lon:'2.00',kind:'Clea
   p.sky=sky;await p.evaluate(()=>{const a=JSON.parse(localStorage.wukong_home_ui_v2_weather);a.time=0;localStorage.wukong_home_ui_v2_weather=JSON.stringify(a)});await p.reload();await p.waitForFunction(()=>window.PalaceQuests&&document.readyState==='complete');await p.evaluate(()=>window.dispatchEvent(new Event('online')));await p.waitForTimeout(1500)
   assert.deepEqual(await p.evaluate(()=>[document.body.dataset.weather,document.body.dataset.wind||'']),[weather,wind])
  }
+})
+// [weather code, degrees, light, hour] -> what it is called and which film of small Wukong plays. Hot rain is just rain; after dark 28 degrees are enough.
+job('films from the real temperature',{saved:{name:'Test',lat:'1.00',lon:'2.00',kind:'Clear',time:0}},async p=>{
+ let films=[];p.on('request',r=>{const m=r.url().match(/home-ui\/([a-z-]+)\.mp4/);if(m)films.push(m[1])})
+ for(const [code,temp,light,hour,want,film] of [[0,34,'day',13,'',''],[0,36,'day',13,'heat','awakening-heat'],[63,38,'day',13,'',''],[0,29,'night',23,'heat','awakening-heat-sleep'],[0,27,'night',23,'','living-sleep'],[0,9,'day',13,'',''],[2,8,'day',13,'cold','awakening-cold'],[0,-3,'night',23,'cold','awakening-cold-sleep'],[73,'','day',13,'cold','awakening-cold']]){
+  p.sky={weather_code:code,temperature_2m:temp===''?undefined:temp};await p.evaluate(()=>{const a=JSON.parse(localStorage.wukong_home_ui_v2_weather);a.time=0;localStorage.wukong_home_ui_v2_weather=JSON.stringify(a)})
+  await p.addInitScript(([l,h])=>{localStorage.setItem('wukong_home_ui_v2_prefs',JSON.stringify({light:l}));Date.prototype.getHours=()=>h},[light,hour]);await p.reload();await p.waitForFunction(()=>window.PalaceQuests&&window.HomeTemps&&document.readyState==='complete');await p.evaluate(()=>window.dispatchEvent(new Event('online')));await p.waitForTimeout(2600)
+  const name=`${code} at ${temp}, ${light}`;assert.equal(await p.evaluate(()=>HomeTemps.now),want,name);assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('v2HeatSun')).display),want==='heat'&&light==='day'?'block':'none',name+' sun')
+  if(film)assert.equal(films.at(-1),film,name);else assert(!/heat|cold/.test(films.at(-1)),name+' '+films.at(-1))
+  if(want&&temp!=='')assert.match(await p.evaluate(()=>document.getElementById('v2Weather').textContent),want==='heat'?/Heatwave, \d+/:/Freezing cold, -?\d+/)
+ }
+ await pick(p,'Rain');await p.waitForTimeout(1500);assert.equal(await p.evaluate(()=>HomeTemps.now),'','gone with the rain');assert(!/heat|cold/.test(films.at(-1)),'the usual film is back')
 })
 job('soft change, game, lock',{},async p=>{
  await pick(p,'Clear');await p.waitForTimeout(3500);await pick(p,'Rain');await p.waitForTimeout(900);let s=await state(p);assert('birds' in s.playing&&s.playing.rain>0,'both sound during the change')

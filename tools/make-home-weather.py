@@ -51,6 +51,22 @@ c = swell(shape(tile(lo, T), lambda f: high(f, 90) * low(f, 900, 1)), (1, 4), .4
 w = unit(a) + .8 * unit(b) + .7 * unit(c)
 w = loop(w, 2)   # and the end of the tiles melts into the beginning
 save('wind', w)
+# cicadas: made here, there was no free recording. Many small singers far away on both sides. Each one is a train of short clicks that
+# ring at its own pitch, and swells and fades in its own slow phrases. Soft highs, so it is a summer haze and not a whistle.
+def cicadas(T=32, seed=5):
+    r = np.random.default_rng(seed); n = int(T * RATE); t = np.arange(n) / RATE; out = np.zeros((2, n)); whole = lambda f: round(f * T) / T   # whole waves: the loop has no seam
+    for i in range(11):
+        pitch = r.uniform(3300, 4700); rate = whole(r.uniform(95, 190)); drift = .02 * np.sin(2 * np.pi * whole(r.uniform(.05, .3)) * t + r.random() * 6.3)
+        f = np.maximum(np.fft.rfftfreq(n, 1 / RATE), 1); hiss = np.fft.irfft(np.fft.rfft(r.standard_normal(n)) * np.exp(-((f - pitch) / r.uniform(110, 230)) ** 2), n); hiss /= hiss.std()
+        beat = np.clip(np.sin(2 * np.pi * rate * t + 60 * drift), 0, 1) ** 1.5
+        words = .5 + .5 * np.sin(2 * np.pi * whole(r.uniform(3.5, 7)) * t + r.random() * 6.3)   # tsch-tsch-tsch
+        phrase = np.clip(.45 + .8 * np.sin(2 * np.pi * r.integers(2, 6) / T * t + r.random() * 6.3), 0, 1) ** 1.4
+        near = r.uniform(.25, 1); side = r.uniform(.1, .9); v = hiss * (.15 + .85 * beat) * (words if i % 3 else 1) * phrase * near
+        out += np.array([np.sqrt(1 - side) * v, np.sqrt(side) * v])
+    # air between: the sound comes back from the trees, a little later and duller
+    for d, g in ((.031, .3), (.057, .24), (.093, .18), (.149, .12), (.23, .08)): out += g * np.roll(out[::-1], int(d * RATE), 1)
+    return shape(out, lambda f: high(f, 1800, 2) * low(f, 4300, 2))
+save('cicadas', cicadas())
 # thunder: far away and round, it swells instead of cracking
 parts = []
 for start, dull, slow in ((10.1, 800, 1), (18.7, 600, 1.22)):   # the recording repeats itself, so the second one is played slower and deeper
