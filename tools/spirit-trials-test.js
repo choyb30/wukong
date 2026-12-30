@@ -15,11 +15,11 @@ const player=([way,skill])=>{
  const seen=[];let v=0,l=0;window.phone??=0
  window.playing=setInterval(()=>{
   const s=SpiritTrials.state;if(!s||document.querySelector('#roadTrial .tr-pad').hidden||/^Hold your/.test(document.querySelector('#roadTrial p').textContent))return
-  seen.push(s);if(seen.length>5)seen.shift();const o=seen[0];let want   // about .25 s late
-  if(o.lean!==undefined){v=(o.lean-l)/.05;l=o.lean;want=-(o.lean*.9+v*.45)*skill}else want=o.gold/80*.75+(way==='touch'?(o.gold-o.turn)/40:0)
+  seen.push(s);if(seen.length>4)seen.shift();const o=seen[0];let want   // about .2 s late: a good player, since v196 a slow one loses
+  if(o.lean!==undefined){v=(o.lean-l)/.05;l=o.lean;want=-(o.lean*.9+v*.45+(o.wind||0)*.3)*skill}else want=o.gold/80*.75+(way==='touch'?(o.gold-o.turn)/40:0)
   want=Math.max(-.9,Math.min(.9,want))
-  if(way==='phone')phone+=Math.max(-.12,Math.min(.12,want-phone))
-  else if(way==='site'){phone+=Math.max(-.12,Math.min(.12,want-phone));dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:40,gamma:5+phone*16/Math.cos(40*Math.PI/180),alpha:0}))}
+  if(way==='phone')phone+=Math.max(-.2,Math.min(.2,want-phone))
+  else if(way==='site'){phone+=Math.max(-.2,Math.min(.2,want-phone));dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:40,gamma:5+phone*16/Math.cos(40*Math.PI/180),alpha:0}))}
   else{const k=o.lean!==undefined?want:(o.gold-o.turn)/12,press=Math.abs(k)>.25?Math.sign(k):0
    for(const p of document.querySelectorAll('#roadTrial .tr-pad')){const on=Number(p.dataset.way)===press;if(on!==!!p.down){p.down=on;p.dispatchEvent(new PointerEvent(on?'pointerdown':'pointerup',{pointerId:99}))}}}
  },50)
@@ -34,13 +34,16 @@ const player=([way,skill])=>{
  }
  const shot=async(p,name)=>{if(SHOTS)await p.screenshot({path:SHOTS+'/'+name+'.png'})}
  async function play(name,hash,way,skill=1){
-  const p=await page(hash,way==='phone'?app:null);await p.locator('#roadTrial .go').tap();await p.evaluate(player,[way,skill])
+  const p=await page(hash,way==='phone'?app:null);await p.evaluate(player,[way,skill])
+  for(let go=1;;go++){   // it is hard on purpose, so a good player gets a few goes
+  await p.locator('#roadTrial .go').tap()
   let mid=0
   for(;;){await p.waitForTimeout(400);const end=await p.evaluate(()=>!document.querySelector('#roadTrial .go').hidden);if(end)break;if(++mid===22)await shot(p,name+'-middle')}
   const r=await p.evaluate(()=>({title:document.querySelector('#roadTrial h2').textContent,...SpiritTrials.state,sound:TrialSounds.state.counts}));console.log(name,JSON.stringify(r));await shot(p,name+'-end')
+  if(skill&&go<6&&/^(Driven|The seals)/.test(r.title))continue
   for(const k of hash==='#cliff'?skill?['step','bell']:['step','stone','thud']:['click','gold','pin','bolt','lid'])assert(r.sound[k]>0,name+': no sound '+k)
-  await p.locator('#roadTrial .go').tap();await p.waitForTimeout(900);if(!r.title.startsWith('Driven'))assert.notEqual(await p.evaluate(()=>TrialSounds.state.audio),'running',name+': the sound goes on after leaving')
-  await p.close();return r.title
+  await p.locator('#roadTrial '+(skill?'.go':'.tr-quiet')).tap();await p.waitForTimeout(900);assert.notEqual(await p.evaluate(()=>TrialSounds.state.audio),'running',name+': the sound goes on after leaving')
+  await p.close();return r.title}
  }
  const jobs=[]
  if(!PART||PART==='1')jobs.push(
@@ -57,15 +60,16 @@ const player=([way,skill])=>{
    road:{cursor:9000,next:9500,last:7000,omen:0,fortune:0,flags:[{id:3,kind:3,at:7000}],serial:3,cleared:1,counts:[0,1,1,0,0],history:[]}}))}})
   const road=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vow.pilgrimage.1')).road)
   await p.waitForFunction(()=>document.querySelector('#wvRoadMap .enter'))
+  const won=async()=>{for(let i=0;i<300;i++){const t=await p.evaluate(()=>{const g=document.querySelector('#roadTrial .go');if(g.hidden)return '';if(g.textContent==='Try again')g.click();return g.textContent});if(t==='Return to trail')return;await p.waitForTimeout(400)}assert.fail('never won')}
   const enter=()=>p.evaluate(()=>document.querySelector('#wvRoadMap .enter').click())
   await enter();assert.equal(await p.textContent('#trialName'),'Mist-Sealed Hollow');await shot(p,'road-chest')
   await p.locator('#roadTrial .go').tap();await p.evaluate(player,['phone',1])
-  await p.waitForFunction(()=>document.querySelector('#roadTrial .go').textContent==='Return to trail',null,{timeout:60000})
+  await won()
   let r=await road();console.log('after the chest',JSON.stringify(r));assert.equal(r.counts[3],1);assert(r.fortune>=15);assert.equal(r.flags.length,0);assert(!r.xp)
   await p.locator('#roadTrial .go').tap()
   await p.evaluate(()=>dispatchEvent(new CustomEvent('vow:trailSteps',{detail:9600})));r=await road();assert.equal(r.flags[0].kind,5,'the first find is a cliff path');assert(r.cliff)
   await enter();assert.equal(await p.textContent('#trialName'),'The Cliff Path')
-  await p.locator('#roadTrial .go').tap();await p.waitForFunction(()=>document.querySelector('#roadTrial .go').textContent==='Return to trail',null,{timeout:60000})
+  await p.locator('#roadTrial .go').tap();await won()
   r=await road();console.log('after the path',JSON.stringify(r));assert.equal(r.counts[5],1);assert(r.xp>=10&&r.qi>=10);assert.equal(r.flags.length,0);await shot(p,'road-won')
   await p.locator('#roadTrial .go').tap();assert.equal(await p.locator('#roadTrial').count(),0)
   // the normal duel still opens and starts
