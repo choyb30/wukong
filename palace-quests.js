@@ -107,7 +107,7 @@ const PalaceQuests=(()=>{
   else if(what==='Smaller!'){
    g.size++;r.shook=.35
    if(g.size<SIZES.length)say(r,['','','It shrinks! Still too long.','Shorter. Thinner. Once more.'][g.size])
-   else{go(r,STEP.serpent);g.size=0;fight(r,'serpent')}
+   else{go(r,STEP.serpent);if(!r.seaTest&&!freeMode)Gear.dress('weapon');g.size=0;fight(r,'serpent')}
   }
   else if(what==='Open the clam'){g.clams.push(g.clam);r.hp=Math.min(stats.hp,r.hp+PEARL);say(r,'A pearl as big as a peach · +'+PEARL+' HP')}
   else if(what==='Talk'){if(n===STEP.armour)armour(r);else if(r.who)note(r.who.name,r.who.name,r.who.say);else return false}
@@ -158,8 +158,8 @@ const PalaceQuests=(()=>{
  function armour(r){
   scene('armour',()=>{
    if(run!==r)return
-   go(r,STEP.home)
-   card('THE IRON PILLAR · COMPLETE','The As-You-Will Gold-Banded Staff','Thirteen thousand five hundred pounds, and it shrinks to a needle behind his ear. The dragon kings gave him cloud-walking shoes, golden chain mail and a cap with phoenix feathers, mostly so that he would leave.<br><br><b>Dragon blessing · +2% power when you get home</b>',Abilities.card(10)+again('Take the current home'))
+   go(r,STEP.home);if(!r.seaTest&&!freeMode)Gear.dress('shoes','chest','head')
+   card('THE IRON PILLAR · COMPLETE','The As-You-Will Gold-Banded Staff','Thirteen thousand five hundred pounds, and it shrinks to a needle behind his ear. The dragon kings gave him cloud-walking boots, golden chain mail and a phoenix crown, mostly so that he would leave.<br><br><b>New gear, already on</b><br>Boots: '+Gear.perk('shoes',4).toLowerCase()+'<br>Mail: '+Gear.perk('chest',4).toLowerCase()+'<br>Crown: '+Gear.perk('head',4).toLowerCase()+'<br><br><b>Dragon blessing · +2% power when you get home</b>',Abilities.card(10)+again('Take the current home'))
   })
  }
 
@@ -307,6 +307,8 @@ const PalaceQuests=(()=>{
    ['act',1.8,(k,s)=>{kings.slice(1).forEach(([who,x,y],i)=>{const a=s.actors[who],q=ease(Math.max(0,Math.min(1,k*1.6-i*.25)));a.a=Math.min(1,q*3);a.x=x+(x<0?-140:140)*(1-q);a.y=y+30*(1-q)})}],
    ['say','king','king','Ao Shun has cloud-walking shoes. Ao Run, a coat of golden chain. Ao Qin, a cap with phoenix feathers. Take it all.'],
    ['act',1.8,(k,s)=>{s.glow=Math.sin(k*Math.PI)}],
+   ['say','hero','hero','It’s all miles too big. I could camp in this coat.'],
+   ['say','king','king','Then fold it up small and wear it underneath. You’ll grow into it. Somewhere else.'],
    ['say','hero','hero','You are too kind. Sorry to have bothered you!'],
    ['say','king','king','Which way is out? Up. Straight up. Goodbye.']]}
  })

@@ -123,28 +123,28 @@ const WukongHabitProgression = (() => {
 
   const expectedHit = n => typicalHit(n) / (n ? HEADBAND.LOOSE_ATTACK : 1); // without today's headband
 
-  // 4. Biome Gear Tier Caps (prevents Day-1 habit grinding from unlocking Ruyi Jingu Bang on Level 1)
+  // 4. Biome Gear Tier Caps (which tiers the habits of each map can reach)
   // Matches `gear` indices in app.js:
-  //   slot 0 (Weapon): 0=Bare fists, 1=Stone knuckles(3), 2=Willow staff(10), 3=Iron staff(20), 4=Ruyi Jingu Bang(40)
-  //   slot 1 (Armor):  0=Plain cloth, 1=Mountain vest(5), 2=Bronze armour(12), 3=Cloud mail(25), 4=Golden chain mail(50)
+  //   slot 0 (weapon) and slot 1 (chest); the numbers are in LOADOUT below
   const LEVEL_MAX_GEAR_INDEX = {
-    0: 2, // Level 1 (Flower-Fruit Mountain): capped at Willow staff & Bronze armour
-    1: 3, // Level 2: unlocks Iron staff & Cloud mail
-    2: 4  // Level 3+: unlocks Ruyi Jingu Bang & Golden chain mail
+    0: 3, // Level 1 (Flower-Fruit Mountain): the jade and cloud pieces (T4), spread over 18 to 42 habits
+    1: 4  // Later maps
   };
+  const FISTS_ONLY = 2;  // no iron staff on the first map: he fights with his fists until the pillar of quest 13
+  const GIFTS = ['weapon', 'chest', 'head', 'shoes']; // their T5 is never earned with habits: the Dragon Palace gives it (gear.js). Their number below only counts in practice
 
   // 5. Character Loadout (loadout-sheet.js). Eight slots, five tiers each (T1-T5).
   // LOADOUT TUNING · each tier is [name, habit checks needed, attack, defence].
   // Every point of defence adds 1 max HP. T1 is always owned.
   const LOADOUT = {
-    head:      [['Weathered circlet',0,0,0],   ['Thunder-line circlet',6,0,3], ['Cloud-scroll circlet',14,0,7], ['Jade dragon circlet',28,0,12],   ['Phoenix flame crown',55,0,18]],
-    chest:     [['Plain cloth',0,0,0],    ['Mountain vest',5,0,15],   ['Bronze armour',12,0,30],      ['Cloud mail',25,0,55],        ['Golden chain mail',50,0,90]],
-    belt:      [['Rope belt',0,0,0],      ['Hunter’s belt',4,0,2], ['Talisman sash',11,0,5],       ['Jade braid',24,0,9],  ['Lion-guard belt',46,0,14]],
+    head:      [['Weathered circlet',0,0,0],   ['Thunder-line circlet',6,0,3], ['Cloud-scroll circlet',14,0,7], ['Jade dragon circlet',38,0,12],   ['Phoenix crown',55,0,18]],
+    chest:     [['Plain cloth',0,0,0],    ['Mountain vest',5,0,15],   ['Bronze armour',12,0,30],      ['Cloud mail',34,0,55],        ['Golden chain mail',50,0,90]],
+    belt:      [['Rope belt',0,0,0],      ['Hunter’s belt',4,0,2], ['Talisman sash',11,0,5],       ['Jade braid',30,0,9],  ['Lion-guard belt',46,0,14]],
     weapon:    [['Bare fists',0,0,0],     ['Stone knuckles',3,3,0],   ['Willow staff',10,7,0],        ['Iron staff',20,12,0],        ['Ruyi Jingu Bang',40,20,0]],
-    shoulders: [['Hemp mantle',0,0,0],    ['Hide pauldrons',7,0,4],   ['Bronze pauldrons',15,0,8],    ['Jade pauldrons',30,0,13],   ['Golden pauldrons',60,0,20]],
-    gloves:    [['Linen wraps',0,0,0],    ['Beaded hide gloves',4,1,1],       ['Bronze gauntlets',9,2,2],       ['Jade-scale gauntlets',22,3,4],      ['Dragon-claw gauntlets',42,5,6]],
-    pants:     [['Hemp trousers',0,0,0],  ['Russet trousers',3,0,2],  ['Bronze-hip trousers',10,0,5], ['Tide-blue trousers',21,0,9], ['Night-silk trousers',44,0,14]],
-    shoes:     [['Straw sandals',0,0,0],    ['Iron-toe boots',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade-wing boots',18,0,8],  ['Golden cloud boots',38,0,12]]
+    shoulders: [['Hemp mantle',0,0,0],    ['Hide pauldrons',7,0,4],   ['Bronze pauldrons',15,0,8],    ['Jade pauldrons',42,0,13],   ['Golden pauldrons',60,0,20]],
+    gloves:    [['Linen wraps',0,0,0],    ['Beaded hide gloves',4,1,1],       ['Bronze gauntlets',9,2,2],       ['Jade-scale gauntlets',26,3,4],      ['Dragon-claw gauntlets',52,5,6]],
+    pants:     [['Hemp trousers',0,0,0],  ['Russet trousers',3,0,2],  ['Bronze-hip trousers',10,0,5], ['Tide-blue trousers',22,0,9], ['Night-silk trousers',44,0,14]],
+    shoes:     [['Straw sandals',0,0,0],    ['Iron-toe boots',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade-wing boots',18,0,8],  ['Cloud-walking boots',38,0,12]]
   };
   const LOADOUT_SLOTS = Object.keys(LOADOUT);
   // The weapon and chest rows double as app.js's `gear` table: [name, habits, power].
@@ -152,11 +152,12 @@ const WukongHabitProgression = (() => {
 
   // Highest tier (0-4) this habit total has earned, inside the story's biome cap.
   // Reads the lifetime total, so habits done before the sheet existed count too.
-  function loadoutCap(slot, totalHabitsDone = 0, level = 0, story = true) {
-    const cap = story && level === 0 ? getMaxGearIndex(level) : 4;
+  // `own` = tiers he has whatever his habits say, by slot: Gear.gifts().
+  function loadoutCap(slot, totalHabitsDone = 0, level = 0, story = true, own = null) {
+    const cap = story ? getMaxGearIndex(level, slot) : 4;
     let top = 0;
     LOADOUT[slot].forEach((tier, i) => { if (i <= cap && tier[1] <= totalHabitsDone) top = i; });
-    return top;
+    return Math.max(top, own?.[slot] || 0);
   }
   // Older saves stored [weapon, armour], where empty meant "wear the strongest".
   // Turn that into what the player was actually wearing. New slots start at T1.
@@ -171,10 +172,10 @@ const WukongHabitProgression = (() => {
     return out;
   }
   // Attack and defence of a set of worn tiers. Lost habits lower the tier in use.
-  function loadoutStats(worn, totalHabitsDone = 0, level = 0, story = true, slots = LOADOUT_SLOTS) {
+  function loadoutStats(worn, totalHabitsDone = 0, level = 0, story = true, slots = LOADOUT_SLOTS, own = null) {
     let atk = 0, def = 0;
     for (const slot of slots) {
-      const t = LOADOUT[slot][Math.min(worn?.[slot] ?? 0, loadoutCap(slot, totalHabitsDone, level, story))];
+      const t = LOADOUT[slot][Math.min(worn?.[slot] ?? 0, loadoutCap(slot, totalHabitsDone, level, story, own))];
       atk += t[2]; def += t[3];
     }
     return { atk, def };
@@ -320,8 +321,9 @@ const WukongHabitProgression = (() => {
   /**
    * Returns the maximum equippable gear index for a given level (prevents Level 1 steamroll).
    */
-  function getMaxGearIndex(level = 0) {
-    return LEVEL_MAX_GEAR_INDEX[level] ?? 4;
+  function getMaxGearIndex(level = 0, slot = '') {
+    if (level === 0 && slot === 'weapon') return FISTS_ONLY;
+    return Math.min(LEVEL_MAX_GEAR_INDEX[level] ?? 4, GIFTS.includes(slot) ? 3 : 4);
   }
 
   /**
@@ -353,7 +355,6 @@ const WukongHabitProgression = (() => {
   } = {}) {
     const aura = getDailyAura(daysMap, dateKeyFn);
     const scaling = STAGE_SCALING[Math.max(0, Math.min(STAGE_SCALING.length - 1, stageIndex))];
-    const maxGear = getMaxGearIndex(level);
     const tips = [];
 
     if (aura.id === 'rusty') {
@@ -368,8 +369,8 @@ const WukongHabitProgression = (() => {
       const gap = scaling.habits - totalHabitsDone;
       let gearNote = '';
       if (Array.isArray(gearTable)) {
-        const nextWeapon = gearTable[0]?.find((g, idx) => idx <= maxGear && g[1] > totalHabitsDone);
-        const nextArmor = gearTable[1]?.find((g, idx) => idx <= maxGear && g[1] > totalHabitsDone);
+        const nextWeapon = gearTable[0]?.find((g, idx) => idx <= getMaxGearIndex(level, 'weapon') && g[1] > totalHabitsDone);
+        const nextArmor = gearTable[1]?.find((g, idx) => idx <= getMaxGearIndex(level, 'chest') && g[1] > totalHabitsDone);
         const nextUnlock = [nextWeapon, nextArmor].filter(Boolean).sort((a, b) => a[1] - b[1])[0];
         if (nextUnlock) {
           gearNote = ` (${nextUnlock[1] - totalHabitsDone} more for ${nextUnlock[0]})`;
@@ -400,6 +401,7 @@ const WukongHabitProgression = (() => {
     LEVEL_MAX_GEAR_INDEX,
     LOADOUT,
     LOADOUT_SLOTS,
+    GIFTS,
     gearRows,
     loadoutCap,
     normalizeLoadout,

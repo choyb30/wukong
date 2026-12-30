@@ -299,6 +299,7 @@ function migrate(x){
  x.ravine={step:Math.min(9,Number.isSafeInteger(x.ravine?.step)&&x.ravine.step>0?x.ravine.step:0),done:x.ravine?.done===true,lore:x.ravine?.lore===true}
  // Character Loadout: 8 slots, tiers 0-4. Older saves held [weapon, armour].
  x.loadout=WukongHabitProgression.normalizeLoadout(x.loadout,Object.values(x.days).reduce((a,d)=>a+d.done.length,0),x.wins)
+ Gear.keepOld(x)   // since v184 a few pieces are gifts
  x.loreClues=[...new Set(words(x.loreClues))].filter(k=>/^[a-z]+-[2-5]$/.test(k))
  // Explored squares of the mountain map (2026-12-23): 30 rows of 30 bits. Older saves have none, and bird-map.js fills it from their progress.
  if(!(Array.isArray(x.seen)&&x.seen.length===30&&x.seen.every(v=>Number.isSafeInteger(v)&&v>=0&&v<2**30)))delete x.seen
@@ -1994,17 +1995,13 @@ function quest(r){
 const gearSlots=['weapon','chest'],gear=gearSlots.map(WukongHabitProgression.gearRows)
 function many(n,word,more=word+'s'){return n+' '+(n===1?word:more)}
 function habitsDone(){return Object.values(db.days).reduce((a,d)=>a+d.done.length,0)}
-function gearLimit(story=!freeMode){
- return story&&db.wins===0?WukongHabitProgression.getMaxGearIndex(db.wins):gear[0].length-1
-}
 function equipped(slot,story=!freeMode){
- const n=habitsDone(),items=gear[slot],cap=gearLimit(story),i=db.loadout?.[gearSlots[slot]]
- if(i<=cap&&items[i]?.[1]<=n)return items[i]
- for(let j=cap;j>=0;j--)if(items[j][1]<=n)return items[j]
+ const k=gearSlots[slot],cap=WukongHabitProgression.loadoutCap(k,habitsDone(),db.wins,story,Gear.gifts())
+ return gear[slot][Math.min(db.loadout?.[k]??cap,cap)]
 }
 // Attack and max HP from the six slots that are not in `gear`.
 function loadoutExtra(){
- return WukongHabitProgression.loadoutStats(db.loadout,habitsDone(),db.wins,!freeMode,['head','belt','shoulders','gloves','pants','shoes'])
+ return WukongHabitProgression.loadoutStats(db.loadout,habitsDone(),db.wins,!freeMode,['head','belt','shoulders','gloves','pants','shoes'],Gear.gifts())
 }
 function armory(){LoadoutSheet.open()}
 function saveQuest(r){
@@ -7639,7 +7636,7 @@ function drinkBrewNow(){
  if(!active||!r||r.travel||r.dying||r.hp<=0||r.hp>=stats.hp)return false
  const wait=r.fighter?r.fighter.wait:(r.brewWait||0)
  if(!brewsLeft(r)||wait>0)return false
- const gain=Math.min(stats.hp-r.hp,BREW_HEAL_AMOUNT)
+ const gain=Math.min(stats.hp-r.hp,Gear.brew(BREW_HEAL_AMOUNT))
  r.hp+=gain
  if(r.fighter)Fighter.drink(r)
  else{setBrewsUsed(r,brewsUsed(r)+1);r.brewWait=BREW_COOLDOWN}
@@ -7723,7 +7720,7 @@ function triggerHeavyRelease(r,charge){
  const moving=drag?Math.hypot(drag.x-drag.a,drag.y-drag.b)>6:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k=>keys.has(k))
  const mult=HEAVY_POWER*(moving?HEAVY_ON_MOVE:1)*(.58+.42*Math.min(1,charge))*(1+pips*.22)
  r.punch={a,t:HEAVY_CHARGE,id:3,heavy:true,mult,full,leap}
- r.cool=0;r.heavyWait=HEAVY_COOLDOWN*(full?1:.75)/r.speed/(r.haste>0?1.5:1)
+ r.cool=0;r.heavyWait=Gear.heavyWait(HEAVY_COOLDOWN)*(full?1:.75)/r.speed/(r.haste>0?1.5:1)
  r.callout={text:full?(pips>=3?'MAX HEAVY!':'HEAVY SLAM!'):'HEAVY!',col:'#ffda64',t:.78,x:r.x,y:r.y-42}
  return true
 }
@@ -7748,7 +7745,7 @@ function infant(r,dt,move,x){
   r.chase=false;r.tapQueued=null
   const step=r.time-(r.comboAt??-99)<COMBO_RESET?((r.combo??-1)+1)%4:0
   r.combo=step;r.comboAt=r.time
-  r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step],foe:dist(f,r)<=strikeReach(f)+STEP_IN?f:null}
+  r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step]*Gear.finish(step),foe:dist(f,r)<=strikeReach(f)+STEP_IN?f:null}
   r.slashFX={x:r.x+Math.cos(a)*28,y:r.y+Math.sin(a)*24,a,t:.20,heavy:false}
   r.cool=r.fighter?.36:BASIC_COMBO_DELAY[step]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
   r.hitUntil=r.time+ATTACK_HOLD
@@ -8657,7 +8654,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
 }
 function step(dt){
  let r=run,n=stats.n
- shakenTick(r,dt)
+ shakenTick(r,dt);Gear.tick(r,dt)
  if(r.dying){
   r.time=(r.time||0)+dt;r.fxTime=(r.fxTime||0)+dt
   if(r.mobFX){r.mobFX.stop=0;MobAnimator.tick(r,dt)}
@@ -8721,6 +8718,7 @@ function step(dt){
  r.bound=Math.max(0,r.bound-dt)
  if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&inHazard(r,z)))speed*=.9
  if(r.bound)speed*=.32
+ speed*=Gear.pace(r)
  // Hitting slows him down, a Heavy more, and its landing holds him. Without this he could circle an enemy at full speed and never be hit.
  const busy=attackHeld(r)
  r.hitPace=(r.hitPace??1)+((r.punch?.heavy?HEAVY_LEAP:r.charging>0?HEAVY_MOVE:busy?ATTACK_MOVE:1)-(r.hitPace??1))*Math.min(1,dt*ATTACK_EASE)
@@ -8761,8 +8759,8 @@ function step(dt){
  }
  function hurt(scale,unblockable=false,lethal=false){
  if(unlimited()||(!unblockable&&(r.stone||r.inv>0))||r.dying)return
- const damage=lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*damageKept()*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*VowFocus.combat(-1)*(1-pillarBonus().armor))
- r.hp=Math.max(0,r.hp-damage);window.FightSounds?.yelp(r);r.inv=.62;r.hurt=.28;r.charging=0
+ const damage=Gear.soften(r,lethal&&!equipped(1)[2]&&!r.guard&&!r.combat.king&&n<12?Math.max(r.hp,stats.hp):Math.ceil((8+r.wave+Math.min(15,arenaWins()))*scale*damageKept()*(r.guard?.75:1)*(r.combat?.enemyDmgMult??1)*(r.combat?.playerDmgTakenMult??headband('dmgTakenMult'))*VowFocus.combat(-1)*(1-pillarBonus().armor)))
+ r.hp=Math.max(0,r.hp-damage);window.FightSounds?.yelp(r);r.inv=Gear.safe(r,.62);r.hurt=.28;r.charging=0
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
  if(src)r.face=src.x>=r.x?1:-1
@@ -8808,7 +8806,7 @@ function step(dt){
  if(!(near(f)||f===r.aimed&&dist(f,r)<=range+(f.boss?10:0)+HIT_GRACE||sweep&&dist(f,r)<=GROWN_SWEEP)||f.hp<=0)continue
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
  if(formStage!==3&&!sweep&&f!==r.aimed&&dot<0)continue
- const hurt=magicHit(f,stats.atk*r.power*strikePower()*GROWN_COMBO_POWER[step],true);hitAny=true
+ const hurt=magicHit(f,stats.atk*r.power*strikePower()*GROWN_COMBO_POWER[step]*Gear.finish(step),true);hitAny=true
  if(step===3&&hurt&&!f.boss&&!Fighter.sturdy(f)){f.x=clampX(f.x+Math.cos(a)*26);f.y=clampY(f.y+Math.sin(a)*26)}
  if(formStage===2&&!sweep)break
  }
@@ -9715,7 +9713,7 @@ function dodgeNow(vx,vy){
  const ox=r.travel?r.px:r.x,oy=r.travel?r.py:r.y
  const skill=(onFirstMap()||r.roam?.pack?.uw)&&!r.travel,now=r.fxTime||0
  const threats=r.travel?[]:r.foes.filter(f=>dodgeOpens(f,r))
- const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<DODGE_REST
+ const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<Gear.rest(DODGE_REST)
  r.rolledAt=perfect?undefined:now
  r.dodge={t:0,dx,dy,tired};r.inv=Math.max(r.inv||0,tired?TIRED_SAFE:DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
  r.punch=null;r.chase=false;r.charging=0;r.tapQueued=null;r.hitUntil=0;if(dx)r.face=Math.sign(dx)
@@ -9725,9 +9723,10 @@ function dodgeNow(vx,vy){
   window.FightSounds?.perfect()
   window.dispatchEvent(new CustomEvent('vow:tap',{detail:'dodge'}))
   r.focus=Math.min(FOCUS_MAX,(r.focus||0)+1)
-  if(typeof HabitQi!=='undefined')HabitQi.gain(r,8)
+  if(typeof HabitQi!=='undefined')HabitQi.gain(r,Gear.dodgeQi(8))
+  Gear.dodged(r)
   if(skill)for(const f of threats)f.open=PERFECT_OPEN+(f.plan?.left||0)
-  r.callout={text:'PERFECT DODGE! +8 QI',col:'#82ffd6',t:.95,x:ox,y:oy-40}
+  r.callout={text:'PERFECT DODGE! +'+Gear.dodgeQi(8)+' QI',col:'#82ffd6',t:.95,x:ox,y:oy-40}
  }else{
   r.callout={text:tired?'TIRED ROLL':'DODGE!',col:tired?'#c9b79a':'#ffe684',t:.65,x:ox,y:oy-36}
  }
@@ -10447,8 +10446,9 @@ const satchel=(()=>{
   gear.forEach((list,slot)=>{
    let next=false
    list.forEach(([name,need,value],index)=>{
-    if(index>gearLimit(true)||!slot&&!index||next)return   // bare fists are not a thing in a bag
-    next=need>n                                             // one step ahead is enough
+    const have=index<=WukongHabitProgression.loadoutCap(gearSlots[slot],n,db.wins,true,Gear.gifts())
+    if(!have&&index>WukongHabitProgression.getMaxGearIndex(db.wins,gearSlots[slot])||!slot&&!index||next)return   // bare fists are not a thing in a bag
+    next=!have                                              // one step ahead is enough
     out.push({key:'gear'+slot+index,name,icon:slot?11:index<2?9:10,rank:index>=4?'celestial':index>=2?'jade':'',
      slot,index,category:'Gear',count:+!next,left:need-n,desc:(slot?'Armour':'Weapon')+' · +'+value+(slot?' maximum HP':' attack'),where:next?'Opens at '+many(need,'habit check')+'.':''})
    })

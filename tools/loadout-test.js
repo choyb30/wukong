@@ -13,7 +13,7 @@ function save(n,loadout,wins=0){const days={};for(let i=0;n>0;i++,n-=5)days[day(
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(9000)
   await p.addInitScript(v=>{if(!sessionStorage.s){sessionStorage.s=1;localStorage.wukong1=JSON.stringify(v);localStorage.wukong_onboarding_done='1'}},s)
   await p.goto(url+'#game');await p.waitForFunction(()=>typeof LoadoutSheet!=='undefined')
-  await p.evaluate(()=>document.querySelectorAll('[id*=nboard]').forEach(n=>n.remove()))
+  await p.evaluate(()=>document.querySelectorAll('[id*=nboard]').forEach(n=>n.remove()));await p.evaluate(()=>document.querySelector('#firstSteps')?.remove())
   return p
  }
  const shrine=p=>p.evaluate(()=>{const f=run.land.wild.safeFire;run.px=f.x;run.py=f.y+50;run.travel.auto=false})
@@ -84,8 +84,8 @@ function save(n,loadout,wins=0){const days={};for(let i=0;n>0;i++,n-=5)days[day(
  const t=await p.evaluate(()=>run.time);await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>run.time),t)
  await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>active&&!run.travel),true)
  console.log('PASS paused and gated in a fight')
- // biome cap: 60 checks on level 1 stop at T3; a later level opens T5
- p=await page(save(60,[0,0]));assert.deepEqual(await p.evaluate(()=>[WukongHabitProgression.loadoutCap('head',habitsDone(),0),WukongHabitProgression.loadoutCap('head',habitsDone(),2)]),[2,4])
+ // map cap: 60 checks on the first map stop at T4 (the iron staff not at all); the crown is a gift, never earned
+ p=await page(save(60,[0,0]));assert.deepEqual(await p.evaluate(()=>['head','weapon','belt'].map(k=>[0,2].map(l=>WukongHabitProgression.loadoutCap(k,habitsDone(),l)))),[[3,3],[2,3],[3,4]])
  // Today page Equipment and Satchel gear open the same sheet
  await p.goto(url+'#today');await p.waitForTimeout(300);await p.evaluate(()=>{armory()});assert.equal(await p.evaluate(()=>LoadoutSheet.shown),true)
  assert(await p.locator('.loAttune').isDisabled());await p.locator('.loClose').tap()
