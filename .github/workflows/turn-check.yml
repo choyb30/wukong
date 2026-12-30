@@ -1,0 +1,29 @@
+name: iPhone app turning check
+on:
+  push:
+    branches: ['claude/project-thread-0tpws4']
+    paths: ['iphone-app/**', '.github/workflows/turn-check.yml']
+permissions:
+  contents: read
+jobs:
+  turn:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1); [ -n "$X" ] || X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+          mkdir -p iphone-app/App/public; cp *.html *.js *.css manifest.webmanifest iphone-app/App/public/; cp -R art icons fonts intro-art iphone-app/App/public/; rm iphone-app/App/public/sw.js
+          cd iphone-app; cp ci/turntest.js App/public/; : > App/public/cordova.js; : > App/public/cordova_plugins.js
+          sed -i '' 's#<script src="sound-rest.js"></script>#&<script src="turntest.js"></script>#' App/public/index.html; grep -c turntest App/public/index.html
+          gem list -i xcodeproj >/dev/null || gem install --user-install xcodeproj
+          ruby ci/add-turn-tests.rb
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          xcodebuild test -project App.xcodeproj -scheme TurnTests -destination "id=$ID" -resultBundlePath /tmp/r.xcresult -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > /tmp/t.txt 2>&1 || bad=1
+          grep -E "TURN |error:|Test Case|\*\* TEST" /tmp/t.txt | sort -u | head -60
+          mkdir -p /tmp/shots; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/shots || true; ls /tmp/shots
+          [ -z "$bad" ] || { tail -15 /tmp/t.txt; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: shots, path: /tmp/shots}
