@@ -99,12 +99,24 @@
      return input&&title?[{id:row.dataset.record,title,done:input.checked,input}]:[]
    })
    const ready=()=>!document.hidden&&!document.body.classList.contains('playing')&&typeof day!=='undefined'&&day===db.days[key()]
+   // The next six days, so the widget can show them after midnight without the app being opened.
+   function ahead(){
+     try{
+       const out=[]
+       for(let i=1;i<=6;i++){
+         const d=dateOf(key());d.setDate(d.getDate()+i)
+         const k=keyOf(d)
+         out.push({day:k,vows:liveVows().filter(r=>r.id&&(vowDue(r,k)||r.sched?.type==='week'&&weekLeft(r,k)>0)).map(r=>({id:String(r.id),title:r.title,done:false}))})
+       }
+       return out
+     }catch(e){console.warn('Widget days ahead unavailable',e);return []}
+   }
    async function sync(){
      if(busy||!ready())return
      busy=true
      try{
        const date=key(), vows=rows().map(({id,title,done})=>({id,title,done}))
-       const ids=await send('share',{day:date,vows,band:focus?.rate()<0?'Tightened Band':focus?.rate()>0?'Enlightened Mind':document.querySelector('#v2BandTitle')?.textContent||'',progress:document.querySelector('#v2QiLabel')?.textContent||''})
+       const ids=await send('share',{day:date,vows,next:ahead(),band:focus?.rate()<0?'Tightened Band':focus?.rate()>0?'Enlightened Mind':document.querySelector('#v2BandTitle')?.textContent||'',progress:document.querySelector('#v2QiLabel')?.textContent||''})
        if(!ready()||date!==key()||day.grace)return
        for(const id of ids){
          const row=rows().find(r=>r.id===id&&vows.some(v=>v.id===id&&v.title===r.title))
@@ -246,94 +258,92 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
  sync(true)
 })()
 
-// WUKONG_TIDY_1
+// WUKONG_TIDY_1 — Keep browser Settings card layout intact & integrate native iOS sections cleanly
 ;(()=>{
  if(document.getElementById('wvSettingsSkin'))return
  const style=document.createElement('style')
  style.id='wvSettingsSkin'
  style.textContent=`
  :where(html,body,body *:not(#game *,#field,#field *)){touch-action:manipulation}
- #v2Settings{padding-inline:clamp(16px,5vw,24px);padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
- #v2Settings .wvHead{margin-bottom:18px}
- #v2Settings .fold{border-bottom:1px solid #80512a52;margin:0;padding:0}
- #v2Settings .fold:first-of-type{border-top:1px solid #80512a52}
- #v2Settings .fold>summary{color:#372619;min-height:71px;gap:14px;padding:12px 2px;border:none;list-style:none}
- #v2Settings .fold>summary svg{flex:none;width:25px;height:25px;stroke:#873823;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
- #v2Settings .fold>summary span{font:400 21px/1.15 'Wukong Wei',Georgia,serif;min-width:0}
- #v2Settings .fold>summary small{letter-spacing:normal;display:block;font:500 14px/1.3 'Loadout Sans',system-ui,sans-serif;margin-top:4px;color:#694d35}
- #v2Settings .fold>summary:after{content:'';width:8px;height:8px;border:solid #85442b;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px auto;flex:none}
- #v2Settings .fold[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}
- #v2Settings .fold[open]>summary{color:#254b38}
- #v2Settings .foldBody{padding:0 6px 16px}
- #v2Settings .foldBody [hidden]{display:none!important}
- #v2Settings .foldBody label{min-height:49px;font-size:16px}
- #v2Settings .foldBody label:has(select){display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:10px 0;color:#694d35;font-size:14px}
- #v2Settings .foldBody select{width:100%;max-width:100%;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #80512a59;border-radius:6px;background:#fff5db80;text-align:left;color:#254b38}
- #v2Settings .foldBody small{letter-spacing:normal;display:block;margin-top:7px}
- #v2Settings .foldBody p:empty{display:none}
- #v2Settings .foldBody input[type=checkbox]:disabled{opacity:.55}
- #v2Settings #roadNoticeSettings button{width:auto;margin:10px auto 0;justify-content:center}
- #v2Settings .foldBody :is(#roadNoticeSettings,div:has(>#healthSwitch),div:has(>label>#healthSwitch))>h3{display:none}
- #v2Settings .foldBody button{overflow-wrap:anywhere}
- #v2Settings .foldBody .v2-set-btns{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
- #v2Settings .foldBody #vowTaps summary{font:600 17px 'Loadout Sans',system-ui,sans-serif}
+ #v2Settings{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+ #v2Settings #v2HealthCard > div > h3,
+ #v2Settings #v2RoadAlertsCard #roadNoticeSettings > h3{display:none!important}
+ #v2Settings :is(#v2HealthCard,#v2RoadAlertsCard) label{
+   display:flex;align-items:center;justify-content:space-between;gap:12px;
+   min-height:52px;padding:8px 0;border-bottom:1px solid #33200f24;
+   font:700 16px/1.2 'Loadout Sans',system-ui,sans-serif;color:#33200f;
+ }
+ #v2Settings :is(#v2HealthCard,#v2RoadAlertsCard) label:last-of-type{border-bottom:0}
+ #v2Settings :is(#v2HealthCard,#v2RoadAlertsCard) small{
+   display:block;margin-top:6px;letter-spacing:0;text-transform:none;
+   font:500 13.5px/1.3 'Loadout Sans',system-ui,sans-serif;color:#5f4526;
+ }
+ #v2Settings :is(#v2HealthCard,#v2RoadAlertsCard) p{
+   margin:6px 0 0;font:500 13.5px/1.3 'Loadout Sans',system-ui,sans-serif;color:#5f4526;
+ }
+ #v2Settings :is(#v2HealthCard,#v2RoadAlertsCard) p:empty{display:none}
+ #v2Settings :is(#v2HealthCard,#v2RoadAlertsCard) input[type=checkbox]:disabled{opacity:.55}
+ #v2Settings #roadNoticeSettings button{
+   display:inline-flex;align-items:center;justify-content:center;width:auto;margin:10px 0 0;
+   min-height:40px;padding:8px 18px;border-radius:20px;border:1px solid #33200f44;
+   background:#254b38;color:#fff1cb;font:600 14.5px/1 'Loadout Sans',system-ui,sans-serif;
+ }
+ #v2Settings #vowTaps{
+   margin:6px 0 0;padding-top:4px;border-top:1px solid #33200f24;color:#33200f;
+ }
+ #v2Settings #vowTaps > summary{
+   display:flex;align-items:center;justify-content:space-between;min-height:44px;
+   font:400 18px/1.15 'Wukong Wei',Georgia,serif;color:#5f4526;list-style:none;cursor:pointer;
+ }
+ #v2Settings #vowTaps > summary small{
+   font:600 13.5px/1 'Loadout Sans',system-ui,sans-serif;color:#5f4526;letter-spacing:0;
+ }
+ #v2Settings #vowTaps label{
+   display:flex;align-items:center;justify-content:space-between;gap:12px;
+   min-height:46px;font:600 15px/1.2 'Loadout Sans',system-ui,sans-serif;color:#33200f;
+ }
+ #v2Settings #vowTaps p{
+   margin:8px 0 6px;font:500 13.5px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5f4526;
+ }
  `
  document.head.append(style)
  function prepare(){
   const book=document.getElementById('v2Settings')
-  if(!book||book.dataset.tidy)return
-  function organise(){
-   if(book.hidden||book.dataset.tidy||!book.querySelector('#v2SetHomeSounds'))return
-   book.dataset.tidy='1'
-   const rows=[...book.children],groups={}
-   function fold(key,title,caption,path){
-    const d=document.createElement('details')
-    d.className='fold'
-    d.innerHTML='<summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+title+'<small>'+caption+'</small></span></summary><div class="foldBody"></div>'
-    book.append(d)
-    groups[key]=d.lastElementChild
-    d.hidden=true
-    d.addEventListener('toggle',()=>{
-     if(d.open&&d.getBoundingClientRect().bottom>book.getBoundingClientRect().bottom-105)
-      book.scrollTop+=d.getBoundingClientRect().top-book.getBoundingClientRect().top-parseFloat(getComputedStyle(book).paddingTop)
-    })
-   }
-   fold('health','Apple Health','Activity, sleep and daily sync','M12 21C8 17 2 13 2 8A5 5 0 0 1 12 7A5 5 0 0 1 22 8C22 13 16 17 12 21M3 12H8L10 9L13 15L15 12H21')
-   fold('alerts','Road alerts','Encounters and quiet hours','M5 16V10A7 7 0 0 1 19 10V16L21 18H3ZM10 21Q12 23 14 21M12 2V3')
-   fold('Mountain','Mountain','Weather, lighting and scenery','M1 20L8 8L11 13L16 3L23 20ZM8 20L11 13M13 9L16 11L18 8')
-   fold('Sound','Sound &amp; haptics','Music, effects and vibration','M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 5Q25 12 19 19')
-   fold('Game','Game','Combat options and frame rate','M3 3L7 4L19 17L17 19L4 7ZM14 20L20 14M18 18L21 21M14 9L19 4L22 3L21 7L16 12M9 14L3 21M5 14L10 19')
-   fold('Vows & progress','Vows &amp; progress','Goals, history and habit power','M5 4H19V20H5ZM8 9L10 11L15 6M9 15H15')
-   fold('backups','Backups','Export or restore your progress','M3 14V20H21V14M12 3V15M7 10L12 15L17 10')
-   fold('Getting started','Help &amp; guides','Profile, fight guide and beginner tips','M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20')
-   function put(k,x){
-    if(x.parentElement===groups[k])return
-    groups[k].append(x)
-    groups[k].parentElement.hidden=false
-   }
-   let section=''
-   function special(x){
-    if(x.id==='roadNoticeSettings')put('alerts',x)
-    else if(x.querySelector('#healthSwitch'))put('health',x)
-    else if(x.id==='vowTaps')put('Sound',x)
-    else return false
-    return true
-   }
-   for(const x of rows){
-    if(x.matches('h3')){section=x.textContent.trim();if(Object.hasOwn(groups,section))x.hidden=true;continue}
-    if(special(x)||x.matches('.wvHead,h2,style,script'))continue
-    if(x.matches('.v2-set-note,.v2-set-btns,#v2RestoreFile'))put('backups',x)
-    else if(x.id==='v2CodexBtn')put('Getting started',x)
-    else if(Object.hasOwn(groups,section))put(section,x)
-   }
-   const taps=book.querySelector('#vowTaps')
-   if(taps)groups.Sound.append(taps)
-   new MutationObserver(changes=>{
-    for(const c of changes)for(const x of c.addedNodes)if(x.nodeType===1)special(x)
-   }).observe(book,{childList:true,subtree:true})
+  if(!book)return
+  function ensureCard(id,title,desc){
+   let card=document.getElementById(id)
+   if(card)return card
+   card=document.createElement('section')
+   card.id=id
+   card.className='v2-set-card'
+   card.innerHTML='<div class="v2-set-head"><h3>'+title+'</h3><p>'+desc+'</p></div>'
+   const backup=document.getElementById('v2BackupCard')
+   if(backup)backup.before(card)
+   else book.append(card)
+   return card
   }
-  new MutationObserver(organise).observe(book,{attributes:true,attributeFilter:['hidden']})
-  organise()
+  function syncNativeCards(){
+   const soundCard=book.querySelector('#v2SetHomeSounds')?.closest('.v2-set-card')
+   // 1. Place Haptics (#vowTaps) cleanly at the bottom of the Sound card
+   const taps=book.querySelector('#vowTaps')
+   if(taps && soundCard && soundCard.lastElementChild!==taps){
+    soundCard.append(taps)
+   }
+   // 2. Place Apple Health into its own matching parchment card above Save & Backup
+   const healthEl=book.querySelector('#healthSwitch')
+   const healthWrap=healthEl?.closest('div')
+   if(healthWrap && !healthWrap.closest('#v2HealthCard')){
+    ensureCard('v2HealthCard','Apple Health','Activity, sleep and daily sync').append(healthWrap)
+   }
+   // 3. Place Pilgrimage notifications into its own matching parchment card above Save & Backup
+   const notice=book.querySelector('#roadNoticeSettings')
+   if(notice && !notice.closest('#v2RoadAlertsCard')){
+    ensureCard('v2RoadAlertsCard','Road alerts','Encounters and quiet hours').append(notice)
+   }
+  }
+  new MutationObserver(syncNativeCards).observe(book,{childList:true,subtree:true})
+  new MutationObserver(syncNativeCards).observe(book,{attributes:true,attributeFilter:['hidden']})
+  syncNativeCards()
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',prepare,{once:true})
  else prepare()
@@ -390,7 +400,17 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
    html body dialog#quietVow#quietVow p{text-align:center!important;padding:0!important;font:16px/1.36 'Loadout Sans',system-ui!important;color:#f5ebcd!important;margin:10px auto!important;max-width:30ch!important}
    html body dialog#quietVow#quietVow output{display:block!important;width:100%!important;padding:0!important;margin:0 auto!important;text-align:center!important;color:#fbe4a6!important;font:400 clamp(44px,7.5dvh,66px)/1.1 Georgia!important;font-variant-numeric:tabular-nums!important}
    html body dialog#quietVow#quietVow :is(button,select){box-sizing:border-box!important;display:inline-block!important;width:auto!important;border:1px solid #d9c18a73!important;border-radius:28px!important;min-height:44px!important;margin:4px 0!important;padding:9px 22px!important;background:#16362f!important;color:#fff0ca!important;font:600 16px 'Loadout Sans',system-ui!important;touch-action:manipulation!important;text-align:center!important}
-   html body dialog#quietVow#quietVow #qPicker{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:10px 0 4px!important}
+   html body dialog#quietVow#quietVow #qPicker{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;padding:8px 0 4px!important;width:100%!important}
+   html body dialog#quietVow#quietVow #qIntentWrap{display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important;width:min(100%,292px)!important}
+   html body dialog#quietVow#quietVow #qIntent{box-sizing:border-box!important;width:100%!important;min-height:42px!important;padding:8px 14px!important;border:1px solid #d9c18a66!important;border-radius:12px!important;background:#102b25cc!important;color:#fff4d6!important;font:500 15px/1.25 'Loadout Sans',system-ui!important;text-align:center!important;outline:none!important}
+   html body dialog#quietVow#quietVow #qIntent::placeholder{color:#b7ccbf!important;opacity:.76!important}
+   html body dialog#quietVow#quietVow #qIntent:focus{border-color:#f2d68d!important;background:#13332ce6!important}
+   html body dialog#quietVow#quietVow .qIntentChips{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important}
+   html body dialog#quietVow#quietVow .qIntentChips button{min-height:28px!important;padding:4px 11px!important;margin:0!important;border-radius:14px!important;border:1px solid #d9c18a42!important;background:#122e2788!important;color:#e7d5a8!important;font:500 12.5px/1 'Loadout Sans',system-ui!important}
+   html body dialog#quietVow#quietVow #qIntentLine{margin:2px auto 6px!important;font:italic 500 15px/1.3 'Loadout Sans',system-ui!important;color:#eed79b!important;letter-spacing:.02em!important;max-width:30ch!important}
+   html body dialog#quietVow#quietVow #qSoundBar{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:4px!important;margin:4px auto 6px!important;border-radius:24px!important;border:1px solid #d9c18a44!important;background:#0d2520b8!important}
+   html body dialog#quietVow#quietVow #qSoundBar button{min-height:34px!important;padding:6px 12px!important;margin:0!important;border:0!important;border-radius:18px!important;background:transparent!important;color:#cad8cc!important;font:600 13px/1 'Loadout Sans',system-ui!important;white-space:nowrap!important}
+   html body dialog#quietVow#quietVow #qSoundBar button.chosen{background:#ebd29c!important;color:#2a1d10!important}
    html body dialog#quietVow#quietVow #qStart,html body dialog#quietVow#quietVow #qDone{background:#ebd29c!important;color:#2f2112!important;min-width:176px!important;font-weight:700!important}
    html body dialog#quietVow#quietVow #qLeave{background:transparent!important;color:#f4ddaa!important;padding-inline:30px!important}
    html body dialog#quietVow#quietVow #qInfo{color:#c7d9cb!important;font-size:14px!important}
@@ -400,7 +420,25 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
    html body dialog#quietVow#quietVow .qInner #qPicker[hidden],html body dialog#quietVow#quietVow .qInner [hidden]{display:none!important}
 </style><div class="qInner"><div class="qMoon"><img src="art/home-ui/wukong-meditating.png" alt="Meditating Wukong"></div>
    <small id="qLabel"></small><h2 id="qTitle" aria-live="polite"></h2><output aria-live="off"></output>
-   <p id="qCopy"></p><div id="qPicker"><select id="qLength" aria-label="Session length"><option value="15">15 seconds · test</option></select><button type="button" id="qStart">Start Focus</button></div>
+   <p id="qIntentLine" hidden></p>
+   <p id="qCopy"></p>
+   <div id="qSoundBar" role="group" aria-label="Focus soundscape">
+     <button type="button" data-sound="wind">Mountain Wind</button>
+     <button type="button" data-sound="rain">Soft Rain</button>
+     <button type="button" data-sound="silent">Silent</button>
+   </div>
+   <div id="qPicker">
+     <div id="qIntentWrap">
+       <input type="text" id="qIntent" maxlength="48" placeholder="What are you focusing on? (optional)" aria-label="Session intention">
+       <div class="qIntentChips" aria-label="Quick intentions">
+         <button type="button" data-intent="Study">Study</button>
+         <button type="button" data-intent="Deep work">Deep work</button>
+         <button type="button" data-intent="Drawing">Drawing</button>
+       </div>
+     </div>
+     <select id="qLength" aria-label="Session length"><option value="15">15 seconds · test</option></select>
+     <button type="button" id="qStart">Start Focus</button>
+   </div>
    <p id="qInfo"></p><button id="qLeave" type="button">Cancel</button> <button id="qDone" type="button">Return Home</button></div>`
    document.body.append(d)
    const q=id=>d.querySelector('#q'+id)
@@ -409,9 +447,123 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
    for(let n=5;n<=120;n++)q('Length').add(new Option(n+' minutes',n*60))
    q('Length').value='1500'
    let s={phase:'idle'},setupOpen=false,confirm=false,pending=false,queue=Promise.resolve(),web=null,gongCtx=null,gongPlayedFor=''
-   const now=()=>Date.now()/1000,storage='wv.quiet.web.2'
+   const now=()=>Date.now()/1000,storage='wv.quiet.web.2',soundKey='wv.focus.sound.v1',intentKey='wv.focus.intention.v1'
+   let soundMode='wind',ambNodes=null,ambKind=''
+   try{
+     const savedSound=localStorage.getItem(soundKey)
+     if(savedSound==='wind'||savedSound==='rain'||savedSound==='silent')soundMode=savedSound
+   }catch{}
+   function readIntent(){
+     try{const o=JSON.parse(localStorage.getItem(intentKey)||'null');return o&&typeof o==='object'?o:null}catch{return null}
+   }
+   function writeIntent(o){
+     try{if(o&&o.text)localStorage.setItem(intentKey,JSON.stringify(o));else localStorage.removeItem(intentKey)}catch{}
+   }
    const active=()=>s.phase==='running'
    const title=(id,str)=>{if(q(id).textContent!==str)q(id).textContent=str}
+
+   // Serene Web Audio Focus soundscapes (Mountain Wind / Soft Rain / Silent — Gong only)
+   function stopFocusAmbience(immediate=false){
+     if(!ambNodes)return
+     const ref=ambNodes
+     ambNodes=null;ambKind=''
+     try{
+       const c=ref.ctx
+       if(c&&ref.out){
+         ref.out.gain.setTargetAtTime(0.0001,c.currentTime,immediate?0.03:0.22)
+       }
+       setTimeout(()=>{
+         for(const node of ref.stopList){try{node.stop()}catch{}}
+         try{ref.out?.disconnect()}catch{}
+       },immediate?120:900)
+     }catch{}
+   }
+   function syncFocusAmbience(gesture=false){
+     const want=active()&&!document.hidden&&soundMode!=='silent'
+     if(!want){stopFocusAmbience(false);return}
+     if(ambNodes&&ambKind===soundMode){
+       if(ambNodes.ctx&&ambNodes.ctx.state!=='running'&&gesture)ambNodes.ctx.resume().catch(()=>{})
+       return
+     }
+     stopFocusAmbience(true)
+     const c=ensureGongCtx()
+     if(!c)return
+     const startBed=()=>{
+       if(!active()||document.hidden||soundMode==='silent'||ambKind===soundMode)return
+       try{
+         const out=c.createGain()
+         out.__wvChannel='bg'
+         out.gain.setValueAtTime(0.0001,c.currentTime)
+         out.connect(c.destination)
+         const stopList=[]
+         const len=c.sampleRate*5
+         const buf=c.createBuffer(1,len,c.sampleRate)
+         const data=buf.getChannelData(0)
+         let pink=0
+         for(let i=0;i<len;i++){
+           const w=Math.random()*2-1
+           pink=(pink+0.04*w)/1.04
+           data[i]=soundMode==='rain'?pink*2.1+w*0.26:w
+         }
+         if(soundMode==='wind'){
+           for(const [hz,depth,rate,level,off] of [[340,95,0.058,0.048,0],[1120,260,0.092,0.011,2.2]]){
+             const src=c.createBufferSource(),bp=c.createBiquadFilter(),vol=c.createGain(),lfo=c.createOscillator(),sw=c.createGain()
+             src.buffer=buf;src.loop=true
+             bp.type='bandpass';bp.frequency.value=hz;bp.Q.value=0.82
+             vol.gain.value=level
+             lfo.frequency.value=rate;sw.gain.value=depth
+             lfo.connect(sw).connect(bp.frequency)
+             src.connect(bp).connect(vol).connect(out)
+             lfo.start();src.start(0,off)
+             stopList.push(src,lfo)
+           }
+         }else if(soundMode==='rain'){
+           const src1=c.createBufferSource(),lp=c.createBiquadFilter(),g1=c.createGain()
+           src1.buffer=buf;src1.loop=true
+           lp.type='lowpass';lp.frequency.value=1250;lp.Q.value=0.55
+           g1.gain.value=0.055
+           src1.connect(lp).connect(g1).connect(out)
+           src1.start(0,0)
+           const src2=c.createBufferSource(),hp=c.createBiquadFilter(),g2=c.createGain(),lfo=c.createOscillator(),sw=c.createGain()
+           src2.buffer=buf;src2.loop=true
+           hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=0.9
+           g2.gain.value=0.016
+           lfo.frequency.value=0.14;sw.gain.value=380
+           lfo.connect(sw).connect(hp.frequency)
+           src2.connect(hp).connect(g2).connect(out)
+           lfo.start();src2.start(0,1.7)
+           stopList.push(src1,src2,lfo)
+         }
+         out.gain.setTargetAtTime(1,c.currentTime,0.65)
+         ambNodes={ctx:c,out,stopList}
+         ambKind=soundMode
+       }catch{}
+     }
+     if(c.state==='running')startBed()
+     else if(gesture)c.resume().then(startBed).catch(()=>{})
+   }
+   function syncSoundButtons(){
+     d.querySelectorAll('#qSoundBar button').forEach(b=>{
+       const on=b.dataset.sound===soundMode
+       b.classList.toggle('chosen',on)
+       b.setAttribute('aria-pressed',String(on))
+     })
+   }
+   d.querySelectorAll('#qSoundBar button').forEach(b=>{
+     b.onclick=()=>{
+       soundMode=b.dataset.sound||'wind'
+       try{localStorage.setItem(soundKey,soundMode)}catch{}
+       syncSoundButtons()
+       syncFocusAmbience(true)
+     }
+   })
+   d.querySelectorAll('.qIntentChips button').forEach(b=>{
+     b.onclick=()=>{
+       const inp=q('Intent')
+       if(inp){inp.value=b.dataset.intent||'';inp.focus()}
+     }
+   })
+   syncSoundButtons()
 
    // Authentic Northern Chinese Bronze Gong (大锣 / Chau Gong) synthesized locally via Web Audio API
    function ensureGongCtx(){
@@ -531,7 +683,8 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
      }
      if(op==='start'&&w.phase==='idle'){
        const sec=data.seconds||1500
-       web={phase:'running',id:String(t),seconds:sec,startedAt:t,focusEndTime:t+sec}
+       const intent=typeof data.intention==='string'?data.intention.trim().slice(0,48):''
+       web={phase:'running',id:String(t),seconds:sec,startedAt:t,focusEndTime:t+sec,intention:intent}
      }else if(data.id===w.id){
        if(op==='break'&&w.phase==='running')finish('broken')
        if(op==='ack'&&['complete','broken','cancelled'].includes(w.phase))web={phase:'idle'}
@@ -543,6 +696,7 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
    function show(){if(!d.open)d.showModal()}
    function paint(){
      if(s.phase==='idle'&&!setupOpen){
+       stopFocusAmbience(false)
        if(d.open)d.close()
        if(!focus.settle().end&&btn.textContent!=='Focus · 25 min')btn.textContent='Focus · 25 min'
        return
@@ -559,6 +713,17 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
      const out=d.querySelector('output')
      out.hidden=!run
      out.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+     const stored=readIntent()
+     const intentText=(s.intention||(stored&&(!stored.id||stored.id===s.id)?stored.text:'')||'').trim()
+     const intentLine=q('IntentLine')
+     if(intentLine){
+       intentLine.hidden=!run||!intentText
+       if(run&&intentText)intentLine.textContent='Focusing on · '+intentText
+     }
+     const soundBar=q('SoundBar')
+     if(soundBar)soundBar.hidden=!picking&&!(run&&!confirm)
+     syncSoundButtons()
+     syncFocusAmbience(false)
      title('Copy',picking?(ios?'Flip your phone face down or tap Start Focus. Leaving for another app breaks your vow.':'Stay focused until the bell.'):run?(confirm?'Ending early breaks your vow.':ios?'You can lock your phone now. Your timer stays on your Lock Screen.':'Rest until the bell.'):won?"Wukong’s mind is clear.":s.reason||'Your Focus session ended early.')
      q('Picker').hidden=!picking
      const bonus=won&&sec>=1500&&focus.rate()>0
@@ -587,6 +752,13 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
      if(s.id!==next.id||s.phase!==next.phase)confirm=false
      s=next
      if(s.phase!=='idle')setupOpen=false
+     if(s.phase==='running'&&s.id){
+       const stored=readIntent()
+       if(stored&&!stored.id&&stored.text)writeIntent({id:s.id,text:stored.text})
+       else if(stored&&stored.id&&stored.id!==s.id)writeIntent(null)
+     }else if(s.phase==='idle'){
+       writeIntent(null)
+     }
      if(s.focusEndTime&&active())localStorage.setItem('focusEndTime',String(Math.round(s.focusEndTime*1000)))
      else localStorage.removeItem('focusEndTime')
      if(s.phase==='cancelled')s=await send('ack',{id:s.id})
@@ -626,7 +798,10 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
      try{
        const alerts=ios?await send('permission'):false
        const hero=['awakening','second','third','fourth','monkeyking'][typeof stage==='number'?stage:0]||'awakening'
-       await request('start',{alerts,hero,seconds:+q('Length').value})
+       const intention=(q('Intent')?.value||'').trim().slice(0,48)
+       writeIntent(intention?{id:'',text:intention}:null)
+       await request('start',{alerts,hero,seconds:+q('Length').value,intention})
+       syncFocusAmbience(true)
      }catch(err){fail(err)}finally{pending=false}
    }
    q('Leave').onclick=()=>{
@@ -646,7 +821,10 @@ body:not(.playing):has(#idleSpace) #sandbox:not([hidden]){bottom:calc(246px + en
      }
    })
    window.addEventListener('wv:quiet',()=>request('status'))
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden)request('status')})
+   document.addEventListener('visibilitychange',()=>{
+     if(document.hidden)stopFocusAmbience(true)
+     else{request('status');syncFocusAmbience(false)}
+   })
    window.addEventListener('pageshow',()=>request('status'))
    setInterval(()=>{
      if(document.hidden||!active())return

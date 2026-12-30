@@ -37,6 +37,18 @@ import Capacitor
     }
 }
 
+// Told by upright.js in the game: 'game' while playing, 'home' everywhere else. Only the game may be sideways.
+@MainActor private final class ScreenTurn: NSObject, WKScriptMessageHandler {
+    weak var page: GameViewController?
+    init(_ page: GameViewController) { self.page = page }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        let origin = message.frameInfo.securityOrigin
+        guard message.frameInfo.isMainFrame, origin.protocol == "capacitor", origin.host == "localhost",
+              let place = message.body as? String else { return }
+        page?.playing = place == "game"
+    }
+}
+
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
         GameViewController()
@@ -46,9 +58,47 @@ public struct CapacitorView: UIViewControllerRepresentable {
 }
 
 class GameViewController: CAPBridgeViewController {
+    /// Upright until the game says that he is playing. AppDelegate passes this on to iOS.
+    var playing = false {
+        didSet {
+            guard playing != oldValue else { return }
+            turn()
+        }
+    }
+
+    /// iOS only looks again when the phone is moved, so a phone that is already held another way is turned here.
+    private func turn() {
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        view.window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let scene = self.view.window?.windowScene else { return }
+            var way = UIInterfaceOrientationMask.portrait
+            if self.playing {
+                switch UIDevice.current.orientation {
+                case .landscapeLeft: way = .landscapeRight   // the phone turned left shows the screen turned right
+                case .landscapeRight: way = .landscapeLeft
+                default: return
+                }
+            }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: way))
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        turn()   // opened with the phone held sideways
+    }
+
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return super.supportedInterfaceOrientations }
+        return playing ? .allButUpsideDown : .portrait
+    }
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(BackupPlugin())
         if let view = self.webView {
+            view.configuration.userContentController.add(ScreenTurn(self), name: "vowTurn")
             if #available(iOS 16.0, *) {
                 HealthBridge.install(on: view)
                 WeatherBridge.install(on: view)

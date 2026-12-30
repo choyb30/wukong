@@ -1,0 +1,44 @@
+name: iPhone widget check
+# Builds the backed-up app with its widgets, unsigned, and draws the widgets in the simulator. Never touches the live site.
+on:
+  push:
+    branches: ['claude/project-thread-9su54t']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1); [ -n "$X" ] || X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Draw the widgets
+        run: |
+          cd iphone-app; A=/tmp/H.app; mkdir -p $A shots
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          xcrun swiftc -sdk "$SDK" -target arm64-apple-ios18.0-simulator -parse-as-library -swift-version 5 -o $A/H App/Shared.swift Mountain/VowViews.swift ci/widgets/*.swift
+          xcrun actool Mountain/Assets.xcassets --compile $A --platform iphonesimulator --minimum-deployment-target 18.0 --output-partial-info-plist /tmp/p.plist > /dev/null
+          cp Mountain/*.ttf $A/
+          cat > $A/Info.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.widgets</string><key>CFBundleExecutable</key><string>H</string><key>CFBundleName</key><string>H</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>18.0</string><key>UILaunchScreen</key><dict/><key>UIAppFonts</key><array><string>WukongWei.ttf</string><string>AlegreyaSans-Bold.ttf</string></array></dict></plist>
+          P
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null
+          xcrun simctl install $ID $A
+          xcrun simctl launch --console-pty $ID test.widgets > log.txt 2>&1 &
+          for i in $(seq 1 90); do
+            for s in $(grep -oE 'SHOT [0-9]' log.txt | sed 's/SHOT //'); do [ -f shots/$s.png ] || xcrun simctl io $ID screenshot shots/$s.png >/dev/null 2>&1; done
+            grep -q "SHOTS DONE" log.txt && break; sleep 1
+          done
+          tail -5 log.txt; cd shots
+          for f in *.png; do sips -Z 1700 -s format jpeg -s formatOptions 75 $f --out ${f%.png}.jpg >/dev/null; echo "PICTURE $f"; base64 -b 4000 -i ${f%.png}.jpg | sed 's/^/B64 /'; done
+      - name: Build app and widgets for a real iPhone, unsigned
+        if: always()
+        run: |
+          cd iphone-app; xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/log.txt 2>&1; code=$?
+          grep -E "error|BUILD|VowViews.*warning" /tmp/log.txt | sort -u | tail -40
+          ls -la /tmp/dd/Build/Products/Debug-iphoneos/App.app/PlugIns/*
+          exit $code
