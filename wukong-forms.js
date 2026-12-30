@@ -300,6 +300,11 @@ const WukongForms=(()=>{
    return true
   }finally{ctx.restore()}
  }
+ // Walking away from us, for the cliff path of the Spirit Road (spirit-trials.js). Feet at (0, 0), `tall` high on screen.
+ function away(ctx,form,walk,tall){
+  if(!sheet(form))return false
+  frame(ctx,form,stepFrame(form,walk,-1),tall/HEIGHT[form]);return true
+ }
  // His stone statue, for Stone form and the Stone Decoy. Feet at (x, y).
  function statue(ctx,form,x,y,face=1){
   if(!sheet(form))return false
@@ -328,6 +333,6 @@ const WukongForms=(()=>{
  const face=form=>'art/head-'+(own[form]?own[form]+(look()>1?'-scar':''):names[form])+'.webp'   // head and shoulders for the small round frames, from tools/make-heads.py
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
- return {look,pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,talk,face,HEIGHT,packed,running,stepsTaken}
+ return {look,pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,away,sheet,portrait,talk,face,HEIGHT,packed,running,stepsTaken}
 })()
 window.WukongForms=WukongForms
