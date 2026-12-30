@@ -1372,3 +1372,7 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "the game should not be able to enter horiztonal mode while on the home screens, only the actual game".
 - App: a real lock, in CapacitorView.swift, told by upright.js. Website: iPhone browsers only allow a lock in full screen, which they don't offer to pages, so Home shows a "Turn your phone upright" cover instead.
 - A paused game counts as the game, or every pause would turn the screen.
+
+## v200: the Home wind looks after itself (2026-12-31)
+- Hayden: "Sound glitch has not completely fixed" (v195 worked at first). Causes possible in the code, none seen on the phone: a refused start or a cut-off was only retried at a touch, one error muted the wind until the next start, a rebuilt channel stayed silent.
+- The wind now checks itself every second (`WATCH_MS`), and leaves another app's sound alone 12 seconds after opening (`INSIST_MS`).

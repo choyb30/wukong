@@ -579,6 +579,7 @@
       const Audio=window.AudioContext||window.webkitAudioContext
       try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
       ctx=(window.__wvUiAudioCtx&&window.__wvUiAudioCtx.state!=='closed')?window.__wvUiAudioCtx:(window.__wvUiAudioCtx=new Audio())
+      started=false   // a new channel starts silent
       const buffer=ctx.createBuffer(1,ctx.sampleRate*7,ctx.sampleRate)
       const data=buffer.getChannelData(0)
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -606,10 +607,24 @@
         started=on;clearTimeout(timer)
         out.gain.setTargetAtTime(on?1:0,ctx.currentTime,on?.68:.045)
       }catch{
-        ctx=null;started=false;muted=true;label()
-        btn.title='Home ambience unavailable'
+        ctx=null;started=false   // the watch below tries again
       }
     }
+    // An iPhone can refuse to start sound, or cut it off, without telling the page. It used to stay silent until a touch.
+    // So this looks every second whether the wind really runs. After a call or another app's sound it only insists
+    // for the first seconds after opening or coming back, or it would stop his own music.
+    const WATCH_MS=1000,INSIST_MS=12000
+    let fresh=performance.now(),touched=false
+    const again=()=>{fresh=performance.now()}
+    document.addEventListener('visibilitychange',again);window.addEventListener('pageshow',again);window.addEventListener('focus',again)
+    document.addEventListener('touchend',()=>{touched=true},{capture:true,passive:true})
+    document.addEventListener('click',()=>{touched=true},true)
+    setInterval(()=>{
+      if(document.hidden||!(free||touched))return
+      if(ctx?.state==='interrupted'&&performance.now()-fresh>INSIST_MS)return
+      sync(touched)
+      window.SoundRest?.check()
+    },WATCH_MS)
     label()
     btn.onclick=e=>{
       e.stopPropagation();muted=!muted

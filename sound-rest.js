@@ -28,7 +28,7 @@ window.SoundRest=(()=>{
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():back())
  addEventListener('pagehide',sleep);addEventListener('pageshow',()=>{if(!document.hidden)back()})
  // An iPhone sometimes hands a channel back that says it is running while its clock stands still, so nothing is heard.
- // A touch restarts such a channel.
+ // A touch restarts such a channel, and so does the wind's own watch on Home (startHomeBreeze in home-ui-v2.js).
  const seen=new WeakMap()
  function check(){
   if(document.hidden)return
