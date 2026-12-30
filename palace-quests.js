@@ -177,7 +177,7 @@ const PalaceQuests=(()=>{
   if(!r.seaTest){s.in=false;delete s.at;persist();if(!freeMode)saveQuest(r)}
   deck();paint()
   if(!won)return void startFight()
-  card('THE FIRST MAP · COMPLETE','Home, with the staff','He comes up through the waterfall and the whole troop is on the bank. There will be a feast tonight, and far too much peach wine. At the edge of the crowd stand two strangers in tall hats, one white, one black. Nobody else seems to see them.<br><br><b>Dragon blessing · +2% power</b>',again('Walk the mountain')+(r.seaTest||mountainReplay?'':'<button onclick="WolfCave.moveOn()">Go on to the next map</button>'))
+  card('THE FIRST MAP · COMPLETE','Home, with the staff','He comes up through the waterfall and the whole troop is on the bank. There will be a feast tonight, and far too much peach wine. At the edge of the crowd stand two strangers in tall hats, one white, one black. Nobody else seems to see them.<br><br><b>Dragon blessing · +2% power</b>',again('Walk the mountain')+(r.seaTest||mountainReplay&&!mountainReplay.own?'':'<button onclick="'+(mountainReplay?'exitMountainReplay();playStory()':'WolfCave.moveOn()')+'">Go on to the next map</button>'))
  }
  // The story's checkpoint is the one made at the waterfall. Down here only db.palace is written.
  const saveWas=saveQuest

@@ -8,6 +8,7 @@ const HomeScreen=(()=>{
   ['Challenge','Challenge','Limited health'],
   ['Play Flower-Fruit quests','Replay the quests','Your story stays as it is'],
   ['Misty Ravine','Misty Ravine','The tutorial'],
+  ['The old sea map','The old sea map','The map that used to follow the mountain'],
   ['Walk the Underworld','Walk the Underworld','Map 2 so far, nothing is saved']
  ]
  // AREAS · which painting stands behind him (colours in home-screen.css). It follows the story, not his feet: the main
@@ -16,7 +17,7 @@ const HomeScreen=(()=>{
  const AREAS=['foothills','peach','bamboo','bamboo','bamboo','lingtai','lingtai','lingtai','frost','frost']
  function area(){
   const cp=db.checkpoint
-  if(db.under&&(db.wins>0||db.palace?.step>6))return 'underworld'   // looking around there in practice doesn't count
+  if(db.under&&(db.wins>0||db.palace?.step>6)||db.wins===1&&db.palace?.step>6)return 'underworld'   // looking around there in practice doesn't count
   if(db.palace?.step||db.palace?.in)return 'palace'
   if(db.wins>0)return 'frost'          // Havoc is beaten, he is still on the mountain
   if(!cp||cp.fighter)return 'foothills'
