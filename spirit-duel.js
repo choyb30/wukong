@@ -17,39 +17,65 @@ window.SpiritDuel=(()=>{
   const LEAD=300                               // the needle stands still this long at the start of each sweep; taps don't count yet
   // hp; atk = one blow that lands; counter = what a missed strike costs; strike and block = the two windows;
   // sweep and swing = one pass of the needle in a strike and in a blow; passes = chances per strike.
-  // phases: under = share of his health where it starts, blows = how many in a row, pace = speed,
-  // tricks = how often a pass is a trick: feint (zone jumps), surge (needle changes speed), drift (zone slides).
-  const FOES=[
-    {name:'Camp Chieftain',hp:190,atk:20,counter:10,strike:125,block:122,sweep:1450,swing:1300,passes:2,say:'He hits back in combos',phases:[
-      {under:1,blows:[1,2],pace:1,tricks:{}},
-      {under:.5,blows:[2,3],pace:1.1,tricks:{feint:.2}}]},
-    {name:'Stone Guardian',hp:215,atk:23,counter:11,strike:120,block:117,sweep:1400,swing:1300,passes:1,say:'Heavy blows · The zone slides',phases:[
-      {under:1,blows:[1,2],pace:1,tricks:{drift:.35}},
-      {under:.5,blows:[2,3],pace:1.12,tricks:{drift:.4,feint:.2}}]},
-    {name:'Thunder General',hp:225,atk:18,counter:11,strike:118,block:115,sweep:1250,swing:1150,passes:1,say:'The needle changes speed',phases:[
-      {under:1,blows:[2,3],pace:1,tricks:{surge:.45}},
-      {under:.5,blows:[3,4],pace:1.12,tricks:{surge:.5,feint:.15}}]},
-    {name:'Heavenly Marshal',hp:250,atk:16,counter:12,strike:118,block:114,sweep:1200,swing:1100,passes:1,say:'Every trick · Angry twice',phases:[
-      {under:1,blows:[2,3],pace:1,tricks:{feint:.2,surge:.2}},
-      {under:.6,blows:[3,4],pace:1.08,tricks:{feint:.25,surge:.2,drift:.2}},
-      {under:.25,blows:[4,5],pace:1.16,tricks:{feint:.3,surge:.25,drift:.2}}]}
+  // phases: under = share of his health where it starts, blows = how many in a row, pace = speed.
+  // tricks: feint = the zone jumps, surge = the needle changes speed, drift = the zone slides. `trick` = how often a pass is one.
+  // The four steps of the road. Who stands there is drawn from SPIRITS, so the road alone decides how hard it is.
+  const TIERS=[
+    {hp:190,atk:20,counter:10,strike:125,block:122,sweep:1450,swing:1300,passes:2,phases:[
+      {under:1,blows:[1,2],pace:1,trick:0},
+      {under:.5,blows:[2,3],pace:1.1,trick:.25}]},
+    {hp:215,atk:23,counter:11,strike:120,block:117,sweep:1400,swing:1300,passes:1,phases:[
+      {under:1,blows:[1,2],pace:1,trick:.35},
+      {under:.5,blows:[2,3],pace:1.12,trick:.6}]},
+    {hp:225,atk:18,counter:11,strike:118,block:115,sweep:1250,swing:1150,passes:1,phases:[
+      {under:1,blows:[2,3],pace:1,trick:.45},
+      {under:.5,blows:[3,4],pace:1.12,trick:.65}]},
+    {hp:250,atk:16,counter:12,strike:118,block:114,sweep:1200,swing:1100,passes:1,phases:[
+      {under:1,blows:[2,3],pace:1,trick:.4},
+      {under:.6,blows:[3,4],pace:1.08,trick:.65},
+      {under:.25,blows:[4,5],pace:1.16,trick:.75}]}
   ]
-  // Others met on the later roads: the region's foe with one habit of his own.
-  const OTHERS=[
-    {name:'Fox Demon',say:'The zone jumps · Don’t rush',trick:{feint:.55}},
-    {name:'Shadow Assassin',say:'Quick blows, many of them',more:1,pace:1.1,atk:.9,trick:{surge:.25}},
-    {name:'Mist Serpent',say:'The zone never stands still',trick:{drift:.8}},
-    {name:'Six-Eared Macaque',say:'He copies every trick',trick:{feint:.25,surge:.25,drift:.25}},
-    null
-  ]
+  // Who can come: his name, the line at the start, the tiers he appears in (3 = the watcher in the clouds), and his way of fighting:
+  // mix = his tricks by share, more = extra blows in a row, atk and pace = harder or faster than the tier, hp evens the odds out
+  // (run the test with TABLE=1 after any change: nobody may be much easier or harder than the others of his tier).
+  // look: the painted sheet of the map's enemy, its rows, cell size and foot point, body = his height in the cell, tall = height
+  // beside Wukong (1 = like the Chieftain), pictures by number (four to a row): idle, wind = about to strike, strike, hurt, rage = when angry.
+  const SPIRITS={
+    imp:{name:'Cave Imp',say:'Quick blows, many of them',tiers:[0,1,2],more:1,pace:1.1,atk:.88,hp:1.06,mix:{surge:.4},
+      look:{src:'imp',rows:6,cell:[300,256],foot:[.487,.922],body:222,tall:.72,idle:[0,1,2,3],wind:8,strike:10,hurt:16}},
+    ghost:{name:'Ghost Soldier',say:'The zone never stands still',tiers:[0,1,2],hp:1.06,mix:{drift:1},
+      look:{src:'ghost',rows:6,cell:[440,330],foot:[.466,.927],body:284,tall:.98,idle:[0],wind:1,strike:2,hurt:3,float:1}},
+    shaman:{name:'Skull Shaman',say:'The zone jumps \u00b7 Don\u2019t rush',tiers:[0,1,2],hp:.92,mix:{feint:1},
+      look:{src:'foothill-elites',rows:4,cell:[362,306],foot:[.411,.913],body:232,tall:.95,idle:[8],wind:9,strike:10,hurt:11}},
+    demon:{name:'Horned Demon',say:'Few blows, heavy ones',tiers:[0,1,2],pace:.95,atk:1.2,hp:1,mix:{feint:.35,drift:.35},
+      look:{src:'foothill-elites',rows:4,cell:[362,306],foot:[.411,.913],body:238,tall:1.05,idle:[12],wind:13,strike:14,hurt:15}},
+    chief:{name:'Camp Chieftain',say:'He hits back in combos',tiers:[0,1,2],hp:1,mix:{feint:.4,surge:.4},
+      look:{src:'camp-chieftain',rows:4,cell:[314,299],foot:[.457,.913],body:226,tall:1,idle:[0,1,2,3],wind:4,strike:6,hurt:12}},
+    briar:{name:'Briar Stalker',say:'The needle changes speed',tiers:[0,1,2],hp:1,mix:{surge:1},
+      look:{src:'briar-stalker',rows:4,cell:[274,255],foot:[.489,.913],body:220,tall:1,idle:[0,1,2,3],wind:8,strike:10,hurt:12}},
+    boar:{name:'Boar Warlord',say:'Heavy blows \u00b7 The zone jumps',tiers:[1,2,3],atk:1.1,hp:.94,mix:{feint:.7},
+      look:{src:'bamboo-warlord',rows:4,cell:[314,275],foot:[.477,.911],body:242,tall:1.05,idle:[0,1,2,3],wind:4,strike:5,hurt:12}},
+    antler:{name:'Antlered Guardian',say:'The zone slides, the needle too',tiers:[1,2,3],hp:1.08,mix:{drift:.5,surge:.4},
+      look:{src:'ravine',rows:3,cell:[310,318],foot:[.51,.914],body:270,tall:1.1,idle:[4],wind:5,strike:6,hurt:7}},
+    frost:{name:'Frost Spirit',say:'Every trick there is',tiers:[1,2,3],hp:1,mix:{feint:.35,surge:.3,drift:.35},
+      look:{src:'frost-spirit',rows:4,cell:[314,272],foot:[.45,.911],body:234,tall:1.08,idle:[0,1,2,3],wind:5,strike:6,hurt:12,float:1}},
+    crimson:{name:'Crimson Commander',say:'Every trick \u00b7 Angry twice',tiers:[3],hp:1,mix:{feint:.4,surge:.4,drift:.2},
+      look:{src:'peach-elites',rows:3,cell:[330,414],foot:[.538,.817],body:258,tall:1.12,idle:[4],wind:5,strike:6,hurt:7,rage:{idle:[8],wind:9,strike:10,hurt:11}}}
+  }
+  const NOT_AGAIN=3   // nobody who came in the last three duels comes again
   // ---- end of tuning ----
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
-  function foe(region,id,attack=1){
-    const base={...FOES[region],hp:Math.round(FOES[region].hp*(1+FOLLOW*(attack-1)))},own=id==null?null:OTHERS[id%OTHERS.length]
-    if(!own)return base
-    return{...base,name:own.name,say:own.say,atk:Math.round(base.atk*(own.atk||1)),
-      phases:base.phases.map((p,i)=>({...p,pace:p.pace*(own.pace||1),blows:p.blows.map(n=>n+(own.more||0)),
-        tricks:Object.fromEntries(Object.entries(own.trick).map(([k,v])=>[k,v*(i?1:.8)]))}))}
+  const fits=tier=>Object.keys(SPIRITS).filter(k=>SPIRITS[k].tiers.includes(tier))
+  // A new spirit for a duel. The road keeps him with the encounter, so opening it again brings the same one.
+  function draw(tier,recent=[],rnd=Math.random){
+    const all=fits(tier),fresh=all.filter(k=>!recent.slice(0,NOT_AGAIN).includes(k)),from=fresh.length?fresh:all
+    return from[Math.floor(rnd()*from.length)]
+  }
+  function foe(tier,who,attack=1){
+    const t=TIERS[tier],k=SPIRITS[who]?.tiers.includes(tier)?who:fits(tier)[0],o=SPIRITS[k]
+    return{...t,who:k,name:o.name,say:o.say,look:o.look,hp:Math.round(t.hp*o.hp*(1+FOLLOW*(attack-1))),atk:Math.round(t.atk*(o.atk||1)),
+      phases:t.phases.map(p=>({...p,pace:p.pace*(o.pace||1),blows:p.blows.map(n=>n+(o.more||0)),
+        tricks:Object.fromEntries(Object.entries(o.mix).map(([n,v])=>[n,v*p.trick]))}))}
   }
   const phase=(f,hp)=>f.phases.reduce((n,p,i)=>hp<=f.hp*p.under?i:n,0)
   const blows=(f,ph,rnd=Math.random)=>{const b=f.phases[ph].blows;return b[Math.floor(rnd()*b.length)]}
@@ -82,5 +108,5 @@ window.SpiritDuel=(()=>{
       read:t=>({needle:flip(needle(t)),zone:flip(zone(t))}),
       judge(t){const d=Math.abs(needle(t)-zone(t));return t>=period*passes||d>width/2?'':d<=bright/2?'perfect':'good'}}
   }
-  return{STRIKE,PERFECT_STRIKE,BURST,RIPOSTE,RUSTY_HURT,PAUSE,COMBO_PAUSE,PHASE_PAUSE,INTRO,LEAD,FOES,OTHERS,foe,phase,blows,swing}
+  return{STRIKE,PERFECT_STRIKE,BURST,RIPOSTE,RUSTY_HURT,PAUSE,COMBO_PAUSE,PHASE_PAUSE,INTRO,LEAD,NOT_AGAIN,TIERS,SPIRITS,fits,draw,foe,phase,blows,swing}
 })()

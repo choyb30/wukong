@@ -3775,6 +3775,8 @@ html body dialog#trailDuel#trailDuel.diagonal section.paper h3{display:block!imp
 html body dialog#trailDuel#trailDuel.diagonal .commands{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px 8px!important;width:100%!important;margin:0!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-height:40px!important;height:auto!important;margin:0!important;padding:6px 10px!important;border:0!important;border-image:none!important;border-radius:0!important;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff6de!important;font:400 15px/1.1 'Wukong Wei',Georgia,serif!important;text-shadow:0 1px 2px #4c1109!important;box-shadow:none!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button[hidden]{display:none!important}
+html body dialog#trailDuel#trailDuel.diagonal.settled .track{display:none!important}
+html body dialog#trailDuel#trailDuel.diagonal section.paper h3{color:#fff2ce!important;text-shadow:0 1px 2px #1a100a,0 0 7px #1a100a,0 0 12px #1a100a!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button:disabled{opacity:.48!important;filter:grayscale(.22)!important;color:#f5ebd0!important;box-shadow:none!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button.back{filter:brightness(.82) saturate(.75)!important;color:#fff1d4!important}
 html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;width:100%!important;max-width:none!important;height:36px!important;margin:2px 0!important;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
@@ -3793,6 +3795,26 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     scene:'art/spirit-road/camp-battle.jpg',
     hero:{src:'art/home-wukong.webp',x:25,y:95,scale:100,shadow:0,foot:95},
     enemy:{src:'art/mob-camp-chieftain.webp',x:72,y:69,scale:82,shadow:0,foot:90}
+  }
+  // The spirit of a duel: the painted sheet of a map enemy (`look` in spirit-duel.js), standing on the spot of `battleStage.enemy`.
+  // He breathes, winds up on his turn, strikes, and flinches when hit.
+  const SPIRIT_TALL=.756      // height of a spirit with tall 1, as a share of the picture's box
+  function spiritPose(look){
+    const el=document.createElement('div'),h=SPIRIT_TALL*look.tall*look.cell[1]/look.body*100,w=h*look.cell[0]/look.cell[1],[fx,fy]=look.foot
+    el.style.cssText='position:absolute;width:'+w+'%;height:'+h+'%;left:'+(50-fx*w)+'%;top:'+(battleStage.enemy.foot-fy*h)+'%;background-size:400% '+look.rows*100+'%;transform-origin:'+fx*100+'% '+fy*100+'%'
+    el.style.backgroundImage='url(art/mob-'+look.src+'.webp)'
+    let set=look,now='idle',step=0,until=0,back='idle',timer
+    const frame=n=>{el.style.backgroundPosition=n%4/3*100+'% '+Math.floor(n/4)/(look.rows-1)*100+'%';el.dataset.pose=now}
+    function draw(){
+      if(until&&performance.now()>=until){until=0;now=back;step=0}
+      const f=set[now];frame(Array.isArray(f)?f[step++%f.length]:f)
+    }
+    draw();timer=setInterval(()=>{if(!document.hidden)draw()},210)
+    return {el,
+      hold(p){back=p;if(!until){now=p;step=0;draw()}},                               // until told otherwise
+      flash(p,ms){now=p;until=performance.now()+ms;step=0;draw()},                   // for a moment
+      rage(){if(look.rage)set=look.rage;el.parentNode?.style.setProperty('--fire','#ff4a26b0');draw()},
+      stop(){clearInterval(timer)}}
   }
   // The chest's lock and the cliff path: the games are in spirit-trials.js, what they pay is here.
   function roadTrial(ev){
@@ -3819,7 +3841,17 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const cfg={...duelRegions[region]}
     // Duel rules, foes and numbers: spirit-duel.js. The cfg above is only the chest's now.
     const rules=window.SpiritDuel,attack=(WVHealthPower.workout()?1.15:1)*(s.road.blessing==='fire'?1.2:1)
-    const rival=cache?null:rules.foe(region,ev&&kind===1&&region>0?ev.id:null,attack)
+    // Which spirit comes is drawn once and kept with the encounter (`foe`, or `sealFoe` for a seal's guardian), so opening it again,
+    // or after a defeat, brings the same one. `met` = who came lately, so nobody comes twice in a row. Nothing saved: still a duel.
+    const sounds=window.DuelSounds,kept0=ev?ev.foe:s.road.sealFoe?.at===index?s.road.sealFoe.who:null
+    const who=cache?null:rules.fits(region).includes(kept0)?kept0:rules.draw(region,s.road.met)
+    if(who&&who!==kept0){
+      const r=copyRoad(),mine=r.flags.find(x=>x.id===ev?.id)
+      if(mine)mine.foe=who;else r.sealFoe={at:index,who}
+      r.met=[who,...(r.met||[])].slice(0,rules.NOT_AGAIN)
+      save({...s,road:r})
+    }
+    const rival=cache?null:rules.foe(region,who,attack),pose=cache?null:spiritPose(rival.look)
     if(rival)cfg.name=rival.name
     const d=document.createElement('dialog')
     d.id='trailDuel';d.setAttribute('aria-labelledby','duelName')
@@ -3864,6 +3896,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       buttons.append(hit,parry,burst,exit)
       for(const [el,c] of [[hero,battleStage.hero],[enemy,battleStage.enemy]]){
         el.style.cssText='left:'+c.x+'%;top:'+c.y+'%;--foot:'+c.foot+'%;--shadow:'+c.shadow+'%;--size:'+c.scale/100
+        if(el===enemy){el.append(pose.el);if(rival.look.float&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate?.([{translate:'0 0'},{translate:'0 -3.5%'}],{duration:1700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',composite:'add'});continue}
         const img=document.createElement('div')
         img.style.backgroundImage='url('+c.src+')'
         el.append(img)
@@ -3941,6 +3974,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         clean=flawless=true;back=false
       }
       d.classList.add('playing');d.classList.remove('feedback')
+      pose.hold(guard?'wind':'idle');if(guard)sounds?.swing()
       swing=rules.swing(rival,{guard,ph:anger,round:turn>>1,back,rested:rest,rusty})
       if(guard)back=!back
       const zone=q('.track span'),needle=q('.track i')
@@ -4005,7 +4039,16 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       q('h3').textContent=angrier?'He is angry now':hurt?label+' · −'+hurt+' HP':label
       window.dispatchEvent(new CustomEvent('vow:tap',{detail:guard?'dodge':'slam'}))
       strikeFx(guard,hurt,dealt,!!grade)
-      if(!foe)return win()
+      pose.hold('idle')
+      if(guard||hurt)pose.flash('strike',guard&&dealt?170:380);else pose.flash('hurt',420)
+      if(guard&&dealt)setTimeout(()=>pose.flash('hurt',300),170)
+      if(sounds){
+        if(power)sounds.burst(!foe);else if(guard)grade?sounds.deflect(perfect,!foe):sounds.hurt(!hp)
+        else grade?sounds.strike(perfect,!foe):sounds.miss(!hp)
+        if(angrier)sounds.rage();else if(!foe)sounds.win();else if(!hp)sounds.lose()
+      }
+      if(angrier)setTimeout(()=>pose.rage(),420)
+      if(!foe){enemy.animate?.([{},{opacity:0,filter:'brightness(2) blur(6px)'}],{duration:900,delay:380,fill:'forwards',easing:'ease-in'});return win()}
       if(!hp)return finishDuel('Driven back','Discovery saved · No rewards this time')
       if(ended)turn++
       timer=setTimeout(next,combo?rules.COMBO_PAUSE:angrier?rules.PHASE_PAUSE:rules.PAUSE)
@@ -4094,8 +4137,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     burst.onclick=()=>cache?score(true,false):duelTap(true)
     exit.onclick=()=>!cache?d.close():finishDuel('Retreated','Discovery saved · No rewards this time')
     d.oncancel=e=>{if(!over){e.preventDefault();exit.click()}}
-    d.onclose=()=>{stop();d.remove();panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
+    d.onclose=()=>{stop();pose?.stop();if(!cache)sounds?.close();d.remove();panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
     document.body.append(d);d.showModal()
+    if(!cache)sounds?.open(kind===4?'omen':'road',rival.look.tall)
     paint();bar.hidden=true;hit.disabled=false
     q('h3').textContent=cache?'Three locks':'Spirit Duel'
     info.textContent=cache?'Break three locks before three misses.':rival.say
@@ -4106,6 +4150,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         if(!save({...s,road:r}))return d.close()
       }
       if(!cache){ // his habit first, then the first strike
+        sounds?.begin()
         d.classList.add('playing');hit.disabled=true;q('h3').textContent=rival.say
         timer=setTimeout(next,rules.INTRO);return
       }
