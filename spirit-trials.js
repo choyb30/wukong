@@ -7,28 +7,32 @@ const SpiritTrials=(()=>{
  const LOCK_FULL=.75            // how far to tilt to turn the pick all the way (.75 = about 12 degrees)
  const DEAD=.03                 // a hand shakes this much without meaning it
  // ===== CLIFF PATH TUNING =====
- const CROSS_TIME=17            // seconds to the gate when he never wobbles
- const TOPPLE=1.9               // how fast he falls over by himself
+ const CROSS_TIME=15            // seconds to the gate when he never wobbles
+ const TOPPLE=2               // how fast he falls over by himself
  const STEER=4.6                // how strongly tilting pulls him back; much more and a heavy hand overshoots and throws him off
  const DAMP=2.2                 // how quickly his swaying calms down
- const GUST=[2,3.1]             // wind strength, weakest and strongest
+ const GUST=[2.1,3.2]           // wind strength, weakest and strongest
  const GUST_TIME=[1,1.6]        // seconds a gust blows
- const GUST_GAP=[1.5,2.7]       // seconds between two gusts
- const GUST_WARNING=.75         // seconds you see a gust coming
- const HARDER=.1                // extra wind on the second and third part of the road, each
+ const GUST_GAP=[1.1,2.1]       // seconds between two gusts
+ const GUST_WARNING=.65         // seconds you see a gust coming
+ const HARDER=.06               // extra wind on the second and third part of the road, each
+ const HAND_WIND=1.2            // buttons and arrow keys are easier than tilting, so by hand the wind blows this much harder
+ const HAND_SPEED=5             // and a push builds up instead of working at once (higher = quicker)
  const WOBBLE=.55               // leaning further than this (1 = he slips) he walks slowly
  const WOBBLE_PACE=.35
  const SLIPS=3                  // slips before he is driven back
  const SLIP_TIME=1.5            // seconds to climb back up
  const STEADY=.85               // after a good night's sleep he topples this much slower
  // ===== LOCK TUNING ===== one row per lock: half the width of the gold and how far it wanders (degrees), seconds to hold
- const LOCKS=[{half:17,wander:0,hold:1.2},{half:14,wander:8,hold:1.4},{half:11.5,wander:14,hold:1.6}]
- const LOCK_TIME=15             // seconds per lock before the pick slips
+ const LOCKS=[{half:14,wander:9,hold:1.4},{half:11.5,wander:16,hold:1.6},{half:9.5,wander:22,hold:1.8}]
+ const GOLD_SPEED=1.3           // how fast the gold wanders
+ const LOCK_TIME=12             // seconds per lock before the pick slips
  const MISSES=3                 // slipped picks before the seals hold
  const TURN=80                  // the pick turns this far to each side
  const TURN_SPEED=95            // fastest turn, degrees a second
  const LOSE=1.6                 // how fast a half-opened lock closes again outside the gold
- const PUSH_BACK=8              // by touch only: the lock pushes the pick around this much, so holding still is not enough
+ const PUSH_BACK=5              // by hand only: the lock pushes the pick around this much, so holding still is not enough
+ const HAND_GOLD=1.1            // and the gold is this much wider, because a held button is less exact than a tilt
  const RESTED=1.16              // wider gold after a good night's sleep
 
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,rand=([a,b])=>a+Math.random()*(b-a)
@@ -117,7 +121,7 @@ body:has(#roadTrial) #v2Nav{display:none!important}
   }
   function show(){for(const p of pads)p.hidden=state!=='count'&&state!=='play';go.hidden=state==='count'||state==='play';quit.hidden=state==='over'}
   function close(){
-   cancelAnimationFrame(raf);Tilt.stop();watch.disconnect();document.removeEventListener('visibilitychange',seen);window.removeEventListener('keydown',key,true);window.removeEventListener('keyup',key,true)
+   cancelAnimationFrame(raf);Tilt.stop();TrialSounds.stop();watch.disconnect();document.removeEventListener('visibilitychange',seen);window.removeEventListener('keydown',key,true);window.removeEventListener('keyup',key,true)
    box.remove();now=null;before?.isConnected&&before.focus?.({preventScroll:true});box.dispatchEvent(new Event('close'))
   }
   function end(won){
@@ -131,7 +135,7 @@ body:has(#roadTrial) #v2Nav{display:none!important}
   }
   function begin(){
    if(!o.valid())return close()
-   Tilt.start();state='count';count=2.4;byTouch=false;show()
+   Tilt.start();TrialSounds.start(o.kind);state='count';count=2.4;byTouch=false;show()
   }
   function step(now){
    raf=requestAnimationFrame(step)
@@ -177,7 +181,7 @@ body:has(#roadTrial) #v2Nav{display:none!important}
   const ART=[1020,1640],FROM=1335,TO=757,TALL=270,SMALL=100
   const PATH=[[757,488],[880,490],[1025,492],[1097,504],[1180,520],[1250,538],[1335,533]]
   const middle=y=>{let i=1;while(i<PATH.length-1&&y>PATH[i][0])i++;const [a,x]=PATH[i-1],[b,z]=PATH[i];return mix(x,z,clamp((y-a)/(b-a),0,1))}
-  let lean=0,v=0,way=0,walked=0,slips=0,slip=0,side=1,rest=1.2,t=0,wind=null,wait=1.4,done=0,force=0,fell=0
+  let lean=0,v=0,way=0,walked=0,slips=0,slip=0,side=1,rest=1.2,t=0,wind=null,wait=1.4,done=0,force=0,push=0,fell=0
   const streaks=Array.from({length:26},()=>({x:Math.random(),y:Math.random(),len:.1+Math.random()*.2,speed:.8+Math.random()*.8}))
   const pip=()=>{pips.innerHTML='<span>Footing'+dots(SLIPS-slips,SLIPS)+'</span><span>'+Math.min(100,Math.round(way*100))+'% across</span>'}
   let shown='';function count(){const s=slips+' '+Math.round(way*100);if(s!==shown){shown=s;pip()}}
@@ -191,19 +195,21 @@ body:has(#roadTrial) #v2Nav{display:none!important}
    if(!wind){if((wait-=dt)<=0)wind={way:Math.random()<.5?-1:1,power:rand(GUST)*(1+HARDER*(o.level||0)),warn:GUST_WARNING,left:rand(GUST_TIME)}}
    else if(wind.warn>0)wind.warn-=dt
    else if((wind.left-=dt)<=0){wind=null;wait=rand(GUST_GAP)}
-   const blow=wind&&wind.warn<=0?wind.way*wind.power:0
+   const blow=wind&&wind.warn<=0?wind.way*wind.power*(hand().touch?HAND_WIND:1):0
+   TrialSounds.gust(wind?wind.way:0,!!wind&&wind.warn>0);TrialSounds.walk(window.WukongForms?.stepsTaken?.({walk:walked},typeof stage==='number'?clamp(stage,0,4):0)||0)
    force+=(blow-force)*Math.min(1,dt*7)
-   const h=hand(),steer=h.touch?h.push*.85:clamp(h.tilt/CLIFF_FULL,-1,1)
+   const h=hand();push+=(h.push-push)*Math.min(1,dt*HAND_SPEED)
+   const steer=h.touch?push*.85:clamp(h.tilt/CLIFF_FULL,-1,1)
    const ease=rest>0?.35:1
    v+=((TOPPLE*(o.rested?STEADY:1)*lean+force+Math.sin(t*1.7)*.22)*ease+STEER*steer-DAMP*v)*dt
    lean+=v*dt
    const pace=(Math.abs(lean)<WOBBLE?1:WOBBLE_PACE);way+=dt/CROSS_TIME*pace;walked+=dt*7*pace
    if(Math.abs(lean)>=1){
-    side=Math.sign(lean);slips++;slip=SLIP_TIME;feel('slam')
+    side=Math.sign(lean);slips++;slip=SLIP_TIME;feel('slam');TrialSounds.slip(side)
     count();if(slips>=SLIPS){wind=null;return end(false)}
    }
    count()
-   if(way>=1){way=1;done=.01;lean*=.3;wind=null}
+   if(way>=1){way=1;done=.01;TrialSounds.gate();TrialSounds.gust(0);lean*=.3;wind=null}
    tell(wind?'Wind from the '+(wind.way>0?'left':'right')+' · lean '+(wind.way>0?'left':'right'):Math.abs(lean)>WOBBLE?'Careful · lean '+(lean>0?'left':'right'):h.touch?'Hold a side to keep him upright':'Tilt your phone to keep him upright')
   }
   function draw(dt){
@@ -250,8 +256,8 @@ body:has(#roadTrial) #v2Nav{display:none!important}
 
  // ---- The chest: he plucks a hair, turns it into a pick and opens three seals ----
  function lockGame({o,c,size,tell,pips,hand,end}){
-  let n=0,misses=0,turn=0,aim=0,at=40,open=0,left=LOCK_TIME,t=0,flash=0,shake=0,pause=0,rest=0
-  const wide=()=>LOCKS[n].half*(o.rested?RESTED:1),gold=()=>at+Math.sin(t*.9)*(LOCKS[n]?.wander||0)
+  let byHand=false,n=0,misses=0,turn=0,aim=0,at=40,open=0,left=LOCK_TIME,t=0,flash=0,shake=0,pause=0,rest=0
+  const wide=()=>LOCKS[n].half*(o.rested?RESTED:1)*(byHand?HAND_GOLD:1),gold=()=>at+Math.sin(t*GOLD_SPEED)*(LOCKS[n]?.wander||0)
   const pip=()=>{pips.innerHTML='<span>Locks'+dots(LOCKS.length-n,LOCKS.length)+'</span><span>Picks'+dots(MISSES-misses,MISSES)+'</span>'}
   function place(){   // always a real turn away from where the pick is now
    const far=TURN-6-LOCKS[n].half-LOCKS[n].wander
@@ -262,7 +268,7 @@ body:has(#roadTrial) #v2Nav{display:none!important}
   function tick(dt){
    if(pause>0){pause-=dt;if(pause<=0){if(n>=LOCKS.length)return end(true);place()}return}
    t+=dt;if(rest>0)rest-=dt;else left-=dt
-   const h=hand()
+   const h=hand();byHand=h.touch
    if(h.touch){
     aim=clamp(aim+h.push*52*dt,-TURN,TURN)
    }else aim=clamp(h.tilt/LOCK_FULL,-1,1)*TURN
@@ -270,8 +276,9 @@ body:has(#roadTrial) #v2Nav{display:none!important}
    turn+=clamp((want-turn)*Math.min(1,dt*9),-TURN_SPEED*dt,TURN_SPEED*dt)
    const good=Math.abs(turn-gold())<=wide()
    open=clamp(open+(good?dt:-dt*LOSE),0,LOCKS[n].hold)
-   if(open>=LOCKS[n].hold){n++;flash=1;pause=.9;feel('dodge');pip();tell(n<LOCKS.length?'Lock '+n+' is open':'The chest is open');return}
-   if(left<=0){misses++;shake=1;pip();feel('slam');if(misses>=MISSES)return end(false);pause=.9;tell('The pick slipped');return}
+   TrialSounds.pick(turn,good);TrialSounds.hold(open/LOCKS[n].hold)
+   if(open>=LOCKS[n].hold){n++;TrialSounds.bolt(n>=LOCKS.length);flash=1;pause=.9;feel('dodge');pip();tell(n<LOCKS.length?'Lock '+n+' is open':'The chest is open');return}
+   if(left<=0){misses++;TrialSounds.snap();shake=1;pip();feel('slam');if(misses>=MISSES)return end(false);pause=.9;tell('The pick slipped');return}
    tell(good?'Hold it there…':left<5?'Hurry · '+Math.ceil(left):h.touch?'Drag or hold a side to turn the pick':'Tilt slowly to turn the pick into the gold')
   }
   const rad=a=>(a-90)*Math.PI/180
@@ -279,7 +286,7 @@ body:has(#roadTrial) #v2Nav{display:none!important}
    const [W,H]=size();if(!W)return
    c.clearRect(0,0,W,H)
    flash=Math.max(0,flash-dt*1.3);shake=Math.max(0,shake-dt*2)
-   const i=Math.min(n,LOCKS.length-1),r=Math.min(W*.36,H*.21),x=W/2+(calm()?0:Math.sin(shake*40)*shake*7),y=H*.53,g=pause>0&&n>i?turn:gold(),half=LOCKS[i].half*(o.rested?RESTED:1),full=open/LOCKS[i].hold
+   const i=Math.min(n,LOCKS.length-1),r=Math.min(W*.36,H*.21),x=W/2+(calm()?0:Math.sin(shake*40)*shake*7),y=H*.53,g=pause>0&&n>i?turn:gold(),half=LOCKS[i].half*(o.rested?RESTED:1)*(byHand?HAND_GOLD:1),full=open/LOCKS[i].hold
    const ring=(R,fill)=>{c.beginPath();c.arc(x,y,R,0,7);c.fillStyle=fill;c.fill();c.lineWidth=2.2;c.strokeStyle='#2b1d14';c.stroke()}
    // old bronze, flat colours and a brown line like the rest of the art
    ring(r*1.2,'#6d5a3c');ring(r*1.1,'#8d7650')

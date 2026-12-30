@@ -1341,6 +1341,11 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Simulated wins, average player without and with nearly all bonuses: Chieftain 81/93%, Guardian 39/66%, Thunder General 20/44%, Marshal 16/32%; an expert wins nearly always.
 - A tap counts when the finger lands, not when it lifts. What happened is shown in the line above the bar (the old message was hidden on phones), and the used-up buttons no longer stay on the result screen.
 
+## v194: faster cliff path and lock, with sounds (2026-12-30)
+- Hayden, after playing on the Mac with keys: both too easy, "make the speed little bit faster", lock picking sounds and mountain sounds. A simulation agreed: with keys every kind of player won the path every time, tilting did not.
+- So the general numbers went up a little and the hand controls more: a push builds up instead of working at once, and the wind is 20% stronger by hand. Extra wind on later parts of the road is smaller (`HARDER`), because the start is harder.
+- trial-sounds.js is new. Loudness was measured (about -29 LUFS for the path, -33 for the lock).
+
 ## v193: cliff path and lock pick on the Spirit Road (2026-12-30)
 - Hayden: "a path on a high mountain that you have to balance your phone, the lock pick one can be for chests you encounter".
 - Cliff path = new encounter kind 5, 15% of finds, taken from the trials; the next find of every save is one. Pays like a trial (+10 XP, +10 Qi). Chests: three locks held open in the gold instead of tap timing, still +15 Fortune. Losing keeps the encounter.
