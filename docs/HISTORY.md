@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v183: fair rematches (2026-12-30)
+Losing on Map 1 left Wukong at half health and Shaken for the next try, which nearly always lost too; the Jade Lion, the top pupil, the Crab General and the sea serpent gave full health for nothing. Now all defeats cost the same (Shaken, used brews gone, enemy whole again), and standing still at any shrine fills his health in seconds. New shrines beside those four bosses and at Crimson Arbor and Emerald Fang.
+
 ## v182: the end of Map 1 leads the right way (2026-12-30)
 - After Havoc, "Go on to the next map" skipped quests 11 to 13 and the staff. The card now offers the wolf or the Dragon Palace; the next map button only shows once the palace is done (`palaceDone`).
 - Map 2 of the story is the Underworld (`playStory`, `underStory` in app.js). A save that skipped the palace is led back to it. The old sea map and its checkpoint stay under More ways to play (`oldSea`).

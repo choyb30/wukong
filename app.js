@@ -191,6 +191,12 @@ const HEAVY_COOLDOWN=2            // seconds from one Heavy until the next can s
 const WAKE_HEALTH=.5              // share of full health Wukong wakes with at the shrine
 const SHAKEN_TIME=120             // seconds of play he stays Shaken after a defeat; a new habit ends it at once
 const SHAKEN_ATTACK=.85           // his damage while Shaken; the missing health comes back over the same time
+const REST_TIME=5                  // seconds of standing still at a shrine that fill an empty health bar (Shaken and used brews stay)
+const BOSS_SHRINES={               // shrines beside the bosses that stand in places of their own; he wakes there after losing to them
+ hall:[{x:300,y:409,name:'the Cave Shrine'}],
+ lingtai:[{x:742,y:2196,name:'the School Shrine'}],
+ palace:[{x:742,y:3300,name:'the Coral Gate Shrine'},{x:742,y:650,name:'the Pillar Shrine'}]
+}
 const HAVOC_HABITS=12              // with fewer habits kept than this, the game warns him before Red Ridge (camp 4)
 // ===== WANDERING PATROLS (first map) =====
 const PATROL_FIRST=.45            // seconds before the first mob of a patrol strikes
@@ -618,6 +624,21 @@ function shakenTick(r,dt){
  if(!db.shaken){delete db.shaken;if(r.travel){r.message='Your spirit is steady again';r.notice=(r.time||0)+3}}
  if(Math.floor(was/10)!==Math.floor((db.shaken||0)/10))persist()
 }
+// Standing still at a shrine fills his health. It never takes Shaken away and never gives a brew back: that is what losing costs.
+const REST_WORDS='Resting at the shrine'
+function restTick(r,dt){
+ if(!onFirstMap()||!r.travel||r.hp<=0||r.hp>=stats.hp||r.walk||r.dodge||r.ravine||r.dying||r.roam||r.mini||r.flight||r.den||r.fighter?.locked||StoryScenes.busy||!window.LoadoutSheet?.atShrine())return
+ r.restHeal=(r.restHeal||0)+stats.hp*dt/REST_TIME
+ const n=Math.floor(r.restHeal);r.restHeal-=n;r.hp=Math.min(stats.hp,r.hp+n)
+ const full=r.hp>=stats.hp
+ const other=r.hall?r.hall.until>r.time&&r.hall.note!==REST_WORDS:r.notice>(r.time||0)&&r.message!==REST_WORDS
+ if(other&&!full);   // let him finish reading what is there
+ else if(r.hall){r.hall.note=full?'Rested. Your health is full.':REST_WORDS;r.hall.until=r.time+(full?3:.3)}
+ else{r.message=full?'Rested · Health full'+(shaken()?' · Still Shaken':''):REST_WORDS;r.notice=(r.time||0)+(full?3:.3)}
+ if(full){r.restHeal=0;saveQuest(r)}
+}
+const shrineFoot=(zone,x,y)=>BOSS_SHRINES[zone].some(s=>Math.abs(x-s.x)<24&&y>s.y-20&&y<s.y+2)   // solid ground of a shrine
+const bossShrines=r=>r.room||r.den?[]:BOSS_SHRINES[r.hall?'hall':r.subzone]||[]
 function mindStrike(hit){
  const b=pillarBonus()
  hit=Math.round(hit*b.dmg*(shaken()?SHAKEN_ATTACK:1))
@@ -5038,7 +5059,9 @@ const CAMP_SHRINES=[
  {x:5108,y:20991,name:'the Red Ridge Shrine'},
  {x:16933,y:10762,name:'the Waterfall Shrine'},
  {x:7382,y:12988,name:'the Lingtai Path Shrine'},
- {x:9957,y:6200,name:'the Snowline Shrine'}
+ {x:9957,y:6200,name:'the Snowline Shrine'},
+ {x:24556,y:23990,name:'the Crimson Arbor Shrine'},
+ {x:2182,y:13120,name:'the Emerald Fang Shrine'}
 ]
 function openLand(r){
  window.MonkeyVillage?.open(r)
@@ -5389,6 +5412,7 @@ function hallView(r){
   const g=hallGoal()
   mapLabel(g.x,g.y-41+Math.sin(t*3)*3,'◆ '+g.name)
   if(r.y>356)mapLabel(384,493,'↓ Exit')
+  for(const s of bossShrines(r))LoadoutSheet.drawShrine(s.x,s.y,.8)
   heroSprite(r)
   GuidingWind.draw(c,r,0,0,0,768,0,512)
  }
@@ -8526,6 +8550,7 @@ function shrineSpot(r,best){
  return spot
 }
 const shrineRises=r=>onFirstMap()&&!!r?.land?.wild&&!r.ravine&&!r.hall&&!r.subzone
+const WAKE_WORDS='Shaken · Stand still here to heal. A habit kept now cures it all'
 function riseAtShrine(r){
  const home=nearestShrine(r),pv=r.roam?.pack?.pvCamp
  panel.innerHTML='';r.dying=null;keys.clear();drag=null
@@ -8541,7 +8566,7 @@ function riseAtShrine(r){
   const spent=brewsUsed(r),cp={...db.checkpoint,wave:r.wave-1};delete cp.survivors;delete cp.summoned
   db.checkpoint=cp;run=null;startFight();r=run;r.healsUsed=spent
  }
- Object.assign(r,{px:home.x,py:home.y,x:home.x,y:home.y,hp:Math.ceil(stats.hp*WAKE_HEALTH),arenaFX:null,cam:null,fallen:null,message:'Shaken · Weaker until your spirit settles, or keep a habit now',notice:(r.time||0)+5})
+ Object.assign(r,{px:home.x,py:home.y,x:home.x,y:home.y,hp:Math.ceil(stats.hp*WAKE_HEALTH),arenaFX:null,cam:null,fallen:null,message:WAKE_WORDS,notice:(r.time||0)+5})
  db.shaken=SHAKEN_TIME
  saveQuest(r);active=true;last=performance.now();deck();paint()
 }
@@ -8551,10 +8576,19 @@ function brewNote(r){
  return '<p>Brews left: '+brewsLeft(r)+' of '+brewCap(r)+'. Keep a habit or '+(shrineRises(r)?'clear a camp to refill them. Beating a patrol gives one back.':'win a fight to refill them.')+'</p>'
 }
 // The Jade Lion's hall, Mount Lingtai and the Dragon Palace: no instant retry with full health, as on the rest of the first map.
+// They follow the same rule as the rest of the map: half health and Shaken, at a shrine close by.
+const bossShrine=r=>bossShrines(r).reduce((a,b)=>dist(b,r)<dist(a,r)?b:a)
+function wakeByBoss(r,s){
+ Object.assign(r,{x:s.x,y:s.y+30,notice:(r.time||0)+5});if(!r.hall){r.px=r.x;r.py=r.y}
+ if(onFirstMap()){r.hp=Math.ceil(stats.hp*WAKE_HEALTH);db.shaken=SHAKEN_TIME;r.message=WAKE_WORDS}
+ else{r.hp=stats.hp;r.message='Rested · Go back in when you are ready'}
+ if(r.hall){r.hall.note=onFirstMap()?'Shaken. Stand still at the shrine to heal.':'The lion threw you out. Go back to the hearth.';r.hall.until=r.time+5}
+ saveQuest(r)
+}
 const bossPlace=r=>!!r.hall||r.subzone==='lingtai'||r.subzone==='palace'
 function showDefeatCard(r){
  if(!r)return
- const rises=shrineRises(r),sub=rises?'Your spirit wakes at '+nearestShrine(r).name:bossPlace(r)?'Your spirit wakes close by':'Your spirit returns to the mountain shrine'
+ const rises=shrineRises(r),sub=rises?'Your spirit wakes at '+nearestShrine(r).name:bossPlace(r)?'Your spirit wakes at '+bossShrine(r).name:'Your spirit returns to the mountain shrine'
  // On the first map there is no instant retry: he walks back from the shrine.
  const retryLbl=(r.roam?.pack?.pvCamp||r.fighter||r.gorgeBattle)?'Retry Camp':'Retry Trial'
  panel.innerHTML='<div class="defeatOverlay" role="dialog" aria-label="Defeated">'+
@@ -8608,8 +8642,10 @@ window.defeatRestAtShrine=function defeatRestAtShrine(){
   active=true;deck();paint();return
  }
  if(wasRoam){
+  const by=bossPlace(r)&&bossShrine(r)
   roamDone(r,false)
-  r.hp=stats.hp;r.message=bossPlace(r)?'Rested · Go back in when you are ready':'Rested at the mountain shrine';r.notice=(r.time||0)+3
+  if(by)wakeByBoss(r,by)
+  else{r.hp=stats.hp;r.message='Rested at the mountain shrine';r.notice=(r.time||0)+3}
   active=true;deck();paint();return
  }
  r.hp=stats.hp;finish(false)
@@ -8654,7 +8690,7 @@ window.defeatRetryCamp=function defeatRetryCamp(){
 }
 function step(dt){
  let r=run,n=stats.n
- shakenTick(r,dt);Gear.tick(r,dt)
+ shakenTick(r,dt);restTick(r,dt);Gear.tick(r,dt)
  if(r.dying){
   r.time=(r.time||0)+dt;r.fxTime=(r.fxTime||0)+dt
   if(r.mobFX){r.mobFX.stop=0;MobAnimator.tick(r,dt)}

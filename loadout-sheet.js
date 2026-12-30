@@ -4,6 +4,7 @@
 // frames and buttons, built by tools/build-loadout-paper.py and build-loadout-ui.js). Fonts: fonts/.
 const LoadoutSheet=(()=>{
  const FEET=19                // how far Wukong's feet are below his middle; the jade mist ring sits there
+ const BOSS_REACH=90          // the same for the shrines beside bosses, which stand in small places
  const SHRINE_REACH=150       // how close to a Camp Shrine you must stand to attune
  const VILLAGE_REACH=240      // the whole village square counts as one
  const SWIPE_CLOSE=70         // pixels to drag the sheet down before it closes (a quick flick needs less)
@@ -35,6 +36,12 @@ const LoadoutSheet=(()=>{
  // Shrines you can see on the map. Forts, villages and lit shrines have their own art.
  const SHRINE_SIZE=88,SHRINE_BY_FIRE=[74,-62]
  const camps=r=>[...(r.land.wild?.safeFire?[{x:r.land.wild.safeFire.x+SHRINE_BY_FIRE[0],y:r.land.wild.safeFire.y+SHRINE_BY_FIRE[1]}]:[]),...(r.land.campShrines||[])]
+ function drawShrine(x,y,size=1){
+  loadArt();if(!shrineArt.naturalWidth)return
+  const h=SHRINE_SIZE*size,w=h*shrineArt.width/shrineArt.height;c.drawImage(shrineGround(SHRINE_SIZE*shrineArt.width/shrineArt.height,SHRINE_SIZE),x-110*size,y-54*size,220*size,100*size);c.drawImage(shrineArt,x-w/2,y+6*size-h,w,h)
+ }
+ // A boss shrine (BOSS_SHRINES in app.js) as a thing in the lists of Lingtai and the Dragon Palace.
+ const standing=r=>bossShrines(r).map(s=>({x:s.x,y:s.y,w:70,h:90,draw:(g,x,y)=>drawShrine(x,y)}))
  // Called from propsView, once behind the hero (front=false) and once in front.
  let glow=0,ringsLeft=0,ringsAt=0
  // What makes it stand on the ground, as for the cart and the board: worn earth, a shadow thrown to the lower right, a dark line under the base. Drawn once.
@@ -50,13 +57,12 @@ const LoadoutSheet=(()=>{
   cut.width=0;return under
  }
  function drawWorld(r,cy,front){
-  if(!r.land||r.subzone||r.hall)return
-  for(const s of camps(r)){
+  if(!r.land||r.hall)return
+  if(!r.subzone)for(const s of camps(r)){
    if(front!==undefined&&(s.y>r.py)!==front)continue
    const x=s.x-r.px+200,y=s.y-r.py+cy
    if(x<-260-gameHUD.wing||x>660+gameHUD.wing||y<-80||y>1100)continue
-   loadArt();if(!shrineArt.naturalWidth)continue
-   const h=SHRINE_SIZE,w=h*shrineArt.width/shrineArt.height;c.drawImage(shrineGround(w,h),x-110,y-54,220,100);c.drawImage(shrineArt,x-w/2,y+6-h,w,h)
+   drawShrine(x,y)
   }
   if(front)return
   const near=r.travel&&atShrine();glow+=((near?1:0)-glow)*.08
@@ -82,7 +88,10 @@ const LoadoutSheet=(()=>{
  }
  function atShrine(){
   const r=run
-  if(!r?.travel||!r.land||r.hall||r.subzone)return false
+  if(!r?.travel||!r.land)return false
+  const at=r.hall?r:{x:r.px,y:r.py}
+  if(bossShrines(r).some(s=>Math.hypot(at.x-s.x,at.y-s.y)<=BOSS_REACH))return true
+  if(r.hall||r.subzone)return false
   const near=(p,d)=>!!p&&Math.hypot(r.px-p.x,r.py-p.y)<=d
   const w=r.land.wild
   return near(w?.safeFire,SHRINE_REACH)||camps(r).some(t=>near(t,SHRINE_REACH))||near(w?.village,VILLAGE_REACH)||near(w?.peachValley?.byId?.L5,SHRINE_REACH+40)||
@@ -300,6 +309,6 @@ const LoadoutSheet=(()=>{
  addEventListener('hashchange',()=>{wasActive=false;close()})
  addEventListener('resize',()=>{if(shown)render()})
  addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(loadArt));pip()
- return {open,close,toggle(){shown?close():open()},attune,atShrine,shrines,canUpgrade,drawBody,drawWorld,get shown(){return shown}}
+ return {open,close,toggle(){shown?close():open()},attune,atShrine,shrines,canUpgrade,drawBody,drawWorld,drawShrine,standing,get shown(){return shown}}
 })()
 window.LoadoutSheet=LoadoutSheet
