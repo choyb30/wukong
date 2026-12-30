@@ -172,8 +172,11 @@ body:has(#roadTrial) #v2Nav{display:none!important}
 
  // ---- The cliff path ----
  function cliffGame({o,c,size,tell,pips,hand,end}){
-  // In the painting (768 x 1376): the middle of the path, his feet at the start and in the gate, his height at both
-  const ART=[768,1376],MIDDLE=386,FROM=1128,TO=596,TALL=232,SMALL=72
+  // In Hayden's drawing (cliff.webp, 1020 x 1640): his feet at the start and in the gate, his height at both,
+  // and the middle of the path on the way up, as [y, x]
+  const ART=[1020,1640],FROM=1335,TO=757,TALL=270,SMALL=100
+  const PATH=[[757,488],[880,490],[1025,492],[1097,504],[1180,520],[1250,538],[1335,533]]
+  const middle=y=>{let i=1;while(i<PATH.length-1&&y>PATH[i][0])i++;const [a,x]=PATH[i-1],[b,z]=PATH[i];return mix(x,z,clamp((y-a)/(b-a),0,1))}
   let lean=0,v=0,way=0,walked=0,slips=0,slip=0,side=1,rest=1.2,t=0,wind=null,wait=1.4,done=0,force=0,fell=0
   const streaks=Array.from({length:26},()=>({x:Math.random(),y:Math.random(),len:.1+Math.random()*.2,speed:.8+Math.random()*.8}))
   const pip=()=>{pips.innerHTML='<span>Footing'+dots(SLIPS-slips,SLIPS)+'</span><span>'+Math.min(100,Math.round(way*100))+'% across</span>'}
@@ -207,9 +210,9 @@ body:has(#roadTrial) #v2Nav{display:none!important}
    const [W,H]=size();if(!W)return
    c.clearRect(0,0,W,H)
    const k=Math.max(W/ART[0],H/ART[1]),X=x=>W/2+(x-ART[0]/2)*k,Y=y=>H-(ART[1]-y)*k
-   const tall=TALL*Math.pow(SMALL/TALL,way),y=mix(TO,FROM,(tall-SMALL)/(TALL-SMALL))
+   const tall=mix(TALL,SMALL,way),y=mix(FROM,TO,way)   // even steps, so most of the walk is over the drop
    // his balance, as a bow over his head
-   const fx=X(MIDDLE)+Math.sin(t*1.7)*tall*.02*k,fy=Y(y)
+   const fx=X(middle(y))+Math.sin(t*1.7)*tall*.02*k,fy=Y(y)
    let tilt=lean*.62,dx=0,dy=0,see=1
    if(slip>0){const q=1-slip/SLIP_TIME,f=Math.sin(Math.min(1,q)*Math.PI);tilt=side*mix(.62*(1-q),1.25,f);dx=side*f*.2;dy=f*.26}
    if(slips>=SLIPS){fell=Math.min(1,fell+dt*.9);tilt=side*mix(.62,1.6,fell);dx=side*fell*.5;dy=fell*fell*1.1;see=1-fell}

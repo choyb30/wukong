@@ -1346,3 +1346,4 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Cliff path = new encounter kind 5, 15% of finds, taken from the trials; the next find of every save is one. Pays like a trial (+10 XP, +10 Qi). Chests: three locks held open in the gold instead of tap timing, still +15 Fortune. Losing keeps the encounter.
 - The app's tilt fades back to centre while the phone is held tilted. The game adds it back, so no Swift change was needed.
 - Balance numbers were picked with simulated players that react .25 to .4 s late: too much steering made a heavy hand overshoot and fall. Never felt on a real phone by Claude.
+- The path is Hayden's own drawing, cropped to the upright strip a phone shows and otherwise untouched; it replaced an AI painting before release. The walk follows the bend of the path at an even pace, so most of it is over the drop.
