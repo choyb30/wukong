@@ -36,7 +36,7 @@ const DragonSea=(()=>{
  // ==================================================================================
  // Boxes from tools/cut-palace.py: x, y, w, h in the sheet, height in map steps
  const BOX={front:[0,0,1200,864,432,'front'],palace:[0,0,797,799,470],pillar:[801,0,179,544,320],ship:[984,0,525,425,250],gate:[0,803,659,377,222],queen:[663,803,513,333,196],library:[1180,803,422,323,190],guards:[0,1184,312,292,172],bubbles:[316,1184,101,289,170],tent:[421,1184,237,224,132],kelp:[662,1184,115,218,128],spire:[781,1184,127,218,128],banner:[912,1184,95,177,104],lion:[1011,1184,117,177,104],halberd:[1132,1184,69,170,100],fork:[1205,1184,63,163,96],wall:[1272,1184,246,156,92],sword:[1522,1184,63,156,92],rack:[1589,1184,138,150,88],weed:[0,1480,123,146,86],fan:[127,1480,143,139,82],lamp:[274,1480,56,133,78],coral:[334,1480,130,133,78],reef:[468,1480,130,129,76],clam:[602,1480,138,126,74],rocks:[744,1480,149,105,62],chest:[897,1480,97,99,58],shut:[998,1480,152,95,56],stand:[1154,1480,59,61,36]}
- const FOLK={aoguang:[0,0,126,202,92],aorun:[130,0,143,198,90],aoqin:[277,0,181,198,90],aoshun:[462,0,142,198,90],guard:[608,0,119,198,90],queen:[731,0,115,185,84],eel:[850,0,124,185,84],fish:[978,0,107,176,80],turtle:[1089,0,106,172,78],servants:[0,206,221,132,60]}
+ const FOLK={aoguang:[0,0,126,202,92],aorun:[130,0,144,198,90],aoqin:[278,0,181,198,90],aoshun:[463,0,144,198,90],guard:[608,0,119,198,90],queen:[731,0,115,185,84],eel:[850,0,124,185,84],fish:[978,0,107,176,80],turtle:[1089,0,106,172,78],servants:[0,206,221,132,60]}
  const pt=(x,y)=>({x,y}),span=(b,size=1)=>b[2]*b[4]/b[3]*size
  const props=[],feet=[],lamps=[]
  function put(key,x,y,deep=0,size=1,flip=0){
@@ -149,7 +149,7 @@ const DragonSea=(()=>{
  function loadArt(){
   if(pieces)return
   began=performance.now();pieces=[];sheets={}
-  for(const n of ['props','people','front']){const i=sheets[n]=SeaMemory.image();i.src='art/palace-'+n+'.webp'}
+  for(const n of ['props','people','front']){const i=sheets[n]=SeaMemory.image();i.src='art/palace-'+n+(n==='people'?'2':'')+'.webp'}
   for(let j=0;j*PIECE<H;j++)for(let i=0;i*PIECE<W;i++){
    const im=SeaMemory.image(),p={im,x:i*PIECE,y:j*PIECE};pieces.push(p)
    im.onload=()=>{   // ground painted before this piece arrived is painted again
