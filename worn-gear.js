@@ -1,4 +1,4 @@
-// Wukong with the gear he really wears, piece by piece, on the Equipment screen (Hayden, 2026-12-30). Display only.
+// Wukong with the gear he really wears, piece by piece, on the Equipment screen and the Game tab (Hayden, 2026-12-30). Display only.
 // One picture and one table per form: per slot and look [x, y, width, height in the picture, then where it goes on him].
 // Small Wukong: art/worn-small.webp and SMALL from tools/build-worn-gear.py. The other four: tools/build-worn-forms.py (then `table`).
 // Which picture a tier shows is Gear.look (no jade before he is a Warrior, no gold before he is the Monkey King).
@@ -12,6 +12,13 @@ const WornGear=(()=>{
  // From under to over. body, hand, wheat, staff and back (the cape) are drawn as they are; arm = the bare shoulder beside a one-sided shoulder piece.
  const ORDER=['back','body','arm','shoes','pants','chest','belt','name','hand','gloves','claw','shoulders','staff','face','head','scar','wheat']
  const SLOTS=['shoes','pants','chest','belt','gloves','shoulders','head']
+ // On the Game tab his tail and the wheat move a little. TAIL = the part of the painting that is tail, then the point it swings on; per form.
+ const TAIL=[[[[296,190],[415,190],[415,455],[312,455],[312,405],[306,350],[296,250]],[312,432]],
+  [[[447,290],[525,290],[525,392],[447,392]],[447,364]],
+  [[[403,355],[442,355],[450,262],[532,262],[532,405],[403,405]],[405,362]],
+  [[[451,340],[560,340],[560,515],[451,515]],[451,500]],
+  [[[480,345],[575,345],[575,500],[480,500]],[480,481]]]
+ const SHARP=1.25                 // pixels of the Game tab figure for each unit of the 400 x 620 sheet
  // ============================
  const SMALL={"body":{"0":[0,0,382,521,20,5]},"face":{"0":[386,0,297,258,35,5]},"chest":{"0":[419,525,136,150,109,244],"1":[559,525,157,149,103,245],"2":[0,525,236,154,71,240]},"pants":{"0":[720,525,177,142,85,374],"1":[240,525,175,153,89,371],"2":[0,683,175,134,89,371]},"shoulders":{"0":[179,683,243,121,68,256],"1":[901,525,223,136,72,239],"2":[426,683,72,99,225,237]},"belt":{"0":[259,821,145,90,105,371],"1":[502,683,134,95,106,367],"2":[873,683,129,91,106,371]},"shoes":{"0":[641,821,230,88,67,503],"1":[640,683,229,91,69,507],"2":[408,821,229,89,68,503]},"head":{"0":[200,916,197,58,76,57],"1":[875,821,199,60,76,56],"2":[0,916,196,59,76,57]},"gloves":{"1":[0,821,255,91,59,363],"2":[687,0,287,156,40,330]}}
  const SECOND={"body":{"0":[0,0,275,367,239,130]},"pants":{"0":[958,0,173,167,265,311],"1":[609,0,170,180,264,311],"2":[783,0,171,180,263,311]},"chest":{"0":[312,371,142,153,262,155],"1":[449,0,156,226,261,155],"2":[279,0,166,231,255,155]},"head":{"0":[602,371,140,150,263,20],"1":[458,371,140,152,263,18],"2":[458,371,140,152,263,18]},"shoes":{"0":[199,541,212,108,227,477],"1":[415,541,212,106,227,479],"2":[631,541,210,101,230,480]},"gloves":{"0":[845,541,251,97,212,276],"1":[558,670,208,76,243,265],"2":[0,670,227,93,232,259]},"shoulders":{"0":[231,670,204,93,239,171],"1":[746,371,222,135,228,156],"2":[972,371,80,129,373,143]},"belt":{"0":[439,670,115,77,293,292],"1":[169,371,139,162,277,286],"2":[0,371,165,166,235,282]},"claw":{"0":[770,670,32,63,398,185]},"wheat":{"0":[806,670,36,53,269,142]},"hand":{"0":[846,670,192,48,257,324]},"scar":{"0":[1042,670,28,47,338,79]},"name":{"0":[70,767,56,15,303,304],"1":[1074,670,70,19,312,295],"2":[0,767,66,18,316,298]},"arm":{"2":[0,541,195,125,247,155]}}
@@ -22,15 +29,50 @@ const WornGear=(()=>{
  let art=null,of=-1               // only the picture of his present form is kept
  const load=form=>{if(of!==form&&TABLE[form]){of=form;art=SeaMemory.image();art.src='art/worn-'+NAME[form]+'.webp'}return art}
  const has=form=>!!TABLE[form]&&load(form).naturalWidth>0
- // Feet at (x, ground). `tiers` = tier per slot, 0 to 4.
- function draw(c,x,ground,tiers,breath,form){
+ // Feet at (x, ground). `tiers` = tier per slot, 0 to 4. `only` = just these pieces, `not` = all but these.
+ function draw(c,x,ground,tiers,breath,form,only,not){
   const T=TABLE[form],k=SIZE[form]/TALL,look=s=>Gear.look(s,tiers[s]||0),shoulders=look('shoulders'),story=WukongForms.look()
   for(const s of ORDER){
+   if(only&&!only.includes(s)||not?.includes(s))continue
    if(s==='back'&&shoulders<4||s==='name'&&story<1||s==='scar'&&story<2||s==='claw'&&(story<3||form===3&&look('gloves')!==3))continue   // the Warrior's are cuts in his arm guard
    const b=T[s]?.[SLOTS.includes(s)?look(s):s==='arm'?shoulders:s==='name'?look('belt'):0]
    if(b)c.drawImage(art,b[0],b[1],b[2],b[3],x+(b[4]-MIDDLE[form])*k,ground-(TALL-b[5])*k*breath,b[2]*k,b[3]*k*breath)
   }
  }
- return {load,has,draw}
+ // ---- The figure on the Game tab ----
+ // Drawn once into three still sheets (tail, him, wheat); the browser only moves them, so it costs next to nothing.
+ const GROUND=592
+ function figure(form,tiers){
+  const k=SIZE[form]/TALL,X=x=>200+(x-MIDDLE[form])*k,Y=y=>GROUND-(TALL-y)*k,T=TABLE[form],[line,root]=TAIL[form]
+  const box=document.createElement('div');box.className='wornHim'
+  const sheet=(name,pivot,paint)=>{
+   const v=SeaMemory.canvas(),c=v.getContext('2d');v.width=400*SHARP;v.height=620*SHARP;v.className=name;c.setTransform(SHARP,0,0,SHARP,0,0);c.imageSmoothingQuality='high'
+   if(pivot)v.style.transformOrigin=X(pivot[0])/4+'% '+Y(pivot[1])/6.2+'%'
+   paint(c);box.append(v)
+  }
+  const cut=c=>{c.beginPath();line.forEach(([x,y])=>c.lineTo(X(x),Y(y)));c.closePath()}
+  sheet('wornTail',root,c=>{cut(c);c.clip();draw(c,200,GROUND,tiers,1,form,['body'])})
+  sheet('wornBody',null,c=>{
+   draw(c,200,GROUND,tiers,1,form,['back','body'])
+   c.save();cut(c);c.globalCompositeOperation='destination-out';c.fill();c.restore()
+   draw(c,200,GROUND,tiers,1,form,null,['back','body','wheat'])
+  })
+  const w=T.wheat?.[0]
+  if(w)sheet('wornWheat',[w[4]+w[2],w[5]],c=>draw(c,200,GROUND,tiers,1,form,['wheat']))
+  return box
+ }
+ const worn=()=>Object.fromEntries(SLOTS.map(s=>[s,Gear.worn(s)]))
+ // Puts him, in the gear he has on, where the picture `img` stands. Until (or if ever) his pieces have not loaded, the picture stays.
+ function stand(img,form){
+  if(!TABLE[form])return
+  const a=load(form),go=()=>{
+   if(!img.isConnected||of!==form)return
+   const box=figure(form,worn());box.setAttribute('role','img');box.setAttribute('aria-label',img.alt);img.hidden=true;img.style.visibility='';img.after(box)
+  }
+  if(a.naturalWidth)return go()
+  img.style.visibility='hidden'
+  a.addEventListener('load',go,{once:true});a.addEventListener('error',()=>img.style.visibility='',{once:true})
+ }
+ return {load,has,draw,stand}
 })()
 window.WornGear=WornGear
