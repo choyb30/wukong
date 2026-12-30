@@ -144,7 +144,8 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | habits-first-w25-addon.js | 344 | Vow list and New Vow sheet |
 | today-feedback.js, profile-button-addon.js | 877, 252 | Check-off effects, 30-day scroll; profile button |
 | ravine-tutorial.js | 760 | Misty Ravine tutorial: map, steps, fights, art loading |
-| home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 4506, 2527, 473 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js |
+| spirit-duel.js | 86 | The Spirit Duels of the Spirit Road (strike in gold, deflect in jade): SPIRIT DUEL TUNING at the top (`FOES`, `OTHERS` = health, blow, windows in ms, phases, combos, tricks), `swing` = one pass of the needle, judged by time so speed never makes it luck. Screen, `duelTurn`, `duelTap` are in `ambush` in home-ui-v2.js; the chest is not a duel. Tests: tools/spirit-duel-test.js (by itself, win rates; TABLE=1 = every foe), tools/spirit-duel-play-test.js (PART=1 to 4) |
+| home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 4592, 2527, 473 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js |
 | browser-activity.js | 130 | Steps, workouts and sleep typed in by hand on the website (the iPhone app reads them itself) |
 | sound-rest.js | 31 | Locking the phone or leaving the game puts every audio channel to sleep, so the iPhone doesn't show the game as a media player on the lock screen. Must load before anything that makes sound; new sounds are covered by themselves. Test: tools/sound-rest-test.js |
 | app-shell.js | 26 | For the iPhone app only; it stops at once on the website |
