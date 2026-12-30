@@ -243,6 +243,19 @@
           <div class="v2-pfStat"><small>Habits Logged</small><b id="v2PfHabitsVal">0</b></div>
           <div class="v2-pfStat"><small>Stages Cleared</small><b id="v2PfStageVal">0</b></div>
         </div>
+        <details class="v2-pfAbilAcc" id="v2PfAbilities">
+          <summary>
+            <span class="v2-pfAbilTitle">Abilities &amp; Moves</span>
+            <span class="v2-pfAbilMeta">
+              <em id="v2PfAbilCount">0 / 13</em>
+              <span class="v2-plus" aria-hidden="true"></span>
+            </span>
+          </summary>
+          <div class="v2-pfAbilBody" id="v2PfAbilBody"></div>
+        </details>
+        <button type="button" class="v2-pfLinkRow" id="v2PfEvoBtn">
+          <span>Evolution &amp; Forms</span>${CHEV_SVG}
+        </button>
         <form class="v2-pfForm" id="v2PfNameForm">
           <input type="text" maxlength="24" id="v2PfNameInput" placeholder="Display name" aria-label="Display name">
           <button type="submit" class="v2-red-cta" id="v2PfSaveBtn" hidden>Save name</button>
@@ -298,7 +311,7 @@
               <strong>Lore &amp; Story</strong>
               <em class="v2-kit-chapter" id="v2KitChapter">Flower-Fruit Mountain</em>
             </div>
-            <small>Chronicles, forms &amp; foes</small>
+            <small>Chronicles &amp; foes</small>
           </div>
         </div>
         <details class="v2-pfLoreWrap v2-kit-loreAcc" id="v2PfLore">
@@ -306,9 +319,6 @@
           <div class="v2-pfLoreBody" id="v2PfLoreBody"></div>
         </details>
         <div class="v2-kit-links">
-          <button type="button" class="v2-kit-link" id="v2PfEvoBtn">
-            <span>Evolution &amp; Forms</span>${CHEV_SVG}
-          </button>
           <button type="button" class="v2-kit-link" id="v2CodexBtn">
             <span>Fights &amp; Bosses Codex</span>${CHEV_SVG}
           </button>
@@ -1566,6 +1576,10 @@
     byId('v2PfCultFill').style.width = progPct + '%';
     byId('v2PfCultPct').textContent = progText;
 
+    // Profile Abilities & Combat Moves archive (moved out of Boss Codex)
+    renderProfileAbilities();
+    syncBossCodexDiscoveries();
+
     // Lore archive
     const loreBody = byId('v2PfLoreBody');
     if (typeof window.buildLoreArchiveHTML === 'function') {
@@ -1688,7 +1702,7 @@
 
   // Two-step Erase confirmation (exact same safe keys as profile-button-addon.js)
   const SAVE_KEYS = ['wukong1', 'wukong1_unreadable', 'wukong1_before_v2', 'wukongUnlimited', 'wukong25_habits_first_v1',
-    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime'];
+    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime', 'wv.ui.bosses.seen.v1'];
   const TRIP_KEYS = ['wukong.eastSea.trip', 'wukong.eastSea.trip.frames'];
   byId('v2PfEraseBtn').onclick = () => {
     if (typeof popup !== 'function') return;
@@ -2602,10 +2616,426 @@
   byId('v2SetCarryStaff').onchange = e => { window.StaffMoves?.setCarry?.(e.target.checked); };
   byId('v2SetFps').onchange = e => { if (typeof speedMeter !== 'undefined') speedMeter.set(e.target.checked); };
   byId('v2SetFree').onchange = e => { if (typeof setFree === 'function') setFree(e.target.checked); };
-  byId('v2CodexBtn').onclick = () => { if (typeof codex === 'function') codex(); syncHomeVisibility(); };
+  byId('v2CodexBtn').onclick = () => { openBossCodex(); syncHomeVisibility(); };
   byId('v2ExportBtn').onclick = () => { if (typeof backup === 'function') backup(); };
   byId('v2ImportBtn').onclick = () => byId('v2RestoreFile').click();
   byId('v2RestoreFile').onchange = e => { if (typeof restore === 'function') restore(e.target); };
+
+  // ---------- 8f. Profile Abilities Reference & Map 1 Bosses / Mini-Bosses Codex ----------
+  const BOSS_SEEN_KEY = 'wv.ui.bosses.seen.v1';
+  let bossesSeen = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(BOSS_SEEN_KEY) || '[]');
+    if (Array.isArray(raw)) bossesSeen = new Set(raw.filter(x => typeof x === 'string'));
+  } catch {}
+
+  function saveBossesSeen() {
+    try { localStorage.setItem(BOSS_SEEN_KEY, JSON.stringify([...bossesSeen])); } catch {}
+  }
+
+  function hasCollectedId(id) {
+    if (typeof db === 'undefined' || !db) return false;
+    if (Array.isArray(db.checkpoint?.collected) && db.checkpoint.collected.includes(id)) return true;
+    if (Array.isArray(db.alternateStory?.collected) && db.alternateStory.collected.includes(id)) return true;
+    if (typeof run !== 'undefined' && Array.isArray(run?.collected) && run.collected.includes(id)) return true;
+    return false;
+  }
+
+  function storyWaveReached() {
+    if (typeof db === 'undefined' || !db) return 0;
+    if ((db.wins || 0) > 0) return 99;
+    let w = 0;
+    for (const cp of [db.checkpoint, db.alternateStory]) {
+      if (cp && !cp.fighter && Number.isInteger(cp.wave)) w = Math.max(w, cp.wave);
+    }
+    return w;
+  }
+
+  const MAP1_BOSSES = [
+    {
+      id: 'havoc-ridge',
+      tier: 'boss',
+      name: 'Demon King of Havoc (Red Ridge)',
+      area: 'Red Ridge Stronghold · Foothills',
+      note: 'Your first clash with the Demon King. Heavy blade swings and brute force.',
+      seen: () => !!(db?.fighter?.cleared?.[3] || db?.fighter?.built || (db?.wins || 0) > 0),
+      beaten: () => !!(db?.fighter?.cleared?.[3] || db?.fighter?.built || (db?.wins || 0) > 0),
+      phases: [
+        { title: 'Phase 1 · Blade & Brute Force', text: 'Uses Backhand, Cleave, Slam, Guillotine, and Wind Rush across the ridge.' },
+        { title: 'Phase 2 · Below 50% HP', text: 'Shorter rests, faster warnings, chained combos, Tempest whirlwind, and ranged Gale Slash waves.' }
+      ]
+    },
+    {
+      id: 'havoc-north',
+      tier: 'boss',
+      name: 'Demon King of Havoc (Northern Peak)',
+      area: 'Snow Camp Throne Ring · Quest 10',
+      note: 'The true fight at the top of the mountain. Watch for his shadow behind you.',
+      seen: () => hasCollectedId(190) || storyWaveReached() >= 10,
+      beaten: () => hasCollectedId(190) || storyWaveReached() >= 10,
+      phases: [
+        { title: 'Phase 1 · Black Wind', text: 'Opens with Black Wind behind you, Blade Throw boomerang (he takes extra damage while bare-handed), Cleave, Slam, and Guillotine.' },
+        { title: 'Phase 2 · Below 50% HP', text: 'Chains attacks straight into each other, unleashes Three Gales crescent fans, and spins into Tempest bursts.' }
+      ]
+    },
+    {
+      id: 'frost-wolf',
+      tier: 'boss',
+      name: 'Frost Wolf King',
+      area: 'Frozen Lake Ice Cave · Bonus Boss',
+      note: 'Freed from Havoc\u2019s chain. Bait a leap into an ice pillar to daze him.',
+      seen: () => hasCollectedId(191) || !!db?.wolf?.won,
+      beaten: () => hasCollectedId(191) || !!db?.wolf?.won,
+      phases: [
+        { title: 'Phase 1 · The Hunter', text: 'Combines Bite, Tail Sweep, Leap, Frost Breath cone (safe behind him), and Antler Quake ice lines.' },
+        { title: 'Phase 2 · Below 67% HP (The Pack)', text: 'Casts Moon Howl frost ring, calls two pack wolves to the lake, and chains double leaps.' },
+        { title: 'Phase 3 · Below 33% HP (Darkness)', text: 'The cave goes dark. Uses Black Hunt with three pairs of eyes; watch for the real pair that flashes before he strikes, plus triple leaps.' }
+      ]
+    },
+    {
+      id: 'sea-serpent',
+      tier: 'boss',
+      name: 'Treasury Sea Serpent',
+      area: 'Dragon Palace Treasury · Quest 13',
+      note: 'Pinned beneath the iron pillar for ages. Dodge her lunges to catch her dizzy.',
+      seen: () => (db?.palace?.step || 0) >= 6,
+      beaten: () => (db?.palace?.step || 0) >= 6,
+      phases: [
+        { title: 'Phase 1 · Awakened Coil', text: 'Strikes with Lunge bites (leaves her dizzy on a miss), wide Tail sweeps, and a tracking Water Jet.' },
+        { title: 'Phase 2 · Below 50% HP (Maelstrom)', text: 'Chains double lunges and spins up Whirlpool to drag you in before snapping shut; run or dodge out to leave her worn out.' }
+      ]
+    },
+    {
+      id: 'camp-chieftain',
+      tier: 'mini',
+      name: 'Camp Chieftain & Warlord',
+      area: 'Red Ridge Stronghold · Foothills',
+      note: 'Commanders of Havoc\u2019s foothill camps, backed by Cinder Shamans.',
+      seen: () => !!(db?.fighter?.cleared?.[3] || db?.fighter?.built || (db?.wins || 0) > 0),
+      beaten: () => !!(db?.fighter?.cleared?.[3] || db?.fighter?.built || (db?.wins || 0) > 0),
+      phases: [
+        { title: 'Phase 1 · Stronghold Guard', text: 'Heavy close-range blows while Cinder Shamans pressure from behind.' },
+        { title: 'Phase 2 · Below 50% HP', text: 'Moves and strikes faster, chaining 3 blows in a row before leaving an opening.' }
+      ]
+    },
+    {
+      id: 'jade-lion',
+      tier: 'mini',
+      name: 'Jade Lion',
+      area: 'Water Curtain Cave · Quest 4',
+      note: 'Stone guardian of the hall behind the falls. Sidestep the charge to punish.',
+      seen: () => hasCollectedId(118) || hasCollectedId(119) || storyWaveReached() >= 4,
+      beaten: () => hasCollectedId(119) || storyWaveReached() >= 4,
+      phases: [
+        { title: 'Phase 1 · Three-Move Cycle', text: 'Cycles cleanly through Bell Charge across the hall, Stone Slam shockwave, and Claw Sweep.' }
+      ]
+    },
+    {
+      id: 'pine-warden',
+      tier: 'mini',
+      name: 'Pine Warden',
+      area: 'Pine Court Seal · Northwest Trail',
+      note: 'Awakens beneath the sealed hall guarding a jade crown fragment.',
+      seen: () => hasCollectedId(129),
+      beaten: () => hasCollectedId(129),
+      phases: [
+        { title: 'Phase 1 · Sealed Guardian', text: 'Guards the Pine Court seal with heavy melee strikes.' },
+        { title: 'Phase 2 · Below 50% HP', text: 'Enrages below half health with shorter rests between swings.' }
+      ]
+    },
+    {
+      id: 'blossom-commander',
+      tier: 'mini',
+      name: 'Blossom-Bane Commander',
+      area: 'Crimson Arbor Stronghold · Peach Valley',
+      note: 'Leader of the valley raiders inside the palisade compound.',
+      seen: () => hasCollectedId(154),
+      beaten: () => hasCollectedId(154),
+      phases: [
+        { title: 'Phase 1 · Valley Stronghold', text: 'Fights beside an Arbor Brute with heavy forward strikes.' },
+        { title: 'Phase 2 · Below 50% HP', text: 'Enrages into faster movement and 3-hit chained swings before resting.' }
+      ]
+    },
+    {
+      id: 'bamboo-warlord',
+      tier: 'mini',
+      name: 'Bamboo-Fang Warlord',
+      area: 'Emerald Fang Cavern · Bamboo Gorge',
+      note: 'Armoured twin-blade fighter paired with a Venom Herbalist.',
+      seen: () => hasCollectedId(174),
+      beaten: () => hasCollectedId(174),
+      phases: [
+        { title: 'Phase 1 · Twin Blades', text: 'High-armour Twin I and Twin II blade combos while spores poison the floor.' },
+        { title: 'Phase 2 · Below 50% HP (Mist Clone)', text: 'Dashes forward through a mist clone before launching his follow-up blade.' }
+      ]
+    },
+    {
+      id: 'top-pupil',
+      tier: 'mini',
+      name: 'Subhuti\u2019s Top Pupil',
+      area: 'Mount Lingtai Training Yard · Quest 6',
+      note: 'Bare-handed sparring match in the yard ring. Dodge his kick to catch him off balance.',
+      seen: () => hasCollectedId(116) || storyWaveReached() >= 6,
+      beaten: () => hasCollectedId(116) || storyWaveReached() >= 6,
+      phases: [
+        { title: 'Phase 1 · Sparring Ring', text: 'Open Palm double combo, Low Sweep, and Flying Kick (leaves him off balance if missed).' },
+        { title: 'Phase 2 · Below 50% HP', text: 'Stops holding back: adds Wind Palm knockback gust, 3-palm combos, and double flying kicks.' }
+      ]
+    },
+    {
+      id: 'iron-yak',
+      tier: 'mini',
+      name: 'The Iron Yak',
+      area: 'Snow Camp · Yard 1 (Quest 10)',
+      note: 'First of Havoc\u2019s three bodyguards. Let his charge crash into the fence.',
+      seen: () => hasCollectedId(180) || storyWaveReached() >= 10,
+      beaten: () => hasCollectedId(180) || storyWaveReached() >= 10,
+      phases: [
+        { title: 'Phase 1 · Heavy Hammer', text: 'Uses Slam, Sweep follow-ups, and Ice Quake cracks straight through the snow.' },
+        { title: 'Phase 2 · Below 50% HP (Stampede)', text: 'Roars, rings his slams with ice spikes, runs repeated Charges (leaves him dizzy), and uses Hammer Spin.' }
+      ]
+    },
+    {
+      id: 'snow-leopard',
+      tier: 'mini',
+      name: 'The Snow Leopard',
+      area: 'Snow Camp · Yard 2 (Quest 10)',
+      note: 'Second bodyguard. Fast ambusher who hides in the blizzard.',
+      seen: () => hasCollectedId(181) || storyWaveReached() >= 10,
+      beaten: () => hasCollectedId(181) || storyWaveReached() >= 10,
+      phases: [
+        { title: 'Phase 1 · Stalker', text: 'Circles the yard before cutting in with Twin Knives and Pounce.' },
+        { title: 'Phase 2 · Below 50% HP (Whiteout)', text: 'Vanishes into the snow (follow her footprints), slashes through Frost Cross dashes, and throws fans of Ice Knives.' }
+      ]
+    },
+    {
+      id: 'cage-keeper',
+      tier: 'mini',
+      name: 'The Cage Keeper',
+      area: 'Snow Camp · Yard 3 (Quest 10)',
+      note: 'Third bodyguard. Avoid his chain hook or he drags you into the frost lantern.',
+      seen: () => hasCollectedId(182) || storyWaveReached() >= 10,
+      beaten: () => hasCollectedId(182) || storyWaveReached() >= 10,
+      phases: [
+        { title: 'Phase 1 · Chain & Lantern', text: 'Uses Chain Hook pull into Frost Lantern blast, Chain Whirl, and homing Frost Wisps.' },
+        { title: 'Phase 2 · Below 50% HP (Sky Hunter)', text: 'Rises out of sight for triple Talon Dive drops (watch his shadow; lands winded) and summons rings of Ice Spikes.' }
+      ]
+    },
+    {
+      id: 'crab-general',
+      tier: 'mini',
+      name: 'The Crab General',
+      area: 'Dragon Palace · Coral Gate (Quest 11)',
+      note: 'Bars the Coral Gate under the East Sea. Dodge his sideways rush to tangle his legs.',
+      seen: () => (db?.palace?.step || 0) >= 2,
+      beaten: () => (db?.palace?.step || 0) >= 2,
+      phases: [
+        { title: 'Phase 1 · Coral Gate', text: 'Uses Great Glaive, Claw Hammer shockwave ring, Side Rush (tangles his legs on a miss), Foam volley, and Behind His Claw guard.' },
+        { title: 'Phase 2 · Below 50% HP (Tidal Fury)', text: 'Double glaive swings, wider 5-shot foam volleys, and faster sideways rushes.' }
+      ]
+    }
+  ];
+
+  function markBossSeen(id) {
+    if (!id || bossesSeen.has(id)) return false;
+    bossesSeen.add(id);
+    saveBossesSeen();
+    return true;
+  }
+
+  function syncBossCodexDiscoveries() {
+    let changed = false;
+    for (const b of MAP1_BOSSES) {
+      try {
+        if (b.seen() && markBossSeen(b.id)) changed = true;
+      } catch {}
+    }
+    // Live combat read-only sniffer: records any Map 1 boss/mini-boss the instant you face them
+    try {
+      if (typeof run !== 'undefined' && run && Array.isArray(run.foes) && run.foes.length) {
+        for (const f of run.foes) {
+          if (!f) continue;
+          if (f.jade) changed = markBossSeen('jade-lion') || changed;
+          else if (f.unit === 'PV_Commander') changed = markBossSeen('blossom-commander') || changed;
+          else if (f.gorgeUnit && f.boss) changed = markBossSeen('bamboo-warlord') || changed;
+          else if (f.unit === 'Havoc') changed = markBossSeen('havoc-ridge') || changed;
+          else if (f.unit === 'Chieftain' || f.skin === 'Warlord') changed = markBossSeen('camp-chieftain') || changed;
+          else if (f.pupil) changed = markBossSeen('top-pupil') || changed;
+          else if (f.guard === 'yak') changed = markBossSeen('iron-yak') || changed;
+          else if (f.guard === 'leopard') changed = markBossSeen('snow-leopard') || changed;
+          else if (f.guard === 'owl') changed = markBossSeen('cage-keeper') || changed;
+          else if (f.den === 'king') changed = markBossSeen('frost-wolf') || changed;
+          else if (f.sea === 'crab') changed = markBossSeen('crab-general') || changed;
+          else if (f.sea === 'serpent') changed = markBossSeen('sea-serpent') || changed;
+          else if (f.boss && f.featured && f.region === 0 && !f.unit && !f.uw) changed = markBossSeen('havoc-north') || changed;
+        }
+        if (typeof run.roam?.name === 'string' && /pine\s*(warden|court)/i.test(run.roam.name)) {
+          changed = markBossSeen('pine-warden') || changed;
+        }
+      }
+    } catch {}
+    return changed;
+  }
+
+  setInterval(() => {
+    if (document.body.classList.contains('playing')) syncBossCodexDiscoveries();
+  }, 900);
+
+  function renderProfileAbilities() {
+    const body = byId('v2PfAbilBody');
+    const countEl = byId('v2PfAbilCount');
+    if (!body) return;
+    if (typeof Abilities === 'undefined' || !Array.isArray(Abilities.list)) {
+      if (countEl) countEl.textContent = '0';
+      body.innerHTML = '<p class="v2-pfAbilNote">Abilities appear once the game loads.</p>';
+      return;
+    }
+    const list = Abilities.list;
+    const knownCount = list.filter(k => Abilities.knows(k)).length;
+    if (countEl) countEl.textContent = `${knownCount} / ${list.length}`;
+
+    const habitsCount = typeof stats !== 'undefined' ? (stats.n || 0) : 0;
+    const rankLine = (typeof freeMode !== 'undefined' && freeMode)
+      ? 'Practice mode has every ability open.'
+      : `Learned through the story. Habits strengthen them at ${Abilities.RANK_HABITS.slice(1).join(' and ')} kept (${habitsCount} kept).`;
+
+    const rows = list.map(k => {
+      const known = Abilities.knows(k);
+      const form = k > 10 && k < 14 && typeof forms72 !== 'undefined' ? forms72[k - 11] : null;
+      const wait = k === 14
+        ? 12
+        : k > 14
+          ? (typeof HabitQi !== 'undefined' && typeof gameHUD !== 'undefined' ? HabitQi.SKILLS[gameHUD.qiSkills[k - 15].key].cd : 10)
+          : form
+            ? 18
+            : (typeof arts !== 'undefined' && arts[k - 5] ? arts[k - 5][4] : 10);
+      const iconHtml = (typeof gameHUD !== 'undefined' && gameHUD.ink)
+        ? gameHUD.ink(k === 14 ? 0 : gameHUD.slotInk(k))
+        : '';
+      const why = Abilities.why(k);
+      const desc = known
+        ? `${Abilities.about(k)} ${Abilities.grows(k)}`
+        : (why === 'a later map' ? 'Taught on a later map.' : `${why} to learn it.`);
+      const formLines = (form && known)
+        ? `<div class="v2-pfAbilMoves">${form.slice(2).map(([lbl, txt]) => `<span><b>${lbl}:</b> ${txt}</span>`).join('')}</div>`
+        : '';
+      return `<div class="v2-pfAbilRow${known ? '' : ' locked'}">
+        <div class="v2-pfAbilHead">
+          <b>${iconHtml}${Abilities.name(k)}</b>
+          <span>${known ? `Rank ${Abilities.rank() + 1}/3 · ${wait}s` : 'Locked'}</span>
+        </div>
+        <p>${desc}</p>
+        ${formLines}
+      </div>`;
+    }).join('');
+
+    body.innerHTML = `
+      <div class="v2-pfControls">
+        <span>Tap: Combo</span>
+        <span>Hold: Heavy</span>
+        <span>Drag: Dodge</span>
+      </div>
+      <p class="v2-pfAbilNote">${rankLine}</p>
+      <div class="v2-pfAbilList">${rows}</div>
+    `;
+  }
+
+  const bossCodexModal = document.createElement('div');
+  bossCodexModal.id = 'wvBossCodex';
+  bossCodexModal.hidden = true;
+  bossCodexModal.innerHTML = `
+    <div class="v2-bc-card" role="dialog" aria-modal="true" aria-labelledby="v2BcTitle">
+      <div class="v2-bc-head">
+        <h3 id="v2BcTitle">Fights &amp; Bosses</h3>
+        <button type="button" class="v2-bc-x" id="v2BcCloseX" aria-label="Close codex"></button>
+      </div>
+      <p class="v2-bc-sub" id="v2BcSub">Map 1 · Flower-Fruit Mountain &amp; East Sea · 0 / 14 discovered</p>
+      <div class="v2-bc-body" id="v2BcBody"></div>
+      <button type="button" class="v2-bc-done" id="v2BcCloseBtn">Return</button>
+    </div>
+  `;
+  document.body.append(bossCodexModal);
+
+  const CODEX_PREVIEW = /[?&]codexPreview=1\b/.test(location.search);
+
+  function renderBossRow(b) {
+    const unlocked = CODEX_PREVIEW || bossesSeen.has(b.id) || !!b.seen();
+    if (!unlocked) {
+      return `<div class="v2-bc-row locked">
+        <div class="v2-bc-seal" aria-hidden="true">\u5c01</div>
+        <div class="v2-bc-info">
+          <div class="v2-bc-rowTop">
+            <b>???</b>
+            <span class="v2-bc-tag locked">Locked</span>
+          </div>
+          <p class="v2-bc-hint">Undiscovered · Encounter on Map 1 to reveal</p>
+        </div>
+      </div>`;
+    }
+    const beaten = CODEX_PREVIEW ? (b.id === 'havoc-ridge' || b.id === 'jade-lion' || b.id === 'iron-yak') : !!b.beaten();
+    const phasesHtml = b.phases.map(p => `
+      <div class="v2-bc-phaseItem">
+        <strong>${p.title}</strong>
+        <p>${p.text}</p>
+      </div>
+    `).join('');
+    return `<div class="v2-bc-row">
+      <div class="v2-bc-seal open" aria-hidden="true">${b.tier === 'boss' ? '\u738b' : '\u5c06'}</div>
+      <div class="v2-bc-info">
+        <div class="v2-bc-rowTop">
+          <b>${b.name}</b>
+          <span class="v2-bc-tag${beaten ? ' beaten' : ''}">${beaten ? 'Defeated' : 'Encountered'}</span>
+        </div>
+        <small class="v2-bc-area">${b.area}</small>
+        <p class="v2-bc-note">${b.note}</p>
+        <details class="v2-bc-phases">
+          <summary><span>Phases (${b.phases.length})</span><span class="v2-plus" aria-hidden="true"></span></summary>
+          <div class="v2-bc-phaseList">${phasesHtml}</div>
+        </details>
+      </div>
+    </div>`;
+  }
+
+  function renderBossCodex() {
+    syncBossCodexDiscoveries();
+    const body = byId('v2BcBody');
+    const sub = byId('v2BcSub');
+    if (!body) return;
+    const isUnlocked = b => CODEX_PREVIEW || bossesSeen.has(b.id) || !!b.seen();
+    const discovered = MAP1_BOSSES.filter(isUnlocked).length;
+    if (sub) sub.textContent = `Map 1 · ${discovered} / ${MAP1_BOSSES.length} discovered${CODEX_PREVIEW ? ' (Preview)' : ''}`;
+    const mainBosses = MAP1_BOSSES.filter(b => b.tier === 'boss');
+    const miniBosses = MAP1_BOSSES.filter(b => b.tier === 'mini');
+    body.innerHTML = `
+      <div class="v2-bc-group">
+        <h4>Bosses (${mainBosses.filter(isUnlocked).length}/${mainBosses.length})</h4>
+        <div class="v2-bc-list">${mainBosses.map(renderBossRow).join('')}</div>
+      </div>
+      <div class="v2-bc-group">
+        <h4>Mini-Bosses (${miniBosses.filter(isUnlocked).length}/${miniBosses.length})</h4>
+        <div class="v2-bc-list">${miniBosses.map(renderBossRow).join('')}</div>
+      </div>
+    `;
+  }
+
+  function openBossCodex() {
+    renderBossCodex();
+    bossCodexModal.hidden = false;
+    const body = byId('v2BcBody');
+    if (body) body.scrollTop = 0;
+  }
+
+  function closeBossCodex() {
+    bossCodexModal.hidden = true;
+    syncHomeVisibility();
+  }
+
+  byId('v2BcCloseX').onclick = closeBossCodex;
+  byId('v2BcCloseBtn').onclick = closeBossCodex;
+  bossCodexModal.onclick = e => { if (e.target === bossCodexModal) closeBossCodex(); };
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !bossCodexModal.hidden) closeBossCodex();
+  });
 
   // ---------- 9. Floating Nav Island Routing ----------
   const navBtns = [...navIsland.querySelectorAll('button[data-tab]')];
@@ -2619,6 +3049,7 @@
   }
 
   function selectTab(tab) {
+    bossCodexModal.hidden = true;
     if (tab === 'home') {
       activeOverlay = null;
       journeyBook.hidden = true;
