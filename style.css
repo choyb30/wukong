@@ -1,3 +1,7 @@
+/* No zoom anywhere: scrolling yes, double tap and pinch no. On every element, because a box that scrolls forgets its parent's rule.
+   Never write touch-action:manipulation: it still lets two fingers zoom, and mixed with this one an iPhone may refuse to scroll. */
+html,body,body *{touch-action:pan-x pan-y}
+html body dialog#quietVow#quietVow#quietVow :is(button,select){touch-action:pan-x pan-y!important}
 *{box-sizing:border-box}body{margin:0;background:#0c0c0c;color:#faf3e5;font:16px system-ui;--gold:#ffcb70;--line:1px solid #383328}main,header{width:min(1040px,93%);margin:auto}header,.row,label,.track,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:76px}strong{letter-spacing:3px;color:var(--gold)}button,input,textarea{font:inherit;color:inherit;background:#23211e;border:var(--line);border-radius:10px;padding:10px}button{cursor:pointer;font-size:14px}button:hover,a:hover{color:var(--gold);border-color:var(--gold)}nav button{background:none;border:none;padding:6px}
 section,article,dialog{background:#171615;border:var(--line);border-radius:21px;padding:23px}section{display:flex;align-items:center;justify-content:center;gap:6%;background:radial-gradient(ellipse at 27% 70%,#57300e66,transparent 50%),linear-gradient(115deg,#221b12,#131210);overflow:hidden}
 .orbit{width:35%;position:relative;display:grid;place-items:center;background:radial-gradient(circle,#ffab302c,transparent 68%)}.orbit:before,.orbit:after{content:'';position:absolute;width:73%;aspect-ratio:1;border:1px solid #ecaf473d;border-radius:50%}.orbit:after{width:83%;border-style:dashed;transform:rotate(12deg)}img{display:block;width:100%;height:260px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 8px 14px #fc92182b)}.third{object-fit:cover;object-position:center}section>div+div{width:48%}h1{font:normal clamp(32px,5vw,58px) Georgia;margin:12px 0 22px}h2{font-size:21px;margin:9px 0}main>.row{margin:17px 0 8px}small,#streak,b{color:var(--gold)}small{letter-spacing:2px;font-weight:bold;font-size:11px}span,p,a,footer{font-size:14px;color:#bdb5a9}progress{display:block;appearance:none;width:100%;height:7px;margin:13px 0 19px;border:0}progress::-webkit-progress-bar{background:#39332a;border-radius:9px}progress::-webkit-progress-value{background:linear-gradient(90deg,#dc8823,#ffda82);border-radius:9px}
@@ -18,7 +22,7 @@ section,article,dialog{background:#171615;border:var(--line);border-radius:21px;
 #panel:has(#idleSpace) button{padding:10px;margin:4px}
 #panel:has(#idleSpace) small{letter-spacing:1px}
 #field canvas{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
-#game button{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}
+#game button{touch-action:pan-x pan-y;-webkit-user-select:none;-webkit-touch-callout:none}
 #field{border-radius:16px}
 #field.fighting{max-width:min(100%,calc((100svh - 184px)*.85));margin:auto}
 #hud:not([hidden]){position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:16px 6px 7px;background:linear-gradient(transparent,#101820bb 22%,#09111bf5);pointer-events:none}
@@ -80,7 +84,7 @@ body:has(#satchel[open]){overflow:hidden}
 #packField span{font-size:inherit;color:#ffecbc;overflow-wrap:anywhere}
 #hud.crossing:has(#packField:not([hidden])) #attack{grid-column:4/7}
 #hud.crossing:has(#packField:not([hidden])) #mapBtn,#hud.crossing:has(#packField:not([hidden])) #attack{overflow-wrap:anywhere}
-#foothillGuide{position:absolute;left:3px;top:8%;z-index:2;margin:0;border-radius:24px;padding:9px 6px;min-height:36px;background:#352415eb;color:#ffe5a0;font-size:clamp(10px,2.9vw,13px);border:1px solid #e6b75c;touch-action:manipulation}
+#foothillGuide{position:absolute;left:3px;top:8%;z-index:2;margin:0;border-radius:24px;padding:9px 6px;min-height:36px;background:#352415eb;color:#ffe5a0;font-size:clamp(10px,2.9vw,13px);border:1px solid #e6b75c;touch-action:pan-x pan-y}
 #panel:has(.campCard){padding:3%;background:#0819139e;backdrop-filter:blur(3px);text-shadow:none;touch-action:pan-y}
 .campCard{width:min(100%,350px);border:1px solid #cca65d;background:linear-gradient(132deg,#163e35,#0a211e 75%);color:#fff0c8;box-shadow:inset 0 0 0 3px #142824,inset 0 0 0 4px #957642,0 6px 24px #0007;border-radius:17px;padding:14px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;text-align:left}
 .campCard header{display:flex;align-items:center;gap:11px}
@@ -89,7 +93,7 @@ body:has(#satchel[open]){overflow:hidden}
 #panel .campCard p{font:14px/1.4 system-ui;color:#fff4d5;margin:12px 0;white-space:pre-line}
 .campArt{display:block;flex:none;width:42px;aspect-ratio:1;background:url(art/foothill-camp.webp) no-repeat;background-size:300% 300%}
 .campCard header i{width:52px}
-#panel .campCard button{display:flex;align-items:center;gap:9px;width:100%;max-width:none;min-height:43px;margin:6px 0 0;padding:7px 10px;background:linear-gradient(115deg,#fff2cd,#ebc88e);color:#442416;border:1px solid #ffdfa7;box-shadow:inset 0 -2px #b38544;text-shadow:none;text-align:left;font:bold 14px system-ui;border-radius:9px;touch-action:manipulation}
+#panel .campCard button{display:flex;align-items:center;gap:9px;width:100%;max-width:none;min-height:43px;margin:6px 0 0;padding:7px 10px;background:linear-gradient(115deg,#fff2cd,#ebc88e);color:#442416;border:1px solid #ffdfa7;box-shadow:inset 0 -2px #b38544;text-shadow:none;text-align:left;font:bold 14px system-ui;border-radius:9px;touch-action:pan-x pan-y}
 #panel .campCard button span{flex:1}
 #panel .campCard button small{display:block;text-transform:none;margin-top:2px;font:12px system-ui;color:#674027;letter-spacing:0}
 #panel .campCard .campBack{background:#081c18;color:#ffdc93;justify-content:center;box-shadow:none;border-color:#a48657}
@@ -301,7 +305,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;--safe:max(10px,env(safe-a
  color:#fff3d9;--rim:1px solid #d6b66c73
 }
 #birdAtlas strong{letter-spacing:0;color:inherit}
-#birdAtlas button{pointer-events:auto;touch-action:manipulation;min-height:40px;margin:0;padding:5px 9px;background:#102823;border:var(--rim);border-radius:10px;font-size:13px;font-weight:650;color:#ffdf9b;line-height:1.15}
+#birdAtlas button{pointer-events:auto;touch-action:pan-x pan-y;min-height:40px;margin:0;padding:5px 9px;background:#102823;border:var(--rim);border-radius:10px;font-size:13px;font-weight:650;color:#ffdf9b;line-height:1.15}
 .surveyHead{display:flex;justify-content:space-between;gap:5px;align-items:center;margin-right:56px;text-align:left}
 .surveyHead strong{display:block;font:700 clamp(15px,4.6vw,21px) Georgia,serif}
 .surveyHead span{display:block;font-size:12px;margin-top:4px;color:#f3d58f}
@@ -483,7 +487,7 @@ img.vowIcon{display:inline-block;width:1.5em;height:1.5em;object-fit:contain;ver
 .playing #field:not(.special) #hud:not(.crossing):not(.editKit){pointer-events:none;display:flex;justify-content:center;align-items:flex-end;bottom:max(14px,env(safe-area-inset-bottom))}
 .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #jadeRow{display:none!important}
 .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{display:block;position:relative;width:168px;height:168px;margin:0 auto;pointer-events:none}
-#diamondHud .d-btn{position:absolute;width:62px;height:62px;padding:0;margin:0;min-height:0;border-radius:10px;border:1.5px solid #e2bc6b;background:radial-gradient(ellipse at 30% 25%,#254d47,#142e2d 62%,#0c1d1e);box-shadow:0 4px 12px #0000009c,inset 0 0 0 2.5px #102524,inset 0 0 0 3.6px #d6b1628c;transform:rotate(45deg);pointer-events:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s ease,filter .15s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#diamondHud .d-btn{position:absolute;width:62px;height:62px;padding:0;margin:0;min-height:0;border-radius:10px;border:1.5px solid #e2bc6b;background:radial-gradient(ellipse at 30% 25%,#254d47,#142e2d 62%,#0c1d1e);box-shadow:0 4px 12px #0000009c,inset 0 0 0 2.5px #102524,inset 0 0 0 3.6px #d6b1628c;transform:rotate(45deg);pointer-events:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s ease,filter .15s ease;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
 #diamondHud .d-btn:active:not(:disabled){transform:rotate(45deg) scale(.93);filter:brightness(1.16)}
 #diamondHud .d-btn:disabled{opacity:1;filter:saturate(.68) brightness(.86);cursor:default}
 #diamondHud .d-btn.active{border-color:#fff2a6;box-shadow:0 0 14px #ffd868b8,inset 0 0 0 2px #264d42,inset 0 0 0 3.5px #ffe38e}
@@ -709,7 +713,7 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 #hudMedal,#pillBar{display:none}
 .pillHud.playing main .tabs{display:none}
 .pillHud.playing #field:not(.special) #crown{padding:11px 0 0 48px;min-height:70px}
-.playing #field:not(.special):not(:has(.defeatOverlay)) #hudMedal{display:block;position:absolute;left:0;top:0;width:72px;height:68px;min-height:0;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none;pointer-events:auto;touch-action:manipulation}
+.playing #field:not(.special):not(:has(.defeatOverlay)) #hudMedal{display:block;position:absolute;left:0;top:0;width:72px;height:68px;min-height:0;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none;pointer-events:auto;touch-action:pan-x pan-y}
 #hudMedal img{z-index:0;position:absolute;left:18%;top:13.5%;width:65%;height:69%;border-radius:50%;object-fit:cover;background:radial-gradient(#365d50,#10241f);border:1.5px solid #d9b15e}
 .hudArt #hudMedal img{border:0}
 .hudArt #hudMedal:after{content:'';z-index:1;position:absolute;inset:0;background:url(art/hud/medal.webp) center/100% 100%}
@@ -739,7 +743,7 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 .playing #field:not(.special):not(:has(.defeatOverlay)) #pillBar{display:flex;flex-direction:column;align-items:flex-end;gap:5px;position:absolute;right:0;top:54px;pointer-events:none}
 #pillList{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #pillBar.shut #pillList{display:none}
-.playing #field #pillBar button{position:static;pointer-events:auto;touch-action:manipulation;margin:0;min-height:32px;height:32px;width:auto;min-width:32px;padding:0 13px;border:1px solid #c9b98a88;border-radius:16px 13px 17px 12px;background:linear-gradient(100deg,#12191bdb,#263236c9 60%,#12191b9e);box-shadow:0 2px 6px #0a121455;color:#f4ead0;font:650 12px/1 system-ui;display:flex;align-items:center;justify-content:center;gap:4px;max-width:150px}
+.playing #field #pillBar button{position:static;pointer-events:auto;touch-action:pan-x pan-y;margin:0;min-height:32px;height:32px;width:auto;min-width:32px;padding:0 13px;border:1px solid #c9b98a88;border-radius:16px 13px 17px 12px;background:linear-gradient(100deg,#12191bdb,#263236c9 60%,#12191b9e);box-shadow:0 2px 6px #0a121455;color:#f4ead0;font:650 12px/1 system-ui;display:flex;align-items:center;justify-content:center;gap:4px;max-width:150px}
 .playing #field #pillBar button[hidden]{display:none}
 .playing #field #pillBar #pillToggle{padding:0;width:32px;font-size:15px}
 #pillBar #packField i{flex:none;display:block;width:18px;height:18px;background-image:url(art/satchel.webp);background-size:400% 400%}
@@ -990,7 +994,7 @@ body:not(.playing) #game>.row>button[onclick="pauseFight()"]{display:none}
 #logbook *{box-sizing:border-box}
 #logbook .lbSheet{height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left))}
 #logbook :is(h2,h3,h4,p,ul,ol){margin:0;padding:0;letter-spacing:normal;text-shadow:none}
-#logbook button{margin:0;border:0;box-shadow:none;background:none;color:inherit;font:inherit;letter-spacing:normal;cursor:pointer;touch-action:manipulation}
+#logbook button{margin:0;border:0;box-shadow:none;background:none;color:inherit;font:inherit;letter-spacing:normal;cursor:pointer;touch-action:pan-x pan-y}
 #logbook button:focus-visible{outline:2px solid #f3d98f;outline-offset:2px}
 #logbook .lbHead{display:flex;align-items:center;justify-content:space-between;min-height:48px;flex:none}
 #logbook h2{font:400 30px/1.1 'Wukong Wei',Georgia,serif;color:#fbf8ea}

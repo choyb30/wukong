@@ -1387,3 +1387,7 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - From 35 degrees (28 after dark) it is a heatwave, from 8 down or in snow it is freezing. The temperature comes with the weather that is asked anyway.
 - First try, a drawn sun and sweat drawn over the films in code, was turned down: the sun had to match the painted moon and Wukong had to come from Google Flow. So: eight new films from Flow. A painted sun from Flow was too much like space for Hayden, so the heatwave uses the sun of sunrise and sunset, bigger and hotter.
 - Cicadas are made in code (tools/make-home-weather.py). A sweating Warrior film exists in the Flow project but is not used.
+
+## v203: no zoom by double tap (2026-12-31)
+- Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
+- One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
