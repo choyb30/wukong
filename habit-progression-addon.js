@@ -144,7 +144,7 @@ const WukongHabitProgression = (() => {
     shoulders: [['Hemp mantle',0,0,0],    ['Hide pauldrons',7,0,4],   ['Bronze pauldrons',15,0,8],    ['Jade pauldrons',42,0,13],   ['Golden pauldrons',60,0,20]],
     gloves:    [['Linen wraps',0,0,0],    ['Beaded hide gloves',4,1,1],       ['Bronze gauntlets',9,2,2],       ['Jade-scale gauntlets',26,3,4],      ['Dragon-claw gauntlets',52,5,6]],
     pants:     [['Hemp trousers',0,0,0],  ['Russet trousers',3,0,2],  ['Bronze-hip trousers',10,0,5], ['Tide-blue trousers',22,0,9], ['Night-silk trousers',44,0,14]],
-    shoes:     [['Straw sandals',0,0,0],    ['Iron-toe boots',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade-wing boots',18,0,8],  ['Cloud-walking boots',38,0,12]]
+    shoes:     [['Straw sandals',0,0,0],    ['Iron-toe boots',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade-wing boots',18,0,8],  ['Cloud-walking shoes',38,0,12]]
   };
   const LOADOUT_SLOTS = Object.keys(LOADOUT);
   // The weapon and chest rows double as app.js's `gear` table: [name, habits, power].

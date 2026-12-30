@@ -1,6 +1,6 @@
 // Character Loadout: rice-paper sheet with 8 slots, 5 tiers, with Wukong in his present form in the middle.
 // Tier numbers and unlock rules: LOADOUT in habit-progression-addon.js. Styles: end of style.css.
-// Art: art/loadout.webp (armour, built by tools/build-loadout-art.py) and art/loadout-ui/ (paper from Hayden's painting,
+// Art: art/gear-icons.webp (the 40 pieces, built by tools/build-gear-icons.py) and art/loadout-ui/ (paper from Hayden's painting,
 // frames and buttons, built by tools/build-loadout-paper.py and build-loadout-ui.js). Fonts: fonts/.
 const LoadoutSheet=(()=>{
  const FEET=19                // how far Wukong's feet are below his middle; the jade mist ring sits there
@@ -22,9 +22,9 @@ const LoadoutSheet=(()=>{
   pants:['The foothill weavers dye russet for travellers who come back.','Bronze scales guard the hips of those who train at dawn.','Dyed blue in the pool under the falls, a little deeper each day.','Night silk is woven by the Seven Fairies, between two vows.'],
   shoes:['Good boots are won by walking a little every day.','Bronze greaves ring on the path of an unbroken journey.','Jade wings unfold for feet that have come this far.','Ao Shun of the Northern Sea keeps shoes that walk upon clouds.']
  }
- const A=/* atlas:start */{"weapon4":[0,0,416,517,17,21],"weapon3":[418,0,363,454,37,51],"weapon2":[783,0,352,450,35,53],"chest4":[1137,0,294,316,10,35],"chest3":[0,519,290,312,6,36],"chest0":[292,519,224,300,27,49],"chest1":[518,519,263,297,9,50],"chest2":[783,519,222,296,33,51],"headbase":[1007,519,280,262,6,6],"belt4":[0,833,249,252,23,66],"tail":[251,833,240,229,2,13],"belt2":[493,833,244,223,15,90],"pants0":[739,833,187,223,10,6],"pants1":[928,833,187,223,10,6],"belt3":[1117,833,240,212,22,105],"shoes4":[1359,833,122,199,17,48],"shoes3":[0,1087,129,195,10,50],"shoes2":[131,1087,117,194,12,52],"gloveL4":[250,1087,122,194,7,32],"belt1":[374,1087,233,192,21,105],"gloveR4":[609,1087,121,191,92,54],"belt0":[732,1087,231,183,15,127],"gloveR3":[965,1087,114,183,89,60],"gloveR2":[1081,1087,107,182,86,60],"shin":[1190,1087,154,180,51,139],"gloveL3":[1346,1087,117,180,8,40],"gloveL2":[0,1284,106,179,14,39],"shoes1":[108,1284,124,173,5,73],"gloveR1":[234,1284,108,168,85,72],"upper":[344,1284,303,166,4,5],"pants2":[649,1284,169,165,15,6],"pants3":[820,1284,169,165,15,6],"pants4":[991,1284,169,165,15,6],"gloveL1":[1162,1284,100,165,13,49],"shoulders2":[1264,1284,142,152,2,1],"shoes0":[1408,1284,123,145,4,98],"gloveR0":[0,1465,98,132,92,73],"strap0":[100,1465,108,130,4,98],"gloveL0":[210,1465,98,128,16,50],"head4":[310,1465,243,123,11,131],"i_belt0":[555,1465,122,122,0,0],"i_chest0":[679,1465,91,122,0,0],"i_chest1":[772,1465,108,122,0,0],"i_gloves1":[882,1465,116,122,0,0],"i_shoes1":[1000,1465,120,122,0,0],"i_belt2":[1122,1465,119,122,0,0],"i_chest2":[1243,1465,92,122,0,0],"i_weapon2":[1337,1465,95,122,0,0],"i_gloves2":[0,1599,107,122,0,0],"i_shoes2":[109,1599,105,122,0,0],"i_belt3":[216,1599,114,122,0,0],"i_chest3":[332,1599,113,122,0,0],"i_weapon3":[447,1599,97,122,0,0],"i_gloves3":[546,1599,118,122,0,0],"i_shoes3":[666,1599,110,122,0,0],"i_belt4":[778,1599,110,122,0,0],"i_chest4":[890,1599,114,122,0,0],"i_weapon4":[1006,1599,96,122,0,0],"i_gloves4":[1104,1599,117,122,0,0],"i_shoes4":[1223,1599,106,122,0,0],"shoulders3":[1331,1599,151,118,1,1],"i_belt1":[0,1723,122,118,0,0],"i_shoes0":[124,1723,122,111,0,0],"shoulders4":[248,1723,134,110,2,1],"shoulders1":[384,1723,150,109,2,2],"i_gloves0":[536,1723,122,108,0,0],"head3":[660,1723,240,106,8,144],"weapon0":[902,1723,128,106,7,49],"shoulders0":[1032,1723,156,105,13,8],"i_weapon1":[1190,1723,122,105,0,0],"weapon1":[1314,1723,119,102,14,49],"i_weapon0":[0,1843,122,101,0,0],"i_head4":[124,1843,122,87,0,0],"head0":[248,1843,209,86,14,145],"head1":[459,1843,209,86,17,146],"head2":[670,1843,211,86,19,146],"i_head3":[883,1843,122,83,0,0],"i_head0":[1007,1843,122,79,0,0],"i_head1":[1131,1843,122,79,0,0],"i_head2":[1255,1843,122,79,0,0],"i_pants0":[1379,1843,122,78,0,0],"i_pants1":[0,1946,122,78,0,0],"ring":[124,1946,68,71,65,49],"i_shoulders2":[194,1946,122,65,0,0],"i_pants2":[318,1946,122,58,0,0],"i_pants3":[442,1946,122,58,0,0],"i_pants4":[566,1946,122,58,0,0],"i_shoulders4":[690,1946,122,49,0,0],"i_shoulders3":[814,1946,122,47,0,0],"i_shoulders1":[938,1946,122,44,0,0],"i_shoulders0":[1062,1946,122,36,0,0]}/* atlas:end */
+ const CELL=232,COLUMN={head:0,chest:1,belt:2,weapon:3,shoulders:4,gloves:5,pants:6,shoes:7}   // art/gear-icons.webp: a row per tier, a column per slot
  const sheetArt=SeaMemory.image()
- function loadArt(){if(sheetArt.src)return;sheetArt.src='art/loadout.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/camp-shrine.webp'}
+ function loadArt(){if(sheetArt.src)return;sheetArt.src='art/gear-icons.webp';floorArt.src='art/shrine-floor.webp';ringArt.src='art/shrine-rings.webp';shrineArt.src='art/camp-shrine.webp'}
  const el=(tag,cls,html='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.innerHTML=html;if(tag==='button')n.type='button';return n}
  let root,sheet,doll,g,seals,slotName,statusLine,perkLine,numbers,pill,attuneBtn,closeBtn
  let tiles={},slot='shoulders',tier=0,shown=false,wasActive=false,back=null,raf=0,lastDraw=0,shrineHere=false,bloomAt=-9999,inerted=[],slideTimer=0
@@ -107,12 +107,6 @@ const LoadoutSheet=(()=>{
   bloomAt=performance.now();ringsLeft=1;ringsAt=0;render();return true
  }
 
- // ----- painted pieces. x,y is where the pivot (in the piece's own box) lands.
- function part(c,name,x,y,s=1,rot=0,px=0,py=0,flip=1){
-  const m=A[name];if(!m)return
-  c.save();c.translate(x,y);c.rotate(rot);c.scale(s*flip,s)
-  c.drawImage(sheetArt,m[0],m[1],m[2],m[3],m[4]-px,m[5]-py,m[2],m[3]);c.restore()
- }
  function ready(){return sheetArt.complete&&sheetArt.naturalWidth>0}
  // Wukong himself: the painting of his present form (wukong-forms.js), the same one the game uses.
  // Space is 400 x 620. His armour is part of the painting, so gear shows in the slots beside him, not on his body.
@@ -145,10 +139,7 @@ const LoadoutSheet=(()=>{
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,size,size)
   if(!ready())return
   c.imageSmoothingQuality='high'
-  if(k==='pants'){   // both legs side by side
-   const q=size/222;c.setTransform(q,0,0,q,-90*q,-334*q);for(const [x,y,f] of [[168,370,1],[234,374,-1]])part(c,'pants'+worn(k),x,y,.72,0,0,0,f);return
-  }
-  const m=A[k==='shoulders'?k+worn(k):'i_'+k+worn(k)],q=size*.96/Math.max(m[2],m[3]);c.drawImage(sheetArt,m[0],m[1],m[2],m[3],(size-m[2]*q)/2,(size-m[3]*q)/2,m[2]*q,m[3]*q)
+  const q=size*.98;c.drawImage(sheetArt,COLUMN[k]*CELL,worn(k)*CELL,CELL,CELL,(size-q)/2,(size-q)/2,q,q)
  }
  function loop(now){
   if(!shown)return

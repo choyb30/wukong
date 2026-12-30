@@ -159,7 +159,7 @@ const PalaceQuests=(()=>{
   scene('armour',()=>{
    if(run!==r)return
    go(r,STEP.home);if(!r.seaTest&&!freeMode)Gear.dress('shoes','chest','head')
-   card('THE IRON PILLAR · COMPLETE','The As-You-Will Gold-Banded Staff','Thirteen thousand five hundred pounds, and it shrinks to a needle behind his ear. The dragon kings gave him cloud-walking boots, golden chain mail and a phoenix crown, mostly so that he would leave.<br><br><b>New gear, already on</b><br>Boots: '+Gear.perk('shoes',4).toLowerCase()+'<br>Mail: '+Gear.perk('chest',4).toLowerCase()+'<br>Crown: '+Gear.perk('head',4).toLowerCase()+'<br><br><b>Dragon blessing · +2% power when you get home</b>',Abilities.card(10)+again('Take the current home'))
+   card('THE IRON PILLAR · COMPLETE','The As-You-Will Gold-Banded Staff','Thirteen thousand five hundred pounds, and it shrinks to a needle behind his ear. The dragon kings gave him cloud-walking shoes, golden chain mail and a phoenix crown, mostly so that he would leave.<br><br><b>New gear, already on</b><br>Shoes: '+Gear.perk('shoes',4).toLowerCase()+'<br>Mail: '+Gear.perk('chest',4).toLowerCase()+'<br>Crown: '+Gear.perk('head',4).toLowerCase()+'<br><br><b>Dragon blessing · +2% power when you get home</b>',Abilities.card(10)+again('Take the current home'))
   })
  }
 
