@@ -392,6 +392,7 @@
         <span class="v2-set-txt"><b>Combat &amp; vow bell</b><small>Hits, blade warnings &amp; vow chime</small></span>
         <input type="checkbox" id="v2SetFightSounds">
       </label>
+      <p class="v2-set-note">Rain recorded by Alex36917, thunder by Digifish Music (freesound.org, CC BY 4.0, edited)</p>
     </section>
 
     <section class="v2-set-card">
@@ -508,6 +509,7 @@
       <option value="Thunderstorm">Thunderstorm</option>
       <option value="Fog">Fog</option>
       <option value="Snow">Snow</option>
+      <option value="Windy">Heavy wind</option>
     </select>
     <div class="v2-w-foot">
       <button type="button" id="v2WeatherForget">Clear place</button>
@@ -584,6 +586,7 @@
       const data=buffer.getChannelData(0)
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
       out=ctx.createGain();out.__wvChannel='bg';out.gain.value=0;out.connect(ctx.destination)
+      const base=ctx.createGain();base.connect(out)   // how loud this breeze is under the birds, rain and so on of home-weather.js
       // A low breeze and a quieter rustle, moving independently.
       for(const [hz,depth,rate,level,offset] of [[430,108,.061,.021,0],[1440,320,.098,.004,3]]){
         const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),vol=ctx.createGain()
@@ -593,12 +596,14 @@
         const wave=ctx.createOscillator(),swing=ctx.createGain()
         wave.frequency.value=rate;swing.gain.value=depth
         wave.connect(swing).connect(band.frequency)
-        src.connect(band).connect(vol).connect(out)
+        src.connect(band).connect(vol).connect(base)
         wave.start();src.start(0,offset)
       }
+      window.HomeWeather?.attach(ctx,out,base)
     }
     function sync(gesture=false){
-      const on=!muted&&!away&&!document.hidden&&location.hash!=='#game'&&isHomeVisible()
+      // With the weather sheet open it goes on, so a weather can be tried by ear.
+      const on=!muted&&!away&&!document.hidden&&location.hash!=='#game'&&(isHomeVisible()||weatherDlg.open&&!document.body.classList.contains('playing'))
       if(!ctx&&(!on||!(gesture||free)))return
       try{
         if(!ctx||ctx.state==='closed')build()
@@ -606,6 +611,7 @@
         if(on===started)return
         started=on;clearTimeout(timer)
         out.gain.setTargetAtTime(on?1:0,ctx.currentTime,on?.68:.045)
+        window.HomeWeather?.open(on)
       }catch{
         ctx=null;started=false   // the watch below tries again
       }
@@ -987,7 +993,10 @@
 
     function redraw() {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      mode = sample.value || area?.kind || '';
+      const windy = sample.value === 'Windy';   // a preview: the clear picture with the sound of heavy wind
+      mode = windy ? 'Clear' : sample.value || area?.kind || '';
+      const blow = windy ? 'heavy' : sample.value ? '' : area?.wind || '';
+      if ((document.body.dataset.wind || '') !== blow) document.body.dataset.wind = blow;   // only heard, see home-weather.js
       document.body.toggleAttribute('data-wet', !!mode && mode !== 'Clear');
       document.body.dataset.weather = mode || '';
       if (wukongReady) wukongVideo.redrawNow();
@@ -1029,11 +1038,14 @@
       if (!area || busy || document.hidden || Date.now() - area.time < 1800000) return;
       const a = area; busy = true; msg.textContent = 'Checking ' + a.name + '\u2026';
       try {
-        const data = await getJson('https://api.open-meteo.com/v1/forecast?latitude=' + a.lat + '&longitude=' + a.lon + '&current=weather_code');
+        const data = await getJson('https://api.open-meteo.com/v1/forecast?latitude=' + a.lat + '&longitude=' + a.lon + '&current=weather_code,wind_speed_10m,wind_gusts_10m');
         if (a !== area) return;
         const k = data.current.weather_code;
         if (!Number.isFinite(k)) throw Error();
         a.kind = k >= 95 ? 'Thunderstorm' : k >= 85 || (k >= 71 && k <= 77) ? 'Snow' : k >= 51 ? 'Rain' : k >= 45 ? 'Fog' : k >= 2 ? 'Cloudy' : 'Clear';
+        // Wind in km/h. HEAVY: branches sway and it is hard to miss. FRESH: small trees move.
+        const speed = data.current.wind_speed_10m || 0, gusts = data.current.wind_gusts_10m || 0;
+        a.wind = speed >= 38 || gusts >= 60 ? 'heavy' : speed >= 22 || gusts >= 42 ? 'fresh' : '';
         a.time = Date.now();
         saveArea(); status(); redraw();
       } catch {

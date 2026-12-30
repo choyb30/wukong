@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v201: Home sounds like the weather outside (2026-12-30)
+Birds and a stream when it is clear, crickets at night, rain, rain with far thunder after a flash, wind, a muffled hush for snow. home-weather.js follows the weather the picture shows and melts from one to the next in about 5 seconds. Unknown weather or no network sounds like a clear day. Wind strength is new in the weather request: heavy from 38 km/h or gusts of 60, fresh from 22 or gusts of 42. Real recordings (CC0, public domain, CC BY 4.0), not ElevenLabs: its credits were used up, and these may be used in a paid app. Thunder has overdrive because a phone plays nothing below about 250 Hz.
+
 ## v183: fair rematches (2026-12-30)
 Losing on Map 1 left Wukong at half health and Shaken for the next try, which nearly always lost too; the Jade Lion, the top pupil, the Crab General and the sea serpent gave full health for nothing. Now all defeats cost the same (Shaken, used brews gone, enemy whole again), and standing still at any shrine fills his health in seconds. New shrines beside those four bosses and at Crimson Arbor and Emerald Fang.
 
