@@ -3769,11 +3769,13 @@ html body dialog#trailDuel#trailDuel.diagonal:not(.playing,.settled) section.pap
 html body dialog#trailDuel#trailDuel.diagonal section.paper h3{display:block!important;width:100%!important;padding:0!important;margin:0!important;text-align:center!important;color:#372417!important;font:400 clamp(16px,4.2vw,20px)/1.1 'Wukong Wei',Georgia!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px 8px!important;width:100%!important;margin:0!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-height:40px!important;height:auto!important;margin:0!important;padding:6px 10px!important;border:0!important;border-image:none!important;border-radius:0!important;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff6de!important;font:400 15px/1.1 'Wukong Wei',Georgia,serif!important;text-shadow:0 1px 2px #4c1109!important;box-shadow:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button[hidden]{display:none!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button:disabled{opacity:.48!important;filter:grayscale(.22)!important;color:#f5ebd0!important;box-shadow:none!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button.back{filter:brightness(.82) saturate(.75)!important;color:#fff1d4!important}
 html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;width:100%!important;max-width:none!important;height:36px!important;margin:2px 0!important;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
 `
   document.head.append(roadStyle)
+  // Chest lock only. The duels' foes and numbers are in spirit-duel.js.
   const duelRegions=[
     {name:'Camp Chieftain',hp:100,atk:32,ms:2200,width:.32,positions:[.5],pace:[1],tile:'0% 0%'},
     {name:'Stone Guardian',hp:108,atk:34,ms:2100,width:.29,positions:[.42,.62,.36],pace:[1,.94,1.07],tile:'100% 100%'},
@@ -3810,15 +3812,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     if((cache||kind===5)&&window.SpiritTrials)return roadTrial(ev)
     const region=kind===4?3:Math.min(2,Math.floor((ev?.at||stops[index][0])/25000))
     const cfg={...duelRegions[region]}
-    if(ev&&kind===1&&region>0){
-      const variants=[
-        {name:'Fox Demon',positions:[.32,.69,.38,.62],tile:'0% 0%'},
-        {name:'Shadow Assassin',pace:[1.13,.97,1.15],tile:'0% 100%'},
-        {name:'Mist Serpent',positions:[.25,.4,.55,.7],tile:'100% 100%'},
-        {name:'Six-Eared Macaque',pace:[1,.87,1.13],tile:'100% 0%'},{}
-      ]
-      Object.assign(cfg,variants[ev.id%variants.length])
-    }
+    // Duel rules, foes and numbers: spirit-duel.js. The cfg above is only the chest's now.
+    const rules=window.SpiritDuel,attack=(WVHealthPower.workout()?1.15:1)*(s.road.blessing==='fire'?1.2:1)
+    const rival=cache?null:rules.foe(region,ev&&kind===1&&region>0?ev.id:null,attack)
+    if(rival)cfg.name=rival.name
     const d=document.createElement('dialog')
     d.id='trailDuel';d.setAttribute('aria-labelledby','duelName')
     d.innerHTML=`<header class="paper"><h2 id="duelName">${cache?'Mist-Sealed Hollow':cfg.name}</h2></header>
@@ -3858,7 +3855,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       pair.lastElementChild.insertAdjacentHTML('afterbegin','<strong>Qi</strong>')
       const buttons=document.createElement('div')
       buttons.className='commands';panel.append(buttons)
-      parry.textContent='Deflect';parry.onclick=()=>{if(guard&&!locked)bar.click()}
+      parry.textContent='Deflect';parry.onclick=()=>{if(guard)duelTap()}
       buttons.append(hit,parry,burst,exit)
       for(const [el,c] of [[hero,battleStage.hero],[enemy,battleStage.enemy]]){
         el.style.cssText='left:'+c.x+'%;top:'+c.y+'%;--foot:'+c.foot+'%;--shadow:'+c.shadow+'%;--size:'+c.scale/100
@@ -3882,9 +3879,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       pill.title=pill.textContent.trim()
       pill.lastChild.textContent=pill.lastChild.textContent.split(' · ')[0]
     }
-    const width=cfg.width*(cache?1:.69)*(rest?1.16:1),max=cache?3:100+(gift==='life'?20:0),cap=cache?3:cfg.hp
+    const width=cfg.width*(cache?1:.69)*(rest?1.16:1),max=cache?3:100+(gift==='life'?20:0),cap=cache?3:rival.hp
     let hp=max,foe=cap,qi=cache?0:Number(!!kept)+Number(focus>0)+(gift==='water'?2:0)
     let turn=0,guard=false,raf,timer,locked=true,over=false,last,elapsed,pos,center
+    let swing=null,blow=0,blows=0,clean=true,flawless=true,anger=0,back=false,combo=false
     const valid=()=>d.open&&index===s.won&&(!ev||s.road.flags.some(x=>x.id===ev.id))
     function paint(){
       q('.enemyhp i').style.width=100*foe/cap+'%'
@@ -3895,7 +3893,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       burst.disabled=cache||locked||qi<6
       hit.disabled=bar.disabled=locked
       if(!cache){
-        parry.disabled=locked||!guard;hit.disabled=locked||guard
+        const live=!locked||combo // buttons stay lit between two blows of one combo
+        parry.disabled=!live||!guard;hit.disabled=!live||guard;bar.disabled=!live
+        burst.disabled=locked||guard||qi<6
         q('.pair strong').textContent='QI';q('.pair strong').ariaLabel='Qi '+qi+' of 6'
         burst.textContent='Qi Burst'
       }
@@ -3928,7 +3928,99 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
       if(!cache)window.dispatchEvent(new Event('wv:roadAward'))
     }
+    // One turn of a duel: Wukong strikes once, then the foe answers with a row of blows.
+    function duelTurn(){
+      if(!valid())return d.close()
+      if(blow>=blows){
+        guard=turn%2===1;blow=0;blows=guard?rules.blows(rival,anger):1
+        clean=flawless=true;back=false
+      }
+      d.classList.add('playing');d.classList.remove('feedback')
+      swing=rules.swing(rival,{guard,ph:anger,round:turn>>1,back,rested:rest,rusty})
+      if(guard)back=!back
+      const zone=q('.track span'),needle=q('.track i')
+      bar.hidden=false;bar.classList.toggle('guard',guard)
+      zone.style.width=swing.width*100+'%'
+      q('.track em').style.width=100*swing.bright/swing.width+'%'
+      q('h3').textContent=!guard?'Strike':blows>1?'Deflect '+(blow+1)+' of '+blows:'Deflect'
+      hit.textContent='Strike';hit.onclick=bar.onclick=()=>duelTap()
+      elapsed=-rules.LEAD;last=null;locked=false;combo=false;paint()
+      function move(t){
+        if(locked||!d.open)return
+        if(last!==null&&!document.hidden)elapsed+=Math.min(t-last,75)
+        last=t
+        const at=swing.read(Math.max(0,elapsed))
+        needle.style.left=at.needle*100+'%';zone.style.left=at.zone*100+'%'
+        if(elapsed>=swing.end)return duelTap(false,true)
+        raf=requestAnimationFrame(move)
+      }
+      move(performance.now())
+    }
+    function strikeFx(guard,hurt,dealt,good){
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const fx=(el,frames)=>el.animate?.(frames,{duration:420,easing:'ease-out'})
+        const actor=guard?enemy:hero
+        fx(actor,[{}, {transform:actor===hero?'translate(23%,-16%)':'translate(-23%,16%)'},{}])
+        if(!cache&&guard&&good)fx(hero,[{},{filter:'brightness(1.7) drop-shadow(0 0 18px #78ffda)'},{}])
+        if(!cache&&hurt)fx(q('.scene'),[{},{filter:'sepia(.8) saturate(4) hue-rotate(-40deg)'},{}])
+        if(hurt){
+          fx(hero,[{},{transform:'translateX(-7px)',filter:'sepia(1) saturate(6)'},{transform:'translateX(5px)'},{}])
+          fx(d,[{},{boxShadow:'inset 0 0 80px #cb241dce'},{}])
+        }else if(dealt||good)fx(dealt?enemy:hero,[{},{filter:'brightness(1.6) drop-shadow(0 0 18px '+(guard?'#79ffdb':'#ffd369')+')'},{}])
+      }
+    }
+    function duelTap(power,timeout){
+      if(locked||over||(power?guard||qi<6:elapsed<0))return
+      if(!valid())return d.close()
+      const grade=power||timeout?'':swing.judge(elapsed),perfect=grade==='perfect'
+      let dealt=0,hurt=0,label
+      if(power){qi=0;dealt=rules.BURST*attack;label='Spirit Strike'}
+      else if(guard){
+        clean=clean&&!!grade;flawless=flawless&&perfect
+        if(!grade)hurt=rival.atk;else if(perfect)dealt=rules.RIPOSTE
+        label=perfect?'Perfect deflect':grade?'Deflected':'Guard broken'
+      }else{
+        if(grade){qi+=perfect?2:1;dealt=(perfect?rules.PERFECT_STRIKE:rules.STRIKE)*attack}
+        else hurt=rival.counter
+        label=perfect?'Perfect strike':grade?'Good strike':'Missed'
+      }
+      blow++
+      const ended=blow>=blows
+      if(guard&&ended&&clean)qi+=flawless?2:1
+      stop();combo=guard&&!ended
+      dealt=Math.round(dealt);hurt=Math.round(hurt*(rusty?rules.RUSTY_HURT:1))
+      hp=Math.max(0,hp-hurt);foe=Math.max(0,foe-dealt);qi=Math.min(qi,6)
+      if(!foe||!hp)combo=false
+      paint()
+      d.classList.add('feedback')
+      const angrier=foe>0&&hp>0&&ended&&rules.phase(rival,foe)>anger
+      if(angrier)anger=rules.phase(rival,foe)
+      info.textContent=label+(hurt?' · −'+hurt+' HP':dealt?' · '+dealt+' damage':'')+(angrier?' · He is angry now':'')
+      // The line above the bar is the one the screen shows while playing.
+      q('h3').textContent=angrier?'He is angry now':hurt?label+' · −'+hurt+' HP':label
+      window.dispatchEvent(new CustomEvent('vow:tap',{detail:guard?'dodge':'slam'}))
+      strikeFx(guard,hurt,dealt,!!grade)
+      if(!foe)return win()
+      if(!hp)return finishDuel('Driven back','Discovery saved · No rewards this time')
+      if(ended)turn++
+      timer=setTimeout(next,combo?rules.COMBO_PAUSE:angrier?rules.PHASE_PAUSE:rules.PAUSE)
+    }
+    // A duel is judged when the finger lands, not when it lifts. The click that follows is dropped.
+    let landed=false
+    if(!cache){
+      const strike=e=>{
+        landed=swing!==null&&!over
+        if(landed&&e.isPrimary!==false&&!e.button&&(e.currentTarget===bar||(e.currentTarget===parry)===guard))duelTap()
+      }
+      for(const b of [hit,parry,bar])b.addEventListener('pointerdown',strike)
+      for(const b of [burst,exit])b.addEventListener('pointerdown',()=>{landed=false})
+      d.addEventListener('click',e=>{
+        if(landed&&e.detail){e.stopPropagation();e.preventDefault()}
+        landed=false
+      },true)
+    }
     function next(){
+      if(!cache)return duelTurn()
       if(!valid())return d.close()
       if(!cache){d.classList.add('playing');d.classList.remove('feedback')}
       guard=!cache&&turn%2===1
@@ -3988,35 +4080,29 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       if(!cache)d.classList.add('feedback')
       info.textContent=label+(cache?'':hurt?' · −'+hurt+' HP':dealt?' · '+dealt+' damage':'')
       window.dispatchEvent(new CustomEvent('vow:tap',{detail:guard&&!power?'dodge':'slam'}))
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        const fx=(el,frames)=>el.animate?.(frames,{duration:420,easing:'ease-out'})
-        const actor=guard&&!power?enemy:hero
-        fx(actor,[{}, {transform:actor===hero?'translate(23%,-16%)':'translate(-23%,16%)'},{}])
-        if(!cache&&guard&&good&&!power)fx(hero,[{},{filter:'brightness(1.7) drop-shadow(0 0 18px #78ffda)'},{}])
-        if(!cache&&hurt)fx(q('.scene'),[{},{filter:'sepia(.8) saturate(4) hue-rotate(-40deg)'},{}])
-        if(hurt){
-          fx(hero,[{},{transform:'translateX(-7px)',filter:'sepia(1) saturate(6)'},{transform:'translateX(5px)'},{}])
-          fx(d,[{},{boxShadow:'inset 0 0 80px #cb241dce'},{}])
-        }else if(dealt||good)fx(dealt?enemy:hero,[{},{filter:'brightness(1.6) drop-shadow(0 0 18px '+(guard&&!power?'#79ffdb':'#ffd369')+')'},{}])
-      }
+      strikeFx(guard&&!power,hurt,dealt,good)
       turn++
       if(!foe)return win()
       if(!hp||(!cache&&turn>=10))return finishDuel('Driven back','Discovery saved · No rewards this time')
       timer=setTimeout(next,1800)
     }
-    burst.onclick=()=>score(true,false)
+    burst.onclick=()=>cache?score(true,false):duelTap(true)
     exit.onclick=()=>!cache?d.close():finishDuel('Retreated','Discovery saved · No rewards this time')
     d.oncancel=e=>{if(!over){e.preventDefault();exit.click()}}
     d.onclose=()=>{stop();d.remove();panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
     document.body.append(d);d.showModal()
     paint();bar.hidden=true;hit.disabled=false
     q('h3').textContent=cache?'Three locks':'Spirit Duel'
-    info.textContent=cache?'Break three locks before three misses.':'Strike in gold · Deflect in jade · Aim for centre'
+    info.textContent=cache?'Break three locks before three misses.':rival.say
     hit.onclick=()=>{
       if(!valid())return d.close()
       if(gift){
         const r=copyRoad();delete r.blessing
         if(!save({...s,road:r}))return d.close()
+      }
+      if(!cache){ // his habit first, then the first strike
+        d.classList.add('playing');hit.disabled=true;q('h3').textContent=rival.say
+        timer=setTimeout(next,rules.INTRO);return
       }
       next()
     }
