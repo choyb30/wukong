@@ -124,6 +124,7 @@
    function syncFocusAmbience(gesture=false){
      const want=active()&&!document.hidden&&soundMode!=='silent'
      if(!want){stopFocusAmbience(false);return}
+     if(ambNodes?.ctx?.state==='closed'){ambNodes=null;ambKind=''}   // SoundRest made a new channel
      if(ambNodes&&ambKind===soundMode){
        if(ambNodes.ctx&&ambNodes.ctx.state!=='running'&&gesture)ambNodes.ctx.resume().catch(()=>{})
        return

@@ -24,11 +24,11 @@ jobs:
             if [ $v = v199 ]; then cp ci/v199/*.js App/public/; fi
             xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dds CODE_SIGNING_ALLOWED=NO build > /tmp/sim.txt 2>&1 || { grep error: /tmp/sim.txt | tail; exit 1; }
             xcrun simctl bootstatus $ID -b > /dev/null; xcrun simctl install $ID /tmp/dds/Build/Products/Debug-iphonesimulator/App.app
-            for n in 1 2 3 4 5 6; do
+            for n in 1 2; do
               xcrun simctl launch --terminate-running-process --console-pty $ID $A > log.txt 2>&1 &
               sleep 16; echo "== $v cold start $n"; grep SELFTEST log.txt | grep '"ctx"' | tail -1; grep SELFTEST log.txt | grep '"error"' | head -3
-              if [ $n -ge 5 ]; then for k in 1 2 3; do
+              if [ $n -ge 2 ]; then for k in 1 1 2 2 5 20; do
                 xcrun simctl launch $ID com.apple.Preferences > /dev/null; sleep $((k*4)); xcrun simctl launch $ID $A > /dev/null; sleep 6
-                echo "== $v came back $n.$k"; grep SELFTEST log.txt | grep '"ctx"' | tail -2; done; fi
+                echo "== $v came back $n.$k"; grep SELFTEST log.txt | grep '"ctx"' | tail -2; grep -c '"hidden":true' log.txt; done; fi
             done
           done
