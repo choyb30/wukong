@@ -440,7 +440,7 @@ body[data-wet] #v2Hero:before{display:none}
   margin:-8px;
   pointer-events:auto;
   cursor:pointer;
-  touch-action:manipulation;
+  touch-action:pan-x pan-y;
   user-select:none;
   -webkit-user-drag:none;
   -webkit-tap-highlight-color:transparent;
@@ -473,7 +473,7 @@ body[data-wet] #v2Hero:before{display:none}
   z-index:4;
   pointer-events:auto;
   cursor:pointer;
-  touch-action:manipulation;
+  touch-action:pan-x pan-y;
   user-select:none;
   -webkit-user-drag:none;
   -webkit-tap-highlight-color:transparent;

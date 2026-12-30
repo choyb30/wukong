@@ -562,7 +562,7 @@
         appearance:none;display:grid;place-items:center;position:absolute;z-index:6;
         top:calc(8px + var(--v2-top-pad,env(safe-area-inset-top,0px)));left:max(10px,env(safe-area-inset-left,0px));
         background:none;color:inherit;margin:0;padding:0;border:0;box-shadow:none;
-        width:44px;height:44px;min-height:44px;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+        width:44px;height:44px;min-height:44px;pointer-events:auto;cursor:pointer;touch-action:pan-x pan-y}
       #wvHomeBreeze[aria-pressed=true] .air,#wvHomeBreeze[aria-pressed=false] .off{display:none}
       #wvHomeBreeze:focus-visible{outline:2px solid currentColor}
     `
@@ -4255,7 +4255,7 @@ body:has(#trailDuel[open]) #v2Nav{display:none!important}
 #trailDuel .arena .hero{left:3%;background-image:url(art/home-wukong.webp);filter:drop-shadow(0 0 11px var(--fire,transparent)) drop-shadow(0 0 12px var(--jade,transparent))}
 #trailDuel .arena .enemy{right:4%;width:min(42%,19dvh,195px);height:auto;aspect-ratio:1;filter:drop-shadow(0 0 8px #a7dbda60)}
 #trailDuel .info{background:#101e21c9;padding:6px 14px;border-radius:14px;max-width:94%;margin:4px 0;min-height:32px}
-#trailDuel button{touch-action:manipulation;cursor:pointer;font:600 17px 'Loadout Sans',sans-serif;min-height:44px;border:none;border-radius:36px;color:#fff2ce;background:#153b30;padding:7px 16px;margin:0;box-shadow:none}
+#trailDuel button{touch-action:pan-x pan-y;cursor:pointer;font:600 17px 'Loadout Sans',sans-serif;min-height:44px;border:none;border-radius:36px;color:#fff2ce;background:#153b30;padding:7px 16px;margin:0;box-shadow:none}
 #trailDuel .tap{width:min(60%,260px);margin-top:8px}
 #trailDuel .back{font-size:14px;background:transparent;text-shadow:0 1px 4px black}
 #trailDuel .track{width:100%;height:48px;background:linear-gradient(#3e281d,#533d30) center/100% 26px no-repeat;position:relative;display:block;overflow:visible;padding:0;border-radius:0}

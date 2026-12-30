@@ -41,7 +41,7 @@
   vertical-align:middle;
   box-shadow:0 2px 8px rgba(4,16,15,.38);
   transition:transform .14s,border-color .2s,background .2s;
-  touch-action:manipulation;
+  touch-action:pan-x pan-y;
 }
 #vowScrollTrigger:active{transform:scale(.95)}
 #vowScrollTrigger:hover{border-color:#ffdb82;background:rgba(32,66,61,.92)}
@@ -308,7 +308,7 @@
 #vowScrollSheet button.vsCell{
   margin:0;min-height:0;min-width:0;width:100%;
   font:inherit;color:inherit;box-shadow:none;
-  cursor:pointer;touch-action:manipulation;
+  cursor:pointer;touch-action:pan-x pan-y;
 }
 #vowScrollSheet button.vsCell.today{box-shadow:0 0 10px rgba(212,158,54,.36)}
 #vowScrollSheet button.vsCell[aria-pressed="true"]{outline:2.5px solid #1f5a4c;outline-offset:1px;background:#fffdf4}

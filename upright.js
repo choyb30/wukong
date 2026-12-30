@@ -65,5 +65,7 @@
  setInterval(check,CHECK_MS)
  for(const n of ['orientationchange','resize','hashchange','pageshow'])addEventListener(n,()=>setTimeout(check))
  screen.orientation?.addEventListener?.('change',check)
+ // No pinch zoom on a phone (Safari ignores the page's own "no zoom" setting). Double taps: first rule of style.css.
+ if(navigator.maxTouchPoints)addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
  window.Upright={playing,check}
 })()
