@@ -247,14 +247,50 @@ document.addEventListener('DOMContentLoaded', () => {
   #v2Nav button.chosen{color:#ffdf9d;background:#f9dc9421}
   #v2Nav button.chosen svg{stroke-width:2}
   #today #v2Hero .v2-game-title{padding:0 28px;font-size:clamp(21px,6.8vw,27px)}
-  #today #v2Hero #wvCog,#today #v2Hero #wvPortrait,#today #v2Hero .wvSkip{
+  #wvCog{
+    appearance:none;position:fixed;z-index:95;
+    top:calc(8px + var(--v2-top-pad,env(safe-area-inset-top,0px)));
+    right:max(10px,env(safe-area-inset-right,0px),calc(50% - 205px));
+    width:44px;height:44px;min-height:44px;min-width:44px;
+    padding:0;margin:0;border:0;background:none;box-shadow:none;
+    display:grid;place-items:center;pointer-events:auto;
+    color:#382314;cursor:pointer;touch-action:manipulation;
+    filter:drop-shadow(0 1px 3px rgba(255,244,218,.55));
+  }
+  body[data-light=night] #wvCog{
+    color:#fff4d5;
+    filter:drop-shadow(0 1px 5px rgba(6,12,22,.82));
+  }
+  body:has(#v2Journey:not([hidden])[data-page=trail]) #wvCog{
+    color:#fff0ce!important;
+    filter:drop-shadow(0 1px 5px rgba(6,12,18,.78))!important;
+  }
+  body:has(#v2Journey:not([hidden])[data-page=bag]) #wvCog,
+  body:has(#v2Journey:not([hidden])[data-page=profile]) #wvCog{
+    color:#4a2e18!important;
+    filter:none!important;
+  }
+  body.playing #wvCog,
+  body:has(#v2Settings:not([hidden])) #wvCog,
+  body:has(dialog[open]) #wvCog,
+  body:has(#loadout:not([hidden])) #wvCog,
+  body:has(#vowScrollOverlay.open) #wvCog,
+  body:has(#wvBossCodex:not([hidden])) #wvCog,
+  body:has(#wvRoadLore:not([hidden])) #wvCog,
+  body:has(#wvSpiritQuests:not([hidden])) #wvCog,
+  body:has(#pilgrim .sheet:not([hidden])) #wvCog,
+  body:has(#wukongGuide) #wvCog,
+  body:has(#wukongSplash) #wvCog,
+  body:has(#wvIntroCard) #wvCog{
+    display:none!important;
+  }
+  #today #v2Hero #wvPortrait,#today #v2Hero .wvSkip{
     appearance:none;position:absolute;padding:0;margin:0;min-height:44px;min-width:44px;
     border:0;background:none;box-shadow:none;pointer-events:auto;color:inherit;cursor:pointer;touch-action:manipulation}
-  #today #v2Hero #wvCog{z-index:6;top:calc(8px + var(--v2-top-pad));right:10px;width:44px;height:44px;display:grid;place-items:center}
   #wvCog svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
   #today #v2Hero #wvPortrait{z-index:3;left:37%;top:36%;width:35%;height:50%;border-radius:40%}
   #today #v2Hero .v2-stage:not(.whole-tree) #wvPortrait{left:26%;top:21%;width:46%;height:62%}
-  #today #v2Hero #wvPortrait:focus-visible,#today #v2Hero #wvCog:focus-visible{outline:2px solid #a42c21}
+  #today #v2Hero #wvPortrait:focus-visible,#wvCog:focus-visible{outline:2px solid #a42c21}
   #today #v2Hero .wvBubble{box-sizing:border-box;position:absolute;left:4%;top:calc(162px + var(--v2-top-pad));width:39%;z-index:12;pointer-events:auto;color:#4a2d18;display:flex;align-items:center;background:#fff1ce;border:1px solid #b59663;border-radius:14px 14px 2px 14px;box-shadow:0 3px 10px #44230733}
   #today #v2Hero .wvBubble:after{content:"";position:absolute;bottom:-10px;right:4px;width:13px;height:10px;clip-path:polygon(0 0,100% 0,100% 100%);background:#fff1ce}
   #today #v2Hero .wvBubble button{font:700 clamp(13px,3.65vw,16px)/1.12 'Loadout Sans',system-ui,sans-serif;min-height:44px;background:none;box-shadow:none;color:#482d1e;border:none;margin:0;padding:6px 0 6px 10px;text-align:left;cursor:pointer}
@@ -314,7 +350,15 @@ document.addEventListener('DOMContentLoaded', () => {
   cog.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.3"/><path d="M10 2h4l.7 2.6 1.8.8 2.4-1.2 2.8 2.9-1.2 2.3.8 1.8 1.7.4v2.3l-2.4.8-.8 1.8 1.2 2.4-2.9 2.8-2.3-1.2-1.8.8-.5 1.2h-3L10 20l-1.9-.8-2.4 1.2L3 17.6l1.2-2.4-.8-1.8L1 12.7V10l2.6-.7.8-1.8L3.2 5.4 6 2.8 8.2 4l1.3-.5Z" transform="translate(1.2 1.2) scale(.9)"/></svg>'
   cog.setAttribute('aria-label','Settings')
   cog.removeAttribute('aria-pressed')
-  id('v2Hero').append(cog)
+  let returnFromSettings='home'
+  cog.addEventListener('click',()=>{
+    if(!book.hidden)returnFromSettings=book.dataset.page||'bag'
+    else if(location.hash==='#game')returnFromSettings='game'
+    else returnFromSettings='home'
+    const sb=settings.querySelector('.wvHead button')
+    if(sb)sb.textContent={home:'Home',game:'Game',trail:'Spirit Road',bag:'Satchel',profile:'Profile'}[returnFromSettings]||'Back'
+  },true)
+  document.body.append(cog)
   const target=make('button','')
   target.id='wvPortrait'
   target.setAttribute('aria-label','Open Wukong’s profile')
@@ -332,7 +376,17 @@ document.addEventListener('DOMContentLoaded', () => {
   title.remove()
   function heading(parent,text){
     const row=make('div','wvHead'),back=make('button','','Home'),h=make('h2','',text)
-    back.onclick=()=>{home.click();window.scrollTo(0,0);(parent===settings?cog:target).focus({preventScroll:true})}
+    back.onclick=()=>{
+      if(parent===settings){
+        if(returnFromSettings==='game')game.click()
+        else if(returnFromSettings==='trail'||returnFromSettings==='bag'||returnFromSettings==='profile')page(returnFromSettings)
+        else home.click()
+        window.scrollTo(0,0)
+        cog.focus({preventScroll:true})
+      }else{
+        home.click();window.scrollTo(0,0);target.focus({preventScroll:true})
+      }
+    }
     row.append(back,h);parent.prepend(row)
     return row
   }
