@@ -1334,3 +1334,9 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 ## v191: stuck after a defeat, and the lock screen player (2026-12-30)
 - Leaving the game while the Defeated card was up put the pause menu over it; Resume then cleared the panel and nothing led on. `pauseFight` now leaves a beaten Wukong alone, and `step` brings the card back if anything clears it.
 - The iPhone showed the game as a media player on the lock screen: the sound type is 'playback' (heard with the silent switch on) and the veil channel, sometimes the Home one too, was never suspended. sound-rest.js suspends all of them and switches to 'ambient' while hidden.
+
+## v192: Spirit Duels are a real fight (2026-12-30)
+- Hayden: "significantly harder, it's too damn easy". Measured: a careless simulated player won 95 to 100% of all old duels.
+- Foes answer with combos (1 to 5 blows), feints, changes of speed and sliding zones, get angry below half health, hit back after a missed strike and gain part of Wukong's damage bonus as health. No more five-round limit: a duel ends when one of them is down. A Qi Burst only works on his own turn.
+- Simulated wins, average player without and with nearly all bonuses: Chieftain 81/93%, Guardian 39/66%, Thunder General 20/44%, Marshal 16/32%; an expert wins nearly always.
+- A tap counts when the finger lands, not when it lifts. What happened is shown in the line above the bar (the old message was hidden on phones), and the used-up buttons no longer stay on the result screen.
