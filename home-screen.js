@@ -92,6 +92,7 @@ const HomeScreen=(()=>{
     }
     pic.addEventListener('load',ground)
     if(pic.complete)ground()
+    if(!freeMode)WornGear.stand(pic,formStage)   // in the gear he has on
   }
 
   if(!mat.children.length)return
@@ -353,7 +354,17 @@ body:not(.playing):not([data-anim="off"]) #game #panel:has(#idleSpace) #wvStone 
   transform-origin:50% 94%;
   animation:wvStageBreath 3.2s ease-in-out infinite;
 }
+/* Him in his own gear (WornGear.stand): three still sheets, feet where the picture's feet were. Tail and wheat swing a little. */
+#game #panel #wvStone .homeHim img[hidden]{display:none!important}
+#game #panel #wvStone .wornHim{position:absolute;z-index:1;left:50%;bottom:calc(var(--foot,2%) - 5%);height:134%;aspect-ratio:400/620;margin:0;translate:-50% 0}
+#game #panel #wvStone .wornHim canvas{position:absolute;inset:0;width:100%;height:100%}
+@keyframes wornTail{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(3.5deg)}}
+@keyframes wornWheat{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+body:not(.playing):not([data-anim="off"]) #game #panel #wvStone .wornHim{transform-origin:50% 95%;animation:wvStageBreath 3.2s ease-in-out infinite}
+body:not(.playing):not([data-anim="off"]) #game #panel #wvStone .wornTail{animation:wornTail 4.6s ease-in-out infinite}
+body:not(.playing):not([data-anim="off"]) #game #panel #wvStone .wornWheat{animation:wornWheat 3.7s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){
+  #game #panel #wvStone :is(.wornHim,.wornHim canvas){animation:none!important}
   body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeHim img{animation:none!important}
 }
 body:not(.playing) #game #panel:has(#wvStone) .homeGo.wvPlay{

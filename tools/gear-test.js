@@ -53,6 +53,12 @@ const all=t=>Object.fromEntries(['head','chest','belt','weapon','shoulders','glo
    return {form:formStage,out,edge}})
   assert.equal(got.form,form);assert.equal(got.edge,0);assert.deepEqual(got.out.filter(o=>o[2]<60&&!(o[0]==='head'&&(form<3||o[1]<3))&&!(form===0&&o[0]==='gloves')),[],'form '+form)
  }
+ // the Game tab shows him in the gear he has on, drawn anew when it changes; practice keeps the plain picture
+ p=await page(save(45,{form:2,loadout:all(2)}));await p.waitForSelector('.wornHim');await p.waitForTimeout(300)
+ const him=await p.evaluate(()=>{const look=()=>document.querySelector('.wornBody').toDataURL().length+document.querySelector('.wornBody').toDataURL().slice(2000,60000),one=look(),n=[...document.querySelectorAll('.wornHim canvas')].map(v=>v.className)
+  db.loadout.shoulders=1;menu();const two=look(),t=performance.now();for(let i=0;i<5;i++)menu();const ms=(performance.now()-t)/5
+  const hidden=document.querySelector('.homeHim img').hidden;setFree(true);const free=!!document.querySelector('.wornHim');return {n,changed:one!==two,hidden,free,ms}})
+ console.log('Game tab redraw',him.ms.toFixed(1),'ms');assert.deepEqual([him.n,him.changed,him.hidden,him.free],[['wornTail','wornBody','wornWheat'],true,true,false])
  if(process.env.SHOTS){
   const shot=async(p,n)=>{await p.waitForTimeout(900);await p.screenshot({path:process.env.SHOTS+'/'+n+'.png'})}
   const near=p=>p.evaluate(()=>{document.querySelector('#firstSteps')?.remove();startFight();const f=run.land.wild.safeFire;run.px=f.x;run.py=f.y+50;run.travel.auto=false})
