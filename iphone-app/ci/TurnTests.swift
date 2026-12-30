@@ -5,7 +5,7 @@ final class TurnTests: XCTestCase {
         continueAfterFailure = true
         let app = XCUIApplication(), phone = XCUIDevice.shared
         func at(_ stage: String, wide: Bool) {
-            XCTAssert(app.staticTexts["STAGE " + stage].waitForExistence(timeout: 90), "never reached " + stage)
+            XCTAssert(app.staticTexts["STAGE " + stage].firstMatch.waitForExistence(timeout: 90), "never reached " + stage)
             sleep(3)
             let f = app.frame
             print("TURN \(stage) \(Int(f.width))x\(Int(f.height)) expected \(wide ? "sideways" : "upright") \((f.width > f.height) == wide ? "OK" : "WRONG")")
