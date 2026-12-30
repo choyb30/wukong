@@ -1115,7 +1115,10 @@ function route(){
   }
  }
 }
-function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run);active=false;deck();dropTouches();menu()}
+function pauseFight(){if((run?.travel||run?.hall)&&!freeMode)saveQuest(run)
+ // Beaten: there is nothing to pause. The fall and the defeat card stay, the pause menu would wipe the card.
+ if(run?.dying){dropTouches();active=!$('game').hidden;last=performance.now();deck();return}
+ active=false;deck();dropTouches();menu()}
 // A finger still held on the game would swallow the first tap on Resume.
 function dropTouches(){
  for(const id of [combatTouch?.id,combatTouch?.second?.id,travelTouch?.id,drag?.id])if(id!=null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)
@@ -8695,6 +8698,8 @@ function step(dt){
   r.time=(r.time||0)+dt;r.fxTime=(r.fxTime||0)+dt
   if(r.mobFX){r.mobFX.stop=0;MobAnimator.tick(r,dt)}
   ArenaMist.tick(r,dt)
+  // Whatever cleared the panel, the defeat card comes back: it is the only way on from here.
+  if(r.dying.cardShown&&!panel.querySelector('.defeatOverlay'))showDefeatCard(r)
   if(!r.dying.cardShown){
    r.dying.t+=dt
    if(r.dying.t<.42){

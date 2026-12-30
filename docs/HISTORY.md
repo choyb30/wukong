@@ -1330,3 +1330,7 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 ## v189: the Game tab shows Wukong in the gear he has on (2026-12-30)
 - He stands on the stone in his exact mix of pieces, breathing, tail and wheat swaying (`WornGear.stand`). Drawn once each time the screen opens (about 12 ms here), then only moved by the browser.
 - The films on the Home tab stay: a film can't show a chosen mix.
+
+## v191: stuck after a defeat, and the lock screen player (2026-12-30)
+- Leaving the game while the Defeated card was up put the pause menu over it; Resume then cleared the panel and nothing led on. `pauseFight` now leaves a beaten Wukong alone, and `step` brings the card back if anything clears it.
+- The iPhone showed the game as a media player on the lock screen: the sound type is 'playback' (heard with the silent switch on) and the veil channel, sometimes the Home one too, was never suspended. sound-rest.js suspends all of them and switches to 'ambient' while hidden.
