@@ -1,5 +1,5 @@
 # Cuts the walking pieces and the fight loop from the Flow Music takes (kept in the project's music/flow folder):
-# python3 -I tools/cut-flow-music.py FOLDER_WITH_TAKES
+# python3 -I tools/cut-flow-music.py FOLDER_WITH_TAKES [duel = only the two duel loops]
 # Deep bass a phone can't play is trimmed, loud and quiet parts are pulled closer together, and every file lands at
 # the same loudness, so the numbers in music.js mean the same for all of them. PAD must match `start` there.
 import sys,os,subprocess
@@ -18,11 +18,17 @@ def lufs(b):
 def write(b,name,rate):
  b=b*10**((LOUD-lufs(b))/20);print(name,'seconds',round(len(b)/R,3),'peak',round(float(abs(b).max()),2))
  subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac',str(b.shape[1]),'-ar',str(R),'-i','-','-c:a','aac','-b:a',rate,'-movflags','+faststart',os.path.join(OUT,name+'.m4a')],input=b.astype('<f4').tobytes(),check=True)
+# The two loops of the Spirit Duels (duel-sounds.js): name, take, where the loop starts, its length = whole bars (20 at 96, 16 at 84.89).
+DUELS=[('duel-1','Spirit Duel Drums',2.477,50.0),('duel-2','Ghost Court',25.40,45.235)]
+def loop(take,start,length,name,rate):   # its end mixed into its start over .12 s, PAD seconds repeated on both sides
+ a=read(take,1);s=int(start*R);n=int(round(length*R));F=int(.12*R);t=np.linspace(0,np.pi/2,F)[:,None]
+ b=a[s:s+n].copy();b[:F]=b[:F]*np.sin(t)+a[s+n:s+n+F]*np.cos(t);p=int(PAD*R);print(name,'loop seconds',n/R)
+ write(np.concatenate([b[-p:],b,b[:p]]),name,rate)
+for name,take,start,length in DUELS:loop(take,start,length,name,'80k')
+if sys.argv[2:]==['duel']:sys.exit()
 for name,take,a,z,up,down in PIECES:
  b=read(take,2)[int(a*R):int(z*R)];u=int(up*R);d=int(down*R)
  b[:u]*=np.sin(np.linspace(0,np.pi/2,u))[:,None];b[-d:]*=np.cos(np.linspace(0,np.pi/2,d))[:,None]
  write(b,name,'96k')
-# The fight loop: exactly BARS bars, its end mixed into its start over .12 s, PAD seconds repeated on both sides.
-a=read('Monkey Warrior',1);s=int((FIRST-.03)*R);n=int(round(BARS*240/BPM*R));F=int(.12*R);t=np.linspace(0,np.pi/2,F)[:,None]
-b=a[s:s+n].copy();b[:F]=b[:F]*np.sin(t)+a[s+n:s+n+F]*np.cos(t);p=int(PAD*R);print('fight loop seconds',n/R)
-write(np.concatenate([b[-p:],b,b[:p]]),'fight','80k')
+# The fight loop: exactly BARS bars.
+loop('Monkey Warrior',FIRST-.03,BARS*240/BPM,'fight','80k')

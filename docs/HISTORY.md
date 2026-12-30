@@ -1360,3 +1360,10 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 ## v195: sound from the moment the app opens (2026-12-30)
 - Hayden: "when I open the app there won't be any noise until I tick off a vow". Not from v191 (same without sound-rest.js). The wind on Home always waited for a touch, also in the app, and at about -51 dB was too faint to hear, so the vow bell was the first thing heard.
 - The app starts the wind as it opens; Safari only allows it from the first touch. Wind 2.6 times louder (`WIND`), about -44 dB. A touch also restarts a channel that says it runs but stands still. Never heard on a real iPhone by Claude.
+
+## v198: random spirits and sound in the Spirit Duels (2026-12-30)
+- Hayden: "are we able to randomise the mob that is used and are we able to add some sound effects ... hits and getting hit, also background atmosphere and music. we are in the spirit realm and its slightly eerie demonic feeling".
+- Ten painted map enemies, each with his own way of fighting; the road alone decides how hard a duel is (checked with TABLE=1). Before, every foe was the Chieftain's picture under another name.
+- They wind up, strike and flinch; angry ones glow red. The spirit is kept with the encounter, so opening it again changes nothing.
+- Two loops from Flow Music, wind, whispers, chains and bells of the Underworld, the approved fight sounds, four new ones made in code.
+- The words over the bar are light now (they were dark on dark), and the empty bar no longer lies over "Victory".

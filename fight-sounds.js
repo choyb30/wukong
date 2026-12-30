@@ -41,13 +41,13 @@ const FightSounds=(()=>{
  }
  for(const e of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(e,wake,{passive:true})
  document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(on())ctx.resume().catch(()=>{})})
- function play(kind,rate=1){
+ function play(kind,rate=1,after=0){
   counts[kind]=(counts[kind]||0)+1
   if(!on()||!ctx||ctx.state!=='running'||!buffer)return
   const list=TAKES[kind];let k=Math.floor(Math.random()*list.length);if(list.length>1&&k===last[kind])k=(k+1)%list.length;last[kind]=k
   const vary=v=>1+(Math.random()*2-1)*v,s=ctx.createBufferSource(),g=ctx.createGain()
   s.buffer=buffer;s.playbackRate.value=rate*vary(VARY.pitch);g.gain.value=LOUD[kind]*vary(VARY.loud)
-  s.connect(g);g.connect(ctx.destination);s.start(0,starts[list[k]],SLOT-.08)
+  s.connect(g);g.connect(ctx.destination);s.start(after?ctx.currentTime+after:0,starts[list[k]],SLOT-.08)
  }
  // From `hurt` in app.js, each time Wukong loses health.
  function yelp(r){
@@ -55,6 +55,8 @@ const FightSounds=(()=>{
   if(now-yelped<YELP_GAP&&!fell)return
   yelped=now;play('hurt',(VOICE[formStage]||1)*(fell?LAST_YELP:1))
  }
+ // For the Spirit Duels (duel-sounds.js): his yelp, `after` seconds from now.
+ const cry=(after=0,fell=false)=>play('hurt',(VOICE[formStage]||1)*(fell?LAST_YELP:1),after)
  // Seconds until this enemy's blow comes, or null. While a faker holds his blow there is no scrape, so the ear is never fooled.
  function blow(f){
   if(f.gv)return HavocBoss.tell(f)?0:null                       // the snow camp's guards are heard as their wind-up starts
@@ -106,6 +108,6 @@ const FightSounds=(()=>{
   }
  }
  function set(value){try{localStorage.wukongFightSounds=value?'on':'off'}catch{};if(value)wake()}
- return {on,set,howl,tick,yelp,hit:()=>play('hit'),perfect:()=>play('perfect'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
+ return {on,set,howl,tick,yelp,cue:play,cry,hit:()=>play('hit'),perfect:()=>play('perfect'),get state(){return {audio:ctx?.state||'none',ready:!!buffer,counts:{...counts},starts}}}
 })()
 window.FightSounds=FightSounds
