@@ -1341,6 +1341,10 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Simulated wins, average player without and with nearly all bonuses: Chieftain 81/93%, Guardian 39/66%, Thunder General 20/44%, Marshal 16/32%; an expert wins nearly always.
 - A tap counts when the finger lands, not when it lifts. What happened is shown in the line above the bar (the old message was hidden on phones), and the used-up buttons no longer stay on the result screen.
 
+## v196: cliff path and lock properly hard (2026-12-30)
+- Hayden on an iPhone: "both mounta and lock is still too easy". Until now a good simulated player (reacts in .25 s) never lost; now they win the path about 6 times in 10 and the lock 7 in 10, an average one rarely.
+- Path: shorter warnings, gusts that swing round, harder the closer to the gate. Lock: smaller gold that drifts to random spots instead of swinging to and fro. A lost try restarts with one tap, also on the test links.
+
 ## v194: faster cliff path and lock, with sounds (2026-12-30)
 - Hayden, after playing on the Mac with keys: both too easy, "make the speed little bit faster", lock picking sounds and mountain sounds. A simulation agreed: with keys every kind of player won the path every time, tilting did not.
 - So the general numbers went up a little and the hand controls more: a push builds up instead of working at once, and the wind is 20% stronger by hand. Extra wind on later parts of the road is smaller (`HARDER`), because the start is harder.
