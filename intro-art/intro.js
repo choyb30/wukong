@@ -1,10 +1,11 @@
 ;(()=>{
 if(document.getElementById('firstSteps'))return
 const $=s=>document.querySelector(s), el=t=>document.createElement(t)
+const isApp=location.protocol==='capacitor:'
 const cards={
  home:['The Golden Band','The Band holds what can be weighed. Seal your first vow to mend the split.','Seal a Vow'],
  game:['The Waking World','Demons have crept down to the stone. Strike to build Qi; vows fuel your strength.','Enter Foothills'],
- pilgrimage:['The Unseen Road','Walk the waking world; your spirit remembers.','Step onto the Spirit Road']
+ pilgrimage:['The Unseen Road',isApp?'Your daily steps move Wukong along the trail to unlock encounters, seals, and Spirit Companions.':'Log steps under Daily activity on Home to advance along the trail and unlock encounters & Spirit Companions.','Step onto the Spirit Road']
 }
 const key=t=>'wukong_intro_'+t+'_done', cache={}
 function get(k){try{return localStorage.getItem(k)??cache[k]}catch{return cache[k]}}
@@ -71,8 +72,8 @@ function tab(){
 function refresh(){
  const t=tab()
  if(t!==last){shown=false;last=t;if(dlg.open&&!review)dlg.close()}
- // Somebody who already plays doesn't need "your first vow" or the first walk explained.
- if(get(key('home'))!=='true'&&Object.values(db.days||{}).some(d=>d.done?.length))set(key('home'))
+ // Somebody who already plays or just finished the 3-screen welcome doesn't need another Home popup.
+ if(get(key('home'))!=='true'&&(get('wukong25_onboarding_v1')==='done'||Object.values(db.days||{}).some(d=>d.done?.length)))set(key('home'))
  if(get(key('game'))!=='true'&&db.wins>0){set(key('game'));set(won)}
  if($('#habits [data-record] .kept')&&get(key('home'))!=='true'){
   set(key('home'));if(dlg.open&&!review&&current==='home')dlg.close()

@@ -19,6 +19,89 @@
   let activeOverlay = null; // null | 'journey' | 'settings'
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+  // ---------- 0. Live Audio Volume Mixer (Master, Music, Background Sounds) ----------
+  const AUDIO_MIX_KEY = 'wv.audio.mix.v1';
+  let audioMix = { master: 100, music: 100, bg: 100 };
+  try {
+    const savedMix = JSON.parse(localStorage.getItem(AUDIO_MIX_KEY) || '{}');
+    if (savedMix && typeof savedMix === 'object') {
+      for (const k of ['master', 'music', 'bg']) {
+        const v = Number(savedMix[k]);
+        if (Number.isFinite(v)) audioMix[k] = Math.max(0, Math.min(100, Math.round(v)));
+      }
+    }
+  } catch {}
+  function saveAudioMix() {
+    try { localStorage.setItem(AUDIO_MIX_KEY, JSON.stringify(audioMix)); } catch {}
+  }
+  const busRegistry = new Map();
+  function computeBusGain(kind) {
+    const m = (audioMix.master ?? 100) / 100;
+    if (kind === 'music') return m * ((audioMix.music ?? 100) / 100);
+    if (kind === 'bg') return m * ((audioMix.bg ?? 100) / 100);
+    return m;
+  }
+  function applyAudioMix() {
+    for (const [ctx, buses] of busRegistry) {
+      if (!ctx || ctx.state === 'closed') { busRegistry.delete(ctx); continue; }
+      const now = ctx.currentTime;
+      for (const kind of ['master', 'music', 'bg']) {
+        const node = buses[kind];
+        if (!node) continue;
+        const target = computeBusGain(kind);
+        try {
+          node.gain.cancelScheduledValues(now);
+          node.gain.setTargetAtTime(target, now, 0.025);
+        } catch {
+          node.gain.value = target;
+        }
+      }
+    }
+  }
+  const origAudioConnect = typeof AudioNode !== 'undefined' ? AudioNode.prototype.connect : null;
+  function getAudioBus(ctx, kind = 'master') {
+    if (!ctx || !origAudioConnect) return null;
+    let buses = busRegistry.get(ctx);
+    if (!buses) {
+      buses = {};
+      busRegistry.set(ctx, buses);
+    }
+    if (!buses[kind]) {
+      const g = ctx.createGain();
+      g.__wvBus = true;
+      g.gain.value = computeBusGain(kind);
+      origAudioConnect.call(g, ctx.destination);
+      buses[kind] = g;
+    }
+    return buses[kind];
+  }
+  if (origAudioConnect && !AudioNode.prototype.__wvMixPatched) {
+    AudioNode.prototype.__wvMixPatched = true;
+    AudioNode.prototype.connect = function (dest, ...rest) {
+      if (dest && this.context && dest === this.context.destination && !this.__wvBus) {
+        let kind = this.__wvChannel || '';
+        if (!kind) {
+          const st = (new Error().stack || '');
+          if (/music\.js\b/i.test(st)) kind = 'music';
+          else if (/underworld-sound\.js\b/i.test(st)) kind = 'bg';
+          else kind = 'master';
+        }
+        const bus = getAudioBus(this.context, kind);
+        if (bus) return origAudioConnect.call(this, bus, ...rest);
+      }
+      return origAudioConnect.call(this, dest, ...rest);
+    };
+  }
+  window.__wvAudioMix = {
+    get: () => ({ ...audioMix }),
+    set: (k, v) => {
+      if (!(k in audioMix)) return;
+      audioMix[k] = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+      saveAudioMix();
+      applyAudioMix();
+    }
+  };
+
   let prefs = { light: '', area: '', band: '', animations: true };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
@@ -164,9 +247,6 @@
           <input type="text" maxlength="24" id="v2PfNameInput" placeholder="Display name" aria-label="Display name">
           <button type="submit" class="v2-red-cta" id="v2PfSaveBtn" hidden>Save name</button>
         </form>
-        <button type="button" class="v2-calFullBtn" id="v2PfCalendarBtn">
-          <span>30-Day Calendar</span>${CHEV_SVG}
-        </button>
         <div class="v2-pfEraseFooter">
           <button type="button" id="v2PfEraseBtn" class="v2-eraseLink">Erase progress</button>
         </div>
@@ -243,70 +323,155 @@
   settingsBook.hidden = true;
   settingsBook.innerHTML = `
     <h2>Settings</h2>
-    <h3>Mountain</h3>
-    <button type="button" id="v2ClimateBtn">Weather &amp; location <span>\u203a</span></button>
-    <label>Lighting
-      <select id="v2LightSel">
-        <option value="">Local time</option>
-        <option value="sunrise">Sunrise (Tea)</option>
-        <option value="morning">Morning (Tea)</option>
-        <option value="day">Afternoon (Peach)</option>
-        <option value="dusk">Dusk (Peach)</option>
-        <option value="night">Night (Resting)</option>
-      </select>
-    </label>
-    <label>Story background
-      <select id="v2AreaSel">
-        <option value="">Follow story progress</option>
-        <option value="foothills">Flower-Fruit Foothills</option>
-        <option value="peach">Peach Blossom Valley</option>
-        <option value="bamboo">Bamboo Gorge</option>
-        <option value="lingtai">Mount Lingtai</option>
-        <option value="frost">Frosty Mountain</option>
-        <option value="palace">Dragon Palace</option>
-        <option value="underworld">The Underworld</option>
-      </select>
-    </label>
-    <label>Headband animation
-      <select id="v2BandSel">
-        <option value="">Follow vows</option>
-        <option value="easing">Easing (relief)</option>
-        <option value="snug">Snug (tightening)</option>
-        <option value="tight">Tight (glowing pain)</option>
-      </select>
-    </label>
-    <label>Animations
-      <input type="checkbox" id="v2AnimToggle" checked>
-    </label>
-    <label>3D Motion &amp; Tilt
-      <input type="checkbox" id="v2MotionToggle" checked>
-    </label>
-    <button type="button" id="v2TestClimbBtn">Preview climb mist (Barometer) <span>&#9650;</span></button>
 
-    <h3>Sound</h3>
-    <label>Bamboo sounds<input type="checkbox" id="v2SetHomeSounds"></label>
-    <label>Music and wind<input type="checkbox" id="v2SetMusic"></label>
-    <label>Footsteps<input type="checkbox" id="v2SetSteps"></label>
-    <label>Fight sounds and vow bell<input type="checkbox" id="v2SetFightSounds"></label>
+    <section class="v2-set-card">
+      <div class="v2-set-head">
+        <h3>Sound</h3>
+        <p>Volume levels and sound effects</p>
+      </div>
+      <div class="v2-vol-group">
+        <div class="v2-vol-row">
+          <div class="v2-vol-head">
+            <div class="v2-set-txt">
+              <label for="v2VolMaster">Master volume</label>
+              <small>Overall volume for the whole app</small>
+            </div>
+            <output id="v2VolMasterOut" for="v2VolMaster">100%</output>
+          </div>
+          <input type="range" class="v2-vol-range" id="v2VolMaster" min="0" max="100" step="1" value="100">
+        </div>
+        <div class="v2-vol-row">
+          <div class="v2-vol-head">
+            <div class="v2-set-txt">
+              <label for="v2VolMusic">Music</label>
+              <small>Exploration melodies &amp; fight drums</small>
+            </div>
+            <output id="v2VolMusicOut" for="v2VolMusic">100%</output>
+          </div>
+          <input type="range" class="v2-vol-range" id="v2VolMusic" min="0" max="100" step="1" value="100">
+        </div>
+        <div class="v2-vol-row">
+          <div class="v2-vol-head">
+            <div class="v2-set-txt">
+              <label for="v2VolBg">Background sounds</label>
+              <small>Mountain breeze, wind &amp; ambience</small>
+            </div>
+            <output id="v2VolBgOut" for="v2VolBg">100%</output>
+          </div>
+          <input type="range" class="v2-vol-range" id="v2VolBg" min="0" max="100" step="1" value="100">
+        </div>
+      </div>
+      <div class="v2-set-subhead">Sound switches</div>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Bamboo knocks</b><small>Wood taps on bamboo menus &amp; slats</small></span>
+        <input type="checkbox" id="v2SetHomeSounds">
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Music &amp; mountain wind</b><small>Background score while exploring</small></span>
+        <input type="checkbox" id="v2SetMusic">
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Footsteps</b><small>Grass, stone, snow &amp; wood steps</small></span>
+        <input type="checkbox" id="v2SetSteps">
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Combat &amp; vow bell</b><small>Hits, blade warnings &amp; vow chime</small></span>
+        <input type="checkbox" id="v2SetFightSounds">
+      </label>
+    </section>
 
-    <h3>Game</h3>
-    <label id="v2SetStaffRow" hidden>Carry the staff<input type="checkbox" id="v2SetCarryStaff"></label>
-    <label>Show frame rate<input type="checkbox" id="v2SetFps"></label>
-    <label>Unlimited arena<input type="checkbox" id="v2SetFree"></label>
+    <section class="v2-set-card">
+      <div class="v2-set-head">
+        <h3>World &amp; Visuals</h3>
+        <p>Sky, weather, lighting and motion</p>
+      </div>
+      <button type="button" class="v2-set-row" id="v2ClimateBtn">
+        <span class="v2-set-txt"><b>Weather &amp; location</b><small id="v2ClimateSub">Live local weather or rain &amp; snow preview</small></span>
+        <span class="v2-set-chev">\u203a</span>
+      </button>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Time of day</b><small>Follow clock or pick a sky mood</small></span>
+        <select id="v2LightSel">
+          <option value="">Local time</option>
+          <option value="sunrise">Sunrise (Tea)</option>
+          <option value="morning">Morning (Tea)</option>
+          <option value="day">Afternoon (Peach)</option>
+          <option value="dusk">Dusk (Peach)</option>
+          <option value="night">Night (Resting)</option>
+        </select>
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Home backdrop</b><small>Follow story chapter or pick a realm</small></span>
+        <select id="v2AreaSel">
+          <option value="">Follow story</option>
+          <option value="foothills">Flower-Fruit Foothills</option>
+          <option value="peach">Peach Blossom Valley</option>
+          <option value="bamboo">Bamboo Gorge</option>
+          <option value="lingtai">Mount Lingtai</option>
+          <option value="frost">Frosty Mountain</option>
+          <option value="palace">Dragon Palace</option>
+          <option value="underworld">The Underworld</option>
+        </select>
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Animations</b><small>Animated Wukong, mist &amp; weather</small></span>
+        <input type="checkbox" id="v2AnimToggle" checked>
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>3D Tilt parallax</b><small>Depth shift when tilting your phone</small></span>
+        <input type="checkbox" id="v2MotionToggle" checked>
+      </label>
+      <details class="v2-set-more">
+        <summary><span>Visual previews</span>${CHEV_SVG}</summary>
+        <div class="v2-set-moreBody">
+          <label class="v2-set-row">
+            <span class="v2-set-txt"><b>Headband state</b><small>Preview easing, snug or tight clips</small></span>
+            <select id="v2BandSel">
+              <option value="">Follow vows</option>
+              <option value="easing">Easing</option>
+              <option value="snug">Snug</option>
+              <option value="tight">Tight</option>
+            </select>
+          </label>
+          <button type="button" class="v2-set-row" id="v2TestClimbBtn">
+            <span class="v2-set-txt"><b>Climb mist preview</b><small>Preview elevation mist on Home</small></span>
+            <span class="v2-set-chev">&#9650;</span>
+          </button>
+        </div>
+      </details>
+    </section>
 
-    <h3>Vows &amp; progress</h3>
-    <button type="button" id="v2EditGoalsBtn">Edit vows &amp; sleep goal <span>\u203a</span></button>
-    <button type="button" id="v2HistoryListBtn">Journey history list <span>\u203a</span></button>
-    <p class="v2-set-note">Progress stays in this browser. Export a backup before switching devices.</p>
-    <div class="v2-set-btns">
-      <button type="button" class="v2-pill-btn" id="v2ExportBtn">Export progress</button>
-      <button type="button" class="v2-pill-btn" id="v2ImportBtn">Import progress</button>
-    </div>
-    <input hidden type="file" accept=".json" id="v2RestoreFile">
-    <details id="v2HabitPowerDetails">
-      <summary><span>Habit power breakdown</span></summary>
-      <div id="v2HabitPowerBody"></div>
-    </details>
+    <section class="v2-set-card">
+      <div class="v2-set-head">
+        <h3>Gameplay</h3>
+        <p>Combat and practice options</p>
+      </div>
+      <label class="v2-set-row" id="v2SetStaffRow" hidden>
+        <span class="v2-set-txt"><b>Carry the staff</b><small>Hold staff while walking instead of keeping it in ear</small></span>
+        <input type="checkbox" id="v2SetCarryStaff">
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Unlimited arena</b><small>Practice fights with unlimited HP (no XP)</small></span>
+        <input type="checkbox" id="v2SetFree">
+      </label>
+      <label class="v2-set-row">
+        <span class="v2-set-txt"><b>Show frame rate</b><small>Display live FPS counter while playing</small></span>
+        <input type="checkbox" id="v2SetFps">
+      </label>
+    </section>
+
+    <section class="v2-set-card" id="v2BackupCard">
+      <div class="v2-set-head">
+        <h3>Save &amp; Backup</h3>
+        <p>Saved on this device. Export a backup before switching.</p>
+      </div>
+      <div class="v2-set-btns">
+        <button type="button" class="v2-pill-btn" id="v2ExportBtn">Export backup</button>
+        <button type="button" class="v2-pill-btn" id="v2ImportBtn">Import backup</button>
+      </div>
+      <input hidden type="file" accept=".json" id="v2RestoreFile">
+      <div id="v2SetTipsSlot"></div>
+    </section>
   `;
 
   const weatherDlg = document.createElement('dialog');
@@ -399,7 +564,7 @@
       const buffer=ctx.createBuffer(1,ctx.sampleRate*7,ctx.sampleRate)
       const data=buffer.getChannelData(0)
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-      out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination)
+      out=ctx.createGain();out.__wvChannel='bg';out.gain.value=0;out.connect(ctx.destination)
       // A low breeze and a quieter rustle, moving independently.
       for(const [hz,depth,rate,level,offset] of [[430,108,.061,.021,0],[1440,320,.098,.004,3]]){
         const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),vol=ctx.createGain()
@@ -1482,12 +1647,12 @@
     if (window.GameMusic?.on) byId('v2SetMusic').checked = !!GameMusic.on();
     if (window.Footsteps?.on) byId('v2SetSteps').checked = !!Footsteps.on();
     if (window.FightSounds?.on) byId('v2SetFightSounds').checked = !!FightSounds.on();
+    syncVolumeSliders();
     const hasStaff = !!window.StaffMoves?.has?.();
     byId('v2SetStaffRow').hidden = !hasStaff;
     if (hasStaff) byId('v2SetCarryStaff').checked = !!StaffMoves.wants();
     if (typeof speedMeter !== 'undefined') byId('v2SetFps').checked = !!speedMeter.on;
     if (typeof freeMode !== 'undefined') byId('v2SetFree').checked = !!freeMode;
-    if (typeof habitPowerHTML === 'function') byId('v2HabitPowerBody').innerHTML = habitPowerHTML();
   }
 
   // ---------- 8. Wire Interactive Controls to Existing Live Functions ----------
@@ -1507,7 +1672,6 @@
     syncHomeVisibility();
   }
   byId('v2HistoryBtn').onclick = openCalendar;
-  byId('v2PfCalendarBtn').onclick = openCalendar;
   byId('v2GraceBtn').onclick = () => { if (typeof graceSheet === 'function') graceSheet(); syncHomeVisibility(); };
 
   byId('v2PfNameInput').addEventListener('input', syncSaveNameBtn);
@@ -1708,6 +1872,7 @@
           bp.frequency.exponentialRampToValueAtTime(640, now + 1.15);
           bp.frequency.exponentialRampToValueAtTime(320, now + dur);
           const gain = ctx.createGain();
+          gain.__wvChannel = 'bg';
           gain.gain.setValueAtTime(0.0001, now);
           gain.gain.linearRampToValueAtTime(0.065, now + 0.75);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
@@ -2007,7 +2172,7 @@
         return `<div class="v2-comp-row">
           <div class="v2-comp-glyph" aria-hidden="true">${c.glyph}</div>
           <div class="v2-comp-rowInfo">
-            <div class="v2-comp-rowTop"><b>${c.name}</b><span>${ok ? 'Unlocked · art slot' : 'Art slot'}</span></div>
+            <div class="v2-comp-rowTop"><b>${c.name}</b><span>${ok ? 'Ready soon' : 'Coming soon'}</span></div>
             <div class="v2-comp-rowSub"><span>${c.req}</span><span>${fmtNum(Math.min(cur, c.goal))} / ${fmtNum(c.goal)}</span></div>
             <div class="v2-comp-bar"><i style="width:${pct}%"></i></div>
           </div>
@@ -2399,6 +2564,33 @@
   window.addEventListener('wukong:focus-completed', recordFocusSessionUi);
   window.addEventListener('vow:powerChanged', syncSpiritCompanions);
 
+  function syncVolumeSliders() {
+    for (const [key, inpId, outId] of [
+      ['master', 'v2VolMaster', 'v2VolMasterOut'],
+      ['music', 'v2VolMusic', 'v2VolMusicOut'],
+      ['bg', 'v2VolBg', 'v2VolBgOut']
+    ]) {
+      const val = audioMix[key] ?? 100;
+      const inp = byId(inpId), out = byId(outId);
+      if (inp) {
+        inp.value = String(val);
+        inp.style.setProperty('--pct', val + '%');
+      }
+      if (out) out.textContent = val === 0 ? 'Muted' : val + '%';
+    }
+  }
+  for (const [key, inpId] of [['master', 'v2VolMaster'], ['music', 'v2VolMusic'], ['bg', 'v2VolBg']]) {
+    const inp = byId(inpId);
+    if (!inp) continue;
+    inp.addEventListener('input', e => {
+      audioMix[key] = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+      saveAudioMix();
+      applyAudioMix();
+      syncVolumeSliders();
+    });
+  }
+  syncVolumeSliders();
+
   byId('v2TestClimbBtn').onclick = () => {
     selectTab('home');
     setTimeout(() => triggerClimbEffect(3, true), 180);
@@ -2410,9 +2602,7 @@
   byId('v2SetCarryStaff').onchange = e => { window.StaffMoves?.setCarry?.(e.target.checked); };
   byId('v2SetFps').onchange = e => { if (typeof speedMeter !== 'undefined') speedMeter.set(e.target.checked); };
   byId('v2SetFree').onchange = e => { if (typeof setFree === 'function') setFree(e.target.checked); };
-  byId('v2EditGoalsBtn').onclick = () => { if (typeof edit === 'function') edit(2); syncHomeVisibility(); };
   byId('v2CodexBtn').onclick = () => { if (typeof codex === 'function') codex(); syncHomeVisibility(); };
-  byId('v2HistoryListBtn').onclick = () => { if (typeof historyView === 'function') historyView(); syncHomeVisibility(); };
   byId('v2ExportBtn').onclick = () => { if (typeof backup === 'function') backup(); };
   byId('v2ImportBtn').onclick = () => byId('v2RestoreFile').click();
   byId('v2RestoreFile').onchange = e => { if (typeof restore === 'function') restore(e.target); };
@@ -2506,7 +2696,26 @@
   syncHomeVisibility();
   setInterval(relight, 15000);
 
-  for (const ev of ['wukong:focus-completed', 'wukong:focus-broken', 'wukong:focus-reset']) window.addEventListener(ev, syncLiveData);
+  // Subtle 1-line Focus caption right below #mountainFocus so new players know why to use Focus
+  function syncFocusHint() {
+    const fBtn = byId('mountainFocus');
+    if (!fBtn) return;
+    let hint = byId('v2FocusHint');
+    if (!hint) {
+      hint = document.createElement('p');
+      hint.id = 'v2FocusHint';
+      hint.textContent = '25 min focus grants +15% XP & Qi and unlocks Jade Rabbit';
+      fBtn.after(hint);
+    }
+    const activeTimer = typeof VowFocus !== 'undefined' && !!VowFocus.settle?.().end;
+    hint.hidden = activeTimer;
+  }
+  const focusHintPoll = setInterval(() => {
+    if (byId('mountainFocus')) { syncFocusHint(); clearInterval(focusHintPoll); }
+  }, 250);
+  window.addEventListener('DOMContentLoaded', syncFocusHint);
+
+  for (const ev of ['wukong:focus-completed', 'wukong:focus-broken', 'wukong:focus-reset']) window.addEventListener(ev, () => { syncLiveData(); syncFocusHint(); });
   window.WukongHomeUIv2 = { selectTab, syncLiveData, relight };
 })();
 
@@ -3183,9 +3392,13 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
   })
 
-  const map=document.createElement('div'),sheet=document.createElement('div'),questsSheet=document.createElement('div')
+  const map=document.createElement('div'),sheet=document.createElement('div'),questsSheet=document.createElement('div'),loreModal=document.createElement('div')
   map.id='wvRoadMap';sheet.id='wvRoadBook';sheet.hidden=true
   questsSheet.id='wvSpiritQuests';questsSheet.hidden=true
+  loreModal.id='wvRoadLore';loreModal.hidden=true
+  loreModal.setAttribute('role','dialog')
+  loreModal.setAttribute('aria-modal','true')
+  loreModal.setAttribute('aria-label','Spirit Road Lore')
   map.innerHTML=`
     <div class="land"><canvas aria-hidden="true"></canvas><div class="traveller"><img alt="Wukong" src="art/home-wukong.webp"><span></span></div></div>
     <div class="hud"><div class="scroll">
@@ -3193,17 +3406,34 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     <strong></strong>
     <button class="wind" title="Wind sounds" aria-label="Wind sounds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 9H13a3 3 0 1 0-3-3M3 13H19a2 2 0 1 0-2-2M5 17H13a2.5 2.5 0 1 1-2.5 2.5"/><path class="slash" d="M4 3L21 21"/></svg></button>
     <div class="distanceBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
-    <button type="button" class="quests" id="v2RoadQuestsBtn" aria-label="Open Spirit Quests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4L20.5 9.3l-4.2 4.1 1 5.8L12 16.4l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9Z"/></svg>Spirit Quests <em id="v2RoadQuestsCount">0 / 6</em></button>
+    <div class="hudPills">
+      <button type="button" class="quests" id="v2RoadQuestsBtn" aria-label="Open Spirit Quests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4L20.5 9.3l-4.2 4.1 1 5.8L12 16.4l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9Z"/></svg>Spirit Quests <em id="v2RoadQuestsCount">0 / 6</em></button>
+      <button type="button" class="loreBtn" id="v2RoadLoreBtn" aria-label="Open Spirit Road Lore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1Zm3 4h7M8 12h7M8 16h4"/></svg>Road Lore</button>
+    </div>
     <div class="badges"></div></div><button class="enter"></button>`
   const closeMap=document.createElement('button')
   closeMap.textContent='Return to map'
   sheet.append(closeMap,heading,frame,panel)
+  loreModal.innerHTML=`
+    <div class="rl-card" role="document">
+      <div class="rl-head">
+        <div class="rl-headTxt">
+          <h2>The Unseen Road</h2>
+        </div>
+        <button type="button" class="rl-x" id="v2CloseRoadLoreX" aria-label="Close lore card">✕</button>
+      </div>
+      <p class="rl-intro">Walk in the waking world and Wukong’s spirit walks the road to the Eastern Sea. Six seals wait along the path.</p>
+      <div class="rl-next" id="v2RoadLoreNext"></div>
+      <div class="rl-secLabel">The Six Seals (<span id="v2RoadLoreSeals">0 / 6</span>)</div>
+      <div class="rl-list" id="v2RoadLoreList"></div>
+      <button type="button" class="rl-done" id="v2CloseRoadLoreBtn">Return to map</button>
+    </div>
+  `
   questsSheet.innerHTML=`
     <button type="button" class="sq-close" id="v2CloseQuestsBtn">Return to map</button>
     <div class="sq-head">
-      <div class="pilover">Spirit Road · Mythical Companions · <span id="v2CompCount">0 / 6</span></div>
       <h2>Spirit Quests</h2>
-      <p>Unlock cosmetic spirit companions through real-world milestones to rest beside Wukong on the mountain.</p>
+      <p>Companions join Wukong on the mountain once you earn their trust. (<span id="v2CompCount">0 / 6</span>)</p>
     </div>
     <div class="sq-sectionLabel">Spirit Companions</div>
     <div class="v2-comp-featured" id="v2CompJadeCard">
@@ -3215,9 +3445,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         </div>
         <div class="v2-comp-req">Complete 10 Focus sessions</div>
         <div class="v2-comp-bar"><i id="v2JadeBar"></i></div>
-        <div class="v2-comp-skins" role="group" aria-label="Jade Rabbit skins">
-          <button type="button" class="v2-comp-skinBtn active" data-skin="classic" aria-pressed="true">Skin 1 · Classic</button>
-          <button type="button" class="v2-comp-skinBtn" data-skin="hat" aria-pressed="false">Skin 2 · Bamboo Hat</button>
+        <div class="v2-comp-skins" role="group" aria-label="Jade Rabbit looks">
+          <button type="button" class="v2-comp-skinBtn active" data-skin="classic" aria-pressed="true">Classic</button>
+          <button type="button" class="v2-comp-skinBtn" data-skin="hat" aria-pressed="false">Bamboo Hat</button>
         </div>
         <div class="v2-comp-foot">
           <small id="v2JadeProg">0 / 10 Focus sessions</small>
@@ -3225,10 +3455,49 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         </div>
       </div>
     </div>
-    <div class="sq-sectionLabel">Upcoming Companion Quests</div>
+    <div class="sq-sectionLabel">More Companions</div>
     <div class="v2-comp-list" id="v2CompMoreList"></div>
   `
-  box.append(map,sheet,questsSheet)
+  box.append(map,sheet,questsSheet,loreModal)
+  function renderRoadLore(){
+    const n=total(),k=found()
+    const sealsEl=loreModal.querySelector('#v2RoadLoreSeals')
+    if(sealsEl)sealsEl.textContent=`${s.won} / ${stops.length}`
+    const nextBox=loreModal.querySelector('#v2RoadLoreNext')
+    if(nextBox){
+      const cur=stops[s.won]
+      if(cur){
+        const prevLimit=s.won>0?stops[s.won-1][0]:0
+        const pct=Math.max(0,Math.min(100,Math.round(((n-prevLimit)/Math.max(1,cur[0]-prevLimit))*100)))
+        const reached=k>s.won
+        nextBox.innerHTML=`
+          <div class="rl-nextTop"><span>${reached?'Waypoint Reached':'Next Waypoint'}</span><b>${fmt(Math.min(n,cur[0]))} / ${fmt(cur[0])} steps</b></div>
+          <h4>${cur[1]}</h4>
+          <p>${cur[2]}</p>
+          <div class="rl-bar"><i style="width:${pct}%"></i></div>
+        `
+      }else{
+        nextBox.innerHTML=`
+          <div class="rl-nextTop"><span>Pilgrimage Complete</span><b>${fmt(n)} steps</b></div>
+          <h4>Eastern Sea Reached</h4>
+          <p>All six seals shine along the Spirit Road. Your steps still awaken new encounters and fortune.</p>
+        `
+      }
+    }
+    const listEl=loreModal.querySelector('#v2RoadLoreList')
+    if(listEl){
+      listEl.innerHTML=stops.map(([limit,name,clue,seal,verse],j)=>{
+        const won=j<s.won,cur=j===s.won
+        return `<div class="rl-row${won?' won':cur?' cur':''}">
+          <div class="rl-rowTop">
+            <b>${j+1}. ${name}</b>
+            <span>${won?seal:fmt(limit)+' steps'}</span>
+          </div>
+          <p>${won?verse:cur?clue:'Still hidden in the mist.'}</p>
+        </div>`
+      }).join('')
+    }
+  }
   questsSheet.querySelector('#v2JadeToggleBtn').onclick=()=>{window.__wvToggleJadeCompanion?.()}
   questsSheet.querySelectorAll('.v2-comp-skinBtn').forEach(btn=>{
     btn.onclick=()=>{window.__wvSetJadeSkin?.(btn.dataset.skin)}
@@ -3408,13 +3677,23 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     if(live)render(clock)
   }
   function showBook(){
-    questsSheet.hidden=true;sheet.hidden=false;map.inert=true;sheet.scrollTop=0;closeMap.focus({preventScroll:true});syncMap()
+    questsSheet.hidden=true;loreModal.hidden=true;sheet.hidden=false;map.inert=true;sheet.scrollTop=0;closeMap.focus({preventScroll:true});syncMap()
   }
   function showQuests(){
-    sheet.hidden=true;questsSheet.hidden=false;map.inert=true;questsSheet.scrollTop=0
+    sheet.hidden=true;loreModal.hidden=true;questsSheet.hidden=false;map.inert=true;questsSheet.scrollTop=0
     window.__wvSyncSpiritCompanions?.()
     questsSheet.querySelector('#v2CloseQuestsBtn')?.focus({preventScroll:true})
     syncMap()
+  }
+  function showLore(){
+    sheet.hidden=true;questsSheet.hidden=true;renderRoadLore();loreModal.hidden=false;map.inert=true
+    const card=loreModal.querySelector('.rl-card');if(card)card.scrollTop=0
+    loreModal.querySelector('#v2CloseRoadLoreX')?.focus({preventScroll:true})
+    syncMap()
+  }
+  function closeLore(){
+    loreModal.hidden=true;map.inert=false;syncMap()
+    el('.loreBtn')?.focus({preventScroll:true})
   }
   closeMap.onclick=()=>{
     sheet.hidden=true;map.inert=false;active=0;draw();syncMap()
@@ -3424,7 +3703,11 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     questsSheet.hidden=true;map.inert=false;syncMap()
     el('.quests')?.focus({preventScroll:true})
   }
+  loreModal.querySelector('#v2CloseRoadLoreX').onclick=closeLore
+  loreModal.querySelector('#v2CloseRoadLoreBtn').onclick=closeLore
+  loreModal.onclick=e=>{if(e.target===loreModal)closeLore()}
   el('.quests').onclick=()=>showQuests()
+  el('.loreBtn').onclick=()=>showLore()
   el('.journal').onclick=()=>{active=0;draw();panel.querySelector('details').open=true;showBook()}
   enter.onclick=()=>{
     const encounter=s.road.flags[0]
@@ -3453,7 +3736,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),swing=audio.createGain()
         source.buffer=noise;source.loop=true;filter.type='bandpass';filter.frequency.value=405;filter.Q.value=.78
         lfo.frequency.value=.093;swing.gain.value=146;lfo.connect(swing).connect(filter.frequency)
-        gain=audio.createGain();gain.gain.value=0;source.connect(filter).connect(gain).connect(audio.destination)
+        gain=audio.createGain();gain.__wvChannel='bg';gain.gain.value=0;source.connect(filter).connect(gain).connect(audio.destination)
         lfo.start();source.start()
       }catch{wants=false;audio=null;wind.title='Wind unavailable'}
     }
@@ -3474,8 +3757,8 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     raf=requestAnimationFrame(tick)
   }
   function syncMap(){
-    if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;map.inert=false}
-    const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&!document.querySelector('dialog[open]')&&map.getClientRects().length>0
+    if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;loreModal.hidden=true;map.inert=false}
+    const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open]')&&map.getClientRects().length>0
     if(live!==visible){
       live=visible;clearInterval(timer)
       if(live){updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}

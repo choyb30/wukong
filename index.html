@@ -339,10 +339,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const head=heading(book,'Profile')
   settings.querySelector('h2')?.remove()
   heading(settings,'Settings')
-  const shortcut=make('button','','Open profile')
-  shortcut.onclick=()=>target.click()
-  const replay=make('button','','Replay beginner tips')
-  settings.append(make('h3','','Getting started'),shortcut,replay)
+  const guide=make('button','v2-set-row')
+  guide.innerHTML='<span class="v2-set-txt"><b>Replay welcome guide</b><small>Watch the 3-step intro &amp; pillars overview</small></span><span class="v2-set-chev">›</span>'
+  guide.onclick=()=>{settings.hidden=true;home.click();window.WukongOnboarding?.open?.(0,true)}
+  const replay=make('button','v2-set-row')
+  replay.innerHTML='<span class="v2-set-txt"><b>Replay beginner tips</b><small>Show first-time guide hints again</small></span><span class="v2-set-chev">›</span>'
+  const tipsSlot=id('v2SetTipsSlot')
+  if(tipsSlot)tipsSlot.append(guide,replay)
+  else settings.append(guide,replay)
   if(!id('pilgrim')){
     const route=make('div','wvBlank')
     route.dataset.pane='trail'
@@ -359,7 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
     head.hidden=view==='trail'&&!!id('pilgrim')
     if(view==='profile')profile.open=true
     book.querySelector('.wvTip')?.remove()
-    const help=view==='bag'?'Open Rucksack for supplies or Equipment to change your gear.':view==='trail'?'Walk to find red flags. Tap one to explore. Win fights to earn seals.':''
+    const help=view==='bag'?'Open Rucksack for supplies or Equipment to change your gear.':view==='trail'?'Steps move Wukong along the trail. Tap Enter Encounter when ready, or open Spirit Quests to unlock companions.':''
     if(help){
       const hint=tip(view,help)
       if(hint)head.after(hint)

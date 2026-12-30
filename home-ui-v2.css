@@ -455,98 +455,294 @@ body[data-wet] #v2Hero:before{display:none}
 #v2Companion.fallback #v2CompanionCanvas{display:none}
 #v2Companion.fallback #v2CompanionImg{display:block}
 
-/* Spirit Road → Spirit Quests Pill & Companion Cards */
-#pilgrim #wvRoadMap .quests{
+/* Spirit Road → Top Carved Bamboo Tags (Spirit Quests + Road Lore) & Companion Scroll */
+#pilgrim #wvRoadMap .hudPills{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:4px auto 2px;
+  max-width:100%;
+}
+#pilgrim #wvRoadMap .quests,
+#pilgrim #wvRoadMap .loreBtn{
+  box-sizing:border-box;
   display:inline-flex!important;
   align-items:center;
   justify-content:center;
   gap:6px;
   width:auto!important;
-  min-height:32px!important;
-  height:32px!important;
-  margin:5px auto 2px!important;
-  padding:0 13px!important;
-  border-radius:999px!important;
-  border:1px solid rgba(255,228,168,.52)!important;
-  background:rgba(19,38,31,.82)!important;
-  color:#f9eed0!important;
-  font:600 12.5px/1 'Loadout Sans',system-ui,sans-serif!important;
-  letter-spacing:.02em;
-  text-shadow:none!important;
-  box-shadow:0 4px 12px rgba(8,18,14,.32)!important;
-  backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);
+  min-height:36px!important;
+  height:36px!important;
+  margin:0!important;
+  padding:0 6px 0 8px!important;
+  border:solid transparent!important;
+  border-width:10px 13px 10px 15px!important;
+  border-image:var(--bamboo) 36 42 36 48 fill/10px 13px 10px 15px!important;
+  border-radius:0!important;
+  background:none!important;
+  color:#33200f!important;
+  font:400 15px/1 'Wukong Wei',Georgia,serif!important;
+  letter-spacing:.01em;
+  text-shadow:0 1px 0 #fbe8b8!important;
+  box-shadow:none!important;
+  filter:drop-shadow(0 3px 5px rgba(10,18,12,.42));
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  white-space:nowrap;
 }
-#pilgrim #wvRoadMap .quests svg{
-  width:14px;height:14px;flex:none;
-  stroke:#f0cf80;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+#pilgrim #wvRoadMap .loreBtn{
+  --bamboo:url(art/btn-bamboo1.webp);
+}
+#pilgrim #wvRoadMap .quests svg,
+#pilgrim #wvRoadMap .loreBtn svg{
+  width:13px;height:13px;flex:none;
+  stroke:#5c3419;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
 }
 #pilgrim #wvRoadMap .quests em{
   font-style:normal;
-  padding:2px 6px;
-  border-radius:999px;
-  background:rgba(240,207,128,.20);
-  color:#ffe39d;
-  font-size:11px;
+  padding:0 0 0 2px;
+  border-radius:0;
+  background:none;
+  color:#8f2b1e;
+  font:700 12px/1 'Loadout Sans',system-ui,sans-serif;
+}
+
+/* Spirit Road Floating Silk-Framed Lore Scroll (matches menus.css) */
+#pilgrim #wvRoadLore{
+  position:absolute;
+  inset:0;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(88px + env(safe-area-inset-bottom,0px));
+  background:rgba(16,28,18,.72);
+  box-sizing:border-box;
+}
+#pilgrim #wvRoadLore[hidden]{display:none!important}
+#pilgrim #wvRoadLore .rl-card{
+  position:relative;
+  width:min(100%,380px);
+  max-height:100%;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  box-sizing:border-box;
+  border:solid transparent;
+  border-width:21px 20px;
+  border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;
+  border-radius:0;
+  padding:14px 12px 14px;
+  background:url(art/menu-peaks.webp) 0 0/100% auto no-repeat local,url(art/menu-hills.webp) 0 100%/100% auto no-repeat local,#e9d5a6;
+  background-clip:padding-box;
+  filter:drop-shadow(0 10px 18px rgba(8,16,8,.6));
+  color:#33200f;
+  text-align:left;
+}
+#pilgrim #wvRoadLore .rl-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:6px;
+  border-bottom:1.2px solid #33200f33;
+}
+#pilgrim #wvRoadLore .rl-headTxt h2{
+  margin:0!important;
+  font-size:26px!important;
+  line-height:1.06!important;
+  color:#33200f;
+}
+#pilgrim #wvRoadLore .rl-x{
+  flex:none;
+  width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  padding:0!important;
+  margin:-4px -6px 0 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:url(art/menu-close.webp) center/30px no-repeat!important;
+  color:transparent!important;
+  font-size:0!important;
+  text-shadow:none!important;
+  box-shadow:none!important;
+  filter:drop-shadow(0 1px 2px #0006);
+}
+#pilgrim #wvRoadLore .rl-intro{
+  margin:8px 0 10px;
+  font-size:14.5px;
+  line-height:1.38;
+  color:#33200f;
+}
+#pilgrim #wvRoadLore .rl-next{
+  padding:9px 11px;
+  border-radius:4px 6px 5px 7px;
+  background:#f6e9c6;
+  border:1.5px solid #33200f55;
+  margin-bottom:10px;
+}
+#pilgrim #wvRoadLore .rl-nextTop{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font:700 11.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+  letter-spacing:.04em;
+  color:#8d1c15;
+}
+#pilgrim #wvRoadLore .rl-nextTop b{
+  font:700 12px/1.2 'Loadout Sans',system-ui,sans-serif!important;
+  color:#5f4526!important;
+  letter-spacing:0;
+}
+#pilgrim #wvRoadLore .rl-next h4{
+  margin:2px 0 2px;
+  font-size:20px!important;
+  color:#33200f;
+}
+#pilgrim #wvRoadLore .rl-next p{
+  margin:0;
+  font-size:13.5px;
+  line-height:1.35;
+  color:#4f3820;
+}
+#pilgrim #wvRoadLore .rl-bar{
+  width:100%;
+  height:5px;
+  border-radius:3px;
+  background:#33200f29;
+  overflow:hidden;
+  margin-top:7px;
+}
+#pilgrim #wvRoadLore .rl-bar i{
+  display:block;
+  height:100%;
+  border-radius:0;
+  background:#b8743a;
+}
+#pilgrim #wvRoadLore .rl-secLabel{
+  margin:4px 0 4px;
+  color:#5f4526;
+  letter-spacing:0;
+  font:400 18px/1.1 'Wukong Wei',Georgia,serif!important;
+}
+#pilgrim #wvRoadLore .rl-list{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  margin-bottom:10px;
+}
+#pilgrim #wvRoadLore .rl-row{
+  padding:7px 2px;
+  border-radius:0;
+  background:none;
+  border:0;
+  border-top:1px solid #33200f26;
+}
+#pilgrim #wvRoadLore .rl-row.cur{
+  background:#f6e9c688;
+  padding:7px 8px;
+  margin:0 -6px;
+}
+#pilgrim #wvRoadLore .rl-row.won{
+  background:none;
+}
+#pilgrim #wvRoadLore .rl-rowTop{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+}
+#pilgrim #wvRoadLore .rl-rowTop b{
+  font:400 16.5px/1.15 'Wukong Wei',Georgia,serif!important;
+  color:#33200f!important;
+}
+#pilgrim #wvRoadLore .rl-rowTop span{
+  font:500 12.5px/1.1 'Loadout Sans',system-ui,sans-serif;
+  color:#5f4526;
+  white-space:nowrap;
+}
+#pilgrim #wvRoadLore .rl-row.won .rl-rowTop span{
+  padding:2px 7px;
+  border-radius:3px 5px 4px 5px;
+  background:#b3261e;
+  color:#f3e6c8;
   font-weight:700;
 }
+#pilgrim #wvRoadLore .rl-row p{
+  margin:2px 0 0;
+  font-size:13px;
+  line-height:1.3;
+  color:#5f4526;
+}
+#pilgrim #wvRoadLore .rl-done{
+  width:100%!important;
+  min-height:46px!important;
+  padding:10px 20px!important;
+  margin:2px 0 0!important;
+}
+
 #pilgrim #wvSpiritQuests{
   position:absolute;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;
-  padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));
-  background:linear-gradient(#fff5deba,#f5e7ca 38%),url(art/menu-peaks.webp) top center/100% auto no-repeat,#f5e7ca;
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(18px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));
+  background:url(art/menu-peaks.webp) top center/100% auto no-repeat,url(art/menu-hills.webp) bottom center/100% auto no-repeat,#e9d5a6;
 }
 #pilgrim #wvSpiritQuests[hidden]{display:none!important}
 #pilgrim #wvSpiritQuests>button.sq-close{
-  width:auto;padding-inline:20px;margin:0 auto 14px;
+  width:auto;padding-inline:22px;margin:0 auto 14px;
 }
 #pilgrim #wvSpiritQuests .sq-head{
-  margin-bottom:14px;
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1.2px solid #33200f33;
 }
 #pilgrim #wvSpiritQuests .sq-head h2{
-  margin:2px 0 4px;
+  margin:0 0 4px;
+  color:#33200f;
 }
 #pilgrim #wvSpiritQuests .sq-head p{
-  margin:0;font-size:13.5px;color:#5a452e;line-height:1.35;
+  margin:0;font-size:15px;color:#5f4526;line-height:1.35;
 }
 #pilgrim #wvSpiritQuests .sq-sectionLabel{
-  margin:16px 2px 8px;
-  color:#8a4326;
-  letter-spacing:1.3px;
-  font:700 11px/1.1 'Loadout Sans',system-ui,sans-serif!important;
-  text-transform:uppercase;
+  margin:16px 0 6px;
+  color:#33200f;
+  letter-spacing:0;
+  font:400 20px/1.1 'Wukong Wei',Georgia,serif!important;
+  text-transform:none;
 }
 #pilgrim #wvSpiritQuests .v2-comp-featured{
   display:flex;align-items:center;gap:12px;
-  padding:12px 13px;border-radius:14px;
-  background:rgba(255,250,236,.80);
-  border:1px solid rgba(98,78,48,.26);
-  box-shadow:0 4px 12px rgba(42,30,16,.08);
+  padding:12px;border-radius:5px 7px 4px 8px;
+  background:#f6e9c6;
+  border:1.6px solid #33200f66;
+  box-shadow:none;
 }
 #pilgrim #wvSpiritQuests .v2-comp-artWrap{
-  width:62px;height:86px;flex:none;border-radius:11px;
-  background:radial-gradient(circle at 50% 60%, rgba(196,216,190,.46), rgba(242,235,214,.82));
-  border:1px solid rgba(76,104,78,.26);
+  width:64px;height:88px;flex:none;border-radius:4px 6px 4px 6px;
+  background:#ead8ae;
+  border:1.4px solid #33200f44;
   display:flex;align-items:center;justify-content:center;padding:5px;overflow:hidden;box-sizing:border-box;
 }
 #pilgrim #wvSpiritQuests .v2-comp-artWrap img{width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block;transform:rotate(7.5deg);transform-origin:50% 62%}
 #pilgrim #wvSpiritQuests .v2-comp-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 #pilgrim #wvSpiritQuests .v2-comp-topLine{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#pilgrim #wvSpiritQuests .v2-comp-topLine b{font:400 18px/1.1 'Wukong Wei',Georgia,serif!important;color:#2e1f11!important}
+#pilgrim #wvSpiritQuests .v2-comp-topLine b{font:400 20px/1.1 'Wukong Wei',Georgia,serif!important;color:#33200f!important}
 #pilgrim #wvSpiritQuests .v2-comp-tag{
-  font:700 10.5px/1 'Loadout Sans',system-ui,sans-serif!important;
-  letter-spacing:.04em;text-transform:uppercase;
-  padding:4px 8px;border-radius:999px;
-  background:rgba(64,86,58,.15);color:#2d4a34;
+  font:700 12px/1 'Loadout Sans',system-ui,sans-serif!important;
+  letter-spacing:0;text-transform:none;
+  padding:3px 7px;border-radius:3px 5px 4px 5px;
+  background:#33200f18;color:#5f4526;
 }
-#pilgrim #wvSpiritQuests .v2-comp-tag.unlocked{background:#23553e;color:#f6eccd}
-#pilgrim #wvSpiritQuests .v2-comp-req{font:600 12.5px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5a4630}
+#pilgrim #wvSpiritQuests .v2-comp-tag.unlocked{background:#b3261e;color:#f3e6c8}
+#pilgrim #wvSpiritQuests .v2-comp-req{font:500 14px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5f4526}
 #pilgrim #wvSpiritQuests .v2-comp-bar{
-  width:100%;height:6px;border-radius:999px;
-  background:rgba(82,66,42,.16);overflow:hidden;margin-top:1px;
+  width:100%;height:5px;border-radius:3px;
+  background:#33200f26;overflow:hidden;margin-top:2px;
 }
 #pilgrim #wvSpiritQuests .v2-comp-bar i{
-  display:block;height:100%;width:0%;border-radius:999px;
-  background:linear-gradient(90deg,#4a7a59,#7ea86e);
+  display:block;height:100%;width:0%;border-radius:0;
+  background:#b8743a;
   transition:width .35s ease;
 }
 #pilgrim #wvSpiritQuests .v2-comp-skins{
@@ -554,57 +750,62 @@ body[data-wet] #v2Hero:before{display:none}
 }
 #pilgrim #wvSpiritQuests .v2-comp-skinBtn{
   appearance:none;width:auto!important;min-height:0!important;height:auto!important;margin:0!important;
-  border:1px solid rgba(98,78,48,.32)!important;
-  background:rgba(244,236,214,.75)!important;color:#4a3620!important;
-  font:600 11px/1 'Loadout Sans',system-ui,sans-serif!important;
-  padding:5px 9px!important;border-radius:999px!important;
+  border:1.4px solid #33200f55!important;
+  background:#e9d5a6!important;color:#33200f!important;
+  font:600 12.5px/1 'Loadout Sans',system-ui,sans-serif!important;
+  padding:5px 10px!important;border-radius:4px 6px 4px 5px!important;
   text-shadow:none!important;cursor:pointer;white-space:nowrap;
   display:inline-flex!important;align-items:center;gap:4px;
 }
 #pilgrim #wvSpiritQuests .v2-comp-skinBtn.active{
-  background:#3b5c42!important;color:#f9efd2!important;border-color:#2e4a34!important;
+  background:#7a4826!important;color:#f3e6c8!important;border-color:#7a4826!important;
 }
 #pilgrim #wvSpiritQuests .v2-comp-foot{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:3px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;
 }
-#pilgrim #wvSpiritQuests .v2-comp-foot small{font:600 11.5px/1.2 'Loadout Sans',system-ui,sans-serif;color:#624d34;white-space:nowrap}
+#pilgrim #wvSpiritQuests .v2-comp-foot small{font:500 13px/1.2 'Loadout Sans',system-ui,sans-serif;color:#5f4526;white-space:nowrap}
 #pilgrim #wvSpiritQuests #v2JadeToggleBtn{
-  appearance:none;width:auto!important;min-height:0!important;height:auto!important;margin:0!important;
-  border:1px solid rgba(46,78,56,.42)!important;
-  background:rgba(42,76,54,.12)!important;color:#1f4731!important;
-  font:700 12px/1 'Loadout Sans',system-ui,sans-serif!important;
-  padding:7px 12px!important;border-radius:999px!important;
-  text-shadow:none!important;
+  box-sizing:border-box;
+  appearance:none;width:auto!important;min-height:36px!important;height:36px!important;margin:0!important;
+  border:solid transparent!important;
+  border-width:10px 13px 10px 15px!important;
+  border-image:var(--bamboo) 36 42 36 48 fill/10px 13px 10px 15px!important;
+  border-radius:0!important;
+  background:none!important;color:#33200f!important;
+  font:400 15px/1 'Wukong Wei',Georgia,serif!important;
+  padding:0 4px 0 6px!important;
+  text-shadow:0 1px 0 #fbe8b8!important;
   cursor:pointer;white-space:nowrap;display:inline-flex!important;align-items:center;justify-content:center;
 }
 #pilgrim #wvSpiritQuests #v2JadeToggleBtn.active{
-  background:#224e38!important;color:#f7eccd!important;border-color:#224e38!important;
+  color:#9e2319!important;
 }
 #pilgrim #wvSpiritQuests .v2-comp-list{
-  display:flex;flex-direction:column;gap:8px;
+  display:flex;flex-direction:column;gap:0;
 }
 #pilgrim #wvSpiritQuests .v2-comp-row{
-  display:flex;align-items:center;gap:11px;
-  padding:9px 11px;border-radius:12px;
-  background:rgba(255,250,236,.64);
-  border:1px solid rgba(98,78,48,.18);
+  display:flex;align-items:center;gap:12px;
+  padding:10px 2px;border-radius:0;
+  background:none;
+  border:0;
+  border-top:1px solid #33200f29;
 }
 #pilgrim #wvSpiritQuests .v2-comp-glyph{
-  width:34px;height:34px;flex:none;border-radius:9px;
-  background:rgba(76,92,68,.14);color:#3a4a33;
+  width:36px;height:36px;flex:none;border-radius:4px 6px 4px 5px;
+  background:#f6e9c6;border:1.4px solid #33200f55;color:#33200f;
   display:grid;place-items:center;
-  font:400 16px/1 'Wukong Wei',Georgia,serif!important;
+  font:400 17px/1 'Wukong Wei',Georgia,serif!important;
 }
 #pilgrim #wvSpiritQuests .v2-comp-rowInfo{flex:1;min-width:0}
 #pilgrim #wvSpiritQuests .v2-comp-rowTop{
   display:flex;align-items:baseline;justify-content:space-between;gap:6px;
-  font:600 13px/1.2 'Loadout Sans',system-ui,sans-serif;color:#2e1f11;
+  font:500 15px/1.2 'Loadout Sans',system-ui,sans-serif;color:#33200f;
 }
-#pilgrim #wvSpiritQuests .v2-comp-rowTop b{color:#2e1f11!important;font-weight:700!important}
-#pilgrim #wvSpiritQuests .v2-comp-rowTop span{font-weight:600;font-size:11px;color:#624d34;white-space:nowrap}
+#pilgrim #wvSpiritQuests .v2-comp-rowTop b{font:400 17px/1.1 'Wukong Wei',Georgia,serif!important;color:#33200f!important}
+#pilgrim #wvSpiritQuests .v2-comp-rowTop span{font-weight:500;font-size:12.5px;color:#7a5430;white-space:nowrap}
 #pilgrim #wvSpiritQuests .v2-comp-rowSub{
   display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;
-  font:500 11.5px/1.2 'Loadout Sans',system-ui,sans-serif;color:#5f4b34;
+  font:500 13.5px/1.2 'Loadout Sans',system-ui,sans-serif;color:#5f4526;
 }
 #pilgrim #wvSpiritQuests .v2-comp-row .v2-comp-bar{height:4px;margin-top:5px}
 
@@ -1142,7 +1343,7 @@ body:not(.playing):has(#game:not([hidden])) #v2NavVeil{display:none}
   padding:4px;
   box-sizing:border-box;
   border-radius:999px;
-  border:none;
+  border:1px solid rgba(226, 190, 118, 0.26);
   outline:none;
   display:flex;
   align-items:center;
@@ -1296,113 +1497,131 @@ body:has(#vowSheet.open) #v2NavVeil{
   text-align:right;
   cursor:pointer;
 }
+/* Hand-Inked Seal Checkboxes (matches menus.css) */
 .v2-book input[type=checkbox]{
-  appearance:none;
   -webkit-appearance:none;
-  width:42px;
-  height:24px;
-  background:#ab9979;
-  border-radius:20px;
-  border:0;
+  appearance:none;
+  box-sizing:border-box;
+  width:28px;
+  height:28px;
+  min-height:0;
   margin:0;
-  padding:3px;
+  padding:0;
   flex-shrink:0;
+  border:1.8px solid #33200f;
+  border-radius:5px 6px 5px 7px;
+  background:#f6e9c6;
+  display:grid;
+  place-items:center;
   cursor:pointer;
-  transition:background .15s ease;
+  transition:background .15s ease,border-color .15s ease;
 }
 .v2-book input[type=checkbox]:before{
-  content:'';
+  content:"";
   display:block;
-  background:#fff3d8;
-  width:18px;
-  height:18px;
-  border-radius:50%;
-  transition:transform .15s ease;
+  width:7px;
+  height:13px;
+  margin-top:-3px;
+  border:solid transparent;
+  border-width:0 2.6px 2.6px 0;
+  border-radius:0;
+  background:none;
+  transform:rotate(42deg);
+  transition:border-color .15s ease;
 }
-.v2-book input[type=checkbox]:checked{background:#456043}
-.v2-book input[type=checkbox]:checked:before{transform:translateX(18px)}
+.v2-book input[type=checkbox]:checked{
+  border-color:#8d1c15;
+  background:#b3261e;
+}
+.v2-book input[type=checkbox]:checked:before{
+  border-color:#f3e6c8;
+  transform:rotate(42deg);
+}
 
-/* Stone Pilgrim Profile Card & Drawer */
+/* Stone Pilgrim Profile — Flat Parchment Scroll (matches menus.css) */
 .v2-pfCard{
-  padding:14px 14px 12px;
-  margin-bottom:14px;
-  border-radius:16px;
-  background:rgba(255,250,236,.78);
-  border:1px solid rgba(136,90,52,.36);
-  box-shadow:0 2px 10px rgba(72,48,24,.07);
+  padding:4px 2px 10px;
+  margin-bottom:8px;
+  border-radius:0;
+  background:none;
+  border:0;
+  box-shadow:none;
 }
 .v2-pfCard > summary.v2-pfSummary{
   display:block;
   border-bottom:0;
   padding:0;
   min-height:0;
+  cursor:default;
 }
 .v2-pfCard > summary.v2-pfSummary:after{display:none !important}
-.v2-pfHeroRow{display:flex;align-items:center;gap:12px}
+.v2-pfHeroRow{display:flex;align-items:center;gap:14px}
 .v2-pfBigAv{
-  width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;
-  border:2px solid #9c6228;background:#dfba74;
-  box-shadow:0 3px 10px rgba(53,37,25,.18);
+  width:68px;height:68px;border-radius:50%;flex:none;overflow:hidden;
+  border:2px solid #33200f;background:#e9d3a0;
+  box-shadow:none;
 }
 .v2-pfBigAv img{width:100%;height:100%;object-fit:cover;display:block}
 .v2-pfHeroText{flex:1;min-width:0}
-.v2-pfHeroText small{display:block;font:700 11px/1.2 'Loadout Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a4420}
-.v2-pfHeroText h4{margin:2px 0;font:400 23px/1.08 'Wukong Wei',Georgia,serif;color:#2f1f13}
-.v2-pfHeroText span{display:block;font:500 13.5px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5f4526}
-.v2-pfChev{
-  flex:none;width:18px;height:18px;
-  stroke:#6e4321;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
-  transition:transform .2s ease;
-}
-.v2-pfCard[open] .v2-pfChev{transform:rotate(90deg)}
+.v2-pfHeroText small{display:block;font:500 13.5px/1.2 'Loadout Sans',system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#5f4526}
+.v2-pfHeroText h4{margin:2px 0;font:400 28px/1.06 'Wukong Wei',Georgia,serif;color:#33200f}
+.v2-pfHeroText span{display:block;font:500 14.5px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5f4526}
+.v2-pfChev{display:none}
 
 .v2-pfCultWrap{
   position:relative;
-  margin-top:11px;
-  height:24px;
-  border-radius:7px;
-  border:1px solid rgba(154,114,72,.55);
-  background:rgba(241,226,196,.75);
-  overflow:hidden;
-  display:flex;
-  align-items:center;
+  margin-top:14px;
+  padding-bottom:20px;
+  height:auto;
+  border:0;
+  background:none;
+  overflow:visible;
+  display:block;
+}
+.v2-pfCultWrap::before{
+  content:"";
+  display:block;
+  width:100%;
+  height:7px;
+  border-radius:4px;
+  background:#33200f29;
 }
 .v2-pfCultFill{
   position:absolute;
-  left:2px;top:2px;bottom:2px;
+  left:0;top:0;
+  height:7px;
   width:0%;
-  border-radius:5px;
-  background:linear-gradient(180deg, #bc7a4c 0%, #9b582e 100%);
-  box-shadow:inset 0 1px 0 rgba(255,228,194,.45);
+  border-radius:4px;
+  background:#b8743a;
+  box-shadow:none;
   transition:width .32s cubic-bezier(.22,1,.36,1);
 }
 .v2-pfCultPct{
-  position:relative;
-  z-index:2;
-  flex:0 0 auto !important;
-  margin-left:auto !important;
-  padding:0 10px;
-  font:600 12px/1 'Loadout Sans',system-ui,sans-serif;
-  color:#462c18;
+  position:absolute;
+  right:0;top:11px;
+  padding:0;
+  font:600 13px/1 'Loadout Sans',system-ui,sans-serif;
+  color:#5f4526;
   white-space:nowrap;
 }
 .v2-pfDrawerBody{
-  margin-top:12px;
-  padding-top:12px;
-  border-top:1px solid rgba(136,90,52,.22);
+  margin-top:8px;
+  padding-top:10px;
+  border-top:1px solid #33200f2e;
 }
-.v2-pfStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.v2-pfStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:14px}
 .v2-pfStat{
-  padding:8px 11px;border-radius:10px;
-  background:rgba(241,226,192,.65);border:1px solid rgba(136,90,52,.26);
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  padding:8px 0;border-radius:0;
+  background:none;border:0;border-bottom:1px solid #33200f26;
 }
-.v2-pfStat small{display:block;font:700 10px/1.2 'Loadout Sans',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#7a5532}
-.v2-pfStat b{display:block;margin-top:2px;font:400 18px/1.2 'Wukong Wei',Georgia,serif;color:#352519}
-.v2-pfForm{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.v2-pfStat small{display:block;font:500 14px/1.2 'Loadout Sans',system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#5f4526}
+.v2-pfStat b{display:block;margin:0;font:400 20px/1.1 'Wukong Wei',Georgia,serif;color:#33200f}
+.v2-pfForm{display:flex;gap:8px;margin-bottom:12px;align-items:center}
 .v2-pfForm input{
-  flex:1;min-width:0;padding:8px 11px;border-radius:10px;
-  border:1px solid rgba(152,102,53,.65);background:#fffaf0;color:#352519;
-  font:500 15.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+  flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:4px 6px 5px 7px;
+  border:1.6px solid #33200f;background:#f6e9c6;color:#33200f;
+  font:500 16.5px/1.2 'Loadout Sans',system-ui,sans-serif;
 }
 .v2-book button.v2-red-cta{
   display:inline-flex;align-items:center;justify-content:center;
@@ -1421,49 +1640,55 @@ body:has(#vowSheet.open) #v2NavVeil{
 .v2-pfLoreWrap{border-top:1px solid rgba(136,90,52,.22);padding-top:4px;margin-top:2px}
 .v2-pfLoreWrap summary{border-bottom:0;min-height:38px;font:400 17px/1.2 'Wukong Wei',Georgia,serif;color:#5a3319}
 .v2-pfLoreWrap summary img{width:20px;height:20px;object-fit:contain;margin-right:6px}
-.v2-pfLoreBody{max-height:34dvh;overflow-y:auto;padding:4px 0}
+.v2-pfLoreBody{max-height:36dvh;overflow-y:auto;padding:4px 0}
 .v2-book .v2-pfLoreBody .loreIntro,.v2-book .v2-pfLoreBody .loreItem{
-  padding:10px 12px;margin:6px 0;border-radius:10px;
-  background:rgba(255,251,240,.84)!important;border:1px solid rgba(136,90,52,.26)!important;
+  padding:10px 2px;margin:0;border-radius:0;
+  background:none!important;border:0!important;border-top:1px solid #33200f26!important;
 }
-.v2-book .v2-pfLoreBody .loreIntro b,.v2-book .v2-pfLoreBody .loreItemHead b,.v2-book .v2-pfLoreBody .loreItem b{color:#6d3417!important;font:400 16px/1.2 'Wukong Wei',Georgia,serif}
-.v2-book .v2-pfLoreBody p,.v2-book .v2-pfLoreBody .loreIntro p,.v2-book .v2-pfLoreBody .loreItem p{margin:4px 0 0;font-size:13.5px;line-height:1.45;color:#4a3320!important}
+.v2-book .v2-pfLoreBody .loreIntro:first-child{border-top:0!important}
+.v2-book .v2-pfLoreBody .loreIntro b,.v2-book .v2-pfLoreBody .loreItemHead b,.v2-book .v2-pfLoreBody .loreItem b{color:#33200f!important;font:400 17.5px/1.15 'Wukong Wei',Georgia,serif}
+.v2-book .v2-pfLoreBody p,.v2-book .v2-pfLoreBody .loreIntro p,.v2-book .v2-pfLoreBody .loreItem p{margin:4px 0 0;font-size:14.5px;line-height:1.4;color:#4a3320!important}
 .v2-book .v2-pfLoreBody .loreNote{color:#5f4526!important}
 .v2-book .v2-pfLoreBody .loreItemHead small{color:#7a5532!important}
-.v2-book .v2-pfLoreBody .loreFoes{color:#8c4218!important;margin-top:5px;font-size:12.5px;font-weight:700}
+.v2-book .v2-pfLoreBody .loreFoes{color:#8c4218!important;margin-top:5px;font-size:13px;font-weight:700}
 .v2-book .v2-pfLoreBody .loreMore{color:#694d35!important}
-.v2-pfEraseFooter{text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid rgba(136,90,52,.16)}
+.v2-pfEraseFooter{text-align:center;margin-top:14px;padding-top:10px;border-top:1px solid #33200f26}
 .v2-book button.v2-eraseLink{
-  display:inline-block;width:auto;min-height:28px;padding:4px 8px;border:0;
-  background:none;color:#9c2b22;font:500 13px/1.2 'Loadout Sans',system-ui,sans-serif;
-  text-decoration:underline;text-underline-offset:3px;opacity:.82;
+  display:inline-block;width:auto;min-height:36px;padding:6px 10px;border:0;
+  background:none;color:#a0231b;font:600 14.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+  text-decoration:underline;text-underline-offset:4px;opacity:.9;
 }
 .v2-book button.v2-eraseLink:hover{opacity:1}
 
-/* Traveler's Kit Satchel UI (Live Gear Showcase + Live Rucksack Shelf) */
+/* Traveler's Kit Satchel UI — Inked Parchment Sections (matches menus.css) */
 .v2-pair-cards.v2-kit-stack{
   display:grid;
   grid-template-columns:1fr;
-  gap:16px;
-  margin:4px 0 24px;
+  gap:4px;
+  margin:0 0 24px;
 }
 .v2-kit-card{
   display:flex!important;
   flex-direction:column!important;
   align-items:stretch!important;
   justify-content:flex-start!important;
-  gap:14px!important;
+  gap:12px!important;
   box-sizing:border-box;
   width:100%;
-  padding:16px 18px 15px!important;
+  padding:14px 2px 18px!important;
   margin:0!important;
-  border-radius:20px!important;
-  border:1.5px solid rgba(136,90,52,.36)!important;
-  background:linear-gradient(180deg,rgba(255,251,239,.94),rgba(243,227,194,.88))!important;
-  box-shadow:0 5px 16px rgba(72,48,24,.10),inset 0 1px 0 rgba(255,253,246,.9)!important;
-  color:#352519;
+  border-radius:0!important;
+  border:0!important;
+  border-top:1.4px solid #33200f33!important;
+  background:none!important;
+  box-shadow:none!important;
+  color:#33200f;
   text-align:left;
   overflow:visible!important;
+}
+.v2-kit-card:first-child{
+  border-top:0!important;
+  padding-top:4px!important;
 }
 .v2-kit-row{
   display:flex;
@@ -1471,85 +1696,68 @@ body:has(#vowSheet.open) #v2NavVeil{
   gap:14px;
   width:100%!important;
 }
-.v2-kit-hero{
-  flex:0 0 92px;
-  width:92px;height:102px;
-  border-radius:16px;
-  background:radial-gradient(circle at 50% 45%,rgba(232,199,130,.46),rgba(196,154,88,.18));
-  border:1px solid rgba(136,90,52,.28);
-  display:flex;align-items:center;justify-content:center;
-  overflow:hidden;
-  padding:4px;
-  box-sizing:border-box;
-}
-.v2-kit-hero img{
-  width:100%;height:100%!important;
-  object-fit:contain;
-  display:block;
-  filter:drop-shadow(0 3px 5px rgba(46,28,12,.26));
-}
 .v2-kit-info{
   flex:1;min-width:0;width:auto!important;
-  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;
 }
 .v2-kit-kicker{
-  font:700 10.5px/1.2 'Loadout Sans',system-ui,sans-serif;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  color:#8f4a22;
+  font:500 13px/1.2 'Loadout Sans',system-ui,sans-serif;
+  letter-spacing:0;
+  text-transform:none;
+  color:#5f4526;
 }
 .v2-kit-info strong{
   display:block;
-  font:400 24px/1.08 'Wukong Wei',Georgia,serif;
-  color:#352519;
+  font:400 26px/1.05 'Wukong Wei',Georgia,serif;
+  color:#33200f;
 }
 .v2-kit-info small{
   display:block;
-  font:500 13.5px/1.3 'Loadout Sans',system-ui,sans-serif;
-  color:#694d35;
+  font:500 14.5px/1.3 'Loadout Sans',system-ui,sans-serif;
+  color:#5f4526;
 }
 .v2-kit-stats{
-  display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;
+  display:flex;flex-wrap:wrap;gap:14px;margin-top:4px;
 }
 .v2-kit-stats span{
-  padding:3px 9px;border-radius:999px;
-  background:rgba(128,84,42,.12);
-  border:1px solid rgba(136,90,52,.28);
-  font:700 12px/1.2 'Loadout Sans',system-ui,sans-serif;
-  color:#4d3017;
+  padding:0;border-radius:0;
+  background:none;
+  border:0;
+  font:700 14px/1.2 'Loadout Sans',system-ui,sans-serif;
+  color:#5c3419;
 }
 .v2-kit-bagHead .v2-pack,.v2-kit-gearHead .v2-pack{
-  display:block;flex:0 0 74px;width:74px;height:74px;
+  display:block;flex:0 0 72px;width:72px;height:72px;
   background:url(art/home-pack.webp) left/200% 100% no-repeat;
   margin:0;
-  filter:drop-shadow(0 3px 5px rgba(51,32,15,.28));
+  filter:drop-shadow(0 2px 3px rgba(51,32,15,.26));
 }
 .v2-kit-gearHead .v2-pack-vest{background-position:right}
 .v2-kit-titleLine{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;
 }
 .v2-bag-copper{
   display:inline-flex;align-items:center;white-space:nowrap;
-  padding:3px 10px;border-radius:999px;
-  background:rgba(218,164,66,.26);
-  border:1px solid rgba(151,101,36,.36);
-  font:700 12px/1.2 'Loadout Sans',system-ui,sans-serif;
-  font-style:normal;color:#6b3f14;
+  padding:0;border-radius:0;
+  background:none;
+  border:0;
+  font:700 15px/1.2 'Loadout Sans',system-ui,sans-serif;
+  font-style:normal;color:#7a4826;
 }
 .v2-kit-slots{
   display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;
 }
 .v2-kit-slot{
   position:relative;aspect-ratio:1;
-  border-radius:13px;
-  background:linear-gradient(145deg,#fcf2de,#d7c09b);
-  border:1.5px solid rgba(126,84,46,.42);
-  box-shadow:inset 0 1px 0 rgba(255,252,240,.85),0 2px 5px rgba(64,38,14,.10);
+  border-radius:5px 7px 4px 8px;
+  background:#f6e9c6;
+  border:1.6px solid #33200f;
+  box-shadow:none;
   display:flex;align-items:center;justify-content:center;
 }
 .v2-kit-slot.empty{
-  background:rgba(176,142,96,.14);
-  border:1.5px dashed rgba(136,96,56,.32);
+  background:none;
+  border:1.4px dashed #33200f44;
   box-shadow:none;
 }
 .v2-kit-slot i{
@@ -1558,40 +1766,40 @@ body:has(#vowSheet.open) #v2NavVeil{
   background-size:400% 400%;
   background-position:var(--x) var(--y);
   background-repeat:no-repeat;
-  filter:drop-shadow(0 2px 2px rgba(42,20,4,.26));
+  filter:drop-shadow(0 2px 2px rgba(42,20,4,.22));
 }
-.v2-kit-slot.empty i{opacity:.24;filter:grayscale(.45)}
+.v2-kit-slot.empty i{opacity:.26;filter:grayscale(.45)}
 .v2-kit-slot b{
   position:absolute;right:4px;bottom:3px;
-  font:700 11px/1 'Loadout Sans',system-ui,sans-serif;
-  color:#fff8e2;
-  text-shadow:0 1px 2px #2b1404,0 0 3px #2b1404;
+  font:700 12px/1 'Loadout Sans',system-ui,sans-serif;
+  color:#33200f;
+  text-shadow:0 0 3px #f6e9c6,0 0 3px #f6e9c6;
 }
 .v2-kit-cta{
   display:flex!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;min-height:48px!important;height:48px!important;
-  margin:0!important;padding:0 18px!important;
+  width:100%!important;min-height:50px!important;height:50px!important;
+  margin:2px 0 0!important;padding:0 18px!important;
   border:0!important;border-radius:0!important;
   background:url(art/red-brush.webp) center/100% 100% no-repeat!important;
   box-shadow:none!important;
-  font:400 19px/1 'Wukong Wei',Georgia,serif!important;
-  color:#fff6de!important;
-  text-shadow:0 1px 2px #4c1109!important;
+  font:400 20px/1 'Wukong Wei',Georgia,serif!important;
+  color:#fdf0cd!important;
+  text-shadow:none!important;
   cursor:pointer;
 }
 .v2-kit-cta:active{transform:scale(.985)}
 .v2-kit-scrollIco{
-  flex:0 0 48px;width:48px;height:48px!important;
+  flex:0 0 46px;width:46px;height:46px!important;
   object-fit:contain;display:block;
-  filter:drop-shadow(0 2px 4px rgba(51,32,15,.25));
+  filter:drop-shadow(0 2px 3px rgba(51,32,15,.22));
 }
 .v2-kit-chapter{
   display:inline-flex;align-items:center;white-space:nowrap;
-  padding:3px 9px;border-radius:999px;
-  background:rgba(136,90,52,.13);
-  border:1px solid rgba(136,90,52,.28);
-  font:600 11.5px/1.2 'Loadout Sans',system-ui,sans-serif;
-  font-style:normal;color:#5c3818;
+  padding:0;border-radius:0;
+  background:none;
+  border:0;
+  font:500 14px/1.2 'Loadout Sans',system-ui,sans-serif;
+  font-style:normal;color:#5f4526;
 }
 .v2-kit-loreAcc{
   margin:0!important;padding:0!important;border:0!important;
@@ -1599,32 +1807,34 @@ body:has(#vowSheet.open) #v2NavVeil{
 .v2-kit-loreAcc > summary{
   list-style:none;cursor:pointer;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:11px 14px;border-radius:12px;
-  background:rgba(255,252,242,.78);
-  border:1px solid rgba(136,90,52,.28);
-  font:600 15px/1.2 'Loadout Sans',system-ui,sans-serif;
-  color:#3b2618;
+  padding:10px 2px;border-radius:0;
+  background:none;
+  border:0;
+  border-top:1px solid #33200f2e;
+  font:400 19px/1.15 'Wukong Wei',Georgia,serif;
+  color:#33200f;
 }
 .v2-kit-loreAcc > summary::-webkit-details-marker{display:none}
 .v2-kit-loreAcc > summary:after,.v2-kit-loreAcc > summary::after{display:none!important;content:none!important}
 .v2-kit-loreAcc[open] > summary .v2-row-chev{transform:rotate(90deg)}
 .v2-kit-loreAcc .v2-pfLoreBody{
-  margin-top:8px;max-height:240px;overflow-y:auto;
-  padding:2px 2px 0;
+  margin-top:4px;max-height:240px;overflow-y:auto;
+  padding:0 2px 4px;
 }
 .v2-kit-links{
-  display:flex;flex-direction:column;gap:8px;width:100%;
+  display:flex;flex-direction:column;gap:0;width:100%;
 }
 .v2-kit-link{
   display:flex!important;align-items:center!important;justify-content:space-between!important;
   width:100%!important;box-sizing:border-box;
-  padding:11px 14px!important;margin:0!important;min-height:44px!important;
-  border-radius:12px!important;
-  background:rgba(255,252,242,.78)!important;
-  border:1px solid rgba(136,90,52,.28)!important;
+  padding:10px 2px!important;margin:0!important;min-height:46px!important;
+  border-radius:0!important;
+  background:none!important;
+  border:0!important;
+  border-top:1px solid #33200f2e!important;
   box-shadow:none!important;
-  font:600 15px/1.2 'Loadout Sans',system-ui,sans-serif!important;
-  color:#3b2618!important;
+  font:400 19px/1.15 'Wukong Wei',Georgia,serif!important;
+  color:#33200f!important;
   cursor:pointer;
 }
 .v2-kit-link:active{transform:scale(.985)}
@@ -1674,14 +1884,218 @@ body:has(#vowSheet.open) #v2NavVeil{
 }
 .v2-habit-power img{width:40px;height:40px;object-fit:contain;display:block}
 
-/* Settings helpers */
-.v2-set-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
-.v2-book button.v2-pill-btn{
-  justify-content:center;padding:8px 12px;min-height:42px;
-  border-radius:10px;border:1px solid rgba(136,90,52,.48);
-  background:rgba(255,250,236,.85);color:#352519;font-weight:600;
+/* Settings — Flat Inked Parchment Scroll Ledger (matches menus.css) */
+#v2Settings .v2-set-card{
+  display:block!important;
+  text-align:left!important;
+  padding:2px 2px 14px;
+  margin-bottom:10px;
+  border-radius:0;
+  background:none;
+  border:0;
+  box-shadow:none;
 }
-.v2-book .v2-set-note{margin:2px 0 8px;font-size:13.5px;color:#694d35}
+#v2Settings .v2-set-head{
+  padding-bottom:6px;
+  margin-bottom:4px;
+  border-bottom:1.4px solid #33200f44;
+}
+#v2Settings .v2-set-head h3{
+  margin:0;
+  padding:0;
+  border:0;
+  font:400 24px/1.08 'Wukong Wei',Georgia,serif;
+  color:#33200f;
+}
+#v2Settings .v2-set-head p{
+  margin:2px 0 0;
+  font:500 14px/1.3 'Loadout Sans',system-ui,sans-serif;
+  color:#5f4526;
+}
+#v2Settings .v2-set-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:52px;
+  padding:8px 0;
+  border-bottom:1px solid #33200f24;
+}
+#v2Settings .v2-set-card > .v2-set-row:last-child,
+#v2Settings .v2-set-moreBody > .v2-set-row:last-child{
+  border-bottom:0;
+}
+#v2Settings .v2-set-txt{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  text-align:left;
+}
+#v2Settings .v2-set-txt b,
+#v2Settings .v2-vol-head label{
+  display:block;
+  min-height:0;
+  width:auto;
+  padding:0;
+  border:0;
+  font:700 16px/1.2 'Loadout Sans',system-ui,sans-serif;
+  color:#33200f;
+}
+#v2Settings .v2-set-txt small{
+  display:block;
+  font:500 13.5px/1.25 'Loadout Sans',system-ui,sans-serif;
+  color:#5f4526;
+  letter-spacing:0;
+  text-transform:none;
+}
+#v2Settings .v2-set-chev{
+  flex:none;
+  color:#7a4826;
+  font:600 18px/1 system-ui,sans-serif;
+}
+#v2Settings .v2-set-row select{
+  flex:0 1 auto;
+  max-width:48%;
+  font:600 14.5px/1.2 'Loadout Sans',system-ui,sans-serif;
+  padding:6px 10px;
+  border-radius:4px 6px 5px 7px;
+  background:#f6e9c6;
+  border:1.5px solid #33200f66;
+  color:#33200f;
+  text-align:right;
+}
+#v2Settings #v2SetTipsSlot > button{
+  padding:8px 0;
+  min-height:48px;
+  border-bottom:1px solid #33200f24;
+}
+#v2Settings #v2SetTipsSlot > button:first-child{
+  margin-top:12px;
+  border-top:1px solid #33200f24;
+}
+#v2Settings #v2SetTipsSlot > button:last-child{
+  border-bottom:0;
+}
+#v2FocusHint{
+  margin:4px auto 8px;
+  padding:0 18px;
+  max-width:340px;
+  text-align:center;
+  font:500 13px/1.3 'Loadout Sans',system-ui,sans-serif;
+  color:rgba(245,235,208,.86);
+  text-shadow:0 1px 4px rgba(8,18,12,.72);
+}
+#v2Settings .v2-vol-group{
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  padding:8px 0 12px;
+}
+#v2Settings .v2-vol-row{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+#v2Settings .v2-vol-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+}
+#v2Settings .v2-vol-head output{
+  flex:none;
+  font:700 14px/1 'Loadout Sans',system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  padding:0;
+  border-radius:0;
+  background:none;
+  border:0;
+  color:#5f4526;
+  min-width:42px;
+  text-align:right;
+}
+#v2Settings input[type=range].v2-vol-range{
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+  height:7px;
+  margin:2px 0;
+  padding:0;
+  border:1.2px solid #33200f55;
+  border-radius:4px;
+  background:linear-gradient(to right,#8f5126 0%,#8f5126 var(--pct,100%),#33200f1f var(--pct,100%),#33200f1f 100%);
+  outline:none;
+  cursor:pointer;
+}
+#v2Settings input[type=range].v2-vol-range::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:20px;
+  height:20px;
+  border-radius:4px 6px 5px 6px;
+  background:#f6e9c6;
+  border:2px solid #33200f;
+  box-shadow:0 1px 3px rgba(38,20,6,.3);
+  cursor:pointer;
+}
+#v2Settings input[type=range].v2-vol-range::-moz-range-thumb{
+  width:20px;
+  height:20px;
+  border-radius:4px 6px 5px 6px;
+  background:#f6e9c6;
+  border:2px solid #33200f;
+  box-shadow:0 1px 3px rgba(38,20,6,.3);
+  cursor:pointer;
+}
+#v2Settings .v2-set-subhead{
+  margin:2px 0 2px;
+  padding-top:10px;
+  border-top:1px solid #33200f29;
+  font:400 17px/1.15 'Wukong Wei',Georgia,serif;
+  letter-spacing:0;
+  text-transform:none;
+  color:#5f4526;
+}
+#v2Settings .v2-set-more{
+  margin-top:4px;
+  border-top:1px solid #33200f24;
+}
+#v2Settings .v2-set-more > summary{
+  border-bottom:0;
+  min-height:44px;
+  font:400 18px/1.15 'Wukong Wei',Georgia,serif;
+  color:#5f4526;
+}
+#v2Settings .v2-set-more > summary:after,
+#v2Settings .v2-set-more > summary::after{
+  display:none!important;
+  content:none!important;
+}
+#v2Settings .v2-set-more[open] > summary .v2-row-chev{
+  transform:rotate(90deg);
+}
+#v2Settings .v2-set-moreBody{
+  padding-top:2px;
+}
+.v2-set-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 2px}
+.v2-set-btns > button:not(.v2-pill-btn){display:none!important}
+.v2-book button.v2-pill-btn{
+  box-sizing:border-box;
+  justify-content:center;
+  height:44px;min-height:44px;padding:0 4px 0 6px;
+  border:solid transparent;
+  border-width:12px 14px 12px 16px;
+  border-image:var(--bamboo) 36 42 36 48 fill/12px 14px 12px 16px;
+  border-radius:0;
+  background:none;
+  color:#33200f;
+  text-shadow:0 1px 0 #fbe8b8;
+  font:400 16.5px/1 'Wukong Wei',Georgia,serif;
+}
+.v2-book button.v2-pill-btn:nth-of-type(even){--bamboo:url(art/btn-bamboo1.webp)}
+.v2-book .v2-set-note{margin:2px 0 8px;font-size:14px;color:#5f4526}
 .v2-book .hpCard{padding:8px 2px}
 
 /* Weather dialog inside live menus.css parchment dialog */
