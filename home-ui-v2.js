@@ -560,6 +560,10 @@
     `
     document.head.append(style)
     v2Hero.append(btn)
+    // WIND LOUDNESS: 1 was about -51 dB, too faint to hear on a phone, so Home seemed silent until a vow rang its bell.
+    const WIND=2.6
+    // The iPhone app may play sound without a touch, so there the wind starts as the app opens. Safari waits for the first touch.
+    const free=location.protocol==='capacitor:'
     let muted=false,ctx,out,timer,away=false,started=false
     try{muted=localStorage.getItem(key)==='1'}catch{}
     function label(){
@@ -580,7 +584,7 @@
         const src=ctx.createBufferSource(),band=ctx.createBiquadFilter(),vol=ctx.createGain()
         src.buffer=buffer;src.loop=true
         band.type='bandpass';band.frequency.value=hz;band.Q.value=.88
-        vol.gain.value=level
+        vol.gain.value=level*WIND
         const wave=ctx.createOscillator(),swing=ctx.createGain()
         wave.frequency.value=rate;swing.gain.value=depth
         wave.connect(swing).connect(band.frequency)
@@ -590,7 +594,7 @@
     }
     function sync(gesture=false){
       const on=!muted&&!away&&!document.hidden&&location.hash!=='#game'&&isHomeVisible()
-      if(!ctx&&(!on||!gesture))return
+      if(!ctx&&(!on||!(gesture||free)))return
       try{
         if(!ctx||ctx.state==='closed')build()
         if(on&&ctx.state!=='running')ctx.resume().catch(()=>{})
@@ -621,6 +625,7 @@
       if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden','class']})
     }
     observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']})
+    sync()
     return sync
   }
   var syncBreeze

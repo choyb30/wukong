@@ -15,7 +15,7 @@ window.SoundRest=(()=>{
  const type=t=>{try{const s=navigator.audioSession;if(s&&s.type!==t)s.type=t}catch{}}
  let films=[],loud=false,home=false   // home: the channel shared by the Home sounds and Focus was awake
  function sleep(){
-  home||=window.__wvUiAudioCtx?.state==='running'
+  home||=['running','interrupted'].includes(window.__wvUiAudioCtx?.state)   // iOS may have cut it off a moment before us
   for(const c of all)if(c.state!=='closed')c.suspend().catch(()=>{})
   for(const v of document.querySelectorAll('video,audio'))if(!v.paused&&!v.muted){films.push(v);v.pause()}
   try{if(navigator.audioSession?.type==='playback'){loud=true;type('ambient')}}catch{}
@@ -27,5 +27,19 @@ window.SoundRest=(()=>{
  }
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():back())
  addEventListener('pagehide',sleep);addEventListener('pageshow',()=>{if(!document.hidden)back()})
- return {all}
+ // An iPhone sometimes hands a channel back that says it is running while its clock stands still, so nothing is heard.
+ // A touch restarts such a channel.
+ const seen=new WeakMap()
+ function check(){
+  if(document.hidden)return
+  const now=performance.now()
+  for(const c of all){
+   const s=seen.get(c)
+   if(c.state==='running'&&s&&s.time===c.currentTime){if(now-s.at>1000){seen.delete(c);c.suspend().catch(()=>{});c.resume().catch(()=>{})}}
+   else if(c.state==='running')seen.set(c,{time:c.currentTime,at:now});else seen.delete(c)
+  }
+ }
+ let later=0
+ for(const e of ['touchend','click'])addEventListener(e,()=>{check();clearTimeout(later);later=setTimeout(check,1100)},{capture:true,passive:true})
+ return {all,check}
 })()
