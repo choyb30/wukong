@@ -328,6 +328,6 @@ const WukongForms=(()=>{
  const face=form=>'art/head-'+(own[form]?own[form]+(look()>1?'-scar':''):names[form])+'.webp'   // head and shoulders for the small round frames, from tools/make-heads.py
  // How many times a foot has come down so far on this walk, for footsteps.js.
  const stepsTaken=(r,form)=>Math.floor(r.walk*RUN_SPEED[form]/Math.PI)
- return {pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,talk,face,HEIGHT,packed,running,stepsTaken}
+ return {look,pose,draw,onTheMove,hipShift,STAND_IN,drawSea,statue,sheet,portrait,talk,face,HEIGHT,packed,running,stepsTaken}
 })()
 window.WukongForms=WukongForms

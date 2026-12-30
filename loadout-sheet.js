@@ -110,11 +110,11 @@ const LoadoutSheet=(()=>{
 
  function ready(){return sheetArt.complete&&sheetArt.naturalWidth>0}
  // Wukong himself: the painting of his present form (wukong-forms.js), the same one the game uses.
- // Space is 400 x 620. Small Wukong wears each piece (worn-gear.js), also the tier being tried on; for the other forms the
- // armour is part of the painting.
+ // Space is 400 x 620. He wears each piece (worn-gear.js), also the tier being tried on;
+ // until that picture has loaded his whole painting stands there.
  const BODY=[1.16,1.18,1.06,1.08,1.1],MIDDLE=[.507,.511,.5,.5,.496],GROUND=592   // per form: size, and where his middle is in the painting; then where he stands
  const bodyArt=SeaMemory.image();let bodySrc=''
- function loadBody(){WornGear.load();const src=WukongForms.portrait(formStage);if(bodySrc!==src)bodyArt.src=bodySrc=src}
+ function loadBody(){WornGear.load(formStage);const src=WukongForms.portrait(formStage);if(bodySrc!==src)bodyArt.src=bodySrc=src}
  function drawBody(c,t,o={}){
   const breath=1+Math.sin(t*1.7)*.006
   c.save()
@@ -131,7 +131,7 @@ const LoadoutSheet=(()=>{
    c.globalAlpha=.75+.25*Math.sin(t*2.2);c.fillStyle=g2;c.fillRect(0,200,400,400);c.globalAlpha=1
   }
   const size=400*BODY[formStage]
-  if(o.tiers&&WornGear.has(formStage))WornGear.draw(c,200,GROUND,o.tiers,breath)
+  if(o.tiers&&WornGear.has(formStage))WornGear.draw(c,200,GROUND,o.tiers,breath,formStage)
   else if(bodyArt.naturalWidth)c.drawImage(bodyArt,200-size*MIDDLE[formStage],GROUND-size*breath,size,size*breath)
   c.restore()
  }
