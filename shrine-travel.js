@@ -10,7 +10,7 @@ const ShrineTravel=(()=>{
  const RISE=300                       // how high he goes on his cloud
  const CLOUD=[118,-4,40]              // the cloud: size, how far its middle lies beside and below him
  // Short names for the map; a place without one shows only its mark.
- const SHORT={'the Hollow Grove Shrine':'Grove Shrine','the Red Ridge Shrine':'Ridge Shrine','the Waterfall Shrine':'Waterfall Shrine','the Lingtai Path Shrine':'Path Shrine','the Snowline Shrine':'Snowline Shrine','the North Road Shrine':'North Road Shrine','the Snow Camp Shrine':'Snow Camp Shrine','the Ice Cave Shrine':'Ice Cave Shrine'}
+ const SHORT={'the Hollow Grove Shrine':'Grove Shrine','the Red Ridge Shrine':'Ridge Shrine','the Waterfall Shrine':'Waterfall Shrine','the Lingtai Path Shrine':'Path Shrine','the Snowline Shrine':'Snowline Shrine','the North Road Shrine':'North Road Shrine','the Snow Camp Shrine':'Snow Camp Shrine','the Ice Cave Shrine':'Ice Cave Shrine','the Crimson Arbor Shrine':'Arbor Shrine','the Emerald Fang Shrine':'Fang Shrine'}
  // ================================
  const here=r=>!!window.LoadoutSheet&&!!r?.land?.wild&&r.land.id===0&&!r.ravine&&!r.hall&&!r.subzone&&!r.den&&!r.mini
  const prayer=(r,s)=>r.land.shrines.some(t=>t.x===s.x&&t.y===s.y)

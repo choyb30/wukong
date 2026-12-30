@@ -69,6 +69,7 @@ const lingtai=(()=>{
   if(y>GORGE[0]&&y<GORGE[1]&&Math.abs(x-PATH)>BRIDGE)return true
   if(y>WALL_Y-30&&y<WALL_Y+6&&(Math.abs(x-PATH)>30||!open(run)))return true
   if(x<458&&(x-POND.x)**2+(y-POND.y)**2<POND.r**2&&(x-POND.cutX)**2+(y-POND.cutY)**2>POND.cut**2)return true
+  if(shrineFoot('lingtai',x,y))return true
   for(const f of feet)if(x>f[0]&&x<f[2]&&y>f[1]&&y<f[3])return true
   return false
  }
@@ -292,7 +293,7 @@ const lingtai=(()=>{
  function view(r,q,cy,h){
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing
   terrain(m,-ox,-oy,h)
-  const folk=window.LingtaiQuests?.cast(r)||[],line=r.py+20
+  const folk=(window.LingtaiQuests?.cast(r)||[]).concat(LoadoutSheet.standing(r)),line=r.py+20
   function layer(front){
    const all=props.concat(folk).sort((a,b)=>a.y-b.y)
    for(const o of all){
@@ -310,6 +311,7 @@ const lingtai=(()=>{
    }
   }
   c.save();c.translate(ox,oy);window.LingtaiQuests?.floor(c,r);c.restore()
+  LoadoutSheet.drawWorld(r,cy,false)
   layer(false)
   if(r.travel)hero(r,cy)
   layer(true)

@@ -70,6 +70,7 @@ const DragonSea=(()=>{
   if(y>GATE.y-34&&y<GATE.y+2&&(Math.abs(x-GATE.x)>48||quests()?.barred(run)))return true
   // The Crab General stands in his ring until he is beaten. Nobody walks through him, but whoever is already there can step out.
   if(guarded(x,y))return true
+  if(shrineFoot('palace',x,y+12))return true
   for(const f of feet)if(x>f[0]&&x<f[2]&&y>f[1]-16&&y<f[3]-12)return true
   return false
  }
@@ -255,7 +256,7 @@ const DragonSea=(()=>{
   if(r.room)return roomView(r,h)
   const m=r.land,ox=200-r.px,oy=cy-r.py,left=-gameHUD.wing,right=400+gameHUD.wing,t=r.fxTime||r.time||0
   terrain(m,-ox,-oy,h)
-  const Q=quests(),cast=Q?.cast(r)||[],line=r.py+20
+  const Q=quests(),cast=(Q?.cast(r)||[]).concat(LoadoutSheet.standing(r)),line=r.py+20
   pool(POOL.x+ox,POOL.y+oy,t)
   // Small creatures: a school of fish far below in the trench.
   for(let i=0;i<9;i++){const u=((t*26+i*37+Math.floor(i/3)*430)%(W+200))-100,x=u+ox,y=2480+Math.sin(i*2.1)*26+Math.floor(i/3)*28+Math.sin(t+i)*4+oy;if(x<left-20||x>right+20||y<-10||y>h+10)continue;c.fillStyle='#7fc4dc70';c.beginPath();c.ellipse(x,y,8,2.8,0,0,7);c.moveTo(x-7,y);c.lineTo(x-13,y-4);c.lineTo(x-13,y+4);c.fill()}
@@ -277,7 +278,7 @@ const DragonSea=(()=>{
   }
   c.save();c.translate(ox,oy);Q?.floor(c,r);c.restore()
   const pal=r.travel&&window.WolfCave?.pal,wolf=front=>{if(pal&&(pal.y>r.py)===front&&WolfCave.friend(r)&&!StoryScenes.busy){WolfCave.drawPal(c,ox,oy);air(pal.x+ox,pal.y+oy-18,t,48)}}
-  layer(false);wolf(false)
+  LoadoutSheet.drawWorld(r,cy,false);layer(false);wolf(false)
   if(r.travel)hero(r,cy)
   wolf(true);layer(true)
   for(const o of lamps){const x=o.x+ox,y=o.y+oy-62;if(x>left-60&&x<right+60&&y>-60&&y<h+60)light(c,x,y,58,.5+.06*Math.sin(t*2+o.x),'#a8fff0')}
