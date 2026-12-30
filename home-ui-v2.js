@@ -5136,7 +5136,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   function windState(gesture=false){
     clearTimeout(fade)
     const on=wants&&live
-    if(on&&gesture&&(!audio||audio.state==='closed')){
+    if(on&&(gesture||audio)&&(!audio||audio.state==='closed')){   // closed: SoundRest made a new channel
       try{
         const AC=window.AudioContext||window.webkitAudioContext
         try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
