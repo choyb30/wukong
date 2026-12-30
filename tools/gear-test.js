@@ -58,8 +58,8 @@ const all=t=>Object.fromEntries(['head','chest','belt','weapon','shoulders','glo
   const near=p=>p.evaluate(()=>{document.querySelector('#firstSteps')?.remove();startFight();const f=run.land.wild.safeFire;run.px=f.x;run.py=f.y+50;run.travel.auto=false})
   p=await page(save(36,{form:0,loadout:{...all(2),shoes:3,pants:3,gloves:3,belt:3}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest'));await shot(p,'sheet-ready')
   await p.evaluate(()=>LoadoutSheet.close());await p.evaluate(()=>LoadoutSheet.open('shoulders',3));await shot(p,'sheet-locked')
-  for(const [form,mix] of [[1,{...all(2),chest:1,gloves:0}],[2,{...all(2),shoulders:1,pants:1}],[3,{...all(3),chest:2,belt:1}],[4,{...all(4),chest:3,pants:2}]])for(const [n,l] of [['own',all(form===4?4:form)],['mix',mix]]){
-   p=await page(save(45,{form,loadout:l,palace:{step:8},wolf:{won:true},scenes:['scrap']}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest'));await p.waitForFunction(()=>WornGear.has(formStage));await shot(p,'form'+form+'-'+n)
+  for(const [form,mix] of [[1,{...all(2),chest:1,gloves:0}],[2,{...all(2),shoulders:1,pants:1}],[3,{...all(3),chest:2,shoulders:1}],[4,{...all(4),chest:3,shoulders:2,pants:2}]])for(const [n,l] of [['own',all(form===4?4:form)],['mix',mix]]){
+   p=await page(save(45,{form,loadout:l,palace:{step:8},wolf:{won:true},scenes:['scrap']}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest',db.loadout.chest));await p.waitForFunction(()=>WornGear.has(formStage));await shot(p,'form'+form+'-'+n)
   }
   p=await page(save(45,{form:0,loadout:{...all(3),weapon:4,chest:4,head:4,shoes:4},palace:{step:8}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('head',4));await shot(p,'sheet-gifts')
   p=await page(save(16,{form:0,loadout:{...all(1),chest:2,gloves:2,shoulders:0}}));await near(p);await p.evaluate(()=>LoadoutSheet.open('chest'));await shot(p,'sheet-mix')
