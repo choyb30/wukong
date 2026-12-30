@@ -7,7 +7,10 @@ permissions:
   contents: read
 jobs:
   turn:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix: {os: [xcode-27, macos-26]}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -20,10 +23,10 @@ jobs:
           gem list -i xcodeproj >/dev/null || gem install --user-install xcodeproj
           ruby ci/add-turn-tests.rb
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
-          xcodebuild test -project App.xcodeproj -scheme TurnTests -destination "id=$ID" -resultBundlePath /tmp/r.xcresult -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > /tmp/t.txt 2>&1 || bad=1
+          xcodebuild test -project App.xcodeproj -scheme TurnTests -destination "id=$ID" -resultBundlePath /tmp/r.xcresult -derivedDataPath /tmp/dds -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > /tmp/t.txt 2>&1 || bad=1
           grep -E "TURN |error:|Test Case|\*\* TEST" /tmp/t.txt | sort -u | head -60
           mkdir -p /tmp/shots; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/shots || true; ls /tmp/shots
           [ -z "$bad" ] || { tail -15 /tmp/t.txt; exit 1; }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: shots, path: /tmp/shots}
+        with: {name: 'shots-${{ matrix.os }}', path: /tmp/shots}
