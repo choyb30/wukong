@@ -1314,3 +1314,5 @@ The painted mist wall used to be drawn over everybody, so Wukong and enemies van
 - Measured with a simulated player against v182: patrols of quests 7 and 9 take about 15% less out of him with the full T4 set, Havoc (quest 10) is as hard as before. The numbers were weakened once after the first measurement.
 - Fixed: Home showed the wrong gear, it read the skill slots instead of `db.loadout`.
 - loadout-test and satchel-test stop at the same line in v182 too.
+
+Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armour of Wukong's five forms, names and clue lines changed to match. art/gear-icons.webp replaces art/loadout.webp.

@@ -10,7 +10,7 @@ const Gear=(()=>{
  const MAIL=[.65,1,2]          // chest: damage × of the first blows of a fight, how many with T4, how many with T5
  const QI=14                   // circlet: Qi for a perfect dodge (8 without it)
  const HEAVY=.75               // pauldrons: wait for the next Heavy ×
- const RISE=1.3                // Phoenix crown: seconds nothing can hurt him after it saved him
+ const RISE=1.3                // Phoenix helmet: seconds nothing can hurt him after it saved him
  // =======================
  // Per slot: what the piece does, in numbers for one he owns and in words for one still locked.
  const PERKS={

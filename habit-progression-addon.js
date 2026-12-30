@@ -137,14 +137,14 @@ const WukongHabitProgression = (() => {
   // LOADOUT TUNING · each tier is [name, habit checks needed, attack, defence].
   // Every point of defence adds 1 max HP. T1 is always owned.
   const LOADOUT = {
-    head:      [['Weathered circlet',0,0,0],   ['Thunder-line circlet',6,0,3], ['Cloud-scroll circlet',14,0,7], ['Jade dragon circlet',38,0,12],   ['Phoenix crown',55,0,18]],
-    chest:     [['Plain cloth',0,0,0],    ['Mountain vest',5,0,15],   ['Bronze armour',12,0,30],      ['Cloud mail',34,0,55],        ['Golden chain mail',50,0,90]],
-    belt:      [['Rope belt',0,0,0],      ['Hunter’s belt',4,0,2], ['Talisman sash',11,0,5],       ['Jade braid',30,0,9],  ['Lion-guard belt',46,0,14]],
+    head:      [['Weathered circlet',0,0,0],   ['Thunder-line circlet',6,0,3], ['Bronze circlet',14,0,7], ['Horned jade helmet',38,0,12],   ['Phoenix helmet',55,0,18]],
+    chest:     [['Torn wrap top',0,0,0],    ['Patched tunic',5,0,15],   ['Bronze armour',12,0,30],      ['Jade dragon mail',34,0,55],        ['Golden dragon mail',50,0,90]],
+    belt:      [['Rag belt',0,0,0],      ['Red sash',4,0,2], ['Fighter’s sash',11,0,5],       ['Warrior’s sash',30,0,9],  ['Jade-buckle sash',46,0,14]],
     weapon:    [['Bare fists',0,0,0],     ['Stone knuckles',3,3,0],   ['Willow staff',10,7,0],        ['Iron staff',20,12,0],        ['Ruyi Jingu Bang',40,20,0]],
-    shoulders: [['Hemp mantle',0,0,0],    ['Hide pauldrons',7,0,4],   ['Bronze pauldrons',15,0,8],    ['Jade pauldrons',42,0,13],   ['Golden pauldrons',60,0,20]],
-    gloves:    [['Linen wraps',0,0,0],    ['Beaded hide gloves',4,1,1],       ['Bronze gauntlets',9,2,2],       ['Jade-scale gauntlets',26,3,4],      ['Dragon-claw gauntlets',52,5,6]],
-    pants:     [['Hemp trousers',0,0,0],  ['Russet trousers',3,0,2],  ['Bronze-hip trousers',10,0,5], ['Tide-blue trousers',22,0,9], ['Night-silk trousers',44,0,14]],
-    shoes:     [['Straw sandals',0,0,0],    ['Iron-toe boots',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade-wing boots',18,0,8],  ['Cloud-walking shoes',38,0,12]]
+    shoulders: [['Ragged cape',0,0,0],    ['Patched cape',7,0,4],   ['Spiked pauldron',15,0,8],    ['Horned pauldrons',42,0,13],   ['Dragon-head pauldrons',60,0,20]],
+    gloves:    [['Linen strips',0,0,0],    ['Linen wraps',4,1,1],       ['Bronze bracers',9,2,2],       ['Jade-scale bracers',26,3,4],      ['Golden jade bracers',52,5,6]],
+    pants:     [['Torn kilt',0,0,0],  ['Baggy trousers',3,0,2],  ['Bronze-hip trousers',10,0,5], ['Jade-plate trousers',22,0,9], ['Dragon-plate trousers',44,0,14]],
+    shoes:     [['Straw sandals',0,0,0],    ['Wrapped sandals',2,0,2],       ['Bronze greaves',8,0,4],       ['Jade greaves',18,0,8],  ['Cloud-walking boots',38,0,12]]
   };
   const LOADOUT_SLOTS = Object.keys(LOADOUT);
   // The weapon and chest rows double as app.js's `gear` table: [name, habits, power].

@@ -13,14 +13,14 @@ const LoadoutSheet=(()=>{
  const LEFT=['head','chest','belt','weapon'],RIGHT=['shoulders','gloves','pants','shoes']
  // One line per locked tier (T2-T5). Never a number or a formula.
  const CLUES={
-  head:['Thunder marks the band of one who keeps small promises.','Guanyin’s gift of gold tightens only on a wandering mind. Steady yours.','A jade dragon guards the brow of one who looks before leaping.','Ao Qin of the Southern Sea keeps a cap with phoenix feathers.'],
-  chest:['The mountain weaves its vest one faithful morning at a time.','Bronze remembers every dawn its wearer rose to meet.','Morning cloud settles on those who come back to the peak.','Ao Run of the Western Sea owns a coat of golden chain.'],
-  belt:['A hunter’s belt is earned by the trail walked every day.','Subhuti inks a talisman for each vow a disciple keeps.','The troop braids jade cord for the one who keeps coming home.','A lion guards this belt at Heaven’s southern gate.'],
+  head:['Thunder marks the band of one who keeps small promises.','Guanyin’s gift of gold tightens only on a wandering mind. Steady yours.','Jade horns are for a brow that looks before leaping.','Ao Qin of the south keeps a helmet with phoenix feathers.'],
+  chest:['The troop sews this tunic one faithful morning at a time.','Bronze remembers every dawn its wearer rose to meet.','A jade dragon wakes for those who keep coming back.','Ao Run of the Western Sea owns the golden dragon mail.'],
+  belt:['A red sash is earned by the trail walked every day.','Subhuti ties a sash for each vow a disciple keeps.','A torn sash belongs to the one who keeps coming home.','Its jade buckle waits at Heaven’s southern gate.'],
   weapon:['River stones grow smooth through patience. So do fists.','The old willow yields a branch to a hand that does not quit.','No iron on this mountain is heavy enough for him.','The pillar that stilled the seas glows for its true master.'],
-  shoulders:['Hunters hand down their hide to those who carry their share.','Bronze sits lightly on shoulders used to daily burdens.','Jade is slow stone. It waits for shoulders that have carried long.','Heaven gilds the shoulders that once held up a mountain.'],
-  gloves:['Tough hide suits hands that have found honest work.','Subhuti’s disciples earn bronze by sweeping the same steps.','Green scales, one for each day the hands did their work.','Vermilion and gold, for hands that shook the Peach Banquet.'],
-  pants:['The foothill weavers dye russet for travellers who come back.','Bronze scales guard the hips of those who train at dawn.','Dyed blue in the pool under the falls, a little deeper each day.','Night silk is woven by the Seven Fairies, between two vows.'],
-  shoes:['Good boots are won by walking a little every day.','Bronze greaves ring on the path of an unbroken journey.','Jade wings unfold for feet that have come this far.','Ao Shun of the Northern Sea keeps shoes that walk upon clouds.']
+  shoulders:['The troop shares its cloth with those who carry their share.','Spikes sit lightly on shoulders used to daily burdens.','Jade is slow stone. It waits for shoulders that have carried long.','Two dragons guard the shoulders that held up a mountain.'],
+  gloves:['Clean linen suits hands that have found honest work.','Subhuti’s disciples earn bronze by sweeping the same steps.','Green scales, one for each day the hands did their work.','Jade and gold, for hands that shook the Peach Banquet.'],
+  pants:['The foothill weavers sew these for travellers who come back.','Bronze scales guard the hips of those who train at dawn.','Jade plates, added one by one, a little heavier each day.','The Seven Fairies sew these plates, between two vows.'],
+  shoes:['Good sandals are won by walking a little every day.','Bronze greaves ring on the path of an unbroken journey.','Jade guards the legs that have come this far.','Ao Shun of the Northern Sea keeps boots that walk upon clouds.']
  }
  const CELL=232,COLUMN={head:0,chest:1,belt:2,weapon:3,shoulders:4,gloves:5,pants:6,shoes:7}   // art/gear-icons.webp: a row per tier, a column per slot
  const sheetArt=SeaMemory.image()

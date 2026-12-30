@@ -1,5 +1,5 @@
-# The 40 gear pictures of the Loadout sheet, in Wukong's style (painted in Flow, 2026-12-30).
-# Cuts tools/art-src/gear-t1 to -t5 (4 x 2 pieces on magenta) and gear-knuckles (T2 weapon) into art/gear-icons.webp:
+# The 40 gear pictures of the Loadout sheet: each tier is what that form of Wukong wears (Hayden, 2026-12-30), T1 small Wukong to T5 Monkey King.
+# Cuts tools/art-src/gear-t1 to -t5 (4 x 2 pieces on magenta) gear-knuckles (T2 weapon), gear-sandals (T2 shoes) and gear-helmet (T4 head) into art/gear-icons.webp:
 # one row per tier, one column per slot in the order of SLOTS below, cells of CELL pixels. loadout-sheet.js reads it by that grid.
 # Needs numpy, scipy, pillow. Run: python3 -I tools/build-gear-icons.py
 import os
@@ -42,6 +42,6 @@ for t in range(5):
     for k,g in groups.items():
         one=rgba.copy();one[...,3]=np.where(nd.grey_dilation(np.isin(lab,g).astype(np.uint8),(3,3))>0,one[...,3],0)
         atlas.paste(fit(one),(k*CELL,t*CELL))
-rgba,lab,ids,_=cut(f'{ROOT}/tools/art-src/gear-knuckles.webp');atlas.paste(fit(rgba),(3*CELL,CELL))
+for name,k,t in (('knuckles',3,1),('sandals',7,1),('helmet',0,3)): atlas.paste(fit(cut(f'{ROOT}/tools/art-src/gear-{name}.webp')[0]),(k*CELL,t*CELL))
 atlas.save(ROOT+'/art/gear-icons.webp',quality=90,method=6);print(atlas.size,os.path.getsize(ROOT+'/art/gear-icons.webp'))
 bg=Image.new('RGBA',atlas.size,'#fbf6ea');bg.alpha_composite(atlas);bg.convert('RGB').save('/tmp/g/icons.png')
