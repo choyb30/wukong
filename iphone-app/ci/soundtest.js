@@ -10,7 +10,7 @@
  const timer = setInterval(() => {
   const c = window.__wvUiAudioCtx; let level = null
   if (c?.ear) { const d = new Float32Array(2048); let s = 0; c.ear.getFloatTimeDomainData(d); for (const v of d) s += v * v; level = Math.round(10 * Math.log10(s / 2048 + 1e-12)) }
-  say({t: performance.now() | 0, hidden: document.hidden, proto: location.protocol, ctx: c?.state || 'none', clock: c?.currentTime, level, type: navigator.audioSession?.type, os: navigator.audioSession?.state, dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.id), today: !document.getElementById('today')?.hidden, muted: document.getElementById('wvHomeBreeze')?.getAttribute('aria-pressed')})
-  if (++n > 24) { clearInterval(timer); console.log('SELFTEST finished') }
+  say({t: performance.now() | 0, hidden: document.hidden, proto: location.protocol, ctx: c?.state || 'none', clock: c?.currentTime, level, type: navigator.audioSession?.type, os: navigator.audioSession?.state, today: !document.getElementById("today")?.hidden, muted: document.getElementById('wvHomeBreeze')?.getAttribute('aria-pressed')})
+  if (++n > 400) { clearInterval(timer); console.log('SELFTEST finished') }
  }, 1000)
 })()
