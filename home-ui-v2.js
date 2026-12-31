@@ -4455,25 +4455,26 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     }})
     box?.addEventListener('close',()=>panel.querySelector('[data-fight]')?.focus({preventScroll:true}))
   }
-  function ambush(){
-    const ev=selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
-    if(kind===2||(!ev&&index>=found())||document.getElementById('trailDuel'))return
+  // `mirror` ({weak, won}): the duel at Home against the Six-Eared Macaque (mirror.js). Same screen, but it leaves the road alone.
+  function ambush(mirror){
+    const ev=mirror?null:selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
+    if(kind===2||(!mirror&&!ev&&index>=found())||document.getElementById('trailDuel'))return
     if((cache||kind===5)&&window.SpiritTrials)return roadTrial(ev)
-    const region=kind===4?3:Math.min(2,Math.floor((ev?.at||stops[index][0])/25000))
+    const region=kind===4?3:Math.min(2,Math.floor((mirror?total():ev?.at||stops[index][0])/25000))
     const cfg={...duelRegions[region]}
     // Duel rules, foes and numbers: spirit-duel.js. The cfg above is only the chest's now.
     const rules=window.SpiritDuel,attack=(WVHealthPower.workout()?1.15:1)*(s.road.blessing==='fire'?1.2:1)
     // Which spirit comes is drawn once and kept with the encounter (`foe`, or `sealFoe` for a seal's guardian), so opening it again,
     // or after a defeat, brings the same one. `met` = who came lately, so nobody comes twice in a row. Nothing saved: still a duel.
     const sounds=window.DuelSounds,kept0=ev?ev.foe:s.road.sealFoe?.at===index?s.road.sealFoe.who:null
-    const who=cache?null:rules.fits(region).includes(kept0)?kept0:rules.draw(region,s.road.met)
+    const who=cache||mirror?null:rules.fits(region).includes(kept0)?kept0:rules.draw(region,s.road.met)
     if(who&&who!==kept0){
       const r=copyRoad(),mine=r.flags.find(x=>x.id===ev?.id)
       if(mine)mine.foe=who;else r.sealFoe={at:index,who}
       r.met=[who,...(r.met||[])].slice(0,rules.NOT_AGAIN)
       save({...s,road:r})
     }
-    const rival=cache?null:rules.foe(region,who,attack),pose=cache?null:spiritPose(rival.look)
+    const rival=cache?null:mirror?rules.mirror(region,attack,mirror.weak):rules.foe(region,who,attack),pose=cache?null:spiritPose(rival.look)
     if(rival)cfg.name=rival.name
     const d=document.createElement('dialog')
     d.id='trailDuel';d.setAttribute('aria-labelledby','duelName')
@@ -4527,7 +4528,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const focus=VowFocus.rate(),today=db.days[key()],due=dueVows()
     const rusty=!cache&&focus<=0&&!today?.done?.length&&WukongHabitProgression.getDailyAura(db.days,key).id==='rusty'
     const kept=due.length&&due.every(v=>today?.done?.includes(v.title))
-    const fit=!cache&&WVHealthPower.workout(),rest=WVHealthPower.rested(),gift=!cache&&s.road.blessing
+    const fit=!cache&&WVHealthPower.workout(),rest=WVHealthPower.rested(),gift=!cache&&!mirror&&s.road.blessing
     const badge=(label,color,path='M12 1L21 12L12 23L3 12Z')=>q('.badges').insertAdjacentHTML('beforeend','<span style="background:'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg> '+label+'</span>')
     if(fit){hero.style.setProperty('--fire','#ffac35b8');badge('Workout · +15% ATK','#753715','M13 1Q14 8 6 11Q0 22 12 23Q25 22 18 6L15 11Z')}
     if(rest){hero.style.setProperty('--jade','#70ffdfb8');badge('Rested · Wider Zone','#15513e','M18 2A11 11 0 1 0 22 18A11 11 0 0 1 18 2')}
@@ -4542,7 +4543,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const width=cfg.width*(cache?1:.69)*(rest?1.16:1),max=cache?3:100+(gift==='life'?20:0),cap=cache?3:rival.hp
     let hp=max,foe=cap,qi=cache?0:Number(!!kept)+Number(focus>0)+(gift==='water'?2:0)
     let turn=0,guard=false,raf,timer,locked=true,over=false,last,elapsed,pos,center
-    let swing=null,blow=0,blows=0,clean=true,flawless=true,anger=0,back=false,combo=false
+    let won=false,swing=null,blow=0,blows=0,clean=true,flawless=true,anger=0,back=false,combo=false
     const valid=()=>d.open&&index===s.won&&(!ev||s.road.flags.some(x=>x.id===ev.id))
     function paint(){
       q('.enemyhp i').style.width=100*foe/cap+'%'
@@ -4568,9 +4569,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       q('h3').textContent=title;info.textContent=text
       bar.hidden=q('.pair').hidden=exit.hidden=true
       if(!cache){d.classList.add('settled');burst.hidden=parry.hidden=true;q('.pair').hidden=false}
-      hit.disabled=false;hit.textContent='Return to trail';hit.onclick=()=>d.close()
+      hit.disabled=false;hit.textContent=mirror?'Return home':'Return to trail';hit.onclick=()=>d.close()
     }
     function win(){
+      if(mirror){finishDuel('Victory','Your place is yours again');window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}));won=true;return}
       const r=copyRoad(),seal=!cache&&index<found(),award=cache?0:VowFocus.award(10)
       if(ev)finish(r,ev)
       if(!cache){
@@ -4671,7 +4673,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       }
       if(angrier)setTimeout(()=>pose.rage(),420)
       if(!foe){enemy.animate?.([{},{opacity:0,filter:'brightness(2) blur(6px)'}],{duration:900,delay:380,fill:'forwards',easing:'ease-in'});return win()}
-      if(!hp)return finishDuel('Driven back','Discovery saved · No rewards this time')
+      if(!hp)return finishDuel('Driven back',mirror?'You lost nothing · Face him again any time':'Discovery saved · No rewards this time')
       if(ended)turn++
       timer=setTimeout(next,combo?rules.COMBO_PAUSE:angrier?rules.PHASE_PAUSE:rules.PAUSE)
     }
@@ -4759,11 +4761,11 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     burst.onclick=()=>cache?score(true,false):duelTap(true)
     exit.onclick=()=>!cache?d.close():finishDuel('Retreated','Discovery saved · No rewards this time')
     d.oncancel=e=>{if(!over){e.preventDefault();exit.click()}}
-    d.onclose=()=>{stop();pose?.stop();if(!cache)sounds?.close();d.remove();panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
+    d.onclose=()=>{stop();pose?.stop();if(!cache)sounds?.close();d.remove();if(mirror){if(won)mirror.won()}else panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
     document.body.append(d);d.showModal()
     if(!cache)sounds?.open(kind===4?'omen':'road',rival.look.tall)
     paint();bar.hidden=true;hit.disabled=false
-    q('h3').textContent=cache?'Three locks':'Spirit Duel'
+    q('h3').textContent=cache?'Three locks':mirror?'Mirror Duel':'Spirit Duel'
     info.textContent=cache?'Break three locks before three misses.':rival.say
     hit.onclick=()=>{
       if(!valid())return d.close()
@@ -4779,6 +4781,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       next()
     }
   }
+  window.MirrorDuel=m=>ambush(m)
   window.addEventListener('vow:trailSteps',e=>{
     const steps=Math.floor(e.detail),d=date()
     if(Number.isSafeInteger(steps)&&steps>(s.days[d]||0))save({...s,days:{...s.days,[d]:steps}})

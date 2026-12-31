@@ -62,6 +62,9 @@ window.SpiritDuel=(()=>{
     crimson:{name:'Crimson Commander',say:'Every trick \u00b7 Angry twice',tiers:[3],hp:1,mix:{feint:.4,surge:.4,drift:.2},
       look:{src:'peach-elites',rows:3,cell:[330,414],foot:[.538,.817],body:258,tall:1.12,idle:[4],wind:5,strike:6,hurt:7,rage:{idle:[8],wind:9,strike:10,hurt:11}}}
   }
+  // Wukong's second mind, met at Home after missed days (mirror.js), never drawn on the road. Fights like the tier of the road he has reached.
+  const MIRROR={name:'Six-Eared Macaque',say:'He knows every move you make',hp:.95,mix:{feint:.35,surge:.3,drift:.35},
+    look:{src:'mirror',rows:2,cell:[440,440],foot:[.52,.79],body:290,tall:1.15,idle:[0,0,1,1],wind:2,strike:3,hurt:4,rage:{idle:[5],wind:6,strike:7,hurt:4}}}
   const NOT_AGAIN=3   // nobody who came in the last three duels comes again
   // ---- end of tuning ----
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -72,7 +75,11 @@ window.SpiritDuel=(()=>{
     return from[Math.floor(rnd()*from.length)]
   }
   function foe(tier,who,attack=1){
-    const t=TIERS[tier],k=SPIRITS[who]?.tiers.includes(tier)?who:fits(tier)[0],o=SPIRITS[k]
+    const k=SPIRITS[who]?.tiers.includes(tier)?who:fits(tier)[0]
+    return build(TIERS[tier],k,SPIRITS[k],attack)
+  }
+  function mirror(tier,attack=1,weak=1){const f=build(TIERS[tier],'mirror',MIRROR,attack);f.hp=Math.round(f.hp*weak);return f}
+  function build(t,k,o,attack){
     return{...t,who:k,name:o.name,say:o.say,look:o.look,hp:Math.round(t.hp*o.hp*(1+FOLLOW*(attack-1))),atk:Math.round(t.atk*(o.atk||1)),
       phases:t.phases.map(p=>({...p,pace:p.pace*(o.pace||1),blows:p.blows.map(n=>n+(o.more||0)),
         tricks:Object.fromEntries(Object.entries(o.mix).map(([n,v])=>[n,v*p.trick]))}))}
@@ -108,5 +115,5 @@ window.SpiritDuel=(()=>{
       read:t=>({needle:flip(needle(t)),zone:flip(zone(t))}),
       judge(t){const d=Math.abs(needle(t)-zone(t));return t>=period*passes||d>width/2?'':d<=bright/2?'perfect':'good'}}
   }
-  return{STRIKE,PERFECT_STRIKE,BURST,RIPOSTE,RUSTY_HURT,PAUSE,COMBO_PAUSE,PHASE_PAUSE,INTRO,LEAD,NOT_AGAIN,TIERS,SPIRITS,fits,draw,foe,phase,blows,swing}
+  return{STRIKE,PERFECT_STRIKE,BURST,RIPOSTE,RUSTY_HURT,PAUSE,COMBO_PAUSE,PHASE_PAUSE,INTRO,LEAD,NOT_AGAIN,TIERS,SPIRITS,fits,draw,foe,mirror,phase,blows,swing}
 })()
