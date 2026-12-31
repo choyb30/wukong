@@ -5,7 +5,7 @@ const isApp=location.protocol==='capacitor:'
 const cards={
  home:['The Golden Band','The Band holds what can be weighed. Seal your first vow to loosen it.','Seal a Vow'],
  game:['The Waking World','Demons have crept down to the stone. Strike to build Qi; vows fuel your strength.','Enter Foothills'],
- pilgrimage:['The Spirit Road','When the golden band closed on Wukong’s head, half of his soul tore loose. It walks the road to the Eastern Sea. '+(isApp?'Your real steps follow him':'Log your steps under Daily activity on Home to follow him')+', and each of six seals brings a piece of him home.','Follow him']
+ pilgrimage:['The Spirit Road','When the golden band closed on Wukong’s head, half of his soul tore loose. It walks the road to the Eastern Sea. '+(isApp?'Your real steps follow him':'Log your steps under Daily activity on Home to follow him')+', and each seal brings you closer to him.','Follow him']
 }
 const key=t=>'wukong_intro_'+t+'_done', cache={}
 function get(k){try{return localStorage.getItem(k)??cache[k]}catch{return cache[k]}}

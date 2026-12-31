@@ -3982,14 +3982,28 @@
     [10000,'Peach Hollow','Someone has cut a path into the sacred orchard.','Wild Peach','A single pink blossom falls into your palm.'],
     [25000,'Shrine of Rain','A patrol has driven the keeper into the hills.','Summer Rain','The keeper lights incense for the travellers.'],
     [50000,'Cloud Stair','Shadows wait at the top of the stone steps.','White Cloud','The mist parts above the last stair.'],
-    [100000,'Eastern Sea','The harbour watch has gone silent.','Jade Tide','The fishing fleet sails home at sunrise.']
+    [100000,'Eastern Sea','The harbour watch has gone silent.','Jade Tide','The fishing fleet sails home at sunrise.'],
+    // The second road, through the Underworld. It opens when the sixth seal is won, and steps beyond 100,000 already count.
+    [101000,'Ghost Gate','The guards want a name for their list. Wukong struck his out long ago.','Gate Pass','Two lamps burn again under the old roof.'],
+    [105000,'Old Ferry','The ferryman will not push off. Something waits in the middle of the lake.','Ferry Coin','A lamp hangs over the bow again.'],
+    [110000,'Bridge of No Return','The dead crowd the bank and nobody dares to cross.','Soul Lantern','Small lights drift out from under the arch.'],
+    [125000,'Isle of Graves','Someone has scratched the names off the stones.','Red Lily','Three red lilies open between the graves.'],
+    [150000,'Homeward Pavilion','From here the dead look home one last time. His lost half stood here for a long while.','Last Look','A warm light stays on in the pavilion.'],
+    [200000,'City of Darkness','The gate stands open. No guard, no sound, only his own footprints going in.','Black Gate','One window lights up, then another.']
   ]
+  const ROAD=100000,EACH=6                          // steps and seals of one road
+  const legKey='vow.road.leg'                       // he has followed his lost half through the last gate (only this device; the seals are in the save)
+  let crossed=false,lookBack=false
+  try{crossed=localStorage.getItem(legKey)==='1'}catch{}
+  const open2=()=>s.won>=EACH                       // the second road is open
+  const leg=()=>open2()&&crossed&&!lookBack?1:0     // the road on the screen
+  const under=n=>open2()&&n>=ROAD                   // this many steps lie on the second road
 
   // WV_LIVING_ROAD: the painted road, its path and all that lives on it are in spirit-road.js
-  const spiritMap={
-    route:SpiritRoad.ROUTE,
-    milestones:SpiritRoad.STOPS.map((fraction,i)=>({fraction,steps:stops[i][0],name:stops[i][1]}))
-  }
+  const spiritMaps=SpiritRoad.ROADS.map((r,n)=>({
+    route:r.route,
+    milestones:r.stops.map((fraction,i)=>({fraction,steps:stops[n*EACH+i][0],name:stops[n*EACH+i][1]}))
+  }))
   const fmt=n=>n.toLocaleString('en-AU')
   const date=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
   const box=document.createElement('div')
@@ -4026,7 +4040,7 @@
     if(!s.days||!Number.isInteger(s.won)||s.won<0||s.won>stops.length||Object.values(s.days).some(n=>!Number.isSafeInteger(n)||n<0))throw Error()
   }catch{return error()}
   const total=()=>Object.values(s.days).reduce((a,b)=>a+b,0)
-  const found=()=>stops.filter(([n])=>total()>=n).length
+  const found=()=>stops.filter(([n],i)=>total()>=n&&(i<EACH||open2())).length
   function save(next){
     next={...next,road:advance(next.road?JSON.parse(JSON.stringify(next.road)):fresh(),Object.values(next.days).reduce((a,b)=>a+b,0))}
     try{localStorage.setItem(slot,JSON.stringify(next))}catch{return error()}
@@ -4069,6 +4083,14 @@
     ['Watcher in the Clouds','The mountain fog parts to reveal an ancient silhouette above the steps.','Read the omen','The watcher lowers his blade. The next discovery has greater Fortune.'],
     ['The Cliff Path','The trail runs out along a knife-edge of rock, high above the clouds. The wind is waiting.','Cross the path','He crossed the ridge without looking down.']
   ]
+  const talesUnder=[null,
+    ['Guard on the Causeway','An armoured ghost steps out of the mist and lowers his trident across the stones.','Face the guard','His trident lies on the lake bed now.'],
+    ['The Ferryman','An old ferryman waits with his lamp lit. He asks for no coin, only for someone to listen.','Hear his story','“I have rowed everybody across. Nobody has ever asked me where I come from.”'],
+    ['The Drowned Chest','A chest hangs in the roots of a dead tree, wrapped in wet chains and paper charms.','Open the chest','The chains fell away. Discovery Fortune rises by 15%.'],
+    ['The Judge in the Mist','A judge as tall as the cave looks up from his book. He is searching for one name.','Read the omen','He closed the book. The next discovery has greater Fortune.'],
+    ['The Cliff Path','The causeway has sunk here. The only way on climbs through a crack in the rock and along a knife-edge.','Cross the path','He crossed the ridge without looking down.']
+  ]
+  const tale=e=>(under(e.at)?talesUnder:tales)[e.kind]
   let active=0,message=''
   const fresh=()=>({cursor:0,next:gap(),last:0,omen:0,fortune:0,flags:[],serial:0,cleared:0,counts:[0,0,0,0,0,0],history:[]})
   function advance(r,n){
@@ -4107,7 +4129,7 @@
     if(e.kind===1)r.cleared++
   }
   // The same path, for the small picture of an encounter.
-  const trails=[spiritMap.route.map(([x,y])=>[x*11.73,y*13.41])]
+  const trails=[spiritMaps[0].route.map(([x,y])=>[x*11.73,y*13.41])]
   let length=0
   const segments=trails.flatMap(points=>points.slice(1).map(([x,y],i)=>{
     const [a,b]=points[i],size=Math.hypot(x-a,y-b),start=length
@@ -4134,6 +4156,7 @@
     walker.style.left='clamp(19px,'+x/4+'%,calc(100% - 19px))'
     walker.style.top='clamp(19px,'+y/4.6+'%,calc(100% - 19px))'
     frame.querySelector('.terrain').inert=!!e
+    if(e)frame.querySelectorAll('.visions img').forEach((v,i)=>{const src='art/spirit-road/'+(i===4?5:(under(e.at)?'lake-':'dusk-')+(i+1))+'.webp';if(v.getAttribute('src')!==src)v.src=src})
     frame.querySelectorAll('.visions img').forEach((v,i)=>v.style.opacity=e?.kind===i+1?'1':'0')
   }
   function card(n,k,current,e){
@@ -4144,8 +4167,8 @@
     const close=button('leave','Leave for later')
     const story=waiting?'<h4>'+current[1]+'</h4><p>'+current[2]+' Win a fight for the <b>'+current[3]+'</b> seal.</p>'+button('fight','Quick ambush')+game:''
     if(e){
-      const [title,desc,verb]=tales[e.kind]
-      return '<div class="pilover">'+kinds[e.kind]+' · '+fmt(e.at)+' steps</div><h4>'+title+'</h4><p>'+desc+'</p>'+(e.kind===2?button('resolve',verb)+button('bless','Ask for a blessing'):button('fight',e.kind===4?'Challenge the watcher':e.kind===3?'Pick the locks':verb))+(trial?game:'')+close
+      const [title,desc,verb]=tale(e)
+      return '<div class="pilover">'+kinds[e.kind]+' · '+fmt(e.at)+' steps</div><h4>'+title+'</h4><p>'+desc+'</p>'+(e.kind===2?button('resolve',verb)+button('bless','Ask for a blessing'):button('fight',e.kind===4?under(e.at)?'Challenge the judge':'Challenge the watcher':e.kind===3?'Pick the locks':verb))+(trial?game:'')+close
     }
     return '<div class="pilover">'+r.flags.length+' / 5 encounters · Fortune '+Math.floor(r.fortune)+'%</div><p role="status">'+(message||(r.flags.length?'Choose an encounter.':'Your spirit follows your steps.'))+'</p><p>'+(r.flags.length===5?'Five encounters waiting. Extra steps increase Fortune.':fmt(r.next-n)+' steps until the next encounter.')+'</p>'+r.flags.map(v=>button('discovery="'+v.id+'"',kinds[v.kind]+' · '+fmt(v.at)+' steps')).join('')+story
   }
@@ -4158,7 +4181,7 @@
     })
     on('leave',()=>{active=0;draw()})
     on('game',()=>document.querySelector('#v2Nav [data-tab="game"]')?.click())
-    on('fight',ambush)
+    on('fight',()=>ambush())
     on('bless',()=>{
       const e=selected()
       if(e?.kind!==2)return
@@ -4177,7 +4200,7 @@
     })
     on('resolve',()=>{
       const e=selected();if(!e||e.kind===1)return
-      const r=copyRoad();finish(r,e);message=tales[e.kind][3];active=0
+      const r=copyRoad();finish(r,e);message=tale(e)[3];active=0
       if(save({...s,road:r}))window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
     })
   }
@@ -4190,11 +4213,11 @@
     heading.innerHTML=`<div class="pilover">Pilgrimage · Crossing ${Math.max(1,Math.ceil(n/25000))}</div><h2>The Spirit Road</h2><div class="distance"><b>${fmt(n)} steps</b><span>+${fmt(s.days[date()]||0)} today</span><span id="v2ClimbStat" class="v2-climb-badge"${climbedM>=1?'':' hidden'}>${climbedM>=1?`\u2191 ${climbedM}m climbed today`:''}</span></div>`
     paintRoad(n,e);frame.hidden=!e
     panel.innerHTML=`<div class="pilsheet">${card(n,k,current,e)}</div>
-      <details ${open?'open':''}><summary>Travel journal · ${s.won} / 6 seals</summary>
+      <details ${open?'open':''}><summary>Travel journal · ${s.won} / ${open2()?2*EACH:EACH} seals</summary>
       <p>${r.cleared} trials won · ${r.counts[2]} stories · ${r.counts[3]} caches · ${r.counts[4]} omens · ${r.counts[5]||0} cliff paths</p>
       <p>Walk 2,500–4,500 steps per encounter. Fortune favours caches and omens. At five encounters, resolve one to make space. Each crossing covers 25,000 steps.</p>
-      ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tales[v.kind][3]}</div>`).join('')}
-      ${stops.map(([limit,name,,seal,lore],j)=>`<div class="entry"><b>${name}</b> · ${fmt(limit)} steps<br>${j<s.won?`<div class="seal">${seal}</div><br>${lore}`:j<k?'Discovered · waiting':'Unexplored'}</div>`).join('')}</details>
+      ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tale(v)[3]}</div>`).join('')}
+      ${stops.slice(0,open2()?2*EACH:EACH).map(([limit,name,,seal,lore],j)=>`<div class="entry"><b>${name}</b> · ${fmt(limit)} steps<br>${j<s.won?`<div class="seal">${seal}</div><br>${lore}`:j<k?'Discovered · waiting':'Unexplored'}</div>`).join('')}</details>
       <div style="margin-top:16px" class="pilover">Last 7 days · ${fmt(rows.reduce((a,d)=>a+d.count,0))} steps</div>
       <div class="weekRows">${rows.map((d,i)=>`<div style="font-size:12px;text-align:center;width:14%"><div style="height:${Math.max(2,d.count/max*50)}px;margin:0 auto 6px;width:12px;background:${i===6?'#973a26':'#596c43'};border-radius:3px"></div>${d.label}<br>${d.count?fmt(d.count):'–'}</div>`).join('')}</div>
       <label style="display:flex;justify-content:space-between;min-height:44px">Catch up missed days (iOS only)<input disabled type="checkbox" role="switch" ${s.sync?'checked':''}></label>
@@ -4257,9 +4280,9 @@ body:has(#trailDuel[open]) #v2Nav{display:none!important}
 #trailDuel.diagonal{isolation:isolate;overflow-x:hidden}
 #trailDuel.diagonal::before{background:linear-gradient(#101e2330,transparent 50%,#160e0833);filter:none;z-index:-1}
 #trailDuel.diagonal .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 50%;z-index:-2}
-#trailDuel.diagonal .arena{width:min(100%,570px);min-height:295px}
+#trailDuel.diagonal .arena{width:min(100%,570px);min-height:295px;background:none}
 #trailDuel.diagonal .arena:before,#trailDuel.diagonal .arena:after{content:'';position:absolute;pointer-events:none;top:29%;width:95%;height:22%;background:radial-gradient(ellipse,#fffbe36b,transparent 68%);animation:valleyWind 11s ease-in-out infinite alternate}
-#trailDuel.diagonal .arena:after{width:15%;height:11%;top:51%;left:29%;background:radial-gradient(ellipse,#ffbb5170,transparent 67%);animation:campGlow 1.8s infinite alternate}
+#trailDuel.diagonal .arena:after{display:none}
 @keyframes valleyWind{from{transform:translateX(-40%)}to{transform:translateX(40%)}}
 @keyframes campGlow{to{opacity:.28;transform:scale(.8)}}
 #trailDuel.diagonal .arena :is(.hero,.enemy){background:none;filter:none;aspect-ratio:1;height:auto;width:calc(min(45vw,21dvh,212px)*var(--size));translate:-50% calc(-1 * var(--foot));z-index:1}
@@ -4295,7 +4318,7 @@ body:has(#trailDuel[open]) #v2Nav{display:none!important}
 `
   roadStyle.textContent+=`
 #trailDuel.diagonal{padding:0 0 max(12px,env(safe-area-inset-bottom));--paperInk:#372417}
-#trailDuel.diagonal::before{background:linear-gradient(#10181c94,transparent 30%,#42281510 65%,#2e1f1833)}
+#trailDuel.diagonal::before{background:linear-gradient(#10181c94,transparent 30%,#1a263010 65%,#16202b40)}
 #trailDuel.diagonal .arena{min-height:310px}
 #trailDuel.diagonal .arena :is(.hero,.enemy){width:calc(min(60vw,33dvh,330px)*var(--size))}
 #trailDuel.diagonal .arena .hero{z-index:1}
@@ -4406,9 +4429,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   // WV_COURT
   // WV_DIAGONAL — x and y measure foot position in the arena, shadow is relative to sprite height.
   const battleStage={
-    scene:'art/spirit-road/camp-battle.jpg',
+    scenes:['art/spirit-road/duel-mountain.webp','art/spirit-road/duel-lake.webp'],   // one for each road
     hero:{src:'art/home-wukong.webp',x:25,y:95,scale:100,shadow:0,foot:95},
-    enemy:{src:'art/mob-camp-chieftain.webp',x:72,y:69,scale:82,shadow:0,foot:90}
+    enemy:{src:'art/mob-camp-chieftain.webp',x:67,y:69,scale:82,shadow:0,foot:90}
   }
   // The spirit of a duel: the painted sheet of a map enemy (`look` in spirit-duel.js), standing on the spot of `battleStage.enemy`.
   // He breathes, winds up on his turn, strikes, and flinches when hit.
@@ -4433,7 +4456,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   // The chest's lock and the cliff path: the games are in spirit-trials.js, what they pay is here.
   function roadTrial(ev){
     const cliff=ev.kind===5,valid=()=>s.road.flags.some(x=>x.id===ev.id)
-    const box=SpiritTrials.open({kind:cliff?'cliff':'lock',level:Math.min(2,Math.floor(ev.at/25000)),rested:WVHealthPower.rested(),valid,win(){
+    const box=SpiritTrials.open({kind:cliff?'cliff':'lock',art:under(ev.at)?'lake-3':'',name:tale(ev)[0],level:Math.min(2,Math.floor(ev.at/25000)),rested:WVHealthPower.rested(),valid,win(){
       if(!valid())return {title:'Already done',text:'This discovery is behind you.'}
       const r=copyRoad(),award=cliff?VowFocus.award(10):0
       finish(r,ev)
@@ -4452,8 +4475,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const ev=mirror?null:selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
     if(kind===2||(!mirror&&!ev&&index>=found())||document.getElementById('trailDuel'))return
     if((cache||kind===5)&&window.SpiritTrials)return roadTrial(ev)
-    const region=kind===4?3:Math.min(2,Math.floor((mirror?total():ev?.at||stops[index][0])/25000))
-    const cfg={...duelRegions[region]}
+    const steps=mirror?total():ev?.at||stops[index][0],deep=!mirror&&under(steps)
+    const region=deep?kind===4||steps>=ROAD*1.5?5:4:kind===4?3:Math.min(2,Math.floor(steps/25000))
+    const cfg={...duelRegions[Math.min(3,region)]}
     // Duel rules, foes and numbers: spirit-duel.js. The cfg above is only the chest's now.
     const rules=window.SpiritDuel,attack=(WVHealthPower.workout()?1.15:1)*(s.road.blessing==='fire'?1.2:1)
     // Which spirit comes is drawn once and kept with the encounter (`foe`, or `sealFoe` for a seal's guardian), so opening it again,
@@ -4484,14 +4508,14 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     if(cache){
       enemy.style.maskImage='radial-gradient(ellipse,black 39%,transparent 71%)'
       enemy.style.backgroundSize='cover'
-      enemy.style.backgroundImage='url(art/spirit-road/dusk-'+kind+'.webp)'
+      enemy.style.backgroundImage='url(art/spirit-road/'+(deep?'lake-':'dusk-')+kind+'.webp)'
     }else{
       d.classList.add('diagonal')
       const arena=q('.arena'),head=q('header'),panel=q('section'),pair=q('.pair')
       const bg=new Image()
       bg.className='scene';bg.alt='';// WV_SCENE_RECOVERY
-      bg.onerror=()=>{bg.onerror=null;bg.src='art/spirit-road/dusk.webp'}
-      bg.src=battleStage.scene
+      bg.onerror=()=>{bg.onerror=null;bg.src='art/spirit-road/'+(deep?'lake':'dusk')+'.webp'}
+      bg.src=battleStage.scenes[Number(deep)]
       d.prepend(bg)
       arena.append(head)
       head.insertAdjacentHTML('beforeend','<div class="hpLine">HP <small>Tier '+(region+1)+'</small></div>')
@@ -4817,14 +4841,15 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     <div class="rl-card" role="document">
       <div class="rl-head">
         <div class="rl-headTxt">
-          <h2>The Unseen Road</h2>
+          <h2 id="v2RoadLoreTitle">The Unseen Road</h2>
         </div>
         <button type="button" class="rl-x" id="v2CloseRoadLoreX" aria-label="Close lore card">✕</button>
       </div>
-      <p class="rl-intro">The golden band tore half of Wukong’s soul loose. It walks the road to the Eastern Sea, and your real steps follow him. Each of the six seals brings a piece of him home.</p>
+      <p class="rl-intro" id="v2RoadLoreIntro"></p>
       <div class="rl-next" id="v2RoadLoreNext"></div>
       <div class="rl-secLabel">The Six Seals (<span id="v2RoadLoreSeals">0 / 6</span>)</div>
       <div class="rl-list" id="v2RoadLoreList"></div>
+      <button type="button" class="rl-done" id="v2RoadLoreSwap" style="margin-bottom:8px" hidden></button>
       <button type="button" class="rl-done" id="v2CloseRoadLoreBtn">Return to map</button>
     </div>
   `
@@ -4878,12 +4903,16 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   `
   box.append(map,sheet,questsSheet,loreModal)
   function renderRoadLore(){
-    const n=total(),k=found()
+    const n=total(),k=found(),road=leg(),first=road*EACH,last=first+EACH
+    loreModal.querySelector('#v2RoadLoreTitle').textContent=road?'The Drowned Lake':'The Unseen Road'
+    loreModal.querySelector('#v2RoadLoreIntro').textContent=road?'His lost half slipped through the gate at the Eastern Sea, down into the Underworld. The road goes on across a drowned lake, and your real steps still follow him. Six more seals lie on the way.':'The golden band tore half of Wukong’s soul loose. It walks the road to the Eastern Sea, and your real steps follow him. Each of the six seals brings you closer to him.'
+    const swap=loreModal.querySelector('#v2RoadLoreSwap');swap.hidden=!(open2()&&crossed)
+    swap.textContent=lookBack?'Back to the Underworld':'Look back at the first road'
     const sealsEl=loreModal.querySelector('#v2RoadLoreSeals')
-    if(sealsEl)sealsEl.textContent=`${s.won} / ${stops.length}`
+    if(sealsEl)sealsEl.textContent=`${Math.max(0,Math.min(EACH,s.won-first))} / ${EACH}`
     const nextBox=loreModal.querySelector('#v2RoadLoreNext')
     if(nextBox){
-      const cur=stops[s.won]
+      const cur=s.won<last?stops[s.won]:null
       if(cur){
         const prevLimit=s.won>0?stops[s.won-1][0]:0
         const pct=Math.max(0,Math.min(100,Math.round(((n-prevLimit)/Math.max(1,cur[0]-prevLimit))*100)))
@@ -4896,19 +4925,19 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         `
       }else{
         nextBox.innerHTML=`
-          <div class="rl-nextTop"><span>Pilgrimage Complete</span><b>${fmt(n)} steps</b></div>
-          <h4>Eastern Sea Reached</h4>
-          <p>All six pieces are home and Wukong is whole again. Your steps still awaken new encounters and fortune.</p>
+          <div class="rl-nextTop"><span>${road?'Six Seals Won':'The First Road Is Behind You'}</span><b>${fmt(n)} steps</b></div>
+          <h4>${road?'City of Darkness':'Eastern Sea Reached'}</h4>
+          <p>${road?'His lost half was here. The far gate stands open, and cold air blows in from the mountains beyond. Your steps still awaken new encounters and fortune.':'At the last gate his lost half stopped, looked back once and slipped through. The road goes on, under the earth.'}</p>
         `
       }
     }
     const listEl=loreModal.querySelector('#v2RoadLoreList')
     if(listEl){
-      listEl.innerHTML=stops.map(([limit,name,clue,seal,verse],j)=>{
-        const won=j<s.won,cur=j===s.won
+      listEl.innerHTML=stops.slice(first,last).map(([limit,name,clue,seal,verse],i)=>{
+        const j=first+i,won=j<s.won,cur=j===s.won
         return `<div class="rl-row${won?' won':cur?' cur':''}">
           <div class="rl-rowTop">
-            <b>${j+1}. ${name}</b>
+            <b>${i+1}. ${name}</b>
             <span>${won?seal:fmt(limit)+' steps'}</span>
           </div>
           <p>${won?verse:cur?clue:'Still hidden in the mist.'}</p>
@@ -4935,8 +4964,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
 #wvRoadMap{position:absolute;inset:0;isolation:isolate;overflow:hidden;--nav:calc(76px + env(safe-area-inset-bottom,0px));background:#26303a}
 #wvRoadMap:before{content:'';position:absolute;inset:-5px;background:linear-gradient(#1a2430,#303c4c 26%,#515c66 82%,#1d2731)}
 #wvRoadMap:before{z-index:-2}
+#wvRoadMap[data-leg='1']{--roadArt:url(art/spirit-road/lake.webp)}
+#wvRoadMap[data-leg='1']:before{background:linear-gradient(#0d151f,#1d2a38 30%,#2a3846 60%,#111a25)}
 #wvRoadMap .land{position:absolute;inset:var(--sky,90px) 0 calc(var(--nav) + 65px)}
-#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:url(art/spirit-road/dusk.webp) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
+#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:var(--roadArt,url(art/spirit-road/dusk.webp)) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
 #wvRoadMap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #wvRoadMap .hud{position:absolute;top:calc(var(--v2-top-pad,env(safe-area-inset-top,0px)) + 50px);width:min(98%,440px);left:50%;transform:translateX(-50%);text-align:center}
 #wvRoadMap .scroll{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 14% 6px;height:clamp(54px,8dvh,70px);box-sizing:border-box;background:url(art/slat0.png) center top/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #140e0c66)}
@@ -4961,11 +4992,17 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
 #pilgrim #wvRoadBook>button:first-child{width:auto;padding-inline:20px;margin:0 auto 12px}
 `
   document.head.append(css)
-  const route=spiritMap.route,regions=spiritMap.milestones
+  let route,regions,dist,endDist,dotList,shown=-1
   // Length in artwork space keeps progress independent of device aspect ratio.
-  const dist=[0]
-  for(let i=1;i<route.length;i++)dist.push(dist[i-1]+Math.hypot((route[i][0]-route[i-1][0])*1.173,(route[i][1]-route[i-1][1])*1.341))
-  const endDist=dist[dist.length-1]
+  function pickRoad(){
+    const n=leg();if(n===shown)return
+    shown=n;route=spiritMaps[n].route;regions=spiritMaps[n].milestones;dist=[0]
+    for(let i=1;i<route.length;i++)dist.push(dist[i-1]+Math.hypot((route[i][0]-route[i-1][0])*1.173,(route[i][1]-route[i-1][1])*1.341))
+    endDist=dist[dist.length-1];dotList=Array.from({length:130},(_,i)=>at(i/129))
+    map.dataset.leg=n;SpiritRoad.use(n)
+    if(live)visitRoad()                             // already open: he has just gone through the gate, or looks back
+  }
+  const visitRoad=()=>SpiritRoad.visit(place(total()),beaten(),typeof stage==='number'?stage:0,Math.max(0,Math.min(EACH,s.won-shown*EACH)))
   function at(f){
     const d=f*endDist
     let i=1
@@ -4976,7 +5013,6 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   let unit=0,W=0,H=0,live=false,raf=0,clock=0,prev=0,timer=0
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const animate=()=>!motion.matches&&document.body.dataset.anim!=='off'
-  const dotList=Array.from({length:130},(_,i)=>at(i/129))
   const tau=Math.PI*2
   function render(t){
     if(!W||!H)return
@@ -5038,23 +5074,24 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   pic.onload=ground;if(pic.complete)ground()
   // How far along the road a number of steps is, 0 to 1.
   function place(n){
-    const k=regions.filter(r=>n>=r.steps).length,a=regions[k-1],b=regions[k],base=a?.fraction||0,low=a?.steps||0
+    const k=regions.filter(r=>n>=r.steps).length,a=regions[k-1],b=regions[k],base=a?.fraction||0,low=a?.steps||shown*ROAD
     return b?base+(b.fraction-base)*Math.max(0,(n-low)/(b.steps-low)):1
   }
   // Every fight he has won on the road, newest first: encounters with a spirit and the guardians of the seals.
   const beaten=()=>[
-    ...s.road.history.filter(e=>e.kind===1||e.kind===4).map(e=>({at:place(e.at),who:e.foe,steps:e.at})),
-    ...stops.slice(0,s.won).map(([n],i)=>({at:regions[i].fraction,who:s.road.sealFoe?.at===i?s.road.sealFoe.who:'',steps:n}))
+    ...s.road.history.filter(e=>(e.kind===1||e.kind===4)&&under(e.at)===!!shown).map(e=>({at:place(e.at),who:e.foe,steps:e.at})),
+    ...stops.slice(shown*EACH,Math.min(s.won,(shown+1)*EACH)).map(([n],i)=>({at:regions[i].fraction,who:s.road.sealFoe?.at===i+shown*EACH?s.road.sealFoe.who:'',steps:n}))
   ].sort((a,b)=>b.steps-a.steps)
   function updateMap(){
     if(!s.road)return
-    const n=total(),k=found(),r=s.road,ready=k>s.won||r.flags.length>0
-    const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||0
+    pickRoad()
+    const n=total(),r=s.road,gate=open2()&&!leg(),ready=gate||found()>s.won||r.flags.length>0,k=regions.filter(p=>n>=p.steps).length
+    const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||shown*ROAD
     const part=next?Math.max(0,Math.min(1,(n-low)/(next.steps-low))):1
     unit=place(n);SpiritRoad.walked(unit)
     const [x,y]=at(unit)
     trav.style.left=x+'%';trav.style.top=y+'%'
-    const name=next?(prevStop?.name||'Flower Fruit Mountain'):'Journey West'
+    const name=next?(prevStop?.name||(shown?'Eastern Sea':'Flower Fruit Mountain')):shown?prevStop.name:'Journey West'
     el('.traveller span').textContent=name
     el('.traveller span').style.top=y>93?'-1px':'7px'
     el('.traveller span').style.marginLeft=x<23?Math.max(0,85-land.clientWidth*x/100)+'px':'0'
@@ -5074,7 +5111,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     }
     badges.hidden=!badges.childElementCount
     enter.disabled=!ready
-    enter.textContent=ready?'Enter Encounter':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
+    enter.textContent=gate?lookBack?'Back to the Underworld':'Follow him through the gate':ready?'Enter Encounter':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
     if(live)render(clock)
   }
   function showBook(){
@@ -5104,6 +5141,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     questsSheet.hidden=true;map.inert=false;syncMap()
     el('.quests')?.focus({preventScroll:true})
   }
+  loreModal.querySelector('#v2RoadLoreSwap').onclick=()=>{lookBack=!lookBack;closeLore()}
   loreModal.querySelector('#v2CloseRoadLoreX').onclick=closeLore
   loreModal.querySelector('#v2CloseRoadLoreBtn').onclick=closeLore
   loreModal.onclick=e=>{if(e.target===loreModal)closeLore()}
@@ -5111,6 +5149,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   el('.loreBtn').onclick=()=>showLore()
   el('.journal').onclick=()=>{active=0;draw();panel.querySelector('details').open=true;showBook()}
   enter.onclick=()=>{
+    if(open2()&&!leg()){                            // the first road is done: on into the Underworld
+      lookBack=false;crossed=true;try{localStorage.setItem(legKey,'1')}catch{}
+      updateMap();layoutMap();return
+    }
     const encounter=s.road.flags[0]
     active=encounter?.id||0
     draw()
@@ -5158,7 +5200,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open],#roadTrial')&&map.getClientRects().length>0
     if(live!==visible){
       live=visible;clearInterval(timer)
-      if(live){if(s.road)SpiritRoad.visit(place(total()),beaten(),typeof stage==='number'?stage:0,s.won);updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
+      if(live){if(s.road){pickRoad();visitRoad()}updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
       windState()
     }
     if(live&&animate()&&!raf){prev=performance.now();raf=requestAnimationFrame(tick)}
