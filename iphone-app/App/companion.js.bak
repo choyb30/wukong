@@ -1,0 +1,58 @@
+;(() => {
+ const bridge=window.webkit?.messageHandlers?.vowCompanion
+ if(!bridge || location.protocol!=='capacitor:' || location.hostname!=='localhost')return
+ function setup(){
+   const home=document.querySelector('#today #habits')
+   if(!home||document.getElementById('mountainFocus'))return
+   const btn=document.createElement('button')
+   btn.id='mountainFocus'
+   btn.type='button'
+   btn.style.cssText="margin:12px auto 4px;padding:10px 18px;min-height:44px;border:0;background:#17372e;color:#ffe7ac;border-radius:24px;font:600 16px 'Loadout Sans',system-ui"
+   home.after(btn)
+   const hero=()=>['awakening','second','third','fourth','monkeyking'][typeof stage==='number'?stage:0]||'awakening'
+   const send=(action,data={})=>bridge.postMessage({action,hero:hero(),...data})
+   let end=0,busy=false
+   function tick(){
+     const left=Math.ceil(end-Date.now()/1000)
+     btn.textContent=left>0?'End focus · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Start focus · 25 min'
+     if(end&&left<=0&&!document.hidden){end=0;timer('status')}
+   }
+   async function timer(action){
+     if(btn.disabled)return
+     btn.disabled=true
+     try{end=await send(action);tick()}catch(e){if(action==='start')alert(e.message||'Check Live Activities permissions')}
+     finally{btn.disabled=false}
+   }
+   btn.onclick=()=>timer(end>Date.now()/1000?'stop':'start')
+   const rows=()=>Array.from(home.querySelectorAll('[data-record]:not(.vowOff)')).flatMap(row=>{
+     const input=row.querySelector('input[type=checkbox]')
+     const title=row.querySelector('.vowName')?.firstChild?.textContent
+     return input&&title?[{id:row.dataset.record,title,done:input.checked,input}]:[]
+   })
+   const ready=()=>!document.hidden&&!document.body.classList.contains('playing')&&typeof day!=='undefined'&&day===db.days[key()]
+   async function sync(){
+     if(busy||!ready())return
+     busy=true
+     try{
+       const date=key(), vows=rows().map(({id,title,done})=>({id,title,done}))
+       const ids=await send('share',{day:date,vows,band:document.querySelector('#v2BandTitle')?.textContent||'',progress:document.querySelector('#v2QiLabel')?.textContent||''})
+       if(!ready()||date!==key()||day.grace)return
+       for(const id of ids){
+         const row=rows().find(r=>r.id===id&&vows.some(v=>v.id===id&&v.title===r.title))
+         if(row&&!row.done&&!row.input.disabled)row.input.click()
+       }
+     }catch(e){console.warn('Widget sync unavailable',e)}
+     finally{busy=false}
+   }
+   let wait
+   const schedule=()=>{clearTimeout(wait);wait=setTimeout(sync,250)}
+   new MutationObserver(schedule).observe(home,{childList:true,subtree:true})
+   home.addEventListener('change',schedule)
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden){timer('status');schedule()}})
+   document.querySelector('#v2Nav [data-tab=home]')?.addEventListener('click',schedule)
+   tick();timer('status');schedule()
+   setInterval(()=>{if(end&&!document.hidden)tick()},1000)
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true})
+ else setup()
+})()
