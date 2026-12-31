@@ -1418,3 +1418,6 @@ Hayden saw a white box flash over the whole scene on a Mac, and tapping Wukong d
 
 ## v204: training grounds, hidden test (2026-12-31)
 Home with small Wukong balancing on posts above the clouds, only with ?training in the address. Code: training-grounds.js, art/training, one line in `resolveClip` (home-ui-v2.js). Hayden approved the picture and the loop, then a hidden test version; real places (gym) are not decided.
+
+## v213: My gym takes an address
+Hayden typed an address while home was still saved as the gym: the box refused it and the training grounds stayed. The box now looks an address up, and every refusal says that the old gym is still saved.
