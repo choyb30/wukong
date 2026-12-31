@@ -1421,3 +1421,8 @@ Home with small Wukong balancing on posts above the clouds, only with ?training 
 
 ## v213: My gym takes an address
 Hayden typed an address while home was still saved as the gym: the box refused it and the training grounds stayed. The box now looks an address up, and every refusal says that the old gym is still saved.
+
+## v214: a new cave and a new Jade Lion (2026-12-31)
+- Hayden: the Jade Lion's room "is still old and is using a very old build". The old 768 x 512 picture, its own small bars, its red box and the box he fought in are gone, with art/stone-hall.webp and art/jade-lion.webp. The room is now lion-hall.js: a painted cave with stove, stream, bridge, throne and daylight behind the falls, the normal walking, camera, HUD, boss bar, dodge flash and quest card.
+- The lion sits as a statue until the hearth is inspected. New painted sheet with a walk, one row for each attack, hurt, stunned and bow.
+- The fight area is an oval (`HALL_ARENA`, `flat` in `leash`) instead of a box of 334 x 166, so he has more room to dodge. Attack numbers were not touched here.

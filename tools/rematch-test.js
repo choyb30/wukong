@@ -17,7 +17,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   db.checkpoint={level:0,world:4,wave,power:1.3,hp:200,px:0,py:0,ground:2,survivors:Array(7).fill(0),collected:[...Array(wave).keys()].map(i=>100+i).concat(99,10,11,12,45,30,20,110,111,112,113,115,extra)}
   Object.assign(db,more);draw();persist();startFight();active=true
  },[wave,more,extra])
- const state=()=>p.evaluate(()=>({hp:run.hp/stats.hp,shaken:db.shaken||0,used:brewsUsed(run),travel:!!run.travel,at:LoadoutSheet.atShrine(),msg:run.hall?run.hall.note:run.message,x:run.hall?run.x:run.px,y:run.hall?run.y:run.py,sub:run.subzone||null,hall:!!run.hall}))
+ const state=()=>p.evaluate(()=>({hp:run.hp/stats.hp,shaken:db.shaken||0,used:brewsUsed(run),travel:!!run.travel,at:LoadoutSheet.atShrine(),msg:run.message,x:run.hall?run.x:run.px,y:run.hall?run.y:run.py,sub:run.subzone||null,hall:!!run.hall}))
  // Lose through the real defeat card.
  const lose=()=>p.evaluate(()=>{active=false;run.hp=0;showDefeatCard(run);const t=[...panel.querySelectorAll('button')].map(b=>b.textContent.trim());const s=panel.querySelector('p').textContent;panel.querySelector('button').click();return {t,s}})
  const rest=s=>p.evaluate(s=>{keys.clear();drag=null;active=true;for(let t=0;t<s;t+=1/60){run.walk=0;step(1/60);run.travel&&(run.walk=0)}},s)

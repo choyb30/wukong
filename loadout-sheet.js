@@ -33,7 +33,7 @@ const LoadoutSheet=(()=>{
  // ----- rules
  const cap=Gear.cap,worn=Gear.worn
  const canUpgrade=()=>!freeMode&&SLOTS.some(k=>cap(k)>worn(k))
- const fighting=()=>!!(run&&!run.travel&&!run.hall)
+ const fighting=()=>!!(run&&!run.travel)
  // Shrines you can see on the map. Forts, villages and lit shrines have their own art.
  const SHRINE_SIZE=88,SHRINE_BY_FIRE=[74,-62]
  const camps=r=>[...(r.land.wild?.safeFire?[{x:r.land.wild.safeFire.x+SHRINE_BY_FIRE[0],y:r.land.wild.safeFire.y+SHRINE_BY_FIRE[1]}]:[]),...(r.land.campShrines||[])]
@@ -58,8 +58,8 @@ const LoadoutSheet=(()=>{
   cut.width=0;return under
  }
  function drawWorld(r,cy,front){
-  if(!r.land||r.hall)return
-  if(!r.subzone)for(const s of camps(r)){
+  if(!r.land)return
+  if(!r.subzone&&!r.hall)for(const s of camps(r)){
    if(front!==undefined&&(s.y>r.py)!==front)continue
    const x=s.x-r.px+200,y=s.y-r.py+cy
    if(x<-260-gameHUD.wing||x>660+gameHUD.wing||y<-80||y>1100)continue
@@ -90,7 +90,7 @@ const LoadoutSheet=(()=>{
  function atShrine(){
   const r=run
   if(!r?.travel||!r.land)return false
-  const at=r.hall?r:{x:r.px,y:r.py}
+  const at={x:r.px,y:r.py}
   if(bossShrines(r).some(s=>Math.hypot(at.x-s.x,at.y-s.y)<=BOSS_REACH))return true
   if(r.hall||r.subzone)return false
   const near=(p,d)=>!!p&&Math.hypot(r.px-p.x,r.py-p.y)<=d

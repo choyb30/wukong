@@ -193,7 +193,7 @@ const SHAKEN_TIME=120             // seconds of play he stays Shaken after a def
 const SHAKEN_ATTACK=.85           // his damage while Shaken; the missing health comes back over the same time
 const REST_TIME=5                  // seconds of standing still at a shrine that fill an empty health bar (Shaken and used brews stay)
 const BOSS_SHRINES={               // shrines beside the bosses that stand in places of their own; he wakes there after losing to them
- hall:[{x:300,y:409,name:'the Cave Shrine'}],
+ hall:[],                          // set in lion-hall.js
  lingtai:[{x:742,y:2196,name:'the School Shrine'}],
  palace:[{x:742,y:3300,name:'the Coral Gate Shrine'},{x:742,y:650,name:'the Pillar Shrine'}]
 }
@@ -639,9 +639,8 @@ function restTick(r,dt){
  r.restHeal=(r.restHeal||0)+stats.hp*dt/REST_TIME
  const n=Math.floor(r.restHeal);r.restHeal-=n;r.hp=Math.min(stats.hp,r.hp+n)
  const full=r.hp>=stats.hp
- const other=r.hall?r.hall.until>r.time&&r.hall.note!==REST_WORDS:r.notice>(r.time||0)&&r.message!==REST_WORDS
+ const other=r.notice>(r.time||0)&&r.message!==REST_WORDS
  if(other&&!full);   // let him finish reading what is there
- else if(r.hall){r.hall.note=full?'Rested. Your health is full.':REST_WORDS;r.hall.until=r.time+(full?3:.3)}
  else{r.message=full?'Rested · Health full'+(shaken()?' · Still Shaken':''):REST_WORDS;r.notice=(r.time||0)+(full?3:.3)}
  if(full){r.restHeal=0;saveQuest(r)}
 }
@@ -1873,7 +1872,7 @@ function reinforcement(r,foe,hp){
 function engageRoam(r,p){
  const site=r.land.nodes[r.wave].region
  const ax=p.arenaX??p.cx??r.px,ay=p.arenaY??p.cy??r.py,ar=Math.max(ARENA_MIN_R,p.arenaR||ARENA_LOCK_R)
- r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,square:!!p.square,pack:p}
+ r.roam={x:ax,y:ay,r:ar,wide:!!p.wide,square:!!p.square,flat:r.hall&&HALL_ARENA.flat,pack:p}
  for(const [j,f] of p.foes.entries()){
   Object.assign(f,{homeX:f.x,homeY:f.y,plan:null,returning:false});leash(f,r.roam,ar*.88)
   if(f.roamer&&onFirstMap())f.t=PATROL_FIRST+j*.3
@@ -1948,6 +1947,7 @@ function engage(r,n,follow){
 }
 function leash(body,center,radius){
  if(center.square){body.x=Math.max(center.x-radius,Math.min(center.x+radius,body.x));body.y=Math.max(center.y-radius,Math.min(center.y+radius,body.y));return}   // the yards of the snow camp
+ if(center.flat){const x=body.x-center.x,y=(body.y-center.y)/center.flat,d=Math.hypot(x,y);if(d>radius){body.x=center.x+x*radius/d;body.y=center.y+y*radius/d*center.flat}return}   // a round floor seen at a slant (lion-hall.js)
  const distance=dist(body,center)
  if(distance<=radius)return
  body.x=center.x+(body.x-center.x)*radius/distance
@@ -5252,201 +5252,7 @@ function startCrossingAmbush(r){
  r.travel.auto=false;r.travel.path=null
  engageRoam(r,{cx:p.x,cy:p.y,name:'Bridgehead ambush',bridgeAmbush:true,foes})
 }
-// Quest 4 uses its own 768 × 512 local space. Keep px/py in world coordinates
-// throughout, including the duel. A stored story resumes at the cave door.
-const hallStops=[
- {id:117,x:384,y:337,name:'Stone bridge',action:'Inspect bridge'},
- {id:118,x:242,y:209,name:'Dry hearth',action:'Inspect hearth'},
- {id:114,x:384,y:125,name:'Stone throne',action:'Claim the throne'},
- {x:384,y:442,name:'Water curtain',action:'Leave cave'}
-]
-function enterHall(r){
- if(!r.land.route||r.wave!==3||!has(30)||!has(45)||!has(103)||!inReach(r,r.land.wild.secrets[0],63))return false
- r.hall={note:'A dry stone bridge leads into the mountain.',until:r.time+2.3}
- r.travel={};r.x=384;r.y=419;r.action='';r.walk=0;r.nearNpc=null
- r.px=r.land.wild.falls.x;r.py=r.land.wild.falls.y-40
- drag=null;keys.clear();saveQuest(r);deck();return true
-}
-function leaveHall(r,won=false){
- const f=r.land.wild.falls
- r.hall=null;r.x=r.px=f.x;r.y=r.py=f.y+54;r.travel={};r.action='';r.walk=0
- r.notice=0;r.lastStepX=r.lastStepY=null;keys.clear();drag=null
- if(!won){saveQuest(r);deck();return}
- if(!has(114))r.collected.push(114)
- const healed=Math.min(20,Math.max(0,stats.hp-r.hp))
- r.hp+=healed;completeStory(r)
- active=false;deck();paint()
- panel.innerHTML='<small>WATER CURTAIN CAVE · COMPLETE</small><h2>Handsome Monkey King</h2><p>The Jade Lion bows. Your troop has its home behind the falls again, and the stone throne is yours.</p>'+Abilities.card(14)+'<p>Cave sanctuary · '+(healed?'+'+healed+' HP':'Full health')+'</p><button class="gold" onclick="startFight()">Continue journey</button>'
-}
-function hallGoal(){
- return hallStops[!has(117)?0:!has(119)?1:2]
-}
-function hallNearby(r){
- const goal=hallGoal()
- if(dist(r,goal)<45)return goal
- if(dist(r,hallStops[3])<17&&(!r.hall.auto))return hallStops[3]
-}
-function hallLabel(r){
- const spot=hallNearby(r)
- const label=spot?spot.action:GuidingWind.LABEL
- if($('attack').textContent!==label)$('attack').textContent=label
-}
-function hallAction(r){
- const spot=hallNearby(r)
- if(!spot){GuidingWind.blow(r);return}
- r.hall.auto=false
- if(!spot.id)return leaveHall(r)
- if(spot.id===114){if(has(119))leaveHall(r,true);return}
- if(spot.id===117){
-  markStory(r,117)
-  r.hall.note='Dry stone above a stream. A fire still burns to the west.'
-  r.hall.until=r.time+3
- }else{
-  markStory(r,118)
-  wakeLion(r)
- }
- if(r.travel)hallLabel(r)
-}
-function wakeLion(r){
- const hp=180+Math.min(175,stats.n*7)
- const lion={jade:true,region:0,slot:1,boss:true,featured:false,cycle:0,role:'charge',seed:0,x:463,y:177,t:1.3,max:hp,hp,release:0}
- const x=r.x,y=r.y
- engageRoam(r,{name:'Jade Lion',foes:[lion]})
- r.x=x;r.y=y;r.roam.x=384;r.roam.y=210;r.hall.auto=false
- r.hall.note='A bell rings. Dodge the charge!';r.hall.until=r.time+2.5
- drag=null;keys.clear();deck()
-}
-function settleLion(r,won){
- r.wave--;r.roam=null;r.travel={}
- Object.assign(r,{stone:0,animal:null,haste:0,bubble:0,punch:null,walk:0,swing:0,flare:null,pop:null,
-  bursts:[],bound:0,hurt:0,hazards:[],foes:[],chase:false,cloudTarget:null,sweep:false,pending:false})
- r.buff.fill(0);drag=null;keys.clear()
- if(won){
-  r.hall.bow={x:468,y:175,time:r.time,jade:true}
-  markStory(r,119)
-  r.hall.note='The Jade Lion bows. The stone throne awaits.'
- }else{
-  r.x=384;r.y=414;r.hp=Math.max(r.hp,Math.ceil(stats.hp*.65))
-  r.hall.note='The lion threw you out. Return to the hearth to retry.'
- }
- r.hall.until=r.time+3.2;saveQuest(r);deck()
-}
-function hallWalkable(x,y){
- // Coordinates are at the hero's centre, with feet about 22 units below.
- if(y<103||y>464)return false
- if(y>293&&y<376)return Math.abs(x-384)<29
- if(y>=376)return Math.abs(x-384)<Math.max(45,244-(y-376)*2.35)
- if(y<134)return x>274&&x<490
- if(y<232)return x>216&&x<562
- return x>118&&x<638
-}
-// The next spot to walk to inside the hall: over the bridge first, then to the goal.
-function hallAim(r,goal){
- if(r.y>293)return {x:384,y:r.y>376&&Math.abs(r.x-384)>15?r.y:274}
- return r.y>232&&(r.x<222||r.x>555)?{x:384,y:r.y}:goal
-}
-function hallWalk(r,dt,x,y){
- r.time+=dt;r.fxTime+=dt
- const h=r.hall,goal=hallGoal()
- if(drag||keys.size)h.auto=false
- if(h.auto){
-  if(dist(r,goal)<37)h.auto=false
-  else{const next=hallAim(r,goal);x=next.x-r.x;y=next.y-r.y}
- }
- const d=Math.hypot(x,y)
- if(d>(drag?5:0)){
-  const ds=dt*174*Math.min(1,d/(drag?26:1))/d,nx=r.x+x*ds,ny=r.y+y*ds
-  if(hallWalkable(nx,r.y))r.x=nx
-  if(hallWalkable(r.x,ny))r.y=ny
-  if(Math.abs(x)>.05)r.face=Math.sign(x)
-  r.heading=Math.atan2(y,x)
-  r.walk+=dt*13
- }else r.walk=0
- if(dist(r,goal)<37)h.auto=false
- hallLabel(r)
-}
-function confineDuel(body){
- body.x=Math.min(556,Math.max(222,body.x))
- body.y=Math.min(292,Math.max(126,body.y))
-}
-function drawJadeLion(f,r,bow=0){
- c.save();c.translate(f.x,f.y);c.rotate(.1*bow)
- const painted=MobAnim.draw(c,f,r,48);c.restore()
- if(painted)return
- const t=r.fxTime||0,art=mountainArt.lion
- const crouch=f.plan?1-f.plan.left/f.plan.duration:0
- const leap=f.dash?Math.sin(Math.PI*Math.min(1,f.dash.t/.32)):0
- const stride=f.walk?Math.sin(t*13)*1.8:0
- c.save();c.translate(f.x,f.y+19)
- c.fillStyle='#171b25a6';c.beginPath();c.ellipse(0,0,51,11,0,0,7);c.fill()
- c.scale(f.x<r.x?-1:1,1)
- const lift=leap*14+stride,hh=108-10*crouch-22*bow+2*Math.sin(3*t)
- c.translate(0,-lift);c.rotate(-.13*bow+.05*leap)
- if(art.naturalWidth)c.drawImage(art,-54,-hh,108,hh)
- else circle(0,-30,35,'#426b62')
- const pulse=c.createRadialGradient(-11,-hh*.59,1,-11,-hh*.59,28)
- pulse.addColorStop(0,f.flash>0?'#fffada':crouch?'#ffc437cb':'#83ffde80');pulse.addColorStop(1,'#65ffee00')
- c.globalCompositeOperation='lighter';c.fillStyle=pulse;c.fillRect(-45,-hh*.59-30,65,60)
- c.restore()
-}
-function hallView(r){
- const h=r.hall,t=r.fxTime||0,fight=!!r.roam,foe=r.foes[0]
- const viewHeight=Math.min(466,gameHUD.height-50),zoom=viewHeight/512
- const cam=Math.min(768-200/zoom,Math.max(200/zoom,384+(r.x-384)*.79))
- c.save();c.fillStyle='#102326';c.fillRect(0,0,400,gameHUD.height)
- c.translate(200-zoom*cam,44);c.scale(zoom,zoom)
- if(mountainArt.hall.naturalWidth)c.drawImage(mountainArt.hall,0,0,768,512)
- for(const [x,y,rad] of [[116,205,85],[262,68,46],[512,68,46],[384,48,50]]){
-  const glow=c.createRadialGradient(x,y,0,x,y,rad)
-  glow.addColorStop(0,'#ffb934');glow.addColorStop(1,'#ff9b2600')
-  c.globalAlpha=.29+.08*Math.sin(t*6+x)+.06*Math.sin(t*11);c.fillStyle=glow;c.fillRect(x-rad,y-rad,rad*2,rad*2)
- }
- for(let i=0;i<65;i++){
-  const s=(i*.621+t*.22)%1,x=35+(i*91)%701
-  c.globalAlpha=Math.sin(s*Math.PI)*.72
-  if(x<340||x>429){c.fillStyle='#d9ffff';c.fillRect(x+s*11,349+(i*13)%21,4+i%7,1)}
-  circle(138+(i*117)%510+Math.sin(t+i)*8,289-195*s,1.15,'#fff3ab')
- }
- c.globalAlpha=1
- if(fight){
-  c.fillStyle='#09172938';c.fillRect(0,0,768,512)
-  warnings(r)
-  if(foe)HairClones.row(c,r,f=>drawJadeLion(f,r))
-  showArts(r)
-  HairClones.over(c,r)
-  if(r.pop?.life>0)mapLabel(r.pop.x,r.pop.y-92,'−'+r.pop.value)
- }else{
-  if(has(119)){
-   const lion=h.bow||(h.bow={x:468,y:175,time:-1,jade:true})
-   drawJadeLion(lion,r,Math.min(1,(r.time-(lion.time??-1))/.65))
-  }
-  const g=hallGoal()
-  mapLabel(g.x,g.y-41+Math.sin(t*3)*3,'◆ '+g.name)
-  if(r.y>356)mapLabel(384,493,'↓ Exit')
-  for(const s of bossShrines(r))LoadoutSheet.drawShrine(s.x,s.y,.8)
-  heroSprite(r)
-  GuidingWind.draw(c,r,0,0,0,768,0,512)
- }
- c.restore()
- c.save();c.fillStyle='#101f22';c.fillRect(0,0,400,44)
- c.font='bold 14px system-ui';c.fillStyle='#fff4cf'
- c.fillText(fight?'Jade Lion':'Water Curtain Cave',12,19)
- c.fillStyle='#b5f1da';c.fillText('♥ '+r.hp+' / '+stats.hp,250,19)
- c.fillStyle='#435050';c.fillRect(12,27,215,6);c.fillRect(250,27,102,6)
- c.fillStyle='#5cd2ad';c.fillRect(250,27,102*r.hp/stats.hp,6)
- c.fillStyle=fight?'#f89158':'#f9d477'
- c.fillRect(12,27,215*(fight?(foe?Math.max(0,foe.hp/foe.max):0):[117,118,119,114].filter(has).length/4),6)
- if(r.hurt>0){c.strokeStyle='#ff674b';c.lineWidth=5;c.strokeRect(2,45,396,viewHeight-4)}
- const message=h.until>r.time?h.note:fight?(foe?.plan?.label||'Dodge his claws, then attack.'):
-  has(119)?'Climb the steps and claim your throne.':has(117)?'Find the hearth west of the throne.':'Cross the bridge and inspect the stonework.'
- c.font='bold 12px system-ui';c.textAlign='center'
- const pos=fight?64:Math.min(44+viewHeight+18,gameHUD.height-69)
- c.fillStyle='#112828ee';c.fillRect(0,pos-15,400,30)
- c.fillStyle='#ffe9b9';c.fillText(message,200,pos+4,377)
- if(drag){circle(drag.a,drag.b,32,'#ffffff55',true);circle(drag.x,drag.y,13,'#ffffff77')}
- c.restore()
-}
-
+// Quest 4, the Jade Lion's cave: lion-hall.js.
 function gateChoice(j){
  const r=run
  if(!r?.gateOpen)return
@@ -6089,7 +5895,6 @@ function cliffSolid(x,y,open){
 // water below the foreground bank and the three interactive lanterns.
 const mountainArt=(()=>{
  let ridge=asset('art/ridge.webp'),shore=asset('art/shore.webp'),water=asset('art/water.webp')
- let hall=asset('art/stone-hall.webp'),lion=asset('art/jade-lion.webp')
  const sw=1240/1440,sh=640/700,TAU=Math.PI*2
  let c,seed=23,world,poolSource,ready=false
 const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -6430,8 +6235,8 @@ function animate(g,r,fx,fy,h,width=400){
  c.save();local();accents(t,a,r);c.restore()
  c.restore()
 }
-return {ground,animate,hall,lion,dispose(){
- ridge=shore=water=hall=lion=poolSource=world=banks=null
+return {ground,animate,dispose(){
+ ridge=shore=water=poolSource=world=banks=null
  spillBeds.clear()
  for(const key in art)delete art[key]
 }}
@@ -6637,6 +6442,7 @@ function ridgeView(r){
 }
 function walkView(r){
  if(r.den)return WolfCave.view(r)
+ if(r.hall)return LionHall.view(r)
  if(window.JadeSeal?.atBank(r))return JadeSeal.paintBank(r)
  const m=r.land,n=goal(r),h=gameHUD.height,cy=gameHUD.center(),q=mission(r)
  signCount=0;collectSigns=!!m.wild&&!r.subzone
@@ -6844,9 +6650,9 @@ function walkView(r){
 function travelHUD(r,m,n,h,cy,q){
  if(r.mini){if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}return}
  if(!r.travel.full)GuidingWind.draw(c,r,200-r.px,cy-r.py,-gameHUD.wing,400+gameHUD.wing,0,h)
- if(!r.travel.full&&!r.subzone&&m.wild)MapMatch.names(r,cy)
+ if(!r.travel.full&&!r.subzone&&m.wild&&!r.hall)MapMatch.names(r,cy)
  if(r.subzone&&r.travel.full)return zoneMap(r).atlasView(r,q,h)
- if(!r.travel.full)drawGiver(r,cy)
+ if(!r.travel.full&&!r.hall)drawGiver(r,cy)
  if(!gameHUD.live&&r.localGoal&&!r.travel.full)mapLabel(200,67,'✦ '+r.localGoal.name,'#a8ffe3')
  else if(q){
   objectiveView(r,q,cy)
@@ -6856,7 +6662,7 @@ function travelHUD(r,m,n,h,cy,q){
  // No arrow to the quest: the Guiding wind shows the way when asked (Hayden, 2026-12-23).
  if(gameHUD.live)gameHUD.note(r,q,len);else{ c.fillStyle='#11261ff2';c.fillRect(0,0,400,46);c.fillStyle='#ffdc92';c.font='bold 14px system-ui';c.fillText('♥ '+r.hp+' / '+stats.hp,12,27);c.fillStyle='white';c.fillText(r.localGoal?'Local · '+southCamp.count()+'/3':'Quest '+(q?.type==='palace'||r.uq?q.number.trim():(r.wave+1)+' / 10'),234,27);c.fillStyle='#ffdb6c';c.fillText('◆ '+Math.round(len/unitsPerMetre)+' m',126,27)}
  if(!gameHUD.live&&!r.travel.full&&!drag&&!keys.size&&!r.travel.auto&&!r.trial)storyNote(r,h)
- if(!r.travel.full&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
+ if(!r.travel.full&&!r.hall&&nearPeak(r))mapLabel(51,gameHUD.live?cy-112:68,'View peak','#fff3d3')
  if(r.pin)trailCompass(r,cy)
  if(r.zoneUntil>r.time&&!(r.notice>r.time))placeLabel(200,gameHUD.live?cy-110:94,r.zoneBanner,'#d6f5ff')
  if(active&&r.notice>r.time&&!(r.subzone&&r.trial)){   // never over the pause screen or a card
@@ -7285,7 +7091,7 @@ function captainMark(top){
  c.fillStyle='#ffd873';c.beginPath();c.arc(-1,-8,2.6,0,7);c.fill();c.restore()
 }
 function foeInfo(f,size){
- const big=f.boss&&run&&!run.travel&&!run.hall   // a boss has the long bar at the top of the screen (bossBar in game-hud.js)
+ const big=f.boss&&run&&!run.travel   // a boss has the long bar at the top of the screen (bossBar in game-hud.js)
  const plan=f.plan||HavocBoss.tell(f),wind=!!plan
  const top=MobAnim.top(f,size)??-size*.61-6-(f.dash?.type==="leap"?size*.55*Math.sin(f.dash.t/.32*Math.PI):0)
  if(f.captain&&!f.plan&&!f.returning)captainMark(top)
@@ -7635,7 +7441,7 @@ function deck(){
  $('sandbox').querySelector('small').textContent=run?.challenge?'CHALLENGE · LIMITED HP · NO XP':'∞ UNLIMITED · NO XP'
  const travel=!!run?.travel
  satchel.sync()
- $('mapBtn').hidden=!active||!travel
+ $('mapBtn').hidden=!active||!travel||!!run?.hall   // out of the cave he walks through the water
  $('mapBtn').textContent=run?.hall?'Leave cave':run?.travel?.full?'Close':'Map'
  $('hint').textContent=travel?'Drag to walk. Walk into a camp to fight. Peaches restore 25 HP.':'Tap for Basic Combo · Hold to Charge Heavy · Tap & Drag to Dodge · Pause to Retreat.'
  $('hud').classList.toggle('young',formStage<2&&!travel)
@@ -8228,7 +8034,7 @@ const HabitQi=(()=>{
    r.inv=Math.max(r.inv||0,.32)
   }else if(keyName==='pillar'){
    const px=clampX(r.x+Math.cos(a)*66),py=clampY(r.y+Math.sin(a)*54)
-   const arena=!r.hall?getCampArena(r):null
+   const arena=getCampArena(r)
    const pObj={x:px,y:py,t:0,life:Abilities.value(16),r:32,shatter:0}
    if(arena)leash(pObj,arena,arena.r*ARENA_CLAMP_RATIO*.92)
    r.qiCast={kind:'pillar',t:0,dur:spec.dur,a}
@@ -8316,7 +8122,7 @@ const HabitQi=(()=>{
    }else if(c0.kind==='decoy'&&c0.t<.30){
     r.x=clampX(r.x+c0.dx*dt*310);r.y=clampY(r.y+c0.dy*dt*310)
    }
-   const arena=!r.hall?getCampArena(r):null
+   const arena=getCampArena(r)
    if(arena)leash(r,arena,arena.r*ARENA_CLAMP_RATIO)
    if(c0.t>=c0.dur)r.qiCast=null
   }
@@ -8590,10 +8396,9 @@ function brewNote(r){
 // They follow the same rule as the rest of the map: half health and Shaken, at a shrine close by.
 const bossShrine=r=>bossShrines(r).reduce((a,b)=>dist(b,r)<dist(a,r)?b:a)
 function wakeByBoss(r,s){
- Object.assign(r,{x:s.x,y:s.y+30,notice:(r.time||0)+5});if(!r.hall){r.px=r.x;r.py=r.y}
+ Object.assign(r,{x:s.x,y:s.y+30,notice:(r.time||0)+5});r.px=r.x;r.py=r.y
  if(onFirstMap()){r.hp=Math.ceil(stats.hp*WAKE_HEALTH);db.shaken=SHAKEN_TIME;r.message=WAKE_WORDS}
  else{r.hp=stats.hp;r.message='Rested · Go back in when you are ready'}
- if(r.hall){r.hall.note=onFirstMap()?'Shaken. Stand still at the shrine to heal.':'The lion threw you out. Go back to the hearth.';r.hall.until=r.time+5}
  saveQuest(r)
 }
 const bossPlace=r=>!!r.hall||r.subzone==='lingtai'||r.subzone==='palace'
@@ -8712,7 +8517,7 @@ function step(dt){
    r.dying.t+=dt
    if(r.dying.t<.42){
     r.x=clampX(r.x+r.dying.dx*dt*44);r.y=clampY(r.y+r.dying.dy*dt*44)
-    const da=!r.hall?getCampArena(r):null;if(da)leash(r,da,da.r*ARENA_CLAMP_RATIO)
+    const da=getCampArena(r);if(da)leash(r,da,da.r*ARENA_CLAMP_RATIO)
    }
    if(r.dying.t>=r.dying.dur){
     r.dying.cardShown=true
@@ -8732,7 +8537,7 @@ function step(dt){
   r.hitAnim.t+=dt
   if(r.hitAnim.t>.08&&r.hitAnim.t<.30){
    r.x=clampX(r.x+r.hitAnim.dx*dt*65);r.y=clampY(r.y+r.hitAnim.dy*dt*65)
-   const ha=!r.hall?getCampArena(r):null;if(ha)leash(r,ha,ha.r*ARENA_CLAMP_RATIO)
+   const ha=getCampArena(r);if(ha)leash(r,ha,ha.r*ARENA_CLAMP_RATIO)
   }
   if(r.hitAnim.t>=r.hitAnim.dur)r.hitAnim=null
  }
@@ -8789,7 +8594,7 @@ function step(dt){
   move=false
  }
  if(move&&!r.stone){r.x=clampX(r.x+x/m*dt*speed);r.y=clampY(r.y+y/m*dt*speed)}
- const arena=!r.hall?getCampArena(r):null
+ const arena=getCampArena(r)
  const clampR=arena?arena.r*(r.roam?.pack?.room||ARENA_CLAMP_RATIO):ARENA_LOCK_R
  if(r.hall)confineDuel(r)
  else if(r.land.wild){
@@ -8882,7 +8687,7 @@ function step(dt){
   const act=hurt=>foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,hurt):monsterTick(f,r,dt,hurt)),copy=HairClones.target(f,r)
   if(copy)HairClones.decoy(f,r,copy,act);else act(hurt)
  }
- if(r.hall){confineDuel(f);confineDuel(r)}else if(arena)leash(f,arena,clampR)
+ if(arena)leash(f,arena,clampR);if(r.hall)confineDuel(r)
  stride(f,f.x-ox,f.y-oy,dt)
  }
  const beaten=r.foes.find(f=>f.hp<=0&&(f.hv||f.gv))
@@ -8934,13 +8739,13 @@ function scenery(){
 courts.onload=()=>paint()
 // Logical Camp Arena Anchor (aligned directly to each camp's dirt clearing!)
 function getCampArena(r){
- if(!r||r.hall)return null
+ if(!r)return null
  if(r.gorgeBattle?.site){
   const o=r.gorgeBattle.site
   return {x:o.x,y:o.y+(o.i===8?40:0),r:Math.max(ARENA_MIN_R,o.i===8?356:(o.r||295)),wide:o.i===8}
  }
  if(r.roam){
-  return {x:r.roam.x,y:r.roam.y,r:Math.max(ARENA_MIN_R,r.roam.r||ARENA_LOCK_R),wide:!!r.roam.wide,square:!!r.roam.square}
+  return {x:r.roam.x,y:r.roam.y,r:Math.max(ARENA_MIN_R,r.roam.r||ARENA_LOCK_R),wide:!!r.roam.wide,square:!!r.roam.square,flat:r.hall&&HALL_ARENA.flat}
  }
  if(r.fighter){
   const o=goal(r)
@@ -9151,7 +8956,7 @@ const ArenaMist=(()=>{
 
  function targetCam(r){
   const h=gameHUD.height,w=gameHUD.width,baseCy=gameHUD.center()
-  const arena=!r.travel&&!r.hall?getCampArena(r):null
+  const arena=!r.travel&&getCampArena(r)
   if(!arena){
    return {x:r.px,y:r.py,zoom:1,cy:baseCy,active:false}
   }
@@ -9249,7 +9054,7 @@ const ArenaMist=(()=>{
    if(t>=1)veilRings.splice(i,1)
   }
   // Keep arenaFX synced if combat started without explicit enter
-  if(!r.travel&&!r.hall){
+  if(!r.travel){
    const arena=getCampArena(r)
    if(arena&&(!r.arenaFX||r.arenaFX.state==='out'))enter(r)
    else if(arena&&r.arenaFX){r.arenaFX.x=arena.x;r.arenaFX.y=arena.y;r.arenaFX.r=arena.r;r.arenaFX.wide=arena.wide}
@@ -9552,7 +9357,6 @@ function releaseMountain(){
 function paint(){
  let r=run;MobAnim.tick(r);gameHUD.frame(r);if(BirdMap.frame(r))return;c.clearRect(-gameHUD.wing,0,gameHUD.width,gameHUD.height)
  if(r?.vista){ridgeView(r);return}
- if(r?.hall){$('player').style.display='none';hallView(r);return}
  if(r?.travel){
   $('player').style.display='none'
   const camOn=ArenaMist.applyCam(c,r)
