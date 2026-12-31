@@ -24,6 +24,14 @@ window.MyGym=(()=>{
   if(!m)return null
   const lat=+m[1],lon=+m[2];return Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null
  }
+ // A typed address or the gym's name: Apple finds it in the app, OpenStreetMap on the website. Only what was typed is sent, never where he is.
+ async function find(q){
+  if(app&&bridge){const l=await bridge.postMessage({action:'search',query:q});return (Array.isArray(l)?l:[]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(p=>({...p,name:q+' ('+p.name+')'}))}
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),12000)
+  try{const a=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=4&q='+encodeURIComponent(q),{signal:stop.signal,credentials:'omit'});if(!a.ok)throw {}
+   return (await a.json()).map(p=>({name:String(p.display_name||q),lat:+p.lat,lon:+p.lon})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon))}
+  finally{clearTimeout(t)}
+ }
  async function locate(){
   if(app&&bridge){
    const p=await bridge.postMessage({action:'locate',exact:true})
@@ -47,7 +55,7 @@ window.MyGym=(()=>{
    if(here){gym.seen=Date.now();keep()}else if(gym.seen){delete gym.seen;keep()}
    say(here?'You are at your gym. The training grounds are open.':p.off>EXACT&&m-p.off<=GONE?'Your location is not exact enough. Switch on Precise Location.':'Gym saved. You are about '+words(m)+' away.')
    if(await scene()===false&&here)looked=0          // its pictures did not load: next time again
-  }catch(e){if(g===gym)say('Gym saved. '+why(e))}
+  }catch(e){if(g===gym){say('Gym saved. '+why(e));if(!here)scene()}}
   finally{busy=false;paint();if(again){again=false;look()}}
  }
  // THE BUTTON under Wukong: Start training, then the time and Finish. Both taps must be made at the gym.
@@ -96,24 +104,37 @@ window.MyGym=(()=>{
 #gymCard form{display:flex;gap:8px;margin:10px 0}
 #gymCard input{flex:1;min-width:0;font:inherit;font-size:16px;color:inherit;background:rgba(255,255,255,.45);border:1px solid rgba(43,29,20,.35);border-radius:8px;padding:9px 11px}
 #gymCard form button{flex:none;width:92px!important;margin:0!important}
-#gymSays{min-height:1.4em}`
+#gymSays{min-height:1.4em}
+#gymPlaces{display:grid;gap:6px}
+#gymPlaces button{width:100%;margin:0;padding:10px 12px;text-align:left;font:500 15px/1.3 'Loadout Sans',system-ui,sans-serif;color:#33200f;background:rgba(255,255,255,.45);border:1px solid rgba(43,29,20,.35);border-radius:8px}`
   document.head.append(css)
   const box=document.createElement('section');box.className='v2-set-card';box.id='gymCard'
-  box.innerHTML=`<div class="v2-set-head"><h3>My gym</h3><p>Home turns into the training grounds while you are there. Saved on this device only.</p></div>
-<form><input required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste from Google Maps" aria-label="Location of your gym"><button class="v2-pill-btn">Save</button></form>
+  box.innerHTML=`<div class="v2-set-head"><h3>My gym</h3><p>Home turns into the training grounds while you are there. The place is saved on this device only.${app?'':' Addresses are looked up on OpenStreetMap.'}</p></div>
+<form><input required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${app?'Street address and suburb':'Gym name or address'}" aria-label="Name, address or location of your gym"><button class="v2-pill-btn">Find</button></form>
+<div id="gymPlaces"></div>
 <div class="v2-set-btns"><button type="button" class="v2-pill-btn" id="gymHere">This is my gym</button><button type="button" class="v2-pill-btn" id="gymForget">Forget my gym</button></div>
 <p class="v2-set-note" id="gymSays" aria-live="polite"></p>`
   before.before(box);msg=box.querySelector('#gymSays')
   buttons=()=>{box.querySelector('#gymForget').hidden=!gym};buttons();say(gym?'Gym saved.':'No gym saved.')
-  box.querySelector('form').onsubmit=e=>{
-   e.preventDefault();const i=e.target.elements[0],p=read(i.value)
-   if(p){i.value='';i.blur();save(p)}
-   else say(/goo\.gl|maps\.apple\/p/.test(i.value)?'Short links hide the place. In Google Maps, right-click your gym and copy the two numbers.':'That is not a location. It should look like -12.3456, 123.4567')
+  const places=box.querySelector('#gymPlaces'),old=()=>gym?' Your old gym is still saved.':''
+  let asked=0
+  box.querySelector('form').onsubmit=async e=>{
+   e.preventDefault();const i=e.target.elements[0],q=i.value.trim(),p=read(q),n=++asked;places.replaceChildren()
+   const pick=p=>{asked++;places.replaceChildren();i.value='';i.blur();save(p)}
+   if(p)return pick(p)
+   if(/^https?:|goo\.gl/i.test(q))return say('That link hides the place. Type the address instead.'+old())
+   say('Looking for it\u2026')
+   try{
+    const list=await find(q);if(n!==asked)return
+    if(!list.length)return say('Nothing found. Add the street and the suburb.'+old())
+    say('Tap your gym to save it.'+old())
+    for(const f of list.slice(0,4)){const b=document.createElement('button');b.type='button';b.textContent=f.name;b.onclick=()=>pick(f);places.append(b)}
+   }catch{if(n===asked)say('Could not look it up. Check your connection.'+old())}
   }
   box.querySelector('#gymHere').onclick=async()=>{
-   say('Finding you\u2026');try{const p=await locate();if(p.off>EXACT)return say('Your location is not exact enough. Switch on Precise Location, or paste the place.');save(p)}catch(e){say(why(e))}
+   asked++;places.replaceChildren();say('Finding you\u2026');try{const p=await locate();if(p.off>EXACT)return say('Your location is not exact enough. Switch on Precise Location, or paste the place.');save(p)}catch(e){say(why(e))}
   }
-  box.querySelector('#gymForget').onclick=forget
+  box.querySelector('#gymForget').onclick=()=>{asked++;places.replaceChildren();forget()}
  }
  if(app||gym||/[?&]gym\b/.test(location.search))card()
  const today=document.getElementById('today'),home=()=>!document.hidden&&today&&!today.hidden&&!document.body.classList.contains('playing')

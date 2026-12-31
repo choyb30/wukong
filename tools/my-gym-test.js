@@ -12,7 +12,14 @@ const {chromium}=require('playwright'),assert=require('assert'),SHOTS=process.en
  const p=await open('&gym'),first=await state(p);assert(!first.on&&first.film&&!p.art.length)
  assert.deepEqual(await p.evaluate(()=>['10.12345, 20.54321','(-10.12345, 20.54321)','https://www.google.com/maps/place/X/@1.111,2.222,17z/data=!3d10.12345!4d20.54321','https://maps.apple.com/?ll=10.12345,20.54321','hello','99.12345, 20.5','12, 13'].map(t=>{const r=MyGym.read(t);return r&&r.lat+' '+r.lon})),['10.12345 20.54321','-10.12345 20.54321','10.12345 20.54321','10.12345 20.54321',null,null,null])
  const type=async t=>{await p.evaluate(t=>{const f=document.querySelector('#gymCard form');f.elements[0].value=t;f.requestSubmit()},t);await p.waitForTimeout(1500);return state(p)}
- assert(/not a location/.test((await type('my gym')).says));assert(/Short links/.test((await type('https://maps.app.goo.gl/abc')).says))
+ // Hayden, 2026-12-31: home was saved as the gym, then an address was typed and refused, and the training grounds stayed.
+ await c.route('**/nominatim.openstreetmap.org/**',r=>r.fulfill({json:/nowhere/.test(r.request().url())?[]:[{display_name:'Made Up Gym, 1 Test Street, Testville',lat:'10.12345',lon:'20.54321'},{display_name:'Made Up Gym, Othertown',lat:'11.5',lon:'20.5'}],headers:{'access-control-allow-origin':'*'}}))
+ const home=off(5000);await type(home.latitude+', '+home.longitude);await p.waitForTimeout(2500);assert((await state(p)).on)
+ assert(/link hides.*still saved/.test((await type('https://maps.app.goo.gl/abc')).says));assert(/Nothing found.*still saved/.test((await type('nowhere')).says))
+ assert(/Tap your gym.*still saved/.test((await type('Made Up Gym')).says));assert.equal(await p.locator('#gymPlaces button').count(),2)
+ if(SHOTS){await p.evaluate(()=>document.querySelector('#wvCog').click());await p.waitForTimeout(1000);await p.evaluate(()=>document.getElementById('gymCard').scrollIntoView({block:'center'}));await p.waitForTimeout(400);await p.screenshot({path:SHOTS+'/address.png'});await p.keyboard.press('Escape')}
+ await p.evaluate(()=>document.querySelector('#gymPlaces button').click());await p.waitForTimeout(3000);const moved=await state(p);assert(!moved.on&&!moved.shown&&/5\.0 km/.test(moved.says),'the old gym stays '+JSON.stringify(moved))
+ await p.evaluate(()=>document.getElementById('gymForget').click());await p.reload();await p.waitForTimeout(3000);await p.evaluate(()=>document.getElementById('firstSteps')?.close())
  const far=await type('10.12345, 20.54321');assert(!far.on&&/5\.0 km/.test(far.says),far.says)
  const shot=async(n,settings)=>{if(!SHOTS)return;if(settings){await p.evaluate(()=>{document.getElementById('v2SettingsBtn')?.click();document.querySelector('[data-open=settings],#wvCog')?.click()});await p.waitForTimeout(1200);await p.evaluate(()=>document.getElementById('gymCard').scrollIntoView({block:'center'}));await p.waitForTimeout(500)}await p.screenshot({path:SHOTS+'/'+n+'.png'})}
  await shot('1-away')
