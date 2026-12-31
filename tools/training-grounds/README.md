@@ -5,3 +5,6 @@ Source: Google Flow film (staff moves, 24 frames a second, frames 1 to 174), cap
 5. key2.py: takes the blue away (key.py). 6. pack.py: the film for the game, colours above, outline below.
 Paths in the scripts point to the work folder of that day. The cut-out frames are in the project files, wukong/training-grounds/layers.
 Another form of Wukong needs its own Flow film from the same picture, then these steps.
+
+## Layers
+`python3 -I layers.py posts-background.png OUT` cuts the painting (project files, wukong/training-grounds) into far, pavilion, posts and rocks. Saved as WebP, quality 82: art/training/posts-far, -pavilion, -near (posts), -rocks.

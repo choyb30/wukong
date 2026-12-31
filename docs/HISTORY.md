@@ -1392,6 +1392,9 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
 
+## v206: training grounds test, no edge when tilted (2026-12-31)
+Tilting far showed the old mountain beside the scene. The scene is now 6% bigger than the page and the old mountain is off there. The painting is now four layers (tools/training-grounds/layers.py): far mountains, pavilion, posts with Wukong, front rocks, each with its own movement. The rabbit sits on a post, the dragon flies a round behind Wukong, both are the ones of the normal Home, moved into the scene. Weather colours half as strong, Wukong hardly coloured.
+
 ## v205: training grounds test, no white flash (2026-12-31)
 Hayden saw a white box flash over the whole scene on a Mac, and tapping Wukong did nothing. The light over the scene was a white layer with `mix-blend-mode:multiply` above a playing film; the browser dropped the blending for moments. Day light and weather are now multiplied into the painting (`background-blend-mode`) and into the film (`tint`). The profile button sits in `#v2Stage`, so only the rest of that stage is hidden.
 

@@ -9,33 +9,73 @@ window.TrainingGrounds=(()=>{
  const ART='art/training/',PICTURE=[1180,3258]      // size of the painting
  const UP=76                                        // how far the painting starts above the title, in screen points
  const HIM=[203.6,533.2,856.4,738.1]                // where his film lies on the painting: left, top, width, height
+ // The painting in layers, far to near: picture, top and height on the painting, how far past its sides, how far it moves when the phone is tilted (sideways, up and down).
+ // Keep far within 11 and rocks within 20, or their edges show.
+ const FAR=['posts-far',0,3258,0,-9,-6],PAVILION=['posts-pavilion',780,420,0,-3,-2],POSTS=['posts-near',1020,490,0,7,4],ROCKS=['posts-rocks',1100,450,59,15,9]
+ // Companions (Hayden, 2026-12-31): the rabbit sits on the second post, the dragon flies about behind Wukong.
+ const RABBIT=[304,1140,128]                        // where his feet are on the painting, his width
+ const DRAGON=300,FLIGHT=46                         // his width, seconds for one round
+ const ROUTE=[[0,850,610,1,1],[8,800,680,1,1],[22,90,600,.86,1],[25,40,650,.84,1],[27,40,665,.84,-1],[36,330,660,.72,-1],[46,800,640,.94,-1],[48,850,650,.96,-1],[50,850,650,.96,1],[60,640,820,1.06,1],[74,30,760,1,1],[77,20,740,.98,1],[79,20,730,.98,-1],[96,840,600,1,-1],[98,850,605,1,-1],[100,850,610,1,1]] // percent of the round, left, top, size, 1 = faces left
  const GROUND='#a9ada0',DEEP='#6f7568',SKY='#e9e4d8' // below the painting, behind the tab bar, above the painting
  const INK='#2b1d14',GLOW='#f5efe2'                 // words under the vows by day and at sunrise
  const SUN='82%'                                    // sun and moon stand to the right, or they cover his face
  const NIGHT=['#4a5f86','#7d98b8','#6d85a4']        // night light over the scene: top, around him, below
  // Weather darkens the pale painting, or white rain and snow could not be seen on it: colour at the top, colour at the vows.
- const WEATHER={Cloudy:['#a9b4bf','#d3d8da'],Rain:['#7c8f9d','#a3b1b8'],Thunderstorm:['#5f6f82','#84939e'],Fog:['#b9c4ca','#d0d7d8'],Snow:['#93a6b8','#b7c4cf']}
+ const WEATHER={Cloudy:['#a9b4bf','#d3d8da'],Rain:['#7c8f9d','#a3b1b8'],Thunderstorm:['#3d4b5e','#6b7a87'],Fog:['#b9c4ca','#d0d7d8'],Snow:['#93a6b8','#b7c4cf']}
+ const WEATHER_SCENE=.5,WEATHER_HIM=.2              // how strongly that colours the painting, and Wukong (Hayden, 2026-12-31: full strength was too much)
  const AFTER_DARK=.55                               // how much of that is left at night and dusk
  const pc=(a,b)=>(a/b*100).toFixed(3)+'%'
  const body=document.body,today=document.getElementById('today'),css=document.createElement('style')
  css.textContent=`
 body.training[data-v2-area]{--v2-area-ground:${GROUND};--v2-area-deep:${DEEP};--v2-edge:${GROUND}}
-#tgScene{--mx:inherit;--my:inherit;position:absolute;inset:-24px;z-index:-2;isolation:isolate;overflow:hidden;pointer-events:none;background:linear-gradient(var(--tg-sky,${SKY}),var(--tg-sky,${SKY})) top/100% 200px no-repeat,var(--tg-ground,${GROUND});transform:translate3d(calc(var(--mx,0)*-9px),calc(var(--my,0)*-6px),0)}
-body[data-anim=off] #tgScene,body[data-motion=off] #tgScene{transform:none}
-#tgPicture{position:absolute;left:0;right:0;top:calc(var(--v2-top-pad,0px) - ${UP-24}px);aspect-ratio:${PICTURE.join('/')};background:url(${ART}posts.webp) 0 0/100% 100%;background-blend-mode:multiply}
-#tgPicture>*{position:absolute;left:${pc(HIM[0],PICTURE[0])};top:${pc(HIM[1],PICTURE[1])};width:${pc(HIM[2],PICTURE[0])}!important;height:${pc(HIM[3],PICTURE[1])}!important}
+#tgScene{--mx:inherit;--my:inherit;position:absolute;inset:-24px;z-index:-2;isolation:isolate;overflow:hidden;pointer-events:none;background:linear-gradient(var(--tg-sky,${SKY}),var(--tg-sky,${SKY})) top/100% 200px no-repeat,var(--tg-ground,${GROUND})}
+#tgScene{scale:1.06;transform-origin:50% 330px} /* bigger than the page, or its edge shows when the phone is tilted */
+body.training #today #v2Hero #v2Stage{overflow:visible;-webkit-mask-image:none;mask-image:none}
+body.training #today #v2Hero #v2Stage #wvPortrait{left:33%;top:-2%;width:36%;height:46%} /* over him, head to foot */
+body.training #today::before{display:none!important}
+#tgPicture{position:absolute;left:0;right:0;top:calc(var(--v2-top-pad,0px) - ${UP-24}px);aspect-ratio:${PICTURE.join('/')}}
+#tgPicture,#tgPicture *{--mx:inherit;--my:inherit}
+#tgPicture>*,#tgNear>*{position:absolute}
+#tgNear{inset:0}
+${[FAR,PAVILION,POSTS,ROCKS].map(([n,y,h,out,dx,dy])=>`.${n}{left:${pc(-out,PICTURE[0])};top:${pc(y,PICTURE[1])};width:${pc(PICTURE[0]+out*2,PICTURE[0])};height:${pc(h,PICTURE[1])};background:url(${ART}${n}.webp) 0 0/100% 100%;background-blend-mode:multiply${n===FAR[0]?'':`;-webkit-mask:url(${ART}${n}.webp) 0 0/100% 100%;mask:url(${ART}${n}.webp) 0 0/100% 100%`}}
+${n===POSTS[0]?'#tgNear':'.'+n}{will-change:transform;transform:translate3d(calc(var(--mx,0)*${dx}px),calc(var(--my,0)*${dy}px),0)}`).join('\n')}
+#tgNear>#v2Companion{left:${pc(RABBIT[0]-RABBIT[2]/2,PICTURE[0])};bottom:${pc(PICTURE[1]-RABBIT[1],PICTURE[1])};width:${pc(RABBIT[2],PICTURE[0])};padding:0;margin:0}
+#tgDragon{left:0;top:0;width:${pc(DRAGON,PICTURE[0])};animation:tgFly ${FLIGHT}s linear infinite}
+#tgDragon>#v2DragonCompanion{position:static;width:100%}
+#tgDragon.wait{animation-play-state:paused}
+@keyframes tgFly{${ROUTE.map(([t,x,y,z,way])=>`${t}%{transform:translate(${(x/DRAGON*100).toFixed(1)}%,${(y/(DRAGON*360/420)*100).toFixed(1)}%) scale(${z*way},${z});animation-timing-function:ease-in-out}`).join('')}}
+body[data-anim=off] #tgDragon{animation:none!important;transform:translate(${(850/DRAGON*100).toFixed(1)}%,${(610/(DRAGON*360/420)*100).toFixed(1)}%)!important}
+body:is([data-anim=off],[data-motion=off]) #tgPicture>:is(.${FAR[0]},.${PAVILION[0]},.${ROCKS[0]}),body:is([data-anim=off],[data-motion=off]) #tgNear{transform:none}
+#tgNear>:is(img,canvas){left:${pc(HIM[0],PICTURE[0])};top:${pc(HIM[1],PICTURE[1])};width:${pc(HIM[2],PICTURE[0])}!important;height:${pc(HIM[3],PICTURE[1])}!important}
 body.training[data-heat] #v2HeatWash,body.training[data-cold] #v2ColdWash{opacity:.4}
 body.training :is(#v2Stage>:not(#wvPortrait),#v2FgCanopy,#v2FgFerns){display:none!important}
-#tgPicture:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:130px;background:linear-gradient(transparent,var(--tg-ground,${GROUND}))}
+.${FAR[0]}:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:130px;background:linear-gradient(transparent,var(--tg-ground,${GROUND}))}
 body.training #today #v2Hero:after,body.training #today #v2Hero>#v2HeatSun{left:${SUN}!important}
 body.training.playing #tgScene{display:none}
 body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=Thunderstorm]) #today :is(#habits .vowLinks button,#habits .vowLinks button *,.v2-focus-note,#mountainFocus~*){color:${INK}!important;text-shadow:0 1px 3px ${GLOW}!important}`
  document.head.append(css);body.classList.add('training')
  const scene=document.createElement('div');scene.id='tgScene';scene.setAttribute('aria-hidden','true')
- scene.innerHTML=`<div id="tgPicture"><img src="${ART}posts-small-still.webp" alt=""><canvas width="760" height="656" hidden></canvas></div>`
+ scene.innerHTML=`<div id="tgPicture"><div class="${FAR[0]}"></div><div class="${PAVILION[0]}"></div><div id="tgDragon"></div><div id="tgNear"><div class="${POSTS[0]}"></div><img src="${ART}posts-small-still.webp" alt=""><canvas width="760" height="656" hidden></canvas></div><div class="${ROCKS[0]}"></div></div>`
  today.append(scene)
  const picture=scene.firstElementChild
  const still=scene.querySelector('img'),canvas=scene.querySelector('canvas')
+ // The companions of the normal Home move in. They lie under the page there, so taps on them are passed on.
+ const pets=[]
+ function join(){
+  for(const [id,put] of [['v2Companion',e=>still.before(e)],['v2DragonCompanion',e=>scene.querySelector('#tgDragon').append(e)]]){const e=document.getElementById(id);if(e&&!pets.includes(e)){put(e);pets.push(e)}}
+ }
+ addEventListener('DOMContentLoaded',join);addEventListener('load',join)
+ // Phones hand a tap beside a button to that button, so the place counts, not only what was hit. On Wukong himself it is always his profile.
+ const inside=(el,e)=>{const r=el.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom}
+ let finger=null;today.addEventListener('pointerdown',e=>{finger=e},true)
+ today.addEventListener('click',c=>{
+  const e={target:c.target,clientX:(finger||c).clientX,clientY:(finger||c).clientY}
+  if(!c.isTrusted||pets.some(p=>p.contains(e.target)))return
+  const hit=e.target.closest('button,a,input,select,textarea,.wvBubble')
+  if(hit&&(hit.id!=='wvPortrait'||inside(hit,e)))return
+  const pet=pets.find(p=>!p.hidden&&inside(p,e))
+  if(pet){c.stopPropagation();c.preventDefault();pet.click()}
+ },true)
  const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto'
  const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'low-power'})
  let ready=false,asked=0,light=null,last=''
@@ -51,12 +91,12 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
   const of=k=>s.getPropertyValue(k).trim(),d=body.dataset,dark=d.light==='night'||d.light==='dusk',off=-picture.offsetTop // off: from the page to the painting
   const day=d.light==='night'?[[NIGHT[0],0],[NIGHT[1],310+pad],[NIGHT[2],520+pad]]:[[of('--v2-sky-top'),0],[of('--v2-sky-mid'),310+pad],[of('--v2-tone'),460+pad]]
   const sky=WEATHER[d.weather]||['#fff','#fff']
-  const one=day.map(([c,y])=>[rgb(c),y+off]),two=sky.map((c,i)=>[dark?mix([1,1,1],rgb(c),AFTER_DARK):rgb(c),i*(480+pad)+off])
+  const one=day.map(([c,y])=>[rgb(c),y+off]),wet=power=>sky.map((c,i)=>[mix([1,1,1],rgb(c),power*(dark?AFTER_DARK:1)),i*(480+pad)+off]),two=wet(WEATHER_SCENE),onHim=wet(WEATHER_HIM)
   const now=JSON.stringify([one,two,wide]);if(now===last)return;last=now
-  const line=g=>`linear-gradient(${g.map(([c,y])=>css3(c)+' '+y+'px')})`,both=y=>times(at(one,y),at(two,y))
-  picture.style.backgroundImage=`${line(one)},${line(two)},url(${ART}posts.webp)`
+  const k=wide/PICTURE[0],line=(g,top)=>`linear-gradient(${g.map(([c,y])=>css3(c)+' '+(y-top).toFixed(1)+'px')})`,both=y=>times(at(one,y),at(two,y))
+  for(const [n,y] of [FAR,PAVILION,POSTS,ROCKS])picture.querySelector('.'+n).style.backgroundImage=`${line(one,y*k)},${line(two,y*k)},url(${ART}${n}.webp)`
   scene.style.setProperty('--tg-ground',css3(times(rgb(GROUND),both(9999))));scene.style.setProperty('--tg-sky',css3(times(rgb(SKY),both(0))))
-  const k=wide/PICTURE[0];light=[0,.5,1].map(n=>both((HIM[1]+HIM[3]*n)*k)).flat()
+  light=[0,.5,1].flatMap(n=>{const y=(HIM[1]+HIM[3]*n)*k;return times(at(one,y),at(onHim,y))})
   still.style.filter=`brightness(${((light[3]+light[4]+light[5])/3).toFixed(2)})`
   if(ready){gl.uniform3fv(tone,light);draw()}
  }
@@ -84,6 +124,7 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
  const wanted=()=>!document.hidden&&!today.hidden&&!body.classList.contains('playing')&&body.dataset.anim!=='off'&&!document.querySelector('.v2-book:not([hidden]),dialog[open]')
  function loop(id){if(id!==asked||v.paused)return;draw();next(()=>loop(id))}
  function check(){
+  scene.querySelector('#tgDragon').classList.toggle('wait',!wanted())
   if(!ready)return
   if(!wanted()){if(!v.paused)v.pause();return}
   // Low Power Mode refuses films until the first touch: until then the still picture stays.
