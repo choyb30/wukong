@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v221: the Spirit Road in cold dusk (2026-12-31)
+Hayden: "make it feel alive without adding colour". New ink painting, ink dots instead of gold, Wukong slightly blended in (CSS filter, mist at his feet). Petals, green wisps and warm lights are gone. Each seal now changes the road for good, the only colour is one blossom and the last sunrise. The old pictures art/spirit-road/0 to 4.webp are no longer used by the game.
+
 ## Closer fight camera (2026-12-31)
 Hayden asked for only the camera out of five combat ideas. Fights were drawn at .62 upright and .8 sideways so the whole ring fitted. `targetCam` now frames Wukong and all living enemies, up to 1.05 and 1.15 (bosses .86 and .98), and moves out when they spread. Ground and scenery used to be padded only below zoom 1, now always while the camera stands beside him. The storm picture is stretched between repaints because the zoom changes all the time.
 

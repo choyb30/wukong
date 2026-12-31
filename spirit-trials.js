@@ -111,7 +111,7 @@ body:has(#roadTrial) #v2Nav{display:none!important}
   const cliff=o.kind==='cliff',before=document.activeElement,box=document.createElement('div')
   box.id='roadTrial';now=()=>game.state();box.className=o.kind
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','trialName')
-  box.innerHTML=`<div class="tr-stage"><img alt="" src="art/spirit-road/${cliff?'cliff':'3'}.webp"><canvas aria-hidden="true"></canvas>
+  box.innerHTML=`<div class="tr-stage"><img alt="" src="art/spirit-road/${cliff?'cliff':'dusk-3'}.webp"><canvas aria-hidden="true"></canvas>
    <div class="tr-card"><h2 id="trialName">${cliff?'The Cliff Path':'Mist-Sealed Hollow'}</h2><p role="status"></p><div class="tr-pips"></div></div>
    <div class="tr-foot"><button type="button" class="tr-pad" data-way="-1" hidden>${cliff?'Lean left':'Turn left'}</button><button type="button" class="tr-pad" data-way="1" hidden>${cliff?'Lean right':'Turn right'}</button>
    <button type="button" class="tr-wide go">Begin</button><button type="button" class="tr-quiet">Leave for later</button></div></div>`

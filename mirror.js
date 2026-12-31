@@ -29,9 +29,10 @@ window.Mirror=(()=>{
  const none={steps:()=>0};if(!today||!stage)return none
  const wanted=/[?&]mirror=([0-5])\b/.exec(location.search)?.[1],demo=wanted===undefined?-1:+wanted   // ?mirror=0 to 5 shows each step, nothing is saved
  const save=()=>{if(demo<0)persist()}
- if(!db.mirror){db.mirror={from:key()};save()}             // only days from now on count
- const me=demo<0?()=>db.mirror:(m=>()=>m)({from:key(),...(demo>3?{here:key(),met:true}:{})})
+  // Only days from now on count. Asked each time: a restored backup may come without it.
+ const me=demo<0?()=>{if(!db.mirror){db.mirror={from:key()};save()}return db.mirror}:(m=>()=>m)({from:key(),...(demo>3?{here:key(),met:true}:{})})
  if(demo===4)delete me().met
+ me()
  const still=()=>body.dataset.anim==='off'||body.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches
 
  function steps(){
