@@ -4287,7 +4287,10 @@ body:has(#trailDuel[open]) #v2Nav{display:none!important}
 @keyframes campGlow{to{opacity:.28;transform:scale(.8)}}
 #trailDuel.diagonal .arena :is(.hero,.enemy){background:none;filter:none;aspect-ratio:1;height:auto;width:calc(min(45vw,21dvh,212px)*var(--size));translate:-50% calc(-1 * var(--foot));z-index:1}
 #trailDuel.diagonal .arena :is(.hero,.enemy):before{content:'';position:absolute;left:11%;width:78%;height:15%;top:calc(var(--foot) + var(--shadow) - 8%);background:radial-gradient(ellipse,#190e07cf,transparent 70%)}
-#trailDuel.diagonal .arena :is(.hero,.enemy)>div{height:100%;background:center bottom/contain no-repeat;animation:roadBreath 3s ease-in-out infinite alternate;transform-origin:50% 94%;filter:drop-shadow(0 0 9px var(--fire,transparent)) drop-shadow(0 0 8px var(--jade,transparent))}
+#trailDuel.diagonal .arena :is(.hero,.enemy)>div{height:100%;background:center bottom/contain no-repeat;animation:roadBreath 3s ease-in-out infinite alternate;transform-origin:50% 94%;filter:var(--shade) drop-shadow(0 0 9px var(--fire,transparent)) drop-shadow(0 0 8px var(--jade,transparent))}
+#trailDuel.diagonal .hero{--shade:saturate(.7) contrast(.88) brightness(.95)}
+#trailDuel.diagonal .enemy{--shade:saturate(.42) contrast(.9) brightness(.94)}
+#trailDuel.diagonal .arena :is(.hero,.enemy):after{content:'';position:absolute;z-index:1;left:4%;width:92%;height:13%;top:calc(var(--foot) - 7%);background:radial-gradient(ellipse,#dfe3e4c4,#dfe3e45c 48%,transparent 71%);pointer-events:none}
 #trailDuel.diagonal .arena .enemy>div{background-size:400% 400%;background-position:left top;scale:-1 1;animation-delay:-1.6s}
 @keyframes roadBreath{to{transform:scale(.994,1.023)}}
 #trailDuel.diagonal .arena header.paper,#trailDuel.diagonal .arena .status{height:auto;bottom:auto;width:54%;left:1%;top:3%;text-align:center;z-index:2}
@@ -4321,7 +4324,7 @@ body:has(#trailDuel[open]) #v2Nav{display:none!important}
 #trailDuel.diagonal::before{background:linear-gradient(#10181c94,transparent 30%,#1a263010 65%,#16202b40)}
 #trailDuel.diagonal .arena{min-height:310px}
 #trailDuel.diagonal .arena :is(.hero,.enemy){width:calc(min(60vw,33dvh,330px)*var(--size))}
-#trailDuel.diagonal .arena .hero{z-index:1}
+#trailDuel.diagonal .arena .hero{z-index:2}
 #trailDuel.diagonal .arena .status{bottom:3%;width:51%;right:1%}
 #trailDuel.diagonal .arena header.paper{top:max(15%,calc(env(safe-area-inset-top) + 8px));padding:12px 8%;width:54%}
 #trailDuel.diagonal .status .paper{padding:13px 15% 15px}
@@ -4433,16 +4436,30 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     hero:{src:'art/home-wukong.webp',x:25,y:95,scale:100,shadow:0,foot:95},
     enemy:{src:'art/mob-camp-chieftain.webp',x:67,y:69,scale:82,shadow:0,foot:90}
   }
+  // Wukong in a duel: his own fight pictures from the map, made sharp and big by tools/make-duel-wukong.py (it prints cell and foot).
+  // tall = his height as a share of the picture's box. Pictures by number, four to a row:
+  // 0 fists up, 2 lunging (small form), 3 winding up, 4 and 5 punches, 6 guard, 7 leap, 8 down on the ground, 9 run, 10 and 11 hurt, 12 to 15 falling.
+  const FIGHTERS=['awakening','infant','disciple','warrior','monkeyking'].map((name,i)=>({src:'spirit-road/wukong-'+name,rows:4,body:440,
+    cell:[[723,470],[517,480],[510,475],[508,475],[557,549]][i],foot:[[.572,.960],[.531,.967],[.538,.967],[.533,.967],[.512,.971]][i],tall:[.82,1,1.02,1.04,1.02][i],
+    idle:i?0:3,guard:i?6:2,fall:i?[[11,130],[12,260],[13,260],[14,260],[15,0]]:[[11,260],[12,320],[13,260],[14,0]]}))
+  const HERO_MOVES={                                // [picture, milliseconds]; the last one before he stands again
+    punch:[[[3,60],[4,330]],[[3,60],[5,330]]],burst:[[7,240],[5,430]],burstBig:[[7,260],[8,480]],deflect:[[6,260]],riposte:[[4,260]],hurt:[[10,170],[11,260]]}
+  const HERO_STEP={far:58,up:-50,ms:470}            // how far he steps in for a punch, in percent of his box
+  const HERO_DOWN='translate(9%,-30%)'              // where he lies when he loses: clear of his name plate
+  const fighter=()=>FIGHTERS[Math.max(0,Math.min(4,typeof stage==='number'?stage:0))]
+  const warmed=new Set()
+  function warmFighter(){const src='art/'+fighter().src+'.webp';if(!warmed.has(src)){warmed.add(src);new Image().src=src}}
   // The spirit of a duel: the painted sheet of a map enemy (`look` in spirit-duel.js), standing on the spot of `battleStage.enemy`.
   // He breathes, winds up on his turn, strikes, and flinches when hit.
   const SPIRIT_TALL=.756      // height of a spirit with tall 1, as a share of the picture's box
-  function spiritPose(look){
-    const el=document.createElement('div'),h=SPIRIT_TALL*look.tall*look.cell[1]/look.body*100,w=h*look.cell[0]/look.cell[1],[fx,fy]=look.foot
-    el.style.cssText='position:absolute;width:'+w+'%;height:'+h+'%;left:'+(50-fx*w)+'%;top:'+(battleStage.enemy.foot-fy*h)+'%;background-size:400% '+look.rows*100+'%;transform-origin:'+fx*100+'% '+fy*100+'%'
-    el.style.backgroundImage='url(art/mob-'+look.src+'.webp)'
-    let set=look,now='idle',step=0,until=0,back='idle',timer
+  function spiritPose(look,spot=battleStage.enemy,share=SPIRIT_TALL){
+    const el=document.createElement('div'),h=share*look.tall*look.cell[1]/look.body*100,w=h*look.cell[0]/look.cell[1],[fx,fy]=look.foot
+    el.style.cssText='position:absolute;width:'+w+'%;height:'+h+'%;left:'+(50-fx*w)+'%;top:'+(spot.foot-fy*h)+'%;background-size:400% '+look.rows*100+'%;transform-origin:'+fx*100+'% '+fy*100+'%'
+    el.style.backgroundImage='url(art/'+(spot===battleStage.hero?'':'mob-')+look.src+'.webp)'
+    let set=look,now='idle',step=0,until=0,back='idle',timer,later=0
     const frame=n=>{el.style.backgroundPosition=n%4/3*100+'% '+Math.floor(n/4)/(look.rows-1)*100+'%';el.dataset.pose=now}
     function draw(){
+      if(until===Infinity)return                                                   // a row of pictures is playing
       if(until&&performance.now()>=until){until=0;now=back;step=0}
       const f=set[now];frame(Array.isArray(f)?f[step++%f.length]:f)
     }
@@ -4451,7 +4468,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       hold(p){back=p;if(!until){now=p;step=0;draw()}},                               // until told otherwise
       flash(p,ms){now=p;until=performance.now()+ms;step=0;draw()},                   // for a moment
       rage(){if(look.rage)set=look.rage;el.parentNode?.style.setProperty('--fire','#ff4a26b0');draw()},
-      stop(){clearInterval(timer)}}
+      play(list,stay){                                                              // a row of [picture, ms]; stay: keeps the last one
+        clearTimeout(later);until=Infinity;const go=i=>{if(i>=list.length){until=0;now=back;return draw()}frame(list[i][0]);if(!stay||i<list.length-1)later=setTimeout(()=>go(i+1),list[i][1])};go(0)},
+      stop(){clearInterval(timer);clearTimeout(later)}}
   }
   // The chest's lock and the cliff path: the games are in spirit-trials.js, what they pay is here.
   function roadTrial(ev){
@@ -4491,6 +4510,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       save({...s,road:r})
     }
     const rival=cache?null:mirror?rules.mirror(region,attack,mirror.weak):rules.foe(region,who,attack),pose=cache?null:spiritPose(rival.look)
+    const me=cache?null:spiritPose(fighter(),battleStage.hero,1);let punches=0
     if(rival)cfg.name=rival.name
     const d=document.createElement('dialog')
     d.id='trailDuel';d.setAttribute('aria-labelledby','duelName')
@@ -4536,9 +4556,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       for(const [el,c] of [[hero,battleStage.hero],[enemy,battleStage.enemy]]){
         el.style.cssText='left:'+c.x+'%;top:'+c.y+'%;--foot:'+c.foot+'%;--shadow:'+c.shadow+'%;--size:'+c.scale/100
         if(el===enemy){el.append(pose.el);if(rival.look.float&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate?.([{translate:'0 0'},{translate:'0 -3.5%'}],{duration:1700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',composite:'add'});continue}
-        const img=document.createElement('div')
-        img.style.backgroundImage='url('+c.src+')'
-        el.append(img)
+        el.append(me.el)
+        const sheet=new Image()                       // no net and never loaded: the old still picture
+        sheet.onerror=()=>{const img=document.createElement('div');img.style.backgroundImage='url('+c.src+')';me.stop();me.el.replaceWith(img)}
+        sheet.src='art/'+fighter().src+'.webp'
       }
     }
     const focus=VowFocus.rate(),today=db.days[key()],due=dueVows()
@@ -4614,7 +4635,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         clean=flawless=true;back=false
       }
       d.classList.add('playing');d.classList.remove('feedback')
-      pose.hold(guard?'wind':'idle');if(guard)sounds?.swing()
+      pose.hold(guard?'wind':'idle');me.hold(guard?'guard':'idle');if(guard)sounds?.swing()
       swing=rules.swing(rival,{guard,ph:anger,round:turn>>1,back,rested:rest,rusty})
       if(guard)back=!back
       const zone=q('.track span'),needle=q('.track i')
@@ -4635,15 +4656,18 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       }
       move(performance.now())
     }
-    function strikeFx(guard,hurt,dealt,good){
+    function strikeFx(guard,hurt,dealt,good,power){
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
         const fx=(el,frames)=>el.animate?.(frames,{duration:420,easing:'ease-out'})
         const actor=guard?enemy:hero
-        fx(actor,[{}, {transform:actor===hero?'translate(23%,-16%)':'translate(-23%,16%)'},{}])
+        if(me&&actor===hero){                          // he steps in, hits, and steps back; for the Qi Burst he jumps
+          const near='translate('+HERO_STEP.far+'%,'+HERO_STEP.up+'%) scale(.9)'
+          hero.animate?.([{},...(power?[{transform:'translate('+HERO_STEP.far*.6+'%,'+(HERO_STEP.up-34)+'%) scale(.96)',offset:.3}]:[]),{transform:near,offset:power?.42:.2},{transform:near,offset:.68},{}],{duration:HERO_STEP.ms*(power?1.6:1),easing:'ease-out'})
+        }else fx(actor,[{}, {transform:actor===hero?'translate(23%,-16%)':'translate(-23%,16%)'},{}])
         if(!cache&&guard&&good)fx(hero,[{},{filter:'brightness(1.7) drop-shadow(0 0 18px #78ffda)'},{}])
-        if(!cache&&hurt)fx(q('.scene'),[{},{filter:'sepia(.8) saturate(4) hue-rotate(-40deg)'},{}])
+        if(!cache&&hurt)fx(q('.scene'),[{},{filter:'brightness(.62) contrast(1.15)'},{}])
         if(hurt){
-          fx(hero,[{},{transform:'translateX(-7px)',filter:'sepia(1) saturate(6)'},{transform:'translateX(5px)'},{}])
+          fx(hero,[{},{transform:'translateX(-7px)',filter:'brightness(1.35) drop-shadow(0 0 12px #a8322a)'},{transform:'translateX(5px)'},{}])
           fx(d,[{},{boxShadow:'inset 0 0 80px #cb241dce'},{}])
         }else if(dealt||good)fx(dealt?enemy:hero,[{},{filter:'brightness(1.6) drop-shadow(0 0 18px '+(guard?'#79ffdb':'#ffd369')+')'},{}])
       }
@@ -4678,7 +4702,13 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       // The line above the bar is the one the screen shows while playing.
       q('h3').textContent=angrier?'He is angry now':hurt?label+' · −'+hurt+' HP':label
       window.dispatchEvent(new CustomEvent('vow:tap',{detail:guard?'dodge':'slam'}))
-      strikeFx(guard,hurt,dealt,!!grade)
+      strikeFx(guard,hurt,dealt,!!grade,power)
+      if(!hp){me.play(fighter().fall,true);hero.animate?.([{},{transform:HERO_DOWN}],{duration:700,easing:'ease-out',fill:'forwards'})}
+      else if(power)me.play(fighter()===FIGHTERS[0]?HERO_MOVES.burst:HERO_MOVES.burstBig)
+      else if(hurt&&guard)me.play(HERO_MOVES.hurt)
+      else if(guard)me.play(dealt?HERO_MOVES.riposte:HERO_MOVES.deflect)
+      else me.play(hurt?[...HERO_MOVES.punch[0],...HERO_MOVES.hurt]:HERO_MOVES.punch[punches++%2])
+      if(!foe||!hp)me.hold('idle')
       pose.hold('idle')
       if(guard||hurt)pose.flash('strike',guard&&dealt?170:380);else pose.flash('hurt',420)
       if(guard&&dealt)setTimeout(()=>pose.flash('hurt',300),170)
@@ -4777,7 +4807,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     burst.onclick=()=>cache?score(true,false):duelTap(true)
     exit.onclick=()=>!cache?d.close():finishDuel('Retreated','Discovery saved · No rewards this time')
     d.oncancel=e=>{if(!over){e.preventDefault();exit.click()}}
-    d.onclose=()=>{stop();pose?.stop();if(!cache)sounds?.close();d.remove();if(mirror){if(won)mirror.won()}else panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
+    d.onclose=()=>{stop();pose?.stop();me?.stop();if(!cache)sounds?.close();d.remove();if(mirror){if(won)mirror.won()}else panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
     document.body.append(d);d.showModal()
     if(!cache)sounds?.open(kind===4?'omen':'road',rival.look.tall)
     paint();bar.hidden=true;hit.disabled=false
@@ -5002,7 +5032,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     map.dataset.leg=n;SpiritRoad.use(n)
     if(live)visitRoad()                             // already open: he has just gone through the gate, or looks back
   }
-  const visitRoad=()=>SpiritRoad.visit(place(total()),beaten(),typeof stage==='number'?stage:0,Math.max(0,Math.min(EACH,s.won-shown*EACH)))
+  const visitRoad=()=>{warmFighter();SpiritRoad.visit(place(total()),beaten(),typeof stage==='number'?stage:0,Math.max(0,Math.min(EACH,s.won-shown*EACH)))}
   function at(f){
     const d=f*endDist
     let i=1
