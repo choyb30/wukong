@@ -30,6 +30,11 @@ const {chromium}=require('playwright'),assert=require('assert')
  const him=await p.evaluate(()=>{const r=document.querySelector('#tgNear>canvas').getBoundingClientRect();return [r.left+r.width*.47,r.top+r.height*.3]})
  await p.touchscreen.tap(...him);await p.waitForTimeout(500)
  assert.equal(await p.evaluate(()=>document.querySelector('.v2-book:not([hidden])')?.dataset.page),'profile','tapping Wukong does not open the profile')
+ // The painted thunderstorm: its sky and lightning come with that weather, on the clock of the thunder, and go with it.
+ const storm=()=>p.evaluate(()=>({sky:document.querySelector('.posts-far').style.backgroundImage.includes('posts-far-storm'),bolts:document.getElementById('tgStorm').getAnimations({subtree:true}).map(a=>a.startTime)}))
+ const weather=async w=>{await p.evaluate(w=>{const s=document.getElementById('v2WeatherSample');s.value=w;s.dispatchEvent(new Event('change'))},w);await p.waitForTimeout(1500);return storm()}
+ const on=await weather('Thunderstorm'),off=await weather('Rain')
+ assert(on.sky&&on.bolts.length===3&&on.bolts.filter(t=>t===0).length===2,'no painted storm '+JSON.stringify(on));assert(!off.sky&&!off.bolts.length,'the storm stays '+JSON.stringify(off))
  const plain=await n.evaluate(()=>({scene:!!document.getElementById('tgScene'),cls:document.body.classList.contains('training'),him:!document.getElementById('v2Movie').hidden}))
  assert(!plain.scene&&!plain.cls&&plain.him&&!n.art.length,'normal Home changed '+JSON.stringify(plain))
  assert.deepEqual(errors,[]);await b.close();console.log('training: all good')})().catch(e=>{console.error(e);process.exit(1)})

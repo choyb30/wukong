@@ -24,6 +24,9 @@ window.TrainingGrounds=(()=>{
  const WEATHER={Cloudy:['#a9b4bf','#d3d8da'],Rain:['#7c8f9d','#a3b1b8'],Thunderstorm:['#3d4b5e','#6b7a87'],Fog:['#b9c4ca','#d0d7d8'],Snow:['#93a6b8','#b7c4cf']}
  const WEATHER_SCENE=.5,WEATHER_HIM=.2              // how strongly that colours the painting, and Wukong (Hayden, 2026-12-31: full strength was too much)
  const AFTER_DARK=.55                               // how much of that is left at night and dusk
+ // A thunderstorm has its own painted sky (Google Flow, tools/training-grounds/storm.py), and its lightning strikes on the clock of the thunder in home-weather.js.
+ const STORM=['posts-far-storm','#909391','#4b5863','#c6ced6'] // picture, the tone it ends in below, above it, how much darker than painted
+ const BOLTS=[440,540],STRIKE=11,SECOND=5.5,BRIGHT=.3 // where the bolts lie on the painting: top, height; seconds between strikes; when the small one on the left follows; how much the clouds light up
  const pc=(a,b)=>(a/b*100).toFixed(3)+'%'
  const body=document.body,today=document.getElementById('today'),css=document.createElement('style')
  css.textContent=`
@@ -51,14 +54,36 @@ body.training[data-heat] #v2HeatWash,body.training[data-cold] #v2ColdWash{opacit
 body.training :is(#v2Stage>:not(#wvPortrait),#v2FgCanopy,#v2FgFerns){display:none!important}
 .${FAR[0]}:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:130px;background:linear-gradient(transparent,var(--tg-ground,${GROUND}))}
 body.training #today #v2Hero:after,body.training #today #v2Hero>#v2HeatSun{left:${SUN}!important}
+body.training[data-weather=Thunderstorm] #today #v2Hero :is(.v2-headband-title,.v2-headband-buffs){text-shadow:0 0 3px #1d2833,0 1px 4px #1d2833,0 0 12px rgba(29,40,51,.9)}
+body.training[data-weather=Thunderstorm] #wvCog{color:#fff4d5!important}
+#tgStorm{position:absolute;inset:0;visibility:hidden}
+.storm>#tgStorm{visibility:visible}
+#tgStorm>i{position:absolute;top:${pc(BOLTS[0],PICTURE[1])};height:${pc(BOLTS[1],PICTURE[1])};width:50%;background:0 0/200% 100% no-repeat}
+#tgStorm>i+i{left:50%;background-position:100% 0}
+#tgStorm>b{position:absolute;left:0;right:0;top:0;height:${pc(1300,PICTURE[1])};background:radial-gradient(60% 45% at 82% 40%,rgba(240,244,248,${BRIGHT}),rgba(240,244,248,0))}
 body.training.playing #tgScene{display:none}
 body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=Thunderstorm]) #today :is(#habits .vowLinks button,#habits .vowLinks button *,.v2-focus-note,#mountainFocus~*){color:${INK}!important;text-shadow:0 1px 3px ${GLOW}!important}`
  document.head.append(css);body.classList.add('training')
  const scene=document.createElement('div');scene.id='tgScene';scene.setAttribute('aria-hidden','true')
- scene.innerHTML=`<div id="tgPicture"><div class="${FAR[0]}"></div><div class="${PAVILION[0]}"></div><div id="tgDragon"></div><div id="tgNear"><div class="${POSTS[0]}"></div><img src="${ART}posts-small-still.webp" alt=""><canvas width="760" height="656" hidden></canvas></div><div class="${ROCKS[0]}"></div></div>`
+ scene.innerHTML=`<div id="tgPicture"><div class="${FAR[0]}"><div id="tgStorm"><b></b><i></i><i></i></div></div><div class="${PAVILION[0]}"></div><div id="tgDragon"></div><div id="tgNear"><div class="${POSTS[0]}"></div><img src="${ART}posts-small-still.webp" alt=""><canvas width="760" height="656" hidden></canvas></div><div class="${ROCKS[0]}"></div></div>`
  today.append(scene)
  const picture=scene.firstElementChild
  const still=scene.querySelector('img'),canvas=scene.querySelector('canvas')
+ // LIGHTNING. The bolts are painted; they only come and go. With animations off they simply stay.
+ const farAway=picture.firstElementChild,storm=farAway.firstElementChild,[lit,small,big]=storm.children
+ let have=0,strikes=[]                               // the storm picture: 0 not asked for, 1 loading, 2 there
+ function fetchStorm(){
+  if(have)return;have=1
+  const names=[STORM[0],'posts-bolts'];Promise.all(names.map(n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=ART+n+'.webp'}))).then(()=>{have=2;small.style.backgroundImage=big.style.backgroundImage=`url(${ART}posts-bolts.webp)`;tint()}).catch(()=>{setTimeout(()=>{have=0},9000)})
+ }
+ function lightning(run){
+  const still=body.dataset.anim==='off'
+  lit.style.opacity=still?0:''
+  if(!run||still){strikes.forEach(a=>a.cancel());strikes=[];return}
+  if(strikes.length)return
+  const f=(...k)=>k.map(([t,o])=>({offset:t/STRIKE,opacity:o})),hit=[[0,0],[.05,1],[.16,.45],[.24,1],[.7,.9],[1.5,0],[STRIKE,0]]
+  strikes=[[big,hit,0],[lit,[[0,0],[.06,1],[.16,.35],[.26,.8],[1,0],[STRIKE,0]],0],[small,hit,SECOND]].map(([e,k,at])=>{const a=e.animate(f(...k),{duration:STRIKE*1e3,iterations:Infinity,fill:'backwards'});a.startTime=at*1e3;return a})
+ }
  // The companions of the normal Home move in. They lie under the page there, so taps on them are passed on.
  const pets=[]
  function join(){
@@ -92,10 +117,15 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
   const day=d.light==='night'?[[NIGHT[0],0],[NIGHT[1],310+pad],[NIGHT[2],520+pad]]:[[of('--v2-sky-top'),0],[of('--v2-sky-mid'),310+pad],[of('--v2-tone'),460+pad]]
   const sky=WEATHER[d.weather]||['#fff','#fff']
   const one=day.map(([c,y])=>[rgb(c),y+off]),wet=power=>sky.map((c,i)=>[mix([1,1,1],rgb(c),power*(dark?AFTER_DARK:1)),i*(480+pad)+off]),two=wet(WEATHER_SCENE),onHim=wet(WEATHER_HIM)
-  const now=JSON.stringify([one,two,wide]);if(now===last)return;last=now
+  const stormy=d.weather==='Thunderstorm';if(stormy)fetchStorm()
+  const painted=stormy&&have===2,shade=rgb(STORM[3]),deep=[[shade,0],[shade,99]]
+  farAway.classList.toggle('storm',painted);lightning(painted)
+  const now=JSON.stringify([one,two,wide,painted]);if(now===last)return;last=now
   const k=wide/PICTURE[0],line=(g,top)=>`linear-gradient(${g.map(([c,y])=>css3(c)+' '+(y-top).toFixed(1)+'px')})`,both=y=>times(at(one,y),at(two,y))
   for(const [n,y] of [FAR,PAVILION,POSTS,ROCKS])picture.querySelector('.'+n).style.backgroundImage=`${line(one,y*k)},${line(two,y*k)},url(${ART}${n}.webp)`
-  scene.style.setProperty('--tg-ground',css3(times(rgb(GROUND),both(9999))));scene.style.setProperty('--tg-sky',css3(times(rgb(SKY),both(0))))
+  if(painted)farAway.style.backgroundImage=`${line(one,0)},${line(deep,0)},url(${ART}${STORM[0]}.webp)`
+  const under=y=>painted?times(at(one,y),shade):both(y)
+  scene.style.setProperty('--tg-ground',css3(times(rgb(painted?STORM[1]:GROUND),under(9999))));scene.style.setProperty('--tg-sky',css3(times(rgb(painted?STORM[2]:SKY),under(0))))
   light=[0,.5,1].flatMap(n=>{const y=(HIM[1]+HIM[3]*n)*k;return times(at(one,y),at(onHim,y))})
   still.style.filter=`brightness(${((light[3]+light[4]+light[5])/3).toFixed(2)})`
   if(ready){gl.uniform3fv(tone,light);draw()}

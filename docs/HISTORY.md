@@ -1392,6 +1392,9 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
 
+## v207: training grounds, a painted thunderstorm (2026-12-31)
+In thunderstorm weather the far layer is a storm sky painted in Google Flow (0 credits). tools/training-grounds/storm.py takes the lightning out of it: `posts-far-storm.webp` is the sky, `posts-bolts.webp` both bolts, which strike every 11 s together with the thunder of home-weather.js (`STRIKE`); with animations off they stay. The grey wash and the drawn bolt of home-ui-v2.js are off there. Loaded only in that weather.
+
 ## v206: training grounds test, no edge when tilted (2026-12-31)
 Tilting far showed the old mountain beside the scene. The scene is now 6% bigger than the page and the old mountain is off there. The painting is now four layers (tools/training-grounds/layers.py): far mountains, pavilion, posts with Wukong, front rocks, each with its own movement. The rabbit sits on a post, the dragon flies a round behind Wukong, both are the ones of the normal Home, moved into the scene. Weather colours half as strong, Wukong hardly coloured.
 
