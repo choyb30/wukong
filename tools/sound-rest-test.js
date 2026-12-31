@@ -23,7 +23,8 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    await p.evaluate(()=>__lock(true));await p.waitForTimeout(500)
    const locked=await state();assert.equal(locked.awake,0,place+': nothing awake when locked '+JSON.stringify(locked));assert.notEqual(locked.type,'playback')
    // A vow that ticks itself off from Apple Health, and any sound that tries to play, must not wake it up either.
-   await p.evaluate(()=>{for(const c of __made)c.resume();HomeSounds.keep();ArenaMist.playSFX('exit')});await p.waitForTimeout(500)
+   await p.evaluate(()=>{for(const c of __made)c.resume();HomeSounds.keep();ArenaMist.playSFX('exit');for(const e of ['pointerdown','touchend','click'])document.body.dispatchEvent(e==='touchend'?new TouchEvent(e,{bubbles:true}):new Event(e,{bubbles:true}));new AudioContext()});await p.waitForTimeout(500)
+   assert.notEqual((await state()).type,'playback',place+': a late touch makes it a media player again')
    assert.equal((await state()).awake,0,place+': stays asleep')
    await p.evaluate(()=>__lock(false));await p.waitForTimeout(400);await p.mouse.click(195,420);await p.keyboard.press('c');await p.waitForTimeout(700)
    const after=await state();assert(after.awake>0,place+': sound comes back '+JSON.stringify(after));if(before.type==='playback')assert.equal(after.type,'playback')

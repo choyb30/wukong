@@ -8878,8 +8878,8 @@ const ArenaMist=(()=>{
  // Low-latency WebAudio SFX extracted from Hayden's veil transition videos (iOS Safari unlock + HTMLAudio fallback)
  const VEIL_LOUD=.12                     // the mist closing and opening around a fight (it was .75, far louder than everything else)
  const sfxSrc={enter:'art/sfx/veil-enter.m4a',exit:'art/sfx/veil-exit.m4a'}
- const sfxBuf={},sfxEl={}
- let actx=null,sfxLoading=false,activeSrc=null,activeEl=null
+ const sfxBuf={}   // never an <audio> element: the iPhone shows one longer than a second as a media player
+ let actx=null,sfxLoading=false,activeSrc=null
 
  function initAudio(){
   if(!actx){
@@ -8893,7 +8893,6 @@ const ArenaMist=(()=>{
     fetch(url).then(r=>r.ok?r.arrayBuffer():null).then(ab=>{
      if(ab&&actx)actx.decodeAudioData(ab.slice(0),buf=>{sfxBuf[k]=buf},()=>{})
     }).catch(()=>{})
-    const a=new Audio(url);a.preload='auto';a.volume=VEIL_LOUD;sfxEl[k]=a
    }
   }
  }
@@ -8904,7 +8903,6 @@ const ArenaMist=(()=>{
   try{
    initAudio()
    if(activeSrc){try{activeSrc.stop()}catch{} activeSrc=null}
-   if(activeEl){try{activeEl.pause();activeEl.currentTime=0}catch{} activeEl=null}
    const buf=sfxBuf[kind]
    if(actx&&buf){
     if(actx.state==='suspended')actx.resume().catch(()=>{})
@@ -8917,13 +8915,6 @@ const ArenaMist=(()=>{
     gain.gain.linearRampToValueAtTime(0.001,now+dur)
     src.connect(gain);gain.connect(actx.destination)
     src.start(now);activeSrc=src
-    return true
-   }
-   const el=sfxEl[kind]
-   if(el){
-    el.currentTime=0;el.volume=.72
-    const p=el.play();if(p&&p.catch)p.catch(()=>{})
-    activeEl=el
     return true
    }
   }catch{}

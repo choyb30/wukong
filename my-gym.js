@@ -8,6 +8,8 @@ window.MyGym=(()=>{
  const EXACT=200                                   // a reading less exact than this can't say that he is there
  const EVERY=2                                     // how often Home looks while it is open
  const REMEMBER=30                                 // opened again this soon after being there: the scene is there at once
+ const ANSWER=20,RETRY=30                         // seconds a check may take before it counts as failed; seconds until the next try after a failed or vague one
+ const LOST=10,LOST_TRAINING=60                   // minutes since he was last surely there before failed or vague checks end the scene; the second while a session runs
  const TRAIN=30,LAPSE=240                          // minutes that count as training; a session never finished is dropped after this
  const SLOT='wukong.gym.1',app=location.protocol==='capacitor:',bridge=window.webkit?.messageHandlers?.vowWeather
  let gym=null,here=false,busy=false,again=false,looked=0,msg=null
@@ -31,7 +33,11 @@ window.MyGym=(()=>{
    return (await a.json()).map(p=>({name:String(p.display_name||q),lat:+p.lat,lon:+p.lon})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon))}
   finally{clearTimeout(t)}
  }
+ // A phone sometimes never answers. Without a limit that one check would block every later one until the app is closed.
  async function locate(){
+  let t;try{return await Promise.race([ask(),new Promise((_,no)=>{t=setTimeout(()=>no({late:true}),ANSWER*1e3)})])}finally{clearTimeout(t)}
+ }
+ async function ask(){
   if(app&&bridge){
    const p=await bridge.postMessage({action:'locate',exact:true})
    if(!Number.isFinite(p?.accuracy))throw {old:true}  // the app from before v209 only knows the kilometre
@@ -42,6 +48,8 @@ window.MyGym=(()=>{
  }
  const why=e=>e?.old?'The iPhone app needs its update before it can find your gym.':e?.code===1||/denied/i.test(String(e?.message||e))?'Location is switched off for this. Allow it in your phone or browser settings.':'Could not find where you are. Try again in a moment.'
  const scene=()=>window.TrainingGrounds?.show(here)
+ const lost=()=>Date.now()-(gym?.seen||0)>(gym?.start?LOST_TRAINING:LOST)*6e4
+ const unsure=()=>{looked=Date.now()-EVERY*6e4+RETRY*1e3;if(here&&lost()){here=false;delete gym.seen;keep()}}
  async function look(){
   if(!gym)return
   if(busy){again=true;return}                       // the gym changed meanwhile: look once more after this one
@@ -49,12 +57,14 @@ window.MyGym=(()=>{
   try{
    const p=await locate();if(g!==gym)return
    const m=metres(p,gym)
-   if(p.off<=EXACT&&m<=(here?GONE:NEAR))here=true
-   else if(m-p.off>GONE||p.off<=EXACT)here=false
-   if(here){gym.seen=Date.now();keep()}else if(gym.seen){delete gym.seen;keep()}
+   const sure=p.off<=EXACT
+   if(sure&&m<=(here?GONE:NEAR))here=true
+   else if(m-p.off>GONE||sure)here=false
+   else unsure()
+   if(here){if(sure){gym.seen=Date.now();keep()}}else if(gym.seen){delete gym.seen;keep()}
    say(here?'You are at your gym. The training grounds are open.':p.off>EXACT&&m-p.off<=GONE?'Your location is not exact enough. Switch on Precise Location.':'Gym saved. You are about '+words(m)+' away.')
    if(await scene()===false&&here)looked=0          // its pictures did not load: next time again
-  }catch(e){if(g===gym){say('Gym saved. '+why(e));if(!here)scene()}}
+  }catch(e){if(g===gym){say('Gym saved. '+why(e));unsure();scene()}}
   finally{busy=false;paint();if(again){again=false;look()}}
  }
  // THE BUTTON under Wukong: Start training, then the time and Finish. Both taps must be made at the gym.
