@@ -3985,14 +3985,10 @@
     [100000,'Eastern Sea','The harbour watch has gone silent.','Jade Tide','The fishing fleet sails home at sunrise.']
   ]
 
-  // WV_LIVING_ROAD — coordinates in percent, from upper left
+  // WV_LIVING_ROAD: the painted road, its path and all that lives on it are in spirit-road.js
   const spiritMap={
-    route:[[14.834,96.197],[22.762,93.214],[34.868,90.231],[44.501,86.726],[47.57,84.787],[49.872,82.476],[52.685,80.984],[56.522,81.357],[60.699,80.239],[63.598,80.462],[71.697,78.673],[75.618,77.107],[76.215,75.988],[74.339,74.944],[70.332,74.273],[63.939,73.9],[62.234,72.931],[64.109,71.514],[69.48,69.575],[73.487,67.562],[74.169,66.219],[82.438,58.762],[84.143,57.644],[82.609,56.301],[82.012,55.257],[83.376,54.288],[85.337,53.542],[86.104,52.647],[85.337,51.827],[81.074,50.559],[72.634,49.292],[69.736,48.62],[59.165,50.037],[53.026,49.217],[50.213,48.471],[49.361,47.726],[50.043,46.905],[52.771,46.085],[55.072,45.488],[56.181,44.594],[56.095,43.326],[54.39,42.655],[47.656,41.611],[45.524,40.865],[44.416,40.194],[39.727,39.374],[38.448,38.628],[39.642,37.733],[42.711,37.136],[46.974,36.764],[49.616,35.57],[54.561,34.899],[56.181,34.079],[54.987,33.184],[56.692,32.513],[62.916,31.394],[65.132,30.574],[64.621,29.754],[62.148,29.008],[58.909,28.337],[58.568,27.89],[59.761,27.293],[62.319,26.622],[62.489,25.951],[58.994,24.981],[60.188,24.161],[61.637,23.565]],
-    milestones:[.12,.27,.42,.59,.79,1].map((fraction,i)=>({fraction,steps:stops[i][0],name:stops[i][1]})),
-    lights:[[63,20],[72,57],[81,58],[51,85]],
-    mist:[[29,33,44,5,19],[70,49,48,6,24],[32,73,38,4,16]],
-    particles:[{type:'petal',x:0,y:73,w:100,h:26,n:10},{type:'wisp',x:37,y:36,w:52,h:29,n:7}],
-    cranes:{x:-20,y:14,w:144,period:14}
+    route:SpiritRoad.ROUTE,
+    milestones:SpiritRoad.STOPS.map((fraction,i)=>({fraction,steps:stops[i][0],name:stops[i][1]}))
   }
   const fmt=n=>n.toLocaleString('en-AU')
   const date=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
@@ -4110,12 +4106,8 @@
     r.history.unshift(e);r.history.length=Math.min(20,r.history.length)
     if(e.kind===1)r.cleared++
   }
-  // Painted route in source pixels. Each subpath skips a ridge that hides the trail.
-  const trails=[
-    [[174,1290],[267,1250],[409,1210],[522,1163],[558,1137],[585,1106],[618,1086],[663,1091],[712,1076],[746,1079],[841,1055],[887,1034],[894,1019],[872,1005],[825,996],[750,991],[730,978],[752,959],[815,933],[862,906],[870,888]],
-    [[967,788],[987,773],[969,755],[962,741],[978,728],[1001,718],[1010,706],[1001,695],[951,678],[852,661],[818,652]],
-    [[694,671],[622,660],[589,650],[579,640],[587,629],[619,618],[646,610],[659,598],[658,581],[638,572],[559,558],[534,548],[521,539],[466,528],[451,518],[465,506],[501,498],[551,493],[582,477],[640,468],[659,457],[645,445],[665,436],[738,421],[764,410],[758,399],[729,389],[691,380],[687,374],[701,366],[731,357],[733,348],[692,335],[706,324],[723,316]]
-  ]
+  // The same path, for the small picture of an encounter.
+  const trails=[spiritMap.route.map(([x,y])=>[x*11.73,y*13.41])]
   let length=0
   const segments=trails.flatMap(points=>points.slice(1).map(([x,y],i)=>{
     const [a,b]=points[i],size=Math.hypot(x-a,y-b),start=length
@@ -4130,7 +4122,7 @@
   }
   const frame=document.createElement('div')
   frame.className='roadFrame'
-  frame.innerHTML='<div class="terrain"><div class="roadPin"><img alt="Wukong"></div></div><div class="visions" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<img src="art/spirit-road/'+i+'.webp" alt="">').join('')+'</div>'
+  frame.innerHTML='<div class="terrain"><div class="roadPin"><img alt="Wukong"></div></div><div class="visions" aria-hidden="true">'+['dusk-1','dusk-2','dusk-3','dusk-4',5].map(i=>'<img src="art/spirit-road/'+i+'.webp" alt="">').join('')+'</div>'
   const panel=document.createElement('div'),heading=document.createElement('div')
   box.append(heading,frame,panel)
   function paintRoad(n,e){
@@ -4230,7 +4222,7 @@ body:has(#trailDuel[open]) #v2Nav{display:none!important}
 #trailDuel{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;color:#ffeecc;background:#14232a;padding:calc(env(safe-area-inset-top,0px) + 9px) 0 calc(env(safe-area-inset-bottom,0px) + 6px);overflow:auto;overscroll-behavior:contain;font:16px/1.2 'Loadout Sans',sans-serif;text-align:center}
 #trailDuel[open]{display:flex;flex-direction:column;align-items:center}
 #trailDuel::backdrop{background:#101e22}
-#trailDuel::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#112336bc,#17334769 48%,#081620df),url(art/spirit-road/0.webp) center/cover;background-blend-mode:multiply;filter:saturate(.74)}
+#trailDuel::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#112336bc,#17334769 48%,#081620df),url(art/spirit-road/dusk.webp) center/cover;background-blend-mode:multiply;filter:saturate(.74)}
 #trailDuel *{box-sizing:border-box}
 #trailDuel [hidden]{display:none!important}
 #trailDuel .paper{background:url(data:image/webp;base64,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) 7.5% top/6% 100% no-repeat,url(data:image/webp;base64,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) 92.5% top/6% 100% no-repeat,url(art/slat0.png) center top/100% 100% no-repeat;color:#362112;width:min(98%,460px);padding:12px 10%;flex:none}
@@ -4492,13 +4484,13 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     if(cache){
       enemy.style.maskImage='radial-gradient(ellipse,black 39%,transparent 71%)'
       enemy.style.backgroundSize='cover'
-      enemy.style.backgroundImage='url(art/spirit-road/'+kind+'.webp)'
+      enemy.style.backgroundImage='url(art/spirit-road/dusk-'+kind+'.webp)'
     }else{
       d.classList.add('diagonal')
       const arena=q('.arena'),head=q('header'),panel=q('section'),pair=q('.pair')
       const bg=new Image()
       bg.className='scene';bg.alt='';// WV_SCENE_RECOVERY
-      bg.onerror=()=>{bg.onerror=null;bg.src='art/spirit-road/0.webp'}
+      bg.onerror=()=>{bg.onerror=null;bg.src='art/spirit-road/dusk.webp'}
       bg.src=battleStage.scene
       d.prepend(bg)
       arena.append(head)
@@ -4937,15 +4929,14 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   const nav=document.getElementById('v2Nav')
   const css=document.createElement('style')
   css.textContent=`
-#v2Journey[data-page=trail]:has(#wvRoadMap){max-width:none!important;overflow:hidden!important;padding:0!important;background:#223429!important}
+#v2Journey[data-page=trail]:has(#wvRoadMap){max-width:none!important;overflow:hidden!important;padding:0!important;background:#26303a!important}
 #v2Journey[data-page=trail]:has(#wvRoadMap)>.wvTip{display:none!important}
 #v2Journey[data-page=trail] #pilgrim:has(#wvRoadMap){position:absolute;inset:0;max-width:none!important;padding:0!important;margin:0!important}
-#wvRoadMap{position:absolute;inset:0;isolation:isolate;overflow:hidden;--nav:calc(76px + env(safe-area-inset-bottom,0px));background:#1c3028}
-#wvRoadMap:before{content:'';position:absolute;inset:-5px;background:linear-gradient(#18242980,transparent 30%,#1b302344 66%,#182c21ba 90%,#13271fef),url(art/spirit-road/0.webp) center 97%/100% 215% no-repeat;filter:blur(5px)}
-#wvRoadMap:after{content:'';position:absolute;inset:0 0 68%;background:linear-gradient(#18242999,transparent),url(art/spirit-road/0.webp) center top/100% 310% no-repeat;mask-image:linear-gradient(black 50%,transparent);-webkit-mask-image:linear-gradient(black 50%,transparent);z-index:-1}
+#wvRoadMap{position:absolute;inset:0;isolation:isolate;overflow:hidden;--nav:calc(76px + env(safe-area-inset-bottom,0px));background:#26303a}
+#wvRoadMap:before{content:'';position:absolute;inset:-5px;background:linear-gradient(#1a2430,#303c4c 26%,#515c66 82%,#1d2731)}
 #wvRoadMap:before{z-index:-2}
 #wvRoadMap .land{position:absolute;inset:var(--sky,90px) 0 calc(var(--nav) + 65px)}
-#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:url(art/spirit-road/0.webp) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
+#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:url(art/spirit-road/dusk.webp) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
 #wvRoadMap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #wvRoadMap .hud{position:absolute;top:calc(var(--v2-top-pad,env(safe-area-inset-top,0px)) + 50px);width:min(98%,440px);left:50%;transform:translateX(-50%);text-align:center}
 #wvRoadMap .scroll{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 14% 6px;height:clamp(54px,8dvh,70px);box-sizing:border-box;background:url(art/slat0.png) center top/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #140e0c66)}
@@ -4960,8 +4951,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
 #wvRoadMap .badges span{border-radius:24px;color:#fff1ce;font-size:clamp(11px,3.25vw,14px);padding:4px 8px;border:1px solid #ffe2a380;box-shadow:0 1px 5px #15201344}
 #wvRoadMap .badges svg{width:13px;height:13px;vertical-align:-2px;fill:currentColor}
 #wvRoadMap .traveller{position:absolute;pointer-events:none;width:0;height:0}
-#wvRoadMap .traveller img{display:block;position:absolute;width:var(--figure,48px);height:var(--figure,48px);object-fit:contain;max-width:none;left:0;bottom:0;filter:drop-shadow(0 1px 2px #31221199) drop-shadow(0 0 5px #ffd06688);transform:translate(-50%,var(--feet,3%))}
-#wvRoadMap .traveller span{position:absolute;top:7px;left:0;transform:translateX(-50%);white-space:nowrap;color:#352312;font-size:13px;font-weight:700;text-shadow:0 1px 2px #fff6d1;background:radial-gradient(ellipse,#fff2cfff 34%,#fff0c7aa 55%,transparent 72%);padding:4px 22px}
+#wvRoadMap .traveller img{display:block;position:absolute;width:var(--figure,48px);height:var(--figure,48px);object-fit:contain;max-width:none;left:0;bottom:0;filter:saturate(.72) contrast(.84) brightness(.96) drop-shadow(0 1px 2px #1a243088);transform:translate(-50%,var(--feet,3%))}
+#wvRoadMap .traveller::after{content:'';position:absolute;left:-30px;top:-9px;width:60px;height:15px;background:radial-gradient(ellipse,#dfe3e4b0,#dfe3e455 50%,transparent 72%)}
+#wvRoadMap .traveller span{position:absolute;top:7px;left:0;transform:translateX(-50%);white-space:nowrap;color:#352312;font-size:13px;font-weight:700;text-shadow:0 1px 2px #eef0ee;background:radial-gradient(ellipse,#e6e9e8f2 34%,#e6e9e8a0 55%,transparent 72%);padding:4px 22px}
 #pilgrim #wvRoadMap .enter{position:absolute;bottom:var(--nav);width:max-content;max-width:92%;min-width:210px;min-height:50px;padding:12px 32px;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;left:50%;transform:translateX(-50%);font:400 18px/1.1 'Wukong Wei',Georgia,serif!important;color:#fff6de!important;text-shadow:0 1px 2px #4c1109!important}
 #pilgrim #wvRoadMap .enter:disabled{opacity:.9;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff4d8!important;font-size:16px!important}
 #pilgrim #wvRoadBook{position:absolute;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));background:linear-gradient(#fff5deba,#f5e7ca 38%),url(art/menu-peaks.webp) top center/100% auto no-repeat,#f5e7ca}
@@ -4985,7 +4977,6 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const animate=()=>!motion.matches&&document.body.dataset.anim!=='off'
   const dotList=Array.from({length:130},(_,i)=>at(i/129))
-  const motes=spiritMap.particles.flatMap(z=>Array.from({length:z.n},(_,i)=>({z,i,seed:(.17+i*.618)%1})))
   const tau=Math.PI*2
   function render(t){
     if(!W||!H)return
@@ -4997,51 +4988,21 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       g.addColorStop(0,'rgba('+rgb+','+alpha+')');g.addColorStop(1,'rgba('+rgb+',0)')
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
     }
-    for(const [x,y,w,h,rate] of spiritMap.mist){
-      const phase=t*5/rate+y, drift=23*Math.sin(phase)
-      halo(X(x+drift),Y(y),X(w),Y(h),'246,248,239',.38)
-      for(let j=-2;j<=2;j++){
-        const u=x+drift+j*10, v=y+1.7*Math.sin(phase+j*.95)
-        halo(X(u),Y(v),X(16+j),Y(2.1+.6*Math.sin(phase+j)),'252,250,237',.23)
-        halo(X(100-u),Y(v+4),X(18),Y(1.25),'222,240,237',.16)
-      }
-    }
-    for(const [x,y] of spiritMap.lights)halo(X(x),Y(y),19,21,'255,177,56',.55+.13*Math.sin(t*2+x)+.04*Math.sin(t*5+y))
+    SpiritRoad.paint(c,{t,W,H,unit,at,still:!animate()})
     const step=H<455?2:1
     for(let i=0;i<dotList.length;i+=step){
       const [x,y]=dotList[i],lit=i/129<=unit
-      c.fillStyle=lit?'#ffdf7b':'#583d25a6'
+      c.fillStyle=lit?'#1f2a35':'#5a646c80'
       c.beginPath();c.arc(X(x),Y(y),lit?1.8:1.25,0,tau);c.fill()
-      if(lit){c.fillStyle='#ffb83e40';c.beginPath();c.arc(X(x),Y(y),3.5,0,tau);c.fill()}
+      if(lit){c.fillStyle='#1f2a3522';c.beginPath();c.arc(X(x),Y(y),3.5,0,tau);c.fill()}
     }
     for(const r of regions){
       const [x,y]=at(r.fraction)
-      c.beginPath();c.arc(X(x),Y(y),4,0,tau);c.fillStyle=r.fraction<=unit?'#ffd56a':'#364737';c.fill();c.strokeStyle='#ffdf9c';c.stroke()
-    }
-    for(const {z,i,seed} of motes){
-      const x=X(z.x+z.w*seed+2*Math.sin(t*.54+i))
-      if(z.type==='petal'){
-        const f=(t/(17+i)+i*.38)%1
-        c.globalAlpha=.81*Math.sin(Math.PI*f);c.fillStyle='#ffc1c4'
-        c.beginPath();c.ellipse(x,Y(z.y+z.h*f),3.7,1.65,i+t*.55,0,tau);c.fill();c.globalAlpha=1
-      }else{
-        const y=Y(z.y+z.h*((i*.37)%1)+1.4*Math.sin(t+i))
-        halo(x,y,9,11,'118,255,201',.53+.17*Math.sin(i+t))
-        c.fillStyle='#cbffeb';c.beginPath();c.arc(x,y,1.7,0,tau);c.fill()
-      }
-    }
-    const flock=spiritMap.cranes,f=(t%flock.period)/flock.period
-    if(f<.79){
-      c.strokeStyle='#212920be';c.lineWidth=1.25;c.lineCap='round'
-      for(let i=0;i<5;i++){
-        const x=X(flock.x+flock.w*f/.79)-i*12,y=Y(flock.y+Math.sin(f*5))+[0,6,-5,10,-9][i]
-        const flap=3*Math.sin(t*3+i)
-        c.beginPath();c.moveTo(x-6,y+flap);c.quadraticCurveTo(x-3,y-3,x,y);c.quadraticCurveTo(x+2,y-3,x+6,y+flap);c.moveTo(x-3,y);c.lineTo(x+4,y);c.stroke()
-      }
+      c.beginPath();c.arc(X(x),Y(y),4,0,tau);c.fillStyle=r.fraction<=unit?'#1f2a35':'#eceeea';c.fill();c.strokeStyle=r.fraction<=unit?'#dfe4e5':'#1f2a35';c.stroke()
     }
     const [x,y]=at(unit),pulse=Math.sin(t*2)
-    halo(X(x),Y(y),36,14,'255,200,73',.65)
-    c.strokeStyle='#ffed9f';c.lineWidth=1.7;c.beginPath();c.ellipse(X(x),Y(y),21+pulse*2,6+pulse,0,0,tau);c.stroke()
+    halo(X(x),Y(y),36,14,'70,84,96',.45)
+    c.strokeStyle='#3a4650';c.lineWidth=1.7;c.beginPath();c.ellipse(X(x),Y(y),21+pulse*2,6+pulse,0,0,tau);c.stroke()
     trav.style.marginTop=(-1.4*pulse)+'px'
   }
   function layoutMap(){
@@ -5075,12 +5036,22 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     }catch{}
   }
   pic.onload=ground;if(pic.complete)ground()
+  // How far along the road a number of steps is, 0 to 1.
+  function place(n){
+    const k=regions.filter(r=>n>=r.steps).length,a=regions[k-1],b=regions[k],base=a?.fraction||0,low=a?.steps||0
+    return b?base+(b.fraction-base)*Math.max(0,(n-low)/(b.steps-low)):1
+  }
+  // Every fight he has won on the road, newest first: encounters with a spirit and the guardians of the seals.
+  const beaten=()=>[
+    ...s.road.history.filter(e=>e.kind===1||e.kind===4).map(e=>({at:place(e.at),who:e.foe,steps:e.at})),
+    ...stops.slice(0,s.won).map(([n],i)=>({at:regions[i].fraction,who:s.road.sealFoe?.at===i?s.road.sealFoe.who:'',steps:n}))
+  ].sort((a,b)=>b.steps-a.steps)
   function updateMap(){
     if(!s.road)return
     const n=total(),k=found(),r=s.road,ready=k>s.won||r.flags.length>0
-    const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||0,base=prevStop?.fraction||0
+    const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||0
     const part=next?Math.max(0,Math.min(1,(n-low)/(next.steps-low))):1
-    unit=next?base+(next.fraction-base)*part:1
+    unit=place(n);SpiritRoad.walked(unit)
     const [x,y]=at(unit)
     trav.style.left=x+'%';trav.style.top=y+'%'
     const name=next?(prevStop?.name||'Flower Fruit Mountain'):'Journey West'
@@ -5149,30 +5120,26 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     if(duel)duel.addEventListener('close',()=>{active=0;draw();syncMap()},{once:true})
     syncMap()
   }
-  // Quiet wind, synthesized locally. Only a user gesture unlocks audio.
-  let audio,gain,wants=false,fade
+  // The sound of the road (loudness in spirit-road.js). Only a user gesture unlocks audio. On until he turns it off here, or all Home sounds in Settings.
+  let audio,gain,wants=true,hearing=0,closing=0
   const windKey='vow.road.wind'
-  try{wants=localStorage.getItem(windKey)==='on'}catch{}
+  try{const kept=localStorage.getItem(windKey);wants=kept?kept==='on':localStorage.wukongHomeSounds!=='off'}catch{}
   function windState(gesture=false){
-    clearTimeout(fade)
+    clearInterval(hearing);clearTimeout(closing)
     const on=wants&&live
+    if(on)hearing=setInterval(()=>SpiritRoad.hear(audio,gain),400)
+    else closing=setTimeout(SpiritRoad.quiet,500)
     if(on&&(gesture||audio)&&(!audio||audio.state==='closed')){   // closed: SoundRest made a new channel
       try{
         const AC=window.AudioContext||window.webkitAudioContext
         try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
         audio=(window.__wvUiAudioCtx&&window.__wvUiAudioCtx.state!=='closed')?window.__wvUiAudioCtx:(window.__wvUiAudioCtx=new AC())
-        const noise=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate),samples=noise.getChannelData(0)
-        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-        const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),swing=audio.createGain()
-        source.buffer=noise;source.loop=true;filter.type='bandpass';filter.frequency.value=405;filter.Q.value=.78
-        lfo.frequency.value=.093;swing.gain.value=146;lfo.connect(swing).connect(filter.frequency)
-        gain=audio.createGain();gain.__wvChannel='bg';gain.gain.value=0;source.connect(filter).connect(gain).connect(audio.destination)
-        lfo.start();source.start()
+        gain=audio.createGain();gain.__wvChannel='bg';gain.gain.value=0;gain.connect(audio.destination)
       }catch{wants=false;audio=null;wind.title='Wind unavailable'}
     }
     if(audio&&gain){
       if(on&&audio.state!=='running')audio.resume().catch(()=>wind.setAttribute('aria-pressed','false'))
-      gain.gain.setTargetAtTime(on?.054:0,audio.currentTime,on?.38:.055)
+      gain.gain.setTargetAtTime(on?1:0,audio.currentTime,on?.6:.055)
     }
     wind.setAttribute('aria-pressed',String(wants&&!!audio))
   }
@@ -5191,7 +5158,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open],#roadTrial')&&map.getClientRects().length>0
     if(live!==visible){
       live=visible;clearInterval(timer)
-      if(live){updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
+      if(live){if(s.road)SpiritRoad.visit(place(total()),beaten(),typeof stage==='number'?stage:0,s.won);updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
       windState()
     }
     if(live&&animate()&&!raf){prev=performance.now();raf=requestAnimationFrame(tick)}
