@@ -29,9 +29,13 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.evaluate(()=>__lock(false));await p.waitForTimeout(3200);assert.equal((await st()).audio,'running','comes back');console.log('PASS asleep while locked, back afterwards')
   await tap();await p.waitForTimeout(1300);s=await st();assert.equal(s.audio,'suspended','rests once closed');console.log('PASS quiet once closed')
   await p.evaluate(()=>SpiritStory.talk('ferryman'));const heard=[]
-  for(let i=0;i<14;i++){await p.waitForTimeout(480);heard.push((await st()).now);await tap()}
+  for(let i=0;i<18;i++){await p.waitForTimeout(480);heard.push((await st()).now);await tap()}
   s=await st();for(const k of ['splinter','deep','whispers','rope','tear','knock','wood','crack','chime'])assert(s.counts[k],k+' never heard '+JSON.stringify(s.counts))
-  assert.equal(heard[0],'knees');assert.equal(heard[13],'vow');console.log('PASS the talk: every sound comes with its line')
+  assert.equal(heard[0],'knees');assert.equal(heard[17],'vow');console.log('PASS the talk: every sound comes with its line')
+  await p.waitForTimeout(1200);await p.evaluate(()=>SpiritStory.talk('fire'));for(let i=0;i<27;i++){await p.waitForTimeout(470);await tap()}
+  s=await st();assert.equal(s.now,'hush');assert(s.fire,'the fire burns');assert.deepEqual(s.level,{fire:.17});await p.waitForTimeout(700);await tap();assert.equal((await st()).now,'hush','a tap does not break the silence')
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#storyPage .say')).opacity<.3),true);await p.waitForFunction(()=>StorySounds.state.now==='low',null,{timeout:6000});assert.match(await p.textContent('#storyPage .say'),/waiting on the bank/)
+  console.log('PASS the silence: only the fire, then he goes on by himself');await p.evaluate(()=>document.getElementById('storyPage').close())
   await p.waitForTimeout(1200);await p.evaluate(()=>{localStorage.setItem('vow.road.wind','off');SpiritStory.pages([1])});await p.waitForTimeout(500)
   assert.equal((await st()).audio,'suspended','switched off means silent');console.log('PASS the switch of the road turns it off')
   assert.deepEqual(errors,[]);console.log('story sounds: all good')

@@ -3978,7 +3978,7 @@
   const slot='vow.pilgrimage.1'
   const stops=[
     [1000,'Pine Gate','A broken bell lies beside the trail. A scout has taken its bronze tongue.','Bell of Dawn','The first note carries to the valley floor.'],
-    [5000,'Reed Crossing','An old ferryman works the black water. The crowd on the bank never grows smaller.','Reed Boat','A lantern burns at the water’s edge.'],
+    [5000,'Reed Crossing','An old ferryman keeps a small fire by the black water. He waves.','Reed Boat','A lantern burns at the water’s edge.'],
     [10000,'Peach Hollow','Someone has cut a path into the sacred orchard.','Wild Peach','A single pink blossom falls into your palm.'],
     [25000,'Shrine of Rain','A patrol has driven the keeper into the hills.','Summer Rain','The keeper lights incense for the travellers.'],
     [50000,'Cloud Stair','Shadows wait at the top of the stone steps.','White Cloud','The mist parts above the last stair.'],
@@ -4007,7 +4007,7 @@
   // WV_ROAD_STORY: the storybook pages and the spirits of the story, words and order in spirit-story.js. `road.tale` = how many of its BEATS
   // are done, `road.past` = he was beyond the Reed Crossing before there was a story, so its bridge always stood for him.
   const storyAt=()=>s.road?.tale||0,beat=()=>SpiritStory.BEATS[storyAt()]
-  const FERRY=1,FERRY_BEAT=4                        // his seal in `stops`; BEATS done once he is beaten
+  const FERRY=1,FERRY_BEAT=SpiritStory.beaten('ferryman')                        // his seal in `stops`; BEATS done once he is beaten
   const bridge=()=>!!s.road?.past||s.won>FERRY||storyAt()>=FERRY_BEAT
   const reached=()=>{const b=beat();return !!b&&total()>=b.at&&(!b.fight||s.won>=FERRY)}   // a fight waits for the seal before it
   let dared=false                                   // he lost to him or walked away just now: the other encounters come first
@@ -4020,8 +4020,8 @@
     if(b.fight)return ambush(null,b.fight)
     const list=[];let n=from
     while(SpiritStory.BEATS[n]?.page&&total()>=SpiritStory.BEATS[n].at&&(n===from||!SpiritStory.BEATS[n].talk))list.push(SpiritStory.BEATS[n++].page)
-    const open=()=>SpiritStory.pages(list,{seen(p){told(SpiritStory.BEATS.findIndex(x=>x.page===p)+1)},done:back})
-    if(b.talk)SpiritStory.talk(b.talk,open);else open()
+    const open=()=>SpiritStory.pages(list,{seen(p){told(SpiritStory.BEATS.findIndex(x=>x.page===p)+1)},done(){back();if(beat()?.follows&&reached())goStory()}})
+    if(b.talk)SpiritStory.talk(b.talk,b.page?open:()=>{told(from+1);back()});else open()
     syncMap()
   }
   const fmt=n=>n.toLocaleString('en-AU')
@@ -4994,6 +4994,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     // The book: every page he has read, to open again
     const read=SpiritStory.read(storyAt()),book=loreModal.querySelector('#v2StoryBook');loreModal.querySelector('#v2StoryLabel').hidden=book.hidden=!read.length;book.replaceChildren()
     read.forEach((n,i)=>{const e=document.createElement('button');e.type='button';e.setAttribute('aria-label','Read page '+n);e.style.backgroundImage='url('+SpiritStory.picture(n)+')';e.innerHTML='<span>'+n+'</span>';e.onclick=()=>SpiritStory.pages(read.slice(i));book.append(e)})
+    SpiritStory.talks(storyAt()).forEach(t=>{const e=document.createElement('button');e.type='button';e.className='talked';e.setAttribute('aria-label','Hear again: '+t.title);e.style.backgroundImage='url('+t.art+')';e.innerHTML='<span>'+t.title+'</span>';e.onclick=()=>SpiritStory.talk(t.id);book.append(e)})
     const listEl=loreModal.querySelector('#v2RoadLoreList')
     if(listEl){
       listEl.innerHTML=stops.slice(first,last).map(([limit,name,clue,seal,verse],i)=>{

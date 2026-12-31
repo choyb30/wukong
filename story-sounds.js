@@ -6,15 +6,22 @@
 // Test: tools/story-sounds-test.js
 window.StorySounds=(()=>{
  // ===== STORY SOUND TUNING ===== 0 = silent, 1 = full. Hayden wants every sound low.
- const LOUD={turn:.05,bell:.15,whispers:.13,step:.18,wood:.11,oar:.1,splash:.08,splinter:.13,thud:.16,rope:.09,deep:.045,air:.018,tear:.045,knock:.11,crack:.15,chime:.075}
- // How loud wind and water lie under each page and under the talk; clear = how open the water sounds (Hz), low is dull and deep
- const BED={1:{wind:.13,water:0},2:{wind:.11,water:0},3:{wind:.07,water:.10,clear:750},4:{wind:.04,water:.075,clear:1500},ferryman:{wind:.06,water:.085,clear:650}}
+ const LOUD={turn:.05,bell:.15,whispers:.13,step:.18,wood:.11,oar:.1,splash:.08,splinter:.13,thud:.16,rope:.09,deep:.045,air:.018,tear:.045,knock:.11,crack:.15,chime:.075,pop:.1,scoff:.05,puff:.07}
+ // How loud wind and water lie under each page and under the talk; clear = how open the water sounds (Hz), low is dull and deep.
+ // A line may have a bed of its own under the name of its sound (hush = the silence: nothing but the fire)
+ const BED={1:{wind:.13,water:0},2:{wind:.11,water:0},3:{wind:.07,water:.10,clear:750},4:{wind:.05,water:.07,clear:600},5:{wind:.04,water:.075,clear:1500},
+  fire:{wind:.05,water:.05,clear:600,fire:.09},hush:{fire:.17},low:{wind:.025,water:.03,clear:500,fire:.09},oar:{wind:.05,water:.09,clear:900},still:{wind:.03,water:.02,clear:400},act:{wind:.08,water:.05,clear:500},snuff:{wind:.02,water:.02,clear:300},black:{wind:.05,water:.05,clear:400},rise:{wind:.12,water:.17,clear:900},ferryman:{wind:.06,water:.085,clear:650}}
  // What is heard with a page or a line: [sound, seconds after it opens, loudness, side -1 to 1, pitch]. Lines name theirs in TALKS.
  const CUES={
   1:[['bell',1],['whispers',6,.6,-.5]],
   2:[['step',.9],['step',1.55],['step',2.2],['step',2.85],['step',3.35,.5,-.6,.86],['step',3.95,.4,-.7,.84]],         // he stops, somebody else takes two more
   3:[['oar',1,1,.3],['splash',1.75,1,.4],['whispers',2.6,.7,-.6],['oar',4.3,.8,.35,.94],['splash',5.05,.8,.45,.9]],
-  4:[['chime',.7],['chime',1.15,.7,0,1.335],['wood',2.2,.7,-.3],['wood',2.85,.6,-.1],['wood',3.5,.45,.15],['wood',4.15,.3,.4],['wood',4.8,.18,.6],['bell',5.4,.7,.5]],
+  4:[['rope',.9],['rope',1.7,.8,0,.9],['rope',2.4,.9,0,1.08],['deep',3.6]],                                                      // he pulls at the knot, it does not give
+  5:[['chime',.7],['chime',1.15,.7,0,1.335],['wood',2.2,.7,-.3],['wood',2.85,.6,-.1],['wood',3.5,.45,.15],['wood',4.15,.3,.4],['wood',4.8,.18,.6],['bell',5.4,.7,.5]],
+  pop:[['pop',.15],['pop',.4,.5,.2,1.3]],hush:[['pop',1.1,.8],['pop',2.6,.5,.2,1.2]],scoff:[['scoff',.1]],warm:[['chime',.2,.35,0,.75]],low:[],
+  oar:[['oar',.4,.8,.3],['oar',1.5,.6,.3,1.06]],still:[['tear',1,.7,.3,.8]],grip:[['rope',.3,.6,.3,.8]],girl:[['step',.3,.35,-.4,1.3],['step',.65,.3,-.35,1.35]],
+  steps:[['wood',.3,.8,.6,.85],['wood',1,.9,.45,.85],['wood',1.7,1,.3,.85]],snuff:[['puff',.15],['deep',.5]],black:[['crack',.4,.7],['bell',.8,.8]],rise:[['splash',.3,.9,.4],['splash',1.2,.8,.2,.8],['deep',.6]],
+  cake:[['chime',.6],['chime',1.05,.7,0,1.335]],
   knees:[['splinter',.1],['thud',.3],['splash',.75,.8,.4]],
   clears:[['air',.2],['deep',1.4]],
   souls:[['whispers',.3,.9,-.5]],
@@ -29,6 +36,9 @@ window.StorySounds=(()=>{
  const LATE=2                   // a sound whose file comes in more than this many seconds late is left out
  // How each made sound is made: seconds long, hiss and how fast it fades, how dull (1 = bright), its ring as [pitch in Hz, loudness, seconds to fade]
  const MADE={
+  pop:{long:.2,hiss:1.3,fade:.006,dull:.8,ring:[[420,.6,.012],[1650,.35,.006]]},
+  scoff:{long:.32,hiss:1,fade:.075,dull:.22,soft:.02,ring:[]},
+  puff:{long:.6,hiss:1,fade:.12,dull:.12,soft:.03,ring:[]},
   splash:{long:.7,hiss:1.4,fade:.13,dull:.09,soft:.03,ring:[[210,.25,.08]]},
   thud:{long:.5,hiss:.8,fade:.03,dull:.2,ring:[[68,1.4,.1],[112,.8,.07]]},
   tear:{long:.35,hiss:0,fade:.01,dull:1,soft:.004,ring:[[1180,.8,.06],[1770,.3,.035]]},
@@ -60,6 +70,9 @@ window.StorySounds=(()=>{
    const s=(i-mark)/r;d[i]=a*k*Math.exp(-s/.005)*(Math.sin(6.2832*pitch*s)+.5*Math.sin(6.2832*pitch*2.4*s))}})
  const OWN={
   turn:()=>buffer(.55,(d,r,n)=>{let a=0,b=0;for(let i=0;i<n;i++){const u=i/n,x=rnd();a+=(x-a)*.55;b+=(x-b)*.12;d[i]=(a-b)*(Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),2)*.6+.9*Math.exp(-Math.pow((u-.72)/.05,2)))}}),   // a sheet lifts and falls flat
+  // Eight seconds of a small fire: a low breath that flickers, fine crackle, now and then a louder snap. Ends as it begins, so it can loop
+  fire:()=>buffer(8.2,(d,r,n)=>{let a=0,b=0;for(let i=0;i<n;i++){const t=i/r;a+=(rnd()-a)*.05;b+=(a-b)*.02;d[i]=(a-b)*.5*(.7+.3*Math.sin(t*6.2832*.375)*Math.sin(t*6.2832*1.25))}
+   for(let k=0;k<150;k++){const at=Math.floor((.1+Math.random()*7.8)*r),l=Math.pow(Math.random(),4)*.9+.05,f=.0008+Math.random()*.003,p=900+Math.random()*2600;for(let i=0;i<.03*r&&at+i<n;i++){const t=i/r;d[at+i]+=l*Math.exp(-t/f)*(rnd()*.7+Math.sin(6.2832*p*t)*.5)}}}),
   oar:()=>strain(.75,340,38),rope:()=>strain(.7,820,62),
   splinter:()=>buffer(.8,(d,r,n)=>{for(const [at,p,l] of [[0,260,1],[.07,540,.6],[.13,390,.8],[.24,700,.4],[.33,450,.5],[.5,820,.25]])for(let i=0,k=Math.floor(at*r);k+i<n&&i<.12*r;i++){const t=i/r;d[k+i]+=l*(rnd()*1.1*Math.exp(-t/.007)+Math.exp(-t/.022)*Math.sin(6.2832*p*t))}}),
   air:()=>buffer(4,(d,r,n)=>{let a=0,b=0;for(let i=0;i<n;i++){const u=i/n,f=.03+.12*u;a+=(rnd()-a)*f;b+=(a-b)*.02;d[i]=(a-b)*Math.pow(Math.sin(Math.PI*u),2)}})}   // the mist drawing away
@@ -78,12 +91,12 @@ window.StorySounds=(()=>{
   else start(made[name]??=MADE[name]?ring(MADE[name]):OWN[name]())
  }
  function lay(kind,file,from,long){   // a loop under everything, started once and only turned up and down
-  if(bed[kind])return;const b=bed[kind]={g:ctx.createGain(),f:ctx.createBiquadFilter()};b.g.gain.value=0;b.f.type='lowpass';b.f.frequency.value=kind==='wind'?6000:700;b.f.connect(b.g);b.g.connect(out)
-  load(file).then(buf=>{if(!buf||bed[kind]!==b){if(bed[kind]===b)delete bed[kind];return}
+  if(bed[kind])return;const b=bed[kind]={g:ctx.createGain(),f:ctx.createBiquadFilter()};b.g.gain.value=0;b.f.type='lowpass';b.f.frequency.value=kind==='water'?700:7000;b.f.connect(b.g);b.g.connect(out)
+  Promise.resolve(kind==='fire'?made.fire??=OWN.fire():load(file)).then(buf=>{if(!buf||bed[kind]!==b){if(bed[kind]===b)delete bed[kind];return}
    const s=b.s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=from;s.loopEnd=Math.min(buf.duration-.05,from+long);s.connect(b.f);s.start(0,from+Math.random()*long*.6);level()})
  }
  function level(){if(!bedAt||!ctx)return;const t=ctx.currentTime
-  for(const k of ['wind','water'])if(bed[k]?.s)bed[k].g.gain.setTargetAtTime(bedAt[k]||0,t,.7)
+  for(const k of ['wind','water','fire'])if(bed[k]?.s)bed[k].g.gain.setTargetAtTime(bedAt[k]||0,t,.7)
   if(bed.water&&bedAt.clear)bed.water.f.frequency.setTargetAtTime(bedAt.clear,t,1.2)}
  // The book opens (from a tap: a phone only allows sound there).
  function open(){
@@ -103,7 +116,7 @@ window.StorySounds=(()=>{
   now=String(what||where);if(!open())return
   const t=ctx.currentTime,old=group;if(old){old.gain.setTargetAtTime(0,t,FADE/3);setTimeout(()=>old.disconnect(),FADE*4000)}
   group=ctx.createGain();group.connect(out)
-  bedAt=BED[where];if(bedAt?.wind)lay('wind','far',.25,24);if(bedAt?.water)lay('water','water',.5,22);level()
+  bedAt=BED[what]||BED[where];if(bedAt?.wind)lay('wind','far',.25,24);if(bedAt?.water)lay('water','water',.5,22);if(bedAt?.fire)lay('fire','',.05,8);level()
   if(turn)cue(['turn'])
   for(const c of CUES[what]||[])cue(c)
  }
@@ -115,5 +128,5 @@ window.StorySounds=(()=>{
  }
  document.addEventListener('visibilitychange',wake)
  document.addEventListener('pointerup',wake)      // a first page that opened by itself gets its sound at the first touch
- return {page:n=>show(n,n,true),line:(id,what)=>show(id,what),close,CUES,BED,get state(){return {audio:ctx?.state||'none',ctx,out,now,wind:!!bed.wind?.s,water:!!bed.water?.s,level:bedAt,counts:{...counts}}}}
+ return {page:n=>show(n,n,true),line:(id,what)=>show(id,what),close,CUES,BED,get state(){return {audio:ctx?.state||'none',ctx,out,now,wind:!!bed.wind?.s,water:!!bed.water?.s,fire:!!bed.fire?.s,level:bedAt,counts:{...counts}}}}
 })()

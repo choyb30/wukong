@@ -13,19 +13,84 @@ window.SpiritStory=(()=>{
  const BEATS=[
   {at:0,page:1,go:'Open the first page'},
   {at:500,page:2,shape:'pilgrim',go:'Open the page'},
-  {at:3000,page:3,shape:'ferryman',go:'Open the page'},
+  {at:1500,talk:'fire',shape:'ferryman',go:'Sit by the fire'},
+  {at:2500,page:3,shape:'ferryman',go:'Open the page'},
+  {at:3500,talk:'oar',shape:'ferryman',go:'Offer to row'},
+  {at:4500,page:4,shape:'ferryman',go:'Open the page'},
+  {at:4500,talk:'act',shape:'ferryman',go:'Turn around',follows:true},      // follows: comes straight after the page before it
   {at:5000,fight:'ferryman',shape:'ferryman',go:'Face the Ferryman'},
-  {at:5000,talk:'ferryman',page:4,shape:'ferryman',go:'Go to the Ferryman'}]
+  {at:5000,talk:'ferryman',page:5,shape:'ferryman',go:'Go to the Ferryman'}]
  const PAGES={
   1:['He remembered the camp, and the fight. Then nothing.','He woke on a cold road under a sky with no sun, and moss had grown on his sleeve.'],
   2:['There was only one road, so he took it.','Twice he turned around. Twice there was nobody there.'],
-  3:['A ferryman worked the black water. He had carried souls for a thousand years, and he was proud of it.','Yet the crowd on the bank never grew smaller.'],
-  4:['Where the boat had been, there was a bridge.','The last soul crossed, and the old man went with the mist.','“May they find their way, even without me.”']}
- // Hayden's scene, word for word. ['', line] is told, 'him' and 'hero' speak; a number changes his face: 0 proud, 1 weeping, 2 at peace;
- // the last word is what is heard with it (CUES in story-sounds.js).
- const TALKS={ferryman:{name:'The Ferryman',art:'art/spirit-story/ferryman.webp',scene:3,lines:[
+  3:['He knew every soul on the bank by name, and he had a joke for each of them.','A small girl pulled at his sleeve. “Next trip, little fish,” he said, and she laughed.','When I am old, Wukong thought, I want to be like him.'],
+  4:['Wukong got up early, to ready the boat for him.','The rope would not come loose. Moss had grown over the knot.','The boat had never left the bank.'],
+  5:['Where the boat had been, there was a bridge.','The last soul crossed, and the old man went with the mist.','“May they find their way, even without me.”']}
+ // The talks. [who, line, face, sound]: '' is told, him, hero and girl speak, 'hush' = no words at all for so many ms. His faces are in
+ // FACE, Wukong's are sad (left out) or 'glad'. The last word is what is heard (CUES in story-sounds.js). `fire` was written with Hayden line
+ // by line; everything he says there is true, he only leaves out the ropes. `ferryman` is Hayden's scene word for word, without `added`.
+ const FACE={cold:0,weep:1,peace:2,kind:2,wry:2},{cold,weep,peace,kind,wry}=FACE
+ const TALKS={
+ fire:{name:'The Ferryman',title:'By the fire',art:'art/spirit-story/ferryman.webp',scene:'art/spirit-story/fire.webp',lines:[
+  ['him','“Sit, little one. The fire is small, but it is honest.”',kind],
+  ['hero','“Old man, what is this place?”'],
+  ['him','“I have asked the river for a thousand years. It never answers.”',kind],
+  ['him','“It seems we are in some kind of afterlife. A void. No stars, no sun.”',kind],
+  ['hero','“Afterlife? I was in a fight. I didn’t die.”'],
+  ['','The fire cracks.',,'pop'],
+  ['hero','“…Did I?”'],
+  ['','The old man scoffs.',wry,'scoff'],
+  ['him','“I asked that too. At first I counted the days. Then I counted the souls.”',wry],
+  ['hero','“So you’re lost too?”'],
+  ['him','“Lost is not so bad, with company.”',kind],
+  ['','Wukong laughs. It is the first time he has laughed here.','glad','warm'],
+  ['hero','“Well, if it’s the afterlife… what happened with you?”','glad'],
+  ['','The old man looks at the fire for a long time.',,'pop'],
+  ['him','“I had a boat, and a village on the river. Forty years I rowed them. Day or night, they called my name and I came.”',kind],
+  ['hero','“That’s nice of you. Did you ever get paid for helping people cross?”','glad'],
+  ['him','“A coin, if they had one. Most did not.”',kind],
+  ['him','“There was a small girl. She paid me with half her rice cake.”',kind,'warm'],
+  ['hero','“Only half?”','glad'],
+  ['him','“The bigger half. Every time.”',kind],
+  ['','He smiles at that.',kind],
+  ['hero','“I’d row all day for rice cake.”','glad'],
+  ['him','“So did I, little one.”',kind],
+  ['him','“Then they built a bridge. A fine bridge. After that, it was quiet on my side of the river.”',wry,'low'],
+  ['him','“One night a storm came. They all ran for the bridge, and the ropes gave way.”',weep,'low'],
+  ['him','“She was on it too.”',weep,'low'],
+  ['him','“They called my name from the water. All of them. I rowed until my hands bled.”',weep,'low'],
+  ['hush','',4200,'hush'],
+  ['him','“When I woke up here, they were waiting on the bank. So now I carry them. It is the least I can do.”',weep,'low'],
+  ['','The fire burns low.',,'low'],
+  ['hero','“I would have come to see you, old man.”',,'low'],
+  ['','The Ferryman smiles. He does not answer.',kind,'low']]},
+ oar:{name:'The Ferryman',title:'The oar',art:'art/spirit-story/ferryman.webp',scene:3,lines:[
+  ['','The old man is polishing his oar. He hums while he works.',kind,'oar'],
+  ['hero','“Let me row tonight. You look tired.”','glad'],
+  ['him','“These arms know the way. Yours would drown us both.”',kind],
+  ['','They both laugh.','glad','warm'],
+  ['hero','“So when do they cross?”'],
+  ['him','“Next trip, little one. The water is too high tonight.”',kind],
+  ['','The river lies as flat as glass.',,'still'],
+  ['hero','“Then wake me for it. I want to help.”','glad'],
+  ['him','“You have a good heart.”',kind],
+  ['','He holds the oar a little too tightly.',,'grip']]},
+ act:{name:'The Ferryman',title:'The knot',art:'art/spirit-story/ferryman.webp',scene:4,lines:[
+  ['','The small girl stands behind him.',,'girl'],
+  ['girl','“He says ‘next trip’ every night.”'],
+  ['hero','“How many nights?”'],
+  ['girl','“I can only count to a thousand.”'],
+  ['','Somebody steps out of the mist.',,'steps'],
+  ['him','“You should be asleep, little one.”',kind],
+  ['hero','“You never carried anyone.”'],
+  ['him','“They need me.”',kind],
+  ['hero','“They need to cross.”'],
+  ['','The kind face goes out like a lamp.',cold,'snuff'],
+  ['him','“None shall cross without me.”',cold,'black'],
+  ['','He takes up his oar. At the crossing, the water begins to rise.',cold,'rise']]},
+ ferryman:{title:'The crossing',peace:5,name:'The Ferryman',art:'art/spirit-story/ferryman.webp',scene:3,lines:[
   ['','After the battle, the Ferryman falls to his knees beside his shattered boat.',,'knees'],
-  ['him','“Without me, how will they reach the other side?”',0],
+  ['him','“Without me, how will they reach the other side?”',cold],
   ['hero','“You have carried them for a thousand years. Tell me, how many have reached the other shore?”'],
   ['','The Ferryman falls silent. The mist begins to clear. Beneath the water lie the remains of the bridge he destroyed.',,'clears'],
   ['hero','“Did you wish to save them… or did you wish to be needed?”'],
@@ -37,9 +102,14 @@ window.SpiritStory=(()=>{
   ['him','“Forgive me. I have kept you waiting long enough.”',1],
   ['','He dismantles his boat, using its timber to rebuild the crossing.',2,'builds'],
   ['','One by one, the spirits walk across. The Ferryman remains behind until the last soul has departed.',2,'cross'],
+  // Added for Hayden (asked for 2026-12-31, go given): he hears his name
+  ['','The last one is the small girl. In the middle of the bridge she turns and runs back.',2,'girl'],
+  ['','She puts half a rice cake in his hand.',2],
+  ['girl','“The bigger half, Old Shen.”',,'cake'],
+  ['','Nobody has said his name for a thousand years.',1,'weeps'],
   ['vow','His Black Vow cracks.',2,'vow']]}}
  // The Black Vows he has undone, in the travel journal: after = the beat it is won with.
- const VOWS=[{after:4,who:'The Ferryman',old:'None shall cross without me.',now:'May they find their way, even without me.'}]
+ const VOWS=[{after:8,who:'The Ferryman',old:'None shall cross without me.',now:'May they find their way, even without me.'}]
  // ===============================
  const css=document.createElement('style')
  css.textContent=`
@@ -60,6 +130,11 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
 #storyPage .bust{position:absolute;z-index:1;bottom:calc(238px + env(safe-area-inset-bottom,0px));height:min(46vh,74vw,390px);background-repeat:no-repeat;opacity:0;transition:opacity .35s,transform .35s;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 #storyPage .bust.him{right:-6px;aspect-ratio:300/447;background-size:300% 100%;transform:translateX(16px)}
 #storyPage .bust.hero{left:-2px;height:min(36vh,60vw,310px);transform:translateX(-16px);filter:grayscale(.72) brightness(.9) sepia(.06)}
+#storyPage .bust.girl{right:14px;height:min(30vh,50vw,260px);aspect-ratio:3/4;background-size:contain;background-position:50% 100%;transform:translateX(16px)}
+#storyPage .hushed .say{opacity:0;pointer-events:none}
+#storyPage .say{transition:opacity .8s}
+#storyPage .hero canvas{height:100%;width:auto;display:block}
+#storyPage .hero[data-face=glad] [data-face=sad],#storyPage .hero:not([data-face=glad]) [data-face=glad]{display:none}
 #storyPage .bust.on{opacity:1;transform:none}
 #storyPage .say{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));min-height:222px;padding:18px 22px 46px;border-radius:14px;background:#d9d7cdf5;box-shadow:0 6px 24px #0008}
 #storyPage .say b{display:block;font:400 21px/1.1 'Wukong Wei',serif;color:#5b2c22;margin:0 0 7px}
@@ -75,6 +150,7 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
 #pilgrim #v2StoryBook button{all:unset;display:block;cursor:pointer;aspect-ratio:4/5;border-radius:7px;background:center 65%/cover no-repeat;box-shadow:0 1px 4px #0006;position:relative}
 #pilgrim #v2StoryBook button:focus-visible{outline:2px solid #fff6de}
 #pilgrim #v2StoryBook button span{position:absolute;right:4px;bottom:4px;min-width:20px;text-align:center;border-radius:10px;padding:1px 5px;background:#d9d7cde8;color:#262b31;font:400 13px/1.35 'Wukong Wei',serif}
+#pilgrim #v2StoryBook button.talked span{left:4px}
 @keyframes storyTurn{from{opacity:0}}
 @keyframes storyCrack{0%{opacity:1;text-decoration-color:transparent}35%{transform:translateX(-3px)}42%{transform:translateX(3px)}50%{transform:none}100%{opacity:.6}}
 @media(max-height:620px){#storyPage .leaf img{height:55%}html body dialog#storyPage#storyPage{font-size:17px}}
@@ -86,10 +162,10 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
  function screen(label,step,done){
   document.getElementById('storyPage')?.remove()
   const d=document.createElement('dialog');d.id='storyPage';d.setAttribute('aria-label',label);d.tabIndex=-1
-  let i=0,since=performance.now(),finished=false
-  const next=()=>{if(performance.now()-since<TAP_GAP)return;since=performance.now();if(step(d,++i)===false)d.close()}
-  d.onclick=e=>{if(!e.target.closest('[data-skip]'))next();else d.close()}
-  d.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')){e.preventDefault();if(e.target.closest?.('[data-skip]'))d.close();else next()}}
+  let i=0,since=performance.now(),finished=false,hush=false
+  const next=()=>{if(hush||performance.now()-since<TAP_GAP)return;since=performance.now();const wait=step(d,++i);if(wait===false)d.close();else if(wait>0){hush=true;setTimeout(()=>{hush=false;since=-1e9;if(!finished)next()},wait)}}
+  d.onclick=e=>{if(hush)return;if(!e.target.closest('[data-skip]'))next();else d.close()}
+  d.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')){e.preventDefault();if(hush)return;if(e.target.closest?.('[data-skip]'))d.close();else next()}}
   d.onclose=()=>{if(finished)return;finished=true;d.remove();window.StorySounds?.close();done?.()}
   step(d,0);document.body.append(d);d.showModal();d.focus({preventScroll:true})
   return d
@@ -103,20 +179,25 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
    d.querySelector('img').src=picture(n);if(list[i+1])new Image().src=picture(list[i+1]);window.StorySounds?.page(n);seen?.(n)
   },done)
  }
- // The talk after a fight. Skip closes it; what follows happens either way.
+ const where=t=>typeof t.scene==='number'?picture(t.scene):t.scene
+ // A talk: by the fire, after a fight. Skip closes it; what follows happens either way.
  function talk(id,done){
   const t=TALKS[id];new Image().src=t.art
   return screen(t.name,(d,i)=>{
    const l=t.lines[i];if(!l)return false
    if(!i){
-    d.innerHTML='<div class="talk"><img alt="" src="'+picture(t.scene)+'"><div class="bust hero"></div><div class="bust him" style="background-image:url('+t.art+')"></div><div class="say" aria-live="polite"><b></b><p></p><div class="foot"><span role="button" tabindex="0" data-skip>Skip</span><span>Tap to go on</span></div></div></div>'
+    d.innerHTML='<div class="talk"><img alt="" src="'+where(t)+'"><div class="bust hero"></div><div class="bust girl" style="background-image:url(art/spirit-story/girl.webp)"></div><div class="bust him" style="background-image:url('+t.art+')"></div><div class="say" aria-live="polite"><b></b><p></p><div class="foot"><span role="button" tabindex="0" data-skip>Skip</span><span>Tap to go on</span></div></div></div>'
     hero(d.querySelector('.hero'))
+    if(t.lines.some(l=>l[0]==='girl'))new Image().src='art/spirit-story/girl.webp'
    }
    window.StorySounds?.line(id,l[3]);const [who,text,face]=l,box=d.querySelector('.say'),him=d.querySelector('.him'),p=document.createElement('p')
-   if(face!==undefined)him.style.backgroundPosition=face*50+'% 0'
-   if(face===2)d.querySelector('.talk>img').src=picture(4)
-   him.classList.toggle('on',who==='him'||who!=='hero'&&face>0);d.querySelector('.hero').classList.toggle('on',who==='hero')
-   const name=box.querySelector('b');name.textContent=who==='him'?t.name:who==='hero'?'Spirit Wukong':'';name.hidden=!name.textContent
+   d.querySelector('.talk').classList.toggle('hushed',who==='hush');if(who==='hush'){him.classList.remove('on');d.querySelector('.hero').classList.add('on');d.querySelector('.hero').dataset.face='';return face}
+   const his=typeof face==='number',wuk=d.querySelector('.hero')
+   if(his)him.style.backgroundPosition=face*50+'% 0'
+   if(his&&face===peace&&t.peace)d.querySelector('.talk>img').src=picture(t.peace)
+   wuk.dataset.face=face==='glad'?face:''
+   him.classList.toggle('on',who==='him'||who!=='hero'&&who!=='girl'&&his);wuk.classList.toggle('on',who==='hero'||face==='glad');d.querySelector('.girl').classList.toggle('on',who==='girl')
+   const name=box.querySelector('b');name.textContent=who==='him'?t.name:who==='hero'?'Spirit Wukong':who==='girl'?'Small girl':'';name.hidden=!name.textContent
    box.classList.toggle('told',who===''||who==='vow');p.textContent=text;box.querySelector('p').replaceWith(p)
    if(who==='vow'){const v=VOWS.find(v=>v.who===t.name);p.after(slat(v))}
   },done)
@@ -126,10 +207,12 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
  function hero(el){
   const form=Math.max(0,Math.min(4,typeof stage==='number'?stage:0))
   const [src,x,y,w,h]=form===0?['art/spirit-story/wukong.webp',0,0,350,420]:form===4||typeof WukongForms==='undefined'?['art/head-monkeyking.webp',0,0,240,240]:[WukongForms.talk(form),form===1?262:210,0,420,370]
-  const c=document.createElement('canvas'),im=new Image();c.width=w;c.height=h;c.style.cssText='height:100%;width:auto;display:block'
-  im.onload=()=>c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);im.src=src;el.append(c)
+  const draw=(src,x,y,w,h,face)=>{const c=document.createElement('canvas'),im=new Image();c.width=w;c.height=h;c.dataset.face=face;im.onload=()=>c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);im.src=src;el.append(c)}
+  if(form===0){draw(src,x,y,w,h,'sad');draw('art/spirit-story/wukong-glad.webp',0,0,350,420,'glad')}else draw(src,x,y,w,h,'any')     // only the smallest form has two faces
  }
  const read=tale=>BEATS.slice(0,tale).filter(b=>b.page).map(b=>b.page)   // pages he may read again
+ const talks=tale=>BEATS.slice(0,tale).filter(b=>b.talk).map(b=>({id:b.talk,title:TALKS[b.talk].title,art:where(TALKS[b.talk])}))   // talks he may hear again
+ const beaten=who=>BEATS.findIndex(b=>b.fight===who)+1          // BEATS done once this spirit is beaten
  const vows=tale=>VOWS.filter(v=>tale>=v.after)
- return {BEATS,PAGES,TALKS,VOWS,pages,talk,read,vows,slat,picture}
+ return {BEATS,PAGES,TALKS,VOWS,pages,talk,read,talks,beaten,vows,slat,picture}
 })()

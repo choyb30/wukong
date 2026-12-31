@@ -18,3 +18,7 @@ import cv2,numpy as np
 a=np.array(Image.open('art/story-faces.webp').convert('RGBA').crop((0,2280,350,2700)));r,g,b=[a[...,i].astype(int) for i in range(3)]
 m=((b>r-14)&(a[...,3]>200)&(r>95)).astype(np.uint8);m[:190]=0;m[245:]=0;m=cv2.dilate(m,np.ones((9,9)))
 a[...,:3]=cv2.inpaint(a[...,:3].copy(),m,4,cv2.INPAINT_TELEA);Image.fromarray(a).save('art/spirit-story/wukong.webp',quality=86,method=6)
+
+# His smiling face, for the fire (the tip of the tail beside him cut away)
+from PIL import ImageDraw
+a=Image.open('art/story-faces.webp').convert('RGBA').crop((620,930,970,1350));ImageDraw.Draw(a).rectangle((344,270,350,420),fill=(0,0,0,0));a.save('art/spirit-story/wukong-glad.webp',quality=86,method=6)

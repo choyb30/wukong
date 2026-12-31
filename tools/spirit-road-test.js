@@ -17,7 +17,7 @@ const FOES=['demon','ghost','boar','antler','shaman']
   await p.goto(base);await p.waitForTimeout(500)
   await p.evaluate(([n,foes,store,won])=>{
    const d=new Date(),k=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'),history=[60000,36000,22000,15000,9000,3000].filter(x=>x<n).map((at,i)=>({id:i,kind:1,at,foe:foes[i%5]}))
-   localStorage['vow.pilgrimage.1']=JSON.stringify({days:{[k]:n},won,armed:false,road:{cursor:n,next:n+3000,last:n,omen:0,fortune:0,flags:[],serial:9,cleared:history.length,counts:[0,history.length,0,0,0,0],history,tale:5,past:true}})
+   localStorage['vow.pilgrimage.1']=JSON.stringify({days:{[k]:n},won,armed:false,road:{cursor:n,next:n+3000,last:n,omen:0,fortune:0,flags:[],serial:9,cleared:history.length,counts:[0,history.length,0,0,0,0],history,tale:9,past:true}})
    Object.assign(localStorage,store)
   },[steps,FOES,store,won])
   await p.reload();await open(p);return p
