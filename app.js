@@ -371,6 +371,8 @@ function migrate(x){
  const whole=v=>Number.isSafeInteger(v)&&v>=0
  if(x.trees&&typeof x.trees==='object'&&!Array.isArray(x.trees))x.trees=Object.fromEntries(Object.entries(x.trees).filter(e=>whole(e[1])));else delete x.trees
  if(!whole(x.keptTold))delete x.keptTold
+ const isDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)   // the shape in the mountains (mirror.js): days count from `from`, `here` = since when he sits in Wukong's place
+ const mi=x.mirror;if(isDay(mi?.from))x.mirror={from:mi.from,...(isDay(mi.here)?{here:mi.here}:{}),...(isDay(mi.find)?{find:mi.find}:{}),...(mi.met===true?{met:true}:{}),...(mi.ready===true?{ready:true}:{})};else delete x.mirror
  if(!/^\d{4}-\d{2}-\d{2}$/.test(x.comebackAt))delete x.comebackAt
  x.version=SAVE_VERSION
  return x
