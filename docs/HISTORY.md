@@ -1391,3 +1391,6 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 ## v203: no zoom by double tap (2026-12-31)
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
+
+## v204: training grounds, hidden test (2026-12-31)
+Home with small Wukong balancing on posts above the clouds, only with ?training in the address. Code: training-grounds.js, art/training, one line in `resolveClip` (home-ui-v2.js). Hayden approved the picture and the loop, then a hidden test version; real places (gym) are not decided.

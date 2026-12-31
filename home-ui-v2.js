@@ -1218,6 +1218,7 @@
       setEvolution(currentEvo);
     }
     function resolveClip(evoIndex) {
+      if (window.TrainingGrounds?.on) return null;   // the ?training test shows its own film
       const entry = CLIPS[evoIndex];
       if (!entry) return null;
       if (evoIndex === 0 || evoIndex === 1) {
