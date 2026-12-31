@@ -1219,7 +1219,7 @@
       setEvolution(currentEvo);
     }
     function resolveClip(evoIndex) {
-      if (window.TrainingGrounds?.on) return null;   // the ?training test shows its own film
+      if (window.TrainingGrounds?.on) return null;   // the training grounds show their own film
       const entry = CLIPS[evoIndex];
       if (!entry) return null;
       if (evoIndex === 0 || evoIndex === 1) {
@@ -1845,7 +1845,7 @@
 
   // Two-step Erase confirmation (exact same safe keys as profile-button-addon.js)
   const SAVE_KEYS = ['wukong1', 'wukong1_unreadable', 'wukong1_before_v2', 'wukongUnlimited', 'wukong25_habits_first_v1',
-    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime', 'wv.ui.bosses.seen.v1'];
+    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime', 'wv.ui.bosses.seen.v1', 'wukong.gym.1'];
   const TRIP_KEYS = ['wukong.eastSea.trip', 'wukong.eastSea.trip.frames'];
   byId('v2PfEraseBtn').onclick = () => {
     if (typeof popup !== 'function') return;

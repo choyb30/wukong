@@ -1392,6 +1392,9 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
 
+## v209: My gym (test, 2026-12-31)
+Hayden: "yeah do it" to a My gym box in Settings, then "yeah osunds good" to a Start training button under Wukong. my-gym.js saves the place on the device, looks every 2 minutes while Home is open and switches to the training grounds within 150 m, back beyond 250 m. The button times a session; both taps are checked at the gym, 30 minutes tick the exercise vow. training-grounds.js can now switch on and off while running. Small Wukong only. Places checked with made-up positions, not at a real gym.
+
 ## v208: a painted thunderstorm on the normal Home Screen (2026-12-31)
 On the first mountain (area foothills) a thunderstorm shows the same Flow storm sky behind the peaks, hills and trees: `mountain-storm.webp`, `storm-bolts.webp`, made by tools/make-home-storm.py, shown by home-storm.js. The sky is mirrored so the big bolt strikes behind the pine and not on the peak. The grey wash and the drawn bolt stay for the other story areas, which have no storm painting yet.
 
