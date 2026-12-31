@@ -59,8 +59,9 @@ window.MyGym=(()=>{
   const show=here&&!!window.TrainingGrounds?.on
   if(show&&!button){
    const css=document.createElement('style');css.textContent=`
-#gymTrain{position:absolute;z-index:19;left:50%;bottom:10px;transform:translateX(-50%);min-width:176px;height:48px;margin:0;padding:0 8px;box-sizing:border-box;border:solid transparent;border-width:12px 16px;border-image:var(--bamboo,url(art/btn-bamboo0.webp)) 36 42 36 48 fill/12px 16px;border-radius:0;background:none;box-shadow:none;color:#33200f;text-shadow:0 1px 0 #fbe8b8;font:400 18px/1 'Wukong Wei',Georgia,serif!important;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;font-variant-numeric:tabular-nums}
+#gymTrain{position:absolute;z-index:19;left:50%;bottom:14px;transform:translateX(-50%);width:auto;min-width:112px!important;height:34px!important;min-height:0!important;margin:0;padding:0 2px!important;box-sizing:border-box;border:solid transparent;border-width:8px 11px;border-image:var(--bamboo,url(art/btn-bamboo0.webp)) 36 42 36 48 fill/8px 11px;border-radius:0;background:none;box-shadow:none;color:#33200f;text-shadow:0 1px 0 #fbe8b8;font:400 15px/1 'Wukong Wei',Georgia,serif!important;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;font-variant-numeric:tabular-nums}
 #gymTrain[hidden]{display:none}
+#gymTrain::after{content:"";position:absolute;inset:-14px -16px} /* a finger needs more room than the drawing */
 #gymTrain:active{transform:translateX(-50%) scale(.97)}`
    document.head.append(css);button=document.createElement('button');button.type='button';button.id='gymTrain';button.onclick=tap
    document.getElementById('v2Hero')?.append(button)
