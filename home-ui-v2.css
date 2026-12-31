@@ -823,6 +823,8 @@ body[data-wet] #v2Hero:before{display:none}
   text-shadow:0 1px 0 #fbe8b8!important;
   cursor:pointer;white-space:nowrap;display:inline-flex!important;align-items:center;justify-content:center;
 }
+#pilgrim #wvSpiritQuests :is(#v2JadeToggleBtn,#v2DragonToggleBtn):disabled{opacity:.6!important;cursor:default}
+#pilgrim #wvSpiritQuests .v2-comp-skins[hidden]{display:none!important}
 #pilgrim #wvSpiritQuests #v2JadeToggleBtn.active,
 #pilgrim #wvSpiritQuests #v2DragonToggleBtn.active{
   color:#9e2319!important;
@@ -2047,6 +2049,7 @@ body:has(#vowSheet.open) #v2NavVeil{
   color:rgba(245,235,208,.86);
   text-shadow:0 1px 4px rgba(8,18,12,.72);
 }
+body:not([data-light=night]):not([data-light=dusk]):not([data-weather=Thunderstorm]) #today #v2FocusHint{color:#2b1d14;text-shadow:0 1px 3px rgba(245,239,226,.75)}
 #v2Settings .v2-vol-group{
   display:flex;
   flex-direction:column;

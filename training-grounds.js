@@ -115,7 +115,10 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
  const rgb=c=>{dot.fillStyle='#fff';dot.fillRect(0,0,1,1);dot.fillStyle=c||'#fff';dot.fillRect(0,0,1,1);return [...dot.getImageData(0,0,1,1).data].slice(0,3).map(n=>n/255)}
  const mix=(a,b,t)=>a.map((n,i)=>n+(b[i]-n)*t),times=(a,b)=>a.map((n,i)=>n*b[i]),css3=c=>`rgb(${c.map(n=>Math.round(n*255))})`
  const at=(stops,y)=>{let i=1;while(i<stops.length-1&&y>stops[i][1])i++;const [a,p]=stops[i-1],[b,q]=stops[i];return mix(a,b,Math.min(1,Math.max(0,(y-p)/(q-p))))}
+ // A notice above the page (such as Back up your progress) pushes the title and the vows down: the scene goes with them.
+ const hero=()=>document.getElementById('v2Hero')?.offsetTop||0
  function tint(){
+  const low=hero()+'px';if(picture.style.marginTop!==low)picture.style.marginTop=low
   const s=getComputedStyle(body),pad=picture.offsetTop+UP-24,wide=picture.clientWidth
   if(!wide)return
   const of=k=>s.getPropertyValue(k).trim(),d=body.dataset,dark=d.light==='night'||d.light==='dusk',off=-picture.offsetTop // off: from the page to the painting
@@ -169,7 +172,7 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;v.pause();canvas.hidden=true;still.hidden=false})
  canvas.addEventListener('webglcontextrestored',()=>{painter();check()})
  if(gl&&painter()){v.src=ART+'posts-small.mp4';setInterval(check,600);document.addEventListener('visibilitychange',check);addEventListener('pointerup',check);check()}
- new MutationObserver(tint).observe(body,{attributes:true});addEventListener('resize',tint);setInterval(tint,2000)
+ new MutationObserver(tint).observe(body,{attributes:true});addEventListener('resize',tint);setInterval(tint,2000);if(window.ResizeObserver)new ResizeObserver(tint).observe(today)
  return {film:v,join,part,tint,check,rest(){lightning(false);farAway.classList.remove('storm');last=''}}
  }
  function change(want){

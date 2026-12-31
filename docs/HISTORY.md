@@ -1392,6 +1392,9 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
 
+## v211: companions must be earned (2026-12-31)
+Hayden: "i shouldnt be able to preview the companions cause i havent unlocked them". The preview is gone, the button says Locked and the looks are hidden until then. Perfect days and workout days were read from `db.habits`, which does not exist, so the Jade Dragon could never be earned; they now use `fullDay` and the titles in `done`. Text under Focus says 10 sessions (it said one) and is dark by day.
+
 ## v210: bamboo Focus button (2026-12-31)
 Hayden: "can you use this bamboo on the focus button to". `#mountainFocus` in home-ui-v2.css wears the small bamboo button; its size stays in browser-activity.js (website) and health.js (app).
 
