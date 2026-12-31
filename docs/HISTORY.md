@@ -1392,5 +1392,8 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
 
+## v205: training grounds test, no white flash (2026-12-31)
+Hayden saw a white box flash over the whole scene on a Mac, and tapping Wukong did nothing. The light over the scene was a white layer with `mix-blend-mode:multiply` above a playing film; the browser dropped the blending for moments. Day light and weather are now multiplied into the painting (`background-blend-mode`) and into the film (`tint`). The profile button sits in `#v2Stage`, so only the rest of that stage is hidden.
+
 ## v204: training grounds, hidden test (2026-12-31)
 Home with small Wukong balancing on posts above the clouds, only with ?training in the address. Code: training-grounds.js, art/training, one line in `resolveClip` (home-ui-v2.js). Hayden approved the picture and the loop, then a hidden test version; real places (gym) are not decided.
