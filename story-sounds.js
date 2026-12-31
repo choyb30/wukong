@@ -10,17 +10,20 @@ window.StorySounds=(()=>{
  // How loud wind and water lie under each page and under the talk; clear = how open the water sounds (Hz), low is dull and deep.
  // A line may have a bed of its own under the name of its sound (hush = the silence: nothing but the fire)
  const BED={1:{wind:.13,water:0},2:{wind:.11,water:0},3:{wind:.07,water:.10,clear:750},4:{wind:.05,water:.07,clear:600},5:{wind:.04,water:.075,clear:1500},
-  fire:{wind:.05,water:.05,clear:600,fire:.09},hush:{fire:.17},low:{wind:.025,water:.03,clear:500,fire:.09},oar:{wind:.05,water:.09,clear:900},still:{wind:.03,water:.02,clear:400},act:{wind:.08,water:.05,clear:500},snuff:{wind:.02,water:.02,clear:300},black:{wind:.05,water:.05,clear:400},rise:{wind:.12,water:.17,clear:900},ferryman:{wind:.06,water:.085,clear:650}}
+  fire:{wind:.05,water:.05,clear:600,fire:.09},hush:{fire:.17},low:{wind:.025,water:.03,clear:500,fire:.09},lit:{wind:.035,water:.04,clear:550,fire:.13},oar:{wind:.05,water:.09,clear:900},still:{wind:.03,water:.02,clear:400},act:{wind:.08,water:.05,clear:500},snuff:{wind:.02,water:.02,clear:300},black:{wind:.05,water:.05,clear:400},rise:{wind:.12,water:.17,clear:900},ferryman:{wind:.06,water:.085,clear:650}}
  // What is heard with a page or a line: [sound, seconds after it opens, loudness, side -1 to 1, pitch]. Lines name theirs in TALKS.
  const CUES={
   1:[['bell',1],['whispers',6,.6,-.5]],
   2:[['step',.9],['step',1.55],['step',2.2],['step',2.85],['step',3.35,.5,-.6,.86],['step',3.95,.4,-.7,.84]],         // he stops, somebody else takes two more
   3:[['oar',1,1,.3],['splash',1.75,1,.4],['whispers',2.6,.7,-.6],['oar',4.3,.8,.35,.94],['splash',5.05,.8,.45,.9]],
-  4:[['rope',.9],['rope',1.7,.8,0,.9],['rope',2.4,.9,0,1.08],['deep',3.6]],                                                      // he pulls at the knot, it does not give
+  4:[['deep',.8,.6]],                                       // the rope is heard when he pulls it (pull)
   5:[['chime',.7],['chime',1.15,.7,0,1.335],['wood',2.2,.7,-.3],['wood',2.85,.6,-.1],['wood',3.5,.45,.15],['wood',4.15,.3,.4],['wood',4.8,.18,.6],['bell',5.4,.7,.5]],
   pop:[['pop',.15],['pop',.4,.5,.2,1.3]],hush:[['pop',1.1,.8],['pop',2.6,.5,.2,1.2]],scoff:[['scoff',.1]],warm:[['chime',.2,.35,0,.75]],low:[],
   oar:[['oar',.4,.8,.3],['oar',1.5,.6,.3,1.06]],still:[['tear',1,.7,.3,.8]],grip:[['rope',.3,.6,.3,.8]],girl:[['step',.3,.35,-.4,1.3],['step',.65,.3,-.35,1.35]],
   steps:[['wood',.3,.8,.6,.85],['wood',1,.9,.45,.85],['wood',1.7,1,.3,.85]],snuff:[['puff',.15],['deep',.5]],black:[['crack',.4,.7],['bell',.8,.8]],rise:[['splash',.3,.9,.4],['splash',1.2,.8,.2,.8],['deep',.6]],
+  lit:[],
+  // what he does himself (`play`): wood on the fire, a pull at the rope, half a rice cake
+  feed:[['wood',.05,.8,.1,.7],['pop',.12,1.2],['pop',.3,.9,.2,.8],['puff',.1,1],['pop',.55,.7,-.2,1.25],['pop',1.1,.5,.1,1.4]],pull:[['rope',.02,1.1],['splash',.5,.25,.1,1.5]],take:[['chime',.1,.5,0,.75],['step',.05,.3,-.2,1.5]],
   cake:[['chime',.6],['chime',1.05,.7,0,1.335]],
   knees:[['splinter',.1],['thud',.3],['splash',.75,.8,.4]],
   clears:[['air',.2],['deep',1.4]],
@@ -120,6 +123,8 @@ window.StorySounds=(()=>{
   if(turn)cue(['turn'])
   for(const c of CUES[what]||[])cue(c)
  }
+ // Something he does himself, on top of what is heard already.
+ function play(what){if(group&&on())for(const c of CUES[what]||[])cue(c)}
  function close(){
   want=false;now='';bedAt=null;if(!ctx)return
   const c=ctx;if(c.state==='running')out.gain.setTargetAtTime(0,c.currentTime,.18)
@@ -128,5 +133,5 @@ window.StorySounds=(()=>{
  }
  document.addEventListener('visibilitychange',wake)
  document.addEventListener('pointerup',wake)      // a first page that opened by itself gets its sound at the first touch
- return {page:n=>show(n,n,true),line:(id,what)=>show(id,what),close,CUES,BED,get state(){return {audio:ctx?.state||'none',ctx,out,now,wind:!!bed.wind?.s,water:!!bed.water?.s,fire:!!bed.fire?.s,level:bedAt,counts:{...counts}}}}
+ return {page:n=>show(n,n,true),line:(id,what)=>show(id,what),play,close,CUES,BED,get state(){return {audio:ctx?.state||'none',ctx,out,now,wind:!!bed.wind?.s,water:!!bed.water?.s,fire:!!bed.fire?.s,level:bedAt,counts:{...counts}}}}
 })()

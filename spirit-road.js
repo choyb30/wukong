@@ -171,8 +171,8 @@ window.SpiritRoad=(()=>{
   }
   c.globalAlpha=SHAPE.loud*breath;const w=(CELL+20)*k;c.drawImage(dim[who],-w/2,-(FOOT+10)*k+(boat?1.5*s:0),w,w);c.restore()
   const mist=bank();c.globalAlpha=.8*breath;c.drawImage(mist,x-34*s,y-5*s+(boat?4*s:0),68*s,15*s);c.globalAlpha=1
-  if(tale.x>0){                                      // the steps left
-   const text=tale.x.toLocaleString('en-AU')+(tale.x===1?' step away':' steps away');c.save();c.font="400 "+15*s+"px 'Wukong Wei',serif";c.textAlign='center';c.textBaseline='middle'
+  if(tale.x>0||tale.rest){                           // the steps left, or he is asleep
+   const text=tale.rest?'Tomorrow':tale.x.toLocaleString('en-AU')+(tale.x===1?' step away':' steps away');c.save();c.font="400 "+15*s+"px 'Wukong Wei',serif";c.textAlign='center';c.textBaseline='middle'
    const tw=c.measureText(text).width+18*s,ty=y-(TALL*SHAPE.tall*near(py))-16*s,tx=Math.max(tw/2+6,Math.min(X(100)-tw/2-6,x+8*s))
    c.fillStyle='#dfe0dbe6';c.beginPath();c.moveTo(tx-tw/2+11*s,ty-11*s);c.arcTo(tx+tw/2,ty-11*s,tx+tw/2,ty+11*s,11*s);c.arcTo(tx+tw/2,ty+11*s,tx-tw/2,ty+11*s,11*s);c.arcTo(tx-tw/2,ty+11*s,tx-tw/2,ty-11*s,11*s);c.arcTo(tx-tw/2,ty-11*s,tx+tw/2,ty-11*s,11*s);c.fill()
    c.fillStyle='#1c232c';c.fillText(text,tx,ty+.5*s);c.restore()

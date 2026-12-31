@@ -4009,10 +4009,12 @@
   const storyAt=()=>s.road?.tale||0,beat=()=>SpiritStory.BEATS[storyAt()]
   const FERRY=1,FERRY_BEAT=SpiritStory.beaten('ferryman')                        // his seal in `stops`; BEATS done once he is beaten
   const bridge=()=>!!s.road?.past||s.won>FERRY||storyAt()>=FERRY_BEAT
-  const reached=()=>{const b=beat();return !!b&&total()>=b.at&&(!b.fight||s.won>=FERRY)}   // a fight waits for the seal before it
+  const rests=()=>!!beat()?.day&&s.road?.told===date()                         // one visit a day: the next part opens tomorrow
+  const reached=()=>{const b=beat();return !!b&&total()>=b.at&&!rests()&&(!(b.fight||b.seal)||s.won>=FERRY)}   // a fight waits for the seal before it
   let dared=false                                   // he lost to him or walked away just now: the other encounters come first
   const storyNow=()=>reached()&&!(dared&&beat().fight&&s.road.flags.length)
-  function told(n){if(n<=storyAt())return true;return save({...s,road:{...copyRoad(),tale:n}})}
+  function told(n){if(n<=storyAt())return true;return save({...s,road:{...copyRoad(),tale:n,told:date()}})}
+  const away=()=>s.won===FERRY&&storyAt()<FERRY_BEAT&&!storyNow()              // the seal of the Reed Crossing is his, and he is not here now
   // Everything the story has waiting: the unread pages one after the other, then the fight, or the talk and its page.
   function goStory(){
     if(!reached()||document.querySelector('dialog[open]'))return
@@ -4021,7 +4023,7 @@
     const list=[];let n=from
     while(SpiritStory.BEATS[n]?.page&&total()>=SpiritStory.BEATS[n].at&&(n===from||!SpiritStory.BEATS[n].talk))list.push(SpiritStory.BEATS[n++].page)
     const open=()=>SpiritStory.pages(list,{seen(p){told(SpiritStory.BEATS.findIndex(x=>x.page===p)+1)},done(){back();if(beat()?.follows&&reached())goStory()}})
-    if(b.talk)SpiritStory.talk(b.talk,b.page?open:()=>{told(from+1);back()});else open()
+    if(b.talk)SpiritStory.talk(b.talk,b.page?open:()=>{told(from+1);back();if(beat()?.follows&&reached())goStory()});else open()
     syncMap()
   }
   const fmt=n=>n.toLocaleString('en-AU')
@@ -4517,7 +4519,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   function ambush(mirror,story){
     const ev=mirror||story?null:selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
     if(kind===2||(!mirror&&!story&&!ev&&index>=found())||document.getElementById('trailDuel'))return
-    if(!mirror&&!story&&!ev&&index===FERRY&&storyAt()<FERRY_BEAT)return goStory()
+    if(!mirror&&!story&&!ev&&index===FERRY&&storyAt()<FERRY_BEAT){if(reached())return goStory();message='The old ferryman is not at the crossing now. Look again tomorrow.';return draw()}
     if((cache||kind===5)&&window.SpiritTrials)return roadTrial(ev)
     const steps=mirror?total():story?stops[FERRY][0]:ev?.at||stops[index][0],deep=!mirror&&under(steps)
     const region=deep?kind===4||steps>=ROAD*1.5?5:4:kind===4?3:Math.min(2,Math.floor(steps/25000))
@@ -5147,7 +5149,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   // Who stands in the mist: at his own spot, or just ahead of a traveller who is already beyond it.
   function shapeOf(){
     const b=shown?null:beat(),left=b?Math.max(0,b.at-total()):0
-    SpiritRoad.story({who:b?.shape||'',x:left,ahead:!!s.road.past,bridge:bridge()})
+    SpiritRoad.story({who:b?.shape||'',x:left,rest:!!b&&!left&&rests(),ahead:!!s.road.past,bridge:bridge()})
   }
   // Every fight he has won on the road, newest first: encounters with a spirit and the guardians of the seals.
   const beaten=()=>[
@@ -5157,7 +5159,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   function updateMap(){
     if(!s.road)return
     pickRoad()
-    const n=total(),r=s.road,gate=open2()&&!leg(),tell=storyNow()&&!(gate&&beat().fight),ready=tell||gate||found()>s.won||r.flags.length>0,k=regions.filter(p=>n>=p.steps).length
+    const n=total(),r=s.road,gate=open2()&&!leg(),tell=storyNow()&&!(gate&&beat().fight),ready=tell||gate||(found()>s.won&&!away())||r.flags.length>0,late=away()&&total()>=beat().at&&rests(),k=regions.filter(p=>n>=p.steps).length
     const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||shown*ROAD
     const part=next?Math.max(0,Math.min(1,(n-low)/(next.steps-low))):1
     unit=place(n);shapeOf();SpiritRoad.walked(unit)
@@ -5184,7 +5186,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     badges.hidden=!badges.childElementCount
     enter.disabled=!ready
     const b=beat(),mist=b?.shape&&!b.fight&&b.at>n&&b.at<=Math.min(next?.steps??Infinity,r.next)
-    enter.textContent=tell?b.go:gate?lookBack?'Back to the Underworld':'Go through the gate':ready?'Enter Encounter':mist?fmt(b.at-n)+' steps to the shape in the mist':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
+    enter.textContent=tell?b.go:gate?lookBack?'Back to the Underworld':'Go through the gate':ready?'Enter Encounter':late?'The Ferryman rests until tomorrow':mist?fmt(b.at-n)+' steps to the shape in the mist':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
     if(live)render(clock)
   }
   function showBook(){
