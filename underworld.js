@@ -427,7 +427,7 @@ const Underworld=(()=>{
  }
  // What the screen shows, in the numbers everything here is drawn with. A fight looks from further away (r.cam), so it sees more.
  function frame(r,cy,h){
-  const z=r.cam?Math.max(.45,r.cam.zoom):1;if(z>.999)return {left:-gameHUD.wing,top:0,w:gameHUD.width,h}
+  const z=r.cam?Math.max(.45,r.cam.zoom):1;if(!r.cam)return {left:-gameHUD.wing,top:0,w:gameHUD.width,h}
   const w=gameHUD.width/z+12,x=r.cam.x-r.px+200,y=r.cam.y-r.py+cy;return {left:x-w/2,top:y-r.cam.cy/z-6,w,h:h/z+12}
  }
  function night(r,ox,oy,box,lights,t){

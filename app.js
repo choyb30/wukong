@@ -249,6 +249,14 @@ const FOCUS_MAX=3                 // max Focus diamonds lit under the staff heal
 const ARENA_LOCK_R=278            // default generous dodge-friendly camp arena radius
 const ARENA_MIN_R=265             // minimum comfortable dodge-friendly world radius
 const ARENA_CLAMP_RATIO=.92       // clamp Wukong & enemies strictly inside 92% of arenaR
+// FIGHT CAMERA: it moves in on Wukong and his enemies while they are close together, and back out when they spread, so nobody
+// is lost off screen. It never goes further out than the old fixed view. Zoom 1 = the size he has while walking.
+const FIGHT_ZOOM=[1.05,1.15]      // closest view: phone upright, phone sideways (higher = bigger fighters)
+const FIGHT_ZOOM_BOSS=[.86,.98]   // the same against bosses: they are big and strike far, so more of the ring stays in view
+const FIGHT_ROOM=[52,88,40]       // free space kept round everybody: at the sides, above, below (a boss gets half as much again)
+const FIGHT_PAN=5                 // how quickly the camera follows (higher = tighter)
+const FIGHT_IN=1.8                // how quickly it moves in; moving out is always quick
+const FIGHT_OUT=9
 const QI_RING_SPIN=.035           // how fast the gold Qi ring turns in fights (radians per second)
 const QI_RING_PULSE=1.6           // how fast it breathes (higher = quicker)
 const QI_RING_GLOW=[.5,.7]        // its faintest and brightest strength
@@ -2467,9 +2475,9 @@ function terrain(m,x,y,h){
  // snapping to those made the ground jerk along under trees that moved smoothly. Share a single pixel
  // at each boundary. Keep at least one viewport of 512-unit tiles resident.
  const pixel=c.getTransform().a||1,left=Math.round(x*pixel)/pixel,top=Math.round(y*pixel)/pixel,pad=m.wild?40:0
- const cam=run?.cam,cz=cam&&cam.zoom<.999?Math.max(.45,cam.zoom):1
+ const cam=run?.cam,cz=cam?Math.max(.45,Math.min(.998,cam.zoom)):1   // below 1 also close up: the camera still stands beside him
  const padX=pad+(cz<1?Math.ceil((gameHUD.width/cz-gameHUD.width)/2)+Math.ceil(Math.abs((cam?.x??run?.px??0)-(run?.px??0)))+64:0)
- const padY=pad+(cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??run?.py??0)-(run?.py??0)))+64:0)
+ const padY=pad+(cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??run?.py??0)-(run?.py??0))+Math.abs(cam.cy-gameHUD.center()))+64:0)
  const matrix=c.getTransform(),s=matrix.a
  let painted=false
  const shown=[]
@@ -6571,9 +6579,9 @@ function mountainLight(m,r,cy,h){
 // whose foot is above his are drawn before him, the rest after, so he walks behind
 // canopies and roofs and in front of their bases.
 function propsView(m,r,cy,h,front){
- const cam=r.cam,cz=cam&&cam.zoom<.999?Math.max(.45,cam.zoom):1
+ const cam=r.cam,cz=cam?Math.max(.45,Math.min(.998,cam.zoom)):1
  const padX=cz<1?Math.ceil((gameHUD.width/cz-gameHUD.width)/2)+Math.ceil(Math.abs((cam?.x??r.px)-r.px))+80:0
- const padY=cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??r.py)-r.py))+80:0
+ const padY=cz<1?Math.ceil((h/cz-h)/2)+Math.ceil(Math.abs((cam?.y??r.py)-r.py)+Math.abs(cam.cy-gameHUD.center()))+80:0
  const herd=m.wild?Wildlife.row(r,front):[];let next=0   // the wild animals, drawn in between the scenery (wildlife.js)
  const reach=gameHUD.width/2+180+padX;for(const o of m.tall(r.px-reach,r.py-cy-40-padY,r.px+reach,r.py-cy+h+300+padY)){
   if(front!==undefined&&(o.y>r.py)!==front)continue
@@ -9159,14 +9167,23 @@ const ArenaMist=(()=>{
   const zH=(availH*(landscape?.96:.90))/(2*arena.r)
   const minZ=landscape?(arena.wide?.82:.80):(arena.wide?.64:.62)
   const maxZ=landscape?.98:.94
-  const zoom=clamp(Math.min(zW,zH),minZ,maxZ)
-  // Soft-follow panning toward Wukong (stronger in landscape or wide boss clearings so player stays crisp & centered)
-  const follow=landscape?.52:(arena.wide?.36:.14)
-  const maxPanX=Math.max(landscape?90:(arena.wide?46:12),arena.r-(w*.36)/zoom)
-  const maxPanY=Math.max(landscape?110:(arena.wide?36:12),arena.r-(availH*.36)/zoom)
-  const ox=clamp((r.x-arena.x)*follow,-maxPanX,maxPanX)
-  const oy=clamp((r.y-arena.y)*follow,-maxPanY,maxPanY)
-  return {x:arena.x+ox,y:arena.y+oy,zoom,cy:safeCy,active:true}
+  const far=clamp(Math.min(zW,zH),minZ,maxZ)
+  // Everybody still in the fight, held inside the ring (a beaten pack runs out of it)
+  const crowd=r.foes.filter(f=>f.hp>0);if(r.fallen?.x)crowd.push(r.fallen)
+  if(!crowd.length&&r.cam?.goal)return {...r.cam.goal,cy:safeCy}   // the last one is down: hold the picture
+  const side=landscape?1:0,boss=crowd.some(f=>f.boss),room=boss?1.5:1
+  let L=r.x,R=r.x,T=r.y,B=r.y
+  for(const f of crowd){
+   const d=Math.hypot(f.x-arena.x,f.y-arena.y),q=d>arena.r?arena.r/d:1,x=arena.x+(f.x-arena.x)*q,y=arena.y+(f.y-arena.y)*q
+   L=Math.min(L,x);R=Math.max(R,x);T=Math.min(T,y);B=Math.max(B,y)
+  }
+  L-=FIGHT_ROOM[0]*room;R+=FIGHT_ROOM[0]*room;T-=FIGHT_ROOM[1]*room;B+=FIGHT_ROOM[2]*room
+  const seenW=w*(landscape?.8:.96),fit=Math.min(seenW/(R-L),availH/(B-T))
+  const zoom=clamp(fit,far,Math.max(far,(boss?FIGHT_ZOOM_BOSS:FIGHT_ZOOM)[side]))
+  // The middle of the group; if they stand too far apart even for the widest view, Wukong is the one who stays in it
+  const halfW=seenW/2/zoom,halfH=availH/2/zoom
+  const x=clamp((L+R)/2,r.x+FIGHT_ROOM[0]-halfW,r.x-FIGHT_ROOM[0]+halfW),y=clamp((T+B)/2,r.y+FIGHT_ROOM[2]-halfH,r.y-FIGHT_ROOM[1]+halfH)
+  return {x,y,zoom,cy:safeCy,active:true}
  }
 
  function enter(r){
@@ -9257,10 +9274,11 @@ const ArenaMist=(()=>{
    if(tg.active||r.arenaFX)r.cam={x:r.px,y:r.py,zoom:1,cy:gameHUD.center()}
    else return
   }
-  const k=1-Math.exp(-dt*(tg.active?7.5:6.5))
+  if(tg.active)r.cam.goal={x:tg.x,y:tg.y,zoom:tg.zoom,active:true}
+  const k=1-Math.exp(-dt*(tg.active?FIGHT_PAN:6.5)),kz=tg.active?1-Math.exp(-dt*(tg.zoom>r.cam.zoom?FIGHT_IN:FIGHT_OUT)):k
   r.cam.x+=(tg.x-r.cam.x)*k
   r.cam.y+=(tg.y-r.cam.y)*k
-  r.cam.zoom+=(tg.zoom-r.cam.zoom)*k
+  r.cam.zoom+=(tg.zoom-r.cam.zoom)*kz
   r.cam.cy+=(tg.cy-r.cam.cy)*k
   if(!tg.active&&!r.arenaFX&&!veilRings.length&&Math.abs(r.cam.zoom-1)<.003&&Math.hypot(r.cam.x-tg.x,r.cam.y-tg.y)<1&&Math.abs(r.cam.cy-tg.cy)<.5){
    r.cam=null
@@ -9354,7 +9372,7 @@ const ArenaMist=(()=>{
   const w=Math.ceil((W+2*P)*STORM_RES),h=Math.ceil((H+2*P)*STORM_RES)
   if(!stormCv)stormCv=SeaMemory.canvas()
   const old=!shot||stormCv.width!==w||stormCv.height!==h||++shot.age>=STORM_EVERY||
-   Math.abs(sx-shot.sx)>P-6||Math.abs(sy-shot.sy)>P-6||Math.abs(sr/shot.sr-1)>.004
+   Math.abs(sx-shot.sx)>P-6||Math.abs(sy-shot.sy)>P-6||Math.abs(sr/shot.sr-1)>.03
   if(old){
    if(stormCv.width!==w||stormCv.height!==h){stormCv.width=w;stormCv.height=h}
    const ctx=stormCv.getContext('2d'),cA=ensureClouds()
@@ -9412,7 +9430,8 @@ const ArenaMist=(()=>{
    }
    shot={sx,sy,sr,age:0}
   }
-  out.drawImage(stormCv,left-P+sx-shot.sx,-P+sy-shot.sy,w/STORM_RES,h/STORM_RES)
+  const grow=sr/shot.sr   // the camera moves in and out all the time: stretch the last picture until the next one is painted
+  out.save();out.translate(sx,sy);out.scale(grow,grow);out.drawImage(stormCv,left-P-shot.sx,-P-shot.sy,w/STORM_RES,h/STORM_RES);out.restore()
  }
 
  function draw(ctx,r){
