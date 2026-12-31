@@ -17,7 +17,7 @@ window.EasyStart=(()=>{
   done:'All done for today. Got something else to get through? Focus helps you lock in: 25 quiet minutes, +15% XP & Qi',
   next:'New: Focus. 25 quiet minutes, +15% XP & Qi'}
  const NEW={
-  road:['Your lost half walks the Spirit Road. Follow him',()=>tap('journey')],
+  road:['Half of your soul woke on the Spirit Road. Walk with him',()=>tap('journey')],
   gear:['New gear is ready. See it in your Satchel',()=>tap('satchel')],
   real:['Your real life changes Wukong: your vows, sleep, steps, workouts, even your weather',()=>{}],
   focus:[()=>FOCUS[why]||FOCUS.next,toFocus],

@@ -9,7 +9,7 @@ const FOES=['demon','ghost','boar','antler','shaman']
  async function open(p){
   await p.waitForFunction(()=>window.SpiritRoad&&document.querySelector('#v2Nav [data-tab=journey]'));await p.waitForTimeout(700)
   await p.evaluate(()=>{document.querySelector('#firstSteps')?.close?.();document.querySelector('#v2Nav [data-tab=journey]').click()});await p.waitForTimeout(900)
-  await p.locator('button:visible',{hasText:'Follow him'}).last().click({timeout:1500}).catch(()=>{})
+  await p.locator('button:visible',{hasText:'Walk with him'}).last().click({timeout:1500}).catch(()=>{})
  }
  async function page(steps,store={},opts={},won=2){
   const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',...opts}),p=await c.newPage();p.errors=[]
@@ -17,7 +17,7 @@ const FOES=['demon','ghost','boar','antler','shaman']
   await p.goto(base);await p.waitForTimeout(500)
   await p.evaluate(([n,foes,store,won])=>{
    const d=new Date(),k=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'),history=[60000,36000,22000,15000,9000,3000].filter(x=>x<n).map((at,i)=>({id:i,kind:1,at,foe:foes[i%5]}))
-   localStorage['vow.pilgrimage.1']=JSON.stringify({days:{[k]:n},won,armed:false,road:{cursor:n,next:n+3000,last:n,omen:0,fortune:0,flags:[],serial:9,cleared:history.length,counts:[0,history.length,0,0,0,0],history}})
+   localStorage['vow.pilgrimage.1']=JSON.stringify({days:{[k]:n},won,armed:false,road:{cursor:n,next:n+3000,last:n,omen:0,fortune:0,flags:[],serial:9,cleared:history.length,counts:[0,history.length,0,0,0,0],history,tale:5,past:true}})
    Object.assign(localStorage,store)
   },[steps,FOES,store,won])
   await p.reload();await open(p);return p
@@ -34,9 +34,9 @@ const FOES=['demon','ghost','boar','antler','shaman']
    assert(+await p.evaluate(()=>localStorage['vow.road.lit'])>0)
    assert(!(await p.evaluate(()=>Object.entries(localStorage).some(([k,v])=>k.startsWith('wukong')&&v.includes('road.lit')))),'not in the save')
    await p.reload();await open(p);await until(p,()=>SpiritRoad.state.passed>0);const again=await state(p);assert.equal(again.lit,s.lit,'lit at once after a reload');return p}),
-  test('his missing half and ravens come, wind sounds, its button stops it for good',async()=>{
-   const p=await page(30000);await until(p,()=>SpiritRoad.state.wind);await p.evaluate(()=>{SpiritRoad.show('half');SpiritRoad.show('birds')})
-   await until(p,()=>SpiritRoad.state.soul==='half'&&SpiritRoad.state.birds)
+  test('the hooded pilgrim and ravens come, wind sounds, its button stops it for good',async()=>{
+   const p=await page(30000);await until(p,()=>SpiritRoad.state.wind);await p.evaluate(()=>{SpiritRoad.show('pilgrim');SpiritRoad.show('birds')})
+   await until(p,()=>SpiritRoad.state.soul==='pilgrim'&&SpiritRoad.state.birds)
    await p.locator('#wvRoadMap .wind').click();await p.waitForTimeout(900);assert.equal((await state(p)).wind,false)
    await p.reload();await open(p);await p.waitForTimeout(2500);assert.equal((await state(p)).wind,false,'stays off');return p}),
   test('Home sounds off means a silent road',async()=>{const p=await page(16000,{wukongHomeSounds:'off'});await p.waitForTimeout(2500);assert.equal((await state(p)).wind,false);return p}),

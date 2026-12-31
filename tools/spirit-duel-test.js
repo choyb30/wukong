@@ -3,11 +3,12 @@
 const fs=require('fs'),path=require('path'),assert=require('assert')
 global.window={};eval(fs.readFileSync(path.join(__dirname,'../spirit-duel.js'),'utf8'))
 const D=window.SpiritDuel
+const who=r=>[...D.fits(r),...(r?[]:Object.keys(D.SPIRITS).filter(k=>D.SPIRITS[k].story))]   // the story's spirits stand on the first step
 let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd())
 // 1. Fair: the zone is on the bar, seen long enough, and a tap on time always counts as perfect.
 let shortest=1e9,narrow=1e9
-for(let r=0;r<D.TIERS.length;r++)for(const id of D.fits(r)){const f=D.foe(r,id);f.phases.forEach((_,ph)=>{for(let i=0;i<4000;i++){
+for(let r=0;r<D.TIERS.length;r++)for(const id of who(r)){const f=D.foe(r,id);f.phases.forEach((_,ph)=>{for(let i=0;i<4000;i++){
   const s=D.swing(f,{guard:i%2>0,ph,round:i%12,back:i%4>1,rusty:i%3===0},rnd),z=s.read(s.hit).zone
   assert.equal(s.judge(s.hit),'perfect',f.name+' '+s.trick)
   assert(z>=0&&z<=1&&s.width>.04&&s.width<.4,f.name+' width '+s.width+' at '+z)
@@ -37,7 +38,7 @@ function duel([r,id],sd,b={}){
 const rate=(f,sd,b)=>{let w=0,ms=0;const N=1500;for(let i=0;i<N;i++){const x=duel(f,sd,b);w+=x.won;ms+=x.ms}return[Math.round(100*w/N),Math.round(ms/N/1000)]}
 const full={peach:0,fire:1,kept:1,focus:1,fit:1,rested:1}
 const people={careless:75,average:48,good:36,expert:26},out={}
-for(let r=0;r<D.TIERS.length;r++)for(const id of D.fits(r)){const f=[r,id],row={}
+for(let r=0;r<D.TIERS.length;r++)for(const id of who(r)){const f=[r,id],row={}
   for(const [n,sd] of Object.entries(people))row[n]=rate(f,sd,{}).join('% ')+'s',row[n+'+all']=rate(f,sd,full).join('% ')+'s'
   out['T'+(r+1)+' '+D.foe(r,id).name]=row}
 console.table(out)

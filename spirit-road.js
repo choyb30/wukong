@@ -1,8 +1,8 @@
 // The look and life of the Spirit Road (the map with Wukong's real steps, drawn by `render` in home-ui-v2.js; Hayden, 2026-12-31: "make it
 // feel alive without adding colour"): slow mist, pale lanterns that light as he passes and stay lit, faint figures of the spirits he has
-// beaten, now and then a lost soul or his own missing half walking ahead, ravens, and the sound of the place. Most of it must stay still.
+// beaten, now and then a lost soul or a hooded pilgrim walking ahead (never named), ravens, and the sound of the place. Most of it must stay still.
 // Two roads (ROADS): 0 to the Eastern Sea, 1 through the Underworld, across the drowned lake. `use(n)` changes over.
-// Art: art/spirit-road/dusk.webp and lake.webp (Google Flow), figures.webp from tools/pack-road-spirits.js. route, stops and lanterns are
+// Art: art/spirit-road/dusk.webp and lake.webp (Google Flow), figures-2.webp from tools/pack-road-spirits.js. route, stops and lanterns are
 // traced on the painting in percent of it: a new painting needs them traced again. Test: tools/spirit-road-test.js
 window.SpiritRoad=(()=>{
  // ===== SPIRIT ROAD TUNING ===== (seconds; strength 0 to 1)
@@ -14,11 +14,11 @@ window.SpiritRoad=(()=>{
   {y:88,w:130,h:11,cross:105,loud:.40,breath:24}]
  const LIGHT={from:.8,walk:4,fade:.9,glow:.62,flicker:.05}      // lanterns: wait after opening, time for all new ones, one lighting up, glow
  const ECHO={most:5,apart:.055,behind:.05,strength:.62}         // beaten spirits: how many, how far apart on the road, how far behind him
- const SOUL={first:[5,9],rest:[28,55],lasts:9,strength:.9,half:.4,halfFirst:true}   // half: how often it is his own missing half
+ const SOUL={first:[5,9],rest:[28,55],lasts:9,strength:.9,pilgrim:.4,pilgrimFirst:true}   // pilgrim: how often it is the hooded pilgrim
  const RAVENS={first:[14,22],rest:[50,95],lasts:13}
  const SOUND={wind:.085,bell:.10,whispers:.11,raven:.045,first:{bell:[3,6],whispers:[14,22]},rest:{bell:[26,48],whispers:[30,60]}}
  const SEALS={grow:5,pink:'#d98a9d',calm:.3}          // what each won seal leaves on the road for good: seconds to appear, the one blossom, how much mist stays above the stair
- const GIFT={bell:[16,87.2],boat:[57,94.2],blossom:[25.2,56.1],smoke:[63,57.2],stair:[62,29],fleet:[[75.5,89.2],[80.5,88],[77,91.4]]}   // where, in percent of dusk.webp
+ const GIFT={bell:[16,87.2],lamp:[23.3,91.5],blossom:[25.2,56.1],smoke:[63,57.2],stair:[62,29],fleet:[[75.5,89.2],[80.5,88],[77,91.4]]}   // where, in percent of dusk.webp
  // The drowned lake: still water, so the mist lies flat and slow, more souls are about, and drops fall from the roof of the cave.
  const LAKE={mist:[{y:34,w:130,h:9,cross:-170,loud:.60,breath:41},{y:47,w:120,h:8,cross:140,loud:.55,breath:33},{y:68,w:130,h:9,cross:-150,loud:.45,breath:37},{y:92,w:130,h:9,cross:125,loud:.30,breath:29}],
   soul:{...SOUL,first:[3,6],rest:[12,26]},drops:[3.5,10],dropLasts:3.4,dropLoud:.035,
@@ -26,6 +26,9 @@ window.SpiritRoad=(()=>{
   lily:'#b5453c',gate:[[80.6,84.4],[94.6,83.4]],bow:[50.6,85.3],
   afloat:[[42,79],[50.5,81],[36,82.5],[56,84],[28,77.5]],lilies:[[53.4,58.3],[60.4,57.2],[73.6,60.4]],pavilion:[53.4,34.2],
   windows:[[21.5,16.9],[23.6,17.9],[33.2,18],[19.6,17.7],[22.3,15.8],[36.4,20],[25.2,20]]}
+ // The story's shapes in the mist (spirit-story.js): where the pilgrim and the ferryman wait (the ferryman in the gap of the bridge he broke), and that gap.
+ const SHAPE={pilgrim:[17.4,92.6],ferryman:[32.5,90.6],ahead:.05,tall:1.25,dark:'#141c26',blur:2.2,loud:.86}
+ const GAP={src:'art/spirit-story/no-bridge.webp',x:[22.852,40.219],y:[85.662,94.485],grow:5}
  const TALL=44                                       // height of a figure at the front of the picture, on the phone's screen
  // ===============================
  const ROADS=[{art:'dusk',key:'',route:[[1.5,97.5],[2.6,97.1],[4.2,96.4],[6.0,95.7],[7.9,95.0],[9.7,94.4],[11.4,93.9],[13.2,93.5],[15.0,93.2],[16.6,92.8],[17.9,92.5],[18.8,92.2],[19.3,92.0],[19.6,91.8],[20.2,91.6],[21.1,91.3],[22.6,90.9],[24.3,90.5],[26.3,90.0],[28.3,89.5],[30.3,89.0],[32.1,88.7],[34.1,88.3],[36.0,87.9],[38.0,87.6],[39.9,87.2],[41.7,86.8],[43.5,86.5],[45.3,86.1],[47.1,85.8],[49.0,85.4],[51.0,84.9],[53.0,84.5],[55.1,84.0],[57.1,83.5],[59.0,83.0],[60.9,82.5],[62.8,82.0],[64.6,81.5],[66.2,81.1],[67.7,80.6],[69.0,80.1],[70.2,79.7],[71.2,79.2],[72.1,78.8],[72.8,78.4],[73.2,78.0],[73.6,77.6],[73.7,77.3],[73.7,76.9],[73.5,76.5],[73.1,76.2],[72.6,75.8],[71.9,75.4],[71.0,75.0],[70.0,74.7],[68.8,74.4],[67.5,74.1],[66.0,73.9],[64.3,73.7],[62.7,73.5],[61.0,73.3],[59.2,73.2],[57.3,73.1],[55.4,73.0],[53.6,72.9],[51.7,72.6],[49.8,72.4],[48.0,72.0],[46.2,71.7],[44.4,71.4],[42.7,71.0],[41.0,70.7],[39.4,70.3],[37.9,69.9],[36.6,69.6],[35.5,69.2],[34.6,68.8],[33.8,68.5],[33.1,68.1],[32.7,67.7],[32.5,67.4],[32.5,67.0],[32.7,66.6],[33.1,66.3],[33.6,65.9],[34.4,65.5],[35.3,65.0],[36.3,64.6],[37.6,64.1],[38.9,63.7],[40.5,63.2],[42.4,62.7],[44.4,62.3],[46.3,61.8],[48.1,61.3],[49.7,60.9],[51.2,60.4],[52.6,60.0],[54.0,59.5],[55.4,59.1],[56.7,58.7],[58.0,58.4],[59.3,58.0],[60.5,57.7],[61.8,57.4],[63.1,57.2],[64.5,56.9],[65.8,56.7],[67.1,56.5],[68.2,56.2],[69.2,55.8],[70.2,55.5],[71.1,55.1],[71.8,54.7],[72.3,54.3],[72.6,53.9],[72.7,53.5],[72.5,53.1],[72.3,52.7],[71.8,52.3],[71.2,51.9],[70.4,51.5],[69.4,51.1],[68.4,50.8],[67.3,50.4],[66.1,50.1],[64.8,49.8],[63.5,49.5],[62.2,49.2],[60.9,49.0],[59.6,48.7],[58.2,48.4],[56.9,48.2],[55.8,47.9],[54.9,47.6],[54.4,47.4],[54.1,47.2],[54.0,46.9],[54.2,46.7],[54.5,46.4],[55.0,46.1],[55.9,45.7],[56.9,45.3],[57.9,45.0],[59.0,44.6],[60.3,44.2],[61.7,43.7],[63.1,43.3],[64.4,42.9],[65.5,42.6],[66.3,42.3],[66.9,42.1],[67.4,41.9],[67.8,41.6],[68.0,41.2],[68.1,40.7],[68.0,40.1],[67.9,39.4],[67.7,38.7],[67.5,37.9],[67.3,37.1],[67.1,36.3],[66.9,35.4],[66.7,34.4],[66.4,33.5],[66.0,32.6],[65.6,31.8],[65.1,30.9],[64.6,30.0],[64.1,29.1],[63.5,28.2],[63.0,27.3],[62.4,26.4],[61.9,25.5],[61.3,24.7],[60.8,23.9],[60.4,23.2],[59.9,22.6],[59.5,21.9],[59.2,21.4],[59.1,20.9],[59.0,20.5],[59.0,20.2],[59.0,19.9],[59.0,19.7]],
@@ -36,7 +39,7 @@ window.SpiritRoad=(()=>{
   stops:[0.073, 0.13, 0.286, 0.574, 0.836, 1.0],              // Ghost Gate, Old Ferry, Bridge of No Return, Isle of Graves, Homeward Pavilion, City of Darkness
   lanterns:[[82.7,95.8,1],[73.7,80.0],[67.8,83.1,1],[36.2,72.4,1],[36.7,68.4],[30.5,66.5,1],[43.0,62.6],[54.8,62.0,1],[64.7,54.6,1],[68.8,53.5],[58.5,49.1],[47.5,50.3,1],[38.4,45.7],[31.6,44.0,1],[38.4,41.3],[43.0,35.7],[36.7,32.4],[26.7,26.9,1],[31.7,22.2]],   // a third number: it leans to the left
   mist:LAKE.mist,soul:LAKE.soul,gifts:lakeGifts}]
- const FOES=['imp','ghost','shaman','demon','chief','briar','boar','antler','frost','crimson','white','black','ox','horse','registrar'],SOULS=FOES.length,HALF=SOULS+5   // places in figures.webp
+ const FOES=['imp','ghost','shaman','demon','chief','briar','boar','antler','frost','crimson','white','black','ox','horse','registrar','ferryman'],SOULS=FOES.length,PILGRIM=SOULS+5   // places in figures-2.webp
  const CELL=130,FOOT=122,COLS=8,tau=Math.PI*2
  const between=([a,b])=>a+Math.random()*(b-a),clamp=x=>Math.max(0,Math.min(1,x))
  const near=y=>.42+.58*clamp((y-20)/72)              // things further up the picture are further away
@@ -52,8 +55,8 @@ window.SpiritRoad=(()=>{
   })
   soul=birds=start=null;echoes=[];rings=[]
  }
- let sheet=null,fog=null,start=null,last=0,from=0,to=0,front=0,soul=null,soulAt=0,seen=0,birds=null,birdsAt=0,echoes=[],won=0,known=0,kept=true,form=0,forced=null,rings=[],ringAt=0
- function figures(){if(!sheet){sheet=new Image();sheet.src='art/spirit-road/figures.webp'}return sheet.naturalWidth?sheet:null}
+ let sheet=null,fog=null,start=null,last=0,from=0,to=0,front=0,soul=null,soulAt=0,seen=0,birds=null,birdsAt=0,echoes=[],won=0,known=0,kept=true,forced=null,tale=null,gap=0,hole=null,dim={},rings=[],ringAt=0
+ function figures(){if(!sheet){sheet=new Image();sheet.src='art/spirit-road/figures-2.webp'}return sheet.naturalWidth?sheet:null}
  // One soft bank of mist, painted once.
  function bank(){
   if(fog)return fog
@@ -68,10 +71,12 @@ window.SpiritRoad=(()=>{
   return fog
  }
  const keep=unit=>{try{localStorage.setItem(key+R.key,String(unit))}catch{}}
- // He opens the road. unit: how far he is, 0 to 1; beaten: [{at: place on the road, who}], newest first; stage: his form; seals: how many he has won.
- function visit(unit,beaten,stage,seals=0){
+ // What the story has waiting on the road: {who, x: steps left, ready, at: his place on the road if not his own, bridge: is it whole}.
+ function story(o){if(!tale)gap=+!o.bridge;tale=o}
+ // He opens the road. unit: how far he is, 0 to 1; beaten: [{at: place on the road, who}], newest first; seals: how many he has won.
+ function visit(unit,beaten,seals=0){
   won=seals;known=0;try{known=Math.min(won,+localStorage.getItem(sealKey+R.key)||0)}catch{}
-  form=Math.max(0,Math.min(4,stage||0));start=null;soul=null;birds=null;figures()
+  start=null;soul=null;birds=null;figures()
   let old=0;try{old=+localStorage.getItem(key+R.key)||0}catch{}
   front=from=Math.min(old,unit);to=unit;kept=false
   for(const l of lamps)l.lit=+(l.at<=from)
@@ -95,19 +100,24 @@ window.SpiritRoad=(()=>{
    c.save();c.globalAlpha=Math.min(1,alpha);c.translate(X(x),Y(y));if(flip)c.scale(-1,1)
    c.drawImage(art,cell%COLS*CELL,Math.floor(cell/COLS)*CELL,CELL,CELL,-h/2,-h*FOOT/CELL,h,h);c.restore()
   }
+  if(!road&&(tale&&!tale.bridge||gap>0)){               // the ferryman's work: until he lets go there is only water
+   if(!hole){hole=new Image();hole.src=GAP.src}
+   if(tale&&!tale.bridge)gap=1;else if(still)gap=0;else if(t-start>LIGHT.from)gap=Math.max(0,gap-gone/GAP.grow)
+   if(hole.naturalWidth&&gap>0){c.globalAlpha=gap;c.drawImage(hole,X(GAP.x[0]),Y(GAP.y[0]),X(GAP.x[1]-GAP.x[0]),Y(GAP.y[1]-GAP.y[0]));c.globalAlpha=1}
+  }
   echoes.forEach((e,i)=>{
    const [x,y]=at(e.at),breath=still?.8:.72+.28*Math.sin(t*.55+i*2.1)
    figure(e.cell,Math.max(6,Math.min(94,x+e.side*5.5*near(y))),y-.6,ECHO.strength*breath,e.side>0)
   })
   if(!still){
    if(!soul&&t>=soulAt){
-    const half=unit<.86&&(forced?forced==='half':seen===0&&SOUL.halfFirst||Math.random()<SOUL.half)
-    seen++;soul={half,t0:t,at:half?unit+.05:.1+Math.random()*.72,cell:SOULS+Math.floor(Math.random()*5),dir:Math.random()<.5?-1:1}
+    const pilgrim=unit<.86&&(forced?forced==='pilgrim':seen===0&&SOUL.pilgrimFirst||Math.random()<SOUL.pilgrim)
+    seen++;soul={pilgrim,t0:t,at:pilgrim?unit+.05:.1+Math.random()*.72,cell:SOULS+Math.floor(Math.random()*5),dir:Math.random()<.5?-1:1}
    }
    if(soul){
     const k=(t-soul.t0)/SOUL.lasts,alpha=SOUL.strength*clamp(k*5)*clamp((1-k)*3)
     if(k>=1){soul=null;soulAt=t+between(R.soul.rest)}
-    else if(soul.half){const [x,y]=at(Math.min(.98,soul.at+k*.085));figure(HALF+form*4+Math.floor(t*3.2)%4,x,y,alpha*1.15)}
+    else if(soul.pilgrim){const [x,y]=at(Math.min(.98,soul.at+k*.085));figure(PILGRIM+Math.floor(t*3.2)%4,x,y,alpha*1.15)}
     else{const [x,y]=at(soul.at);figure(soul.cell,x+soul.dir*(k-.5)*24*near(y),y-1+Math.sin(t*1.3)*.25,alpha,soul.dir>0)}
    }
   }
@@ -126,6 +136,7 @@ window.SpiritRoad=(()=>{
    }
   })
   c.globalAlpha=1
+  if(tale?.who)shape(c,t,X,Y,at,unit,still)
   for(const l of lamps){
    if(l.at<=front)l.lit=still?1:Math.min(1,l.lit+gone/LIGHT.fade)
    lantern(c,X(l.x),Y(l.y),24*near(l.y),l.lit,still?1:1+LIGHT.flicker*(Math.sin(t*5.1+l.i*2)+Math.sin(t*8.3+l.i)),l.left)
@@ -142,7 +153,32 @@ window.SpiritRoad=(()=>{
    }
   }
  }
- // What the seals gave back: the bell, a lantern on the water, one blossom, incense, a clear stair, the fleet at sunrise.
+ // The shape waiting in the mist: a dark, soft outline, with the steps left above it.
+ function shape(c,t,X,Y,at,unit,still){
+  const art=figures();if(!art)return
+  const who=tale.who,cell=who==='pilgrim'?PILGRIM:FOES.indexOf(who),boat=who==='ferryman'&&!tale.ahead,spot=tale.ahead?at(Math.min(.97,unit+SHAPE.ahead)):SHAPE[who]
+  if(!dim[who]){                                     // painted once: many faint copies make it soft (iPhones have no blur here)
+   const o=dim[who]=document.createElement('canvas');o.width=o.height=CELL+20;const g=o.getContext('2d');g.globalAlpha=.3
+   for(let i=0;i<9;i++)g.drawImage(art,cell%COLS*CELL,Math.floor(cell/COLS)*CELL,CELL,CELL,10+(i?Math.cos(i*tau/8)*SHAPE.blur:0),10+(i?Math.sin(i*tau/8)*SHAPE.blur:0),CELL,CELL)
+   g.globalAlpha=1;g.globalCompositeOperation='source-atop';g.fillStyle=SHAPE.dark;g.fillRect(0,0,o.width,o.height)
+  }
+  const [px,py]=spot,s=X(100)/390,x=X(px),y=Y(py),k=TALL*SHAPE.tall*near(py)/90,breath=still?1:.88+.12*Math.sin(t*.8),sway=boat&&!still?Math.sin(t*.7)*.8:0
+  c.save();c.translate(x,y+sway)
+  if(boat){                                          // his boat and its lamp
+   const l=c.createRadialGradient(19*s,-9*s,0,19*s,-9*s,17*s);l.addColorStop(0,'rgba(250,238,208,.75)');l.addColorStop(.35,'rgba(244,232,206,.25)');l.addColorStop(1,'rgba(240,236,220,0)')
+   c.fillStyle=SHAPE.dark;c.globalAlpha=.85*breath;c.beginPath();c.moveTo(-23*s,-5*s);c.quadraticCurveTo(0,1*s,25*s,-7*s);c.quadraticCurveTo(17*s,5*s,2*s,5*s);c.quadraticCurveTo(-15*s,5*s,-23*s,-5*s);c.fill()
+   c.globalAlpha=1;c.fillStyle=l;c.fillRect(0,-28*s,38*s,38*s);c.fillStyle='#fcf1d2';c.fillRect(17.4*s,-11.5*s,3.2*s,4.6*s)
+  }
+  c.globalAlpha=SHAPE.loud*breath;const w=(CELL+20)*k;c.drawImage(dim[who],-w/2,-(FOOT+10)*k+(boat?1.5*s:0),w,w);c.restore()
+  const mist=bank();c.globalAlpha=.8*breath;c.drawImage(mist,x-34*s,y-5*s+(boat?4*s:0),68*s,15*s);c.globalAlpha=1
+  if(tale.x>0){                                      // the steps left
+   const text=tale.x.toLocaleString('en-AU')+(tale.x===1?' step away':' steps away');c.save();c.font="400 "+15*s+"px 'Wukong Wei',serif";c.textAlign='center';c.textBaseline='middle'
+   const tw=c.measureText(text).width+18*s,ty=y-(TALL*SHAPE.tall*near(py))-16*s,tx=Math.max(tw/2+6,Math.min(X(100)-tw/2-6,x+8*s))
+   c.fillStyle='#dfe0dbe6';c.beginPath();c.moveTo(tx-tw/2+11*s,ty-11*s);c.arcTo(tx+tw/2,ty-11*s,tx+tw/2,ty+11*s,11*s);c.arcTo(tx+tw/2,ty+11*s,tx-tw/2,ty+11*s,11*s);c.arcTo(tx-tw/2,ty+11*s,tx-tw/2,ty-11*s,11*s);c.arcTo(tx-tw/2,ty-11*s,tx+tw/2,ty-11*s,11*s);c.fill()
+   c.fillStyle='#1c232c';c.fillText(text,tx,ty+.5*s);c.restore()
+  }
+ }
+ // What the seals gave back: the bell, the ferryman's lantern on his bridge, one blossom, incense, a clear stair, the fleet at sunrise.
  function gifts(c,t,X,Y,gift,still){
   const s=X(100)/390,ink='#1b232d',m=still?0:1
   const put=(n,[x,y],f)=>{const g=gift(n);if(g>0){c.save();c.globalAlpha=g;c.translate(X(x),Y(y));c.scale(s,s);c.lineCap=c.lineJoin='round';f(g);c.restore()}}
@@ -155,11 +191,9 @@ window.SpiritRoad=(()=>{
    c.fillStyle='#4d5a60';c.beginPath();c.moveTo(-2.6,4.4);c.quadraticCurveTo(0,1.6,2.6,4.4);c.lineTo(3.9,12.2);c.quadraticCurveTo(0,13.6,-3.9,12.2);c.closePath();c.fill();c.stroke()
    c.strokeStyle='#a9b3b4';c.lineWidth=.6;c.beginPath();c.moveTo(-3,7.2);c.lineTo(3,7.2);c.moveTo(-1.6,5);c.lineTo(-2.3,11);c.stroke()
   })
-  put(2,[GIFT.boat[0]+4*Math.sin(t*.05)*m,GIFT.boat[1]],()=>{
-   const bob=.7*Math.sin(t*.9)*m,l=c.createRadialGradient(0,0,0,0,0,24);l.addColorStop(0,'rgba(250,243,222,.7)');l.addColorStop(.4,'rgba(240,236,220,.24)');l.addColorStop(1,'rgba(240,236,220,0)')
-   c.fillStyle=l;c.fillRect(-24,-24,48,48);c.fillStyle='rgba(250,243,222,.28)';for(let i=0;i<4;i++)c.fillRect(-4+i*.6+Math.sin(t*1.4+i)*m,7+i*3.2,8-i*1.4,1)   // its light on the water
-   c.translate(0,bob);c.strokeStyle=ink;c.lineWidth=.9;c.fillStyle='#fcf5de';c.beginPath();c.moveTo(-4,-6);c.lineTo(4,-6);c.lineTo(3.4,3);c.lineTo(-3.4,3);c.closePath();c.fill();c.stroke()
-   c.fillStyle='#4d5a60';c.beginPath();c.moveTo(-7,3);c.lineTo(7,3);c.quadraticCurveTo(4,6.4,0,6.4);c.quadraticCurveTo(-4,6.4,-7,3);c.fill();c.stroke()
+  put(2,GIFT.lamp,()=>{                              // the ferryman's lantern, on the first post of the bridge
+   const l=c.createRadialGradient(6,-13,0,6,-13,26);l.addColorStop(0,'rgba(250,238,208,.55)');l.addColorStop(.4,'rgba(244,232,206,.2)');l.addColorStop(1,'rgba(240,236,220,0)');c.fillStyle=l;c.fillRect(-20,-39,52,52)
+   lantern(c,0,0,23,1,still?1:1+LIGHT.flicker*Math.sin(t*5.7))
   })
   put(3,GIFT.blossom,g=>{
    c.scale(.72*g,.72*g);c.fillStyle=SEALS.pink;c.strokeStyle='#8d4a5c';c.lineWidth=.45
@@ -288,7 +322,7 @@ window.SpiritRoad=(()=>{
   s.start(ctx.currentTime+after)
  }
  use(0)
- return {ROADS,use,visit,walked,paint,hear,quiet,
-  get state(){return {road,rings:rings.length,seals:won,lit:lamps.filter(l=>l.lit>=1).length,lanterns:lamps.length,passed:lamps.filter(l=>l.at<=to).length,echoes:echoes.map(e=>e.cell),soul:soul&&(soul.half?'half':'soul'),birds:!!birds,wind:!!wind}},
+ return {ROADS,use,visit,story,walked,paint,hear,quiet,
+  get state(){return {road,rings:rings.length,seals:won,lit:lamps.filter(l=>l.lit>=1).length,lanterns:lamps.length,passed:lamps.filter(l=>l.at<=to).length,echoes:echoes.map(e=>e.cell),soul:soul&&(soul.pilgrim?'pilgrim':'soul'),birds:!!birds,gap,tale,wind:!!wind}},
   show(what){if(what==='birds')birdsAt=0;else{forced=what;soul=null;soulAt=0}}}   // for tests and videos
 })()

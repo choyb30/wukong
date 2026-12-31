@@ -8,7 +8,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.route('**/intro-art/intro.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
   await p.addInitScript(([kind,at,id])=>{
    if(localStorage.getItem('vow.pilgrimage.1'))return
-   localStorage.setItem('vow.pilgrimage.1',JSON.stringify({days:{'2026-1-1':at},won:[1000, 5000, 10000, 25000, 50000, 100000].filter(n=>at>=n).length,armed:false,road:{cursor:at,next:at+3000,last:at,omen:at,fortune:0,flags:[{id,kind,at}],serial:id,cleared:0,counts:[0,0,0,0,0],history:[]}}))
+   localStorage.setItem('vow.pilgrimage.1',JSON.stringify({days:{'2026-1-1':at},won:[1000, 5000, 10000, 25000, 50000, 100000].filter(n=>at>=n).length,armed:false,road:{tale:5,past:true,cursor:at,next:at+3000,last:at,omen:at,fortune:0,flags:[{id,kind,at}],serial:id,cleared:0,counts:[0,0,0,0,0],history:[]}}))
   },[kind,at,id])
   await p.goto(base+'?nosplash');await p.waitForFunction(()=>window.SpiritDuel&&document.querySelector('#wvRoadMap .enter')&&document.readyState==='complete');await p.waitForTimeout(1200)
   await p.evaluate(()=>{const o=SpiritDuel.swing;SpiritDuel.swing=(...a)=>{const s=o(...a);if(s.trick)(window.tricks??={})[s.trick]=1;return s}

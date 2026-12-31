@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v224: the Spirit Road's story, chapter 1 (2026-12-31)
+Hayden's own story as storybook pages: four paintings, shapes in the mist with the steps left, the Ferryman's fight at 5,000 steps, his talk word for word, his Black Vow rewritten, the bridge he leaves. A hooded pilgrim walks ahead instead of the lost half; the macaque's name is "???" until the story names him. Chapters 2 to 4 follow.
+
 ## v223: Wukong fights in the Spirit Duels (2026-12-31)
 He stands, punches, leaps, guards, flinches and falls with his own map poses, in his current form (it was one still picture of the smallest form). Greyed with mist at his feet like on the road map, enemies greyed too, and the orange flood when he is hit became a short darkening.
 

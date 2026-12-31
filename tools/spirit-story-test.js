@@ -1,0 +1,46 @@
+// The Spirit Road's story (spirit-story.js): pages in order, the shape's steps, the Ferryman's fight, talk, bridge and vow, old saves.
+// Needs the server on port 8000. All checks side by side, about 30 seconds.
+const {chromium}=require('playwright'),assert=require('assert')
+const base=(process.env.BASE_URL||'http://127.0.0.1:8000')+'/?nosplash#today'
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME});let failed=0
+ async function road(steps,won,extra={},flags=[]){
+  const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.errors=[]
+  p.on('pageerror',e=>p.errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&/127\.0\.0\.1|localhost/.test(r.url()))p.errors.push(r.status()+' '+r.url())})
+  await p.route('**/intro-art/intro.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
+  await p.goto(base);await p.waitForTimeout(400)
+  await p.evaluate(([n,won,extra,flags])=>{const d=new Date(),k=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');localStorage['vow.pilgrimage.1']=JSON.stringify({days:{[k]:n},won,armed:false,road:{cursor:n,next:n+3000,last:n,omen:0,fortune:0,flags,serial:9,cleared:0,counts:[0,0,0,0,0,0],history:[],cliff:true,...extra}})},[steps,won,extra,flags])
+  await p.reload();await p.waitForFunction(()=>window.SpiritStory&&document.querySelector('#v2Nav [data-tab=journey]'));await p.waitForTimeout(700)
+  await p.evaluate(()=>{document.querySelector('#firstSteps')?.close?.();document.querySelector('#v2Nav [data-tab=journey]').click()});await p.waitForTimeout(700);return p
+ }
+ const go=p=>p.click('#wvRoadMap .enter'),label=p=>p.textContent('#wvRoadMap .enter'),save=p=>p.evaluate(()=>JSON.parse(localStorage['vow.pilgrimage.1']))
+ const tap=async p=>{await p.waitForTimeout(520);await p.mouse.click(195,300);await p.waitForTimeout(120)},words=p=>p.textContent('#storyPage .words'),map=p=>p.evaluate(()=>SpiritRoad.state)
+ const cheat=(p,how)=>p.evaluate(how=>{const f=SpiritDuel.foe;SpiritDuel.foe=(...a)=>({...f(...a),hp:how?40:9999,atk:how?1:200,counter:how?1:200});const w=SpiritDuel.swing;SpiritDuel.swing=(...a)=>({...w(...a),judge:()=>how})},how)
+ async function duel(p,end){await p.click('#trailDuel .tap');for(let i=0;i<40&&!(await p.textContent('#trailDuel h3')).match(end);i++){await p.locator('#trailDuel .track').click({timeout:500,force:true}).catch(()=>{});await p.waitForTimeout(350)}assert.match(await p.textContent('#trailDuel h3'),end)}
+ const tests={
+  async 'a new traveller: page 1, then a shape with the steps left'(){
+   const p=await road(0,0);assert.equal(await label(p),'Open the first page');await go(p);assert.match(await words(p),/moss had grown/);await tap(p);assert.equal(await p.locator('#storyPage').count(),0)
+   assert.equal((await save(p)).road.tale,1);assert.equal(await label(p),'500 steps to the shape in the mist');const s=(await map(p)).tale;assert.equal(s.who,'pilgrim');assert.equal(s.x,500);assert.equal(s.bridge,false);return p},
+  async 'pages read stay read, the page of 3,000 waits, the first seal comes before the ferryman'(){
+   const p=await road(3100,1,{tale:2});assert.equal(await label(p),'Open the page');await go(p);assert.match(await words(p),/thousand years/);await tap(p);assert.equal(await label(p),'1,900 steps to Reed Crossing')
+   await p.click('#wvRoadMap .loreBtn');assert.equal(await p.locator('#v2StoryBook button').count(),3);await p.locator('#v2StoryBook button').nth(1).click();assert.match(await words(p),/only one road/);await tap(p);assert.match(await words(p),/thousand years/);await tap(p)
+   const q=await road(5200,0,{tale:3});assert.equal(await label(q),'Enter Encounter');p.errors.push(...q.errors);return p},
+  async 'the ferryman: fight, talk, page 4, bridge, vow, seal'(){
+   const p=await road(5200,1,{tale:3});assert.equal((await map(p)).gap,1);assert.equal(await label(p),'Face the Ferryman');await cheat(p,'perfect');await go(p);assert.equal(await p.textContent('#duelName'),'The Ferryman');await duel(p,/Victory/)
+   let s=await save(p);assert.equal(s.won,2);assert.equal(s.road.tale,4);await p.click('#trailDuel .tap');assert.match(await p.textContent('#storyPage .say'),/falls to his knees/)
+   for(let i=0;i<13;i++)await tap(p);assert.match(await p.textContent('#storyPage .blackVow'),/None shall cross without me\.May they find/);await tap(p);assert.match(await words(p),/there was a bridge/);await tap(p)
+   s=await save(p);assert.equal(s.road.tale,5);assert.equal(s.won,2);await p.waitForFunction(()=>SpiritRoad.state.gap===0,null,{timeout:12000});await p.click('#wvRoadMap .journal');assert.match(await p.textContent('#pilgrim .blackVow'),/even without me/);return p},
+  async 'left before the talk: it waits; skip still brings the page'(){
+   const p=await road(5200,2,{tale:4});assert.equal(await label(p),'Go to the Ferryman');await go(p);await p.click('#storyPage [data-skip]');assert.match(await words(p),/there was a bridge/);await tap(p);assert.equal((await save(p)).road.tale,5);return p},
+  async 'beaten by him: nothing lost, other encounters come first, he stays in the journal'(){
+   const p=await road(5200,1,{tale:3},[{id:3,kind:1,at:4000}]);await cheat(p,'');await go(p);await duel(p,/Driven back/);await p.click('#trailDuel .tap');await p.waitForTimeout(300)
+   const s=await save(p);assert.equal(s.won,1);assert.equal(s.road.tale,3);assert.equal(await label(p),'Enter Encounter');return p},
+  async 'an old save far along: keeps seals and place, reads three pages in a row, may fight him, no seal twice'(){
+   const p=await road(61000,4);let s=await save(p);assert.equal(s.road.past,true);assert.equal(s.road.tale,0);assert.equal((await map(p)).gap,0);await go(p);await tap(p);await tap(p);await tap(p)
+   assert.equal(await label(p),'Face the Ferryman');await cheat(p,'perfect');await go(p);await duel(p,/Victory/);s=await save(p);assert.equal(s.won,4);assert.equal(s.road.tale,4);return p},
+  async 'the first page opens by itself for a player'(){
+   const p=await road(0,0);await p.goto(base.replace('?','?story&'));await p.waitForTimeout(900);await p.evaluate(()=>{document.querySelector('#firstSteps')?.close?.();document.querySelector('#v2Nav [data-tab=journey]').click()});await p.waitForSelector('#storyPage',{timeout:6000});return p}}
+ const all=Object.entries(tests),run=async([name,f])=>{try{const p=await f();assert.deepEqual(p.errors,[]);console.log('PASS',name)}catch(e){failed++;console.log('FAIL',name,e.message.slice(0,400))}}
+ for(let i=0;i<all.length;i+=4)await Promise.all(all.slice(i,i+4).map(run))
+ await b.close();process.exit(failed?1:0)
+})()

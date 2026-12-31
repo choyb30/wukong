@@ -10,10 +10,10 @@ window.Mirror=(()=>{
  const FIND=5,PRIZE=50                // copper left behind when he is tapped (once a day), copper for the duel
  const TALL=[1.9,4.7,7.5]             // his height, as a share of the painting's width
  const LINES={
-  come:[['Six-Eared Macaque','You already broke it. Just quit.'],['Wukong','Two vows. Then I deal with you.']],
-  ready:[['Six-Eared Macaque','Two? You will stop again tomorrow.'],['Wukong','Then come and stop me today.']],
-  beaten:[['Six-Eared Macaque','I am not gone. I am you.'],['Wukong','Then watch me keep the next one.']],
-  left:[['Six-Eared Macaque','You really kept them.'],['Wukong','Get out of my tree.']]}
+  come:[['???','You already broke it. Just quit.'],['Wukong','Two vows. Then I deal with you.']],
+  ready:[['???','Two? You will stop again tomorrow.'],['Wukong','Then come and stop me today.']],
+  beaten:[['???','I am not gone. I never am.'],['Wukong','Then watch me keep the next one.']],
+  left:[['???','You really kept them.'],['Wukong','Get out of my tree.']]}
  // Places by story area, in hundredths of the painting's width. far = rows of the far mountain: [y, from x, to x], he may be anywhere on them.
  // near is baked into its picture, see tools/mirror/near.json (the same numbers).
  const SPOTS={

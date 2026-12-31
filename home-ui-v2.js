@@ -3978,21 +3978,21 @@
   const slot='vow.pilgrimage.1'
   const stops=[
     [1000,'Pine Gate','A broken bell lies beside the trail. A scout has taken its bronze tongue.','Bell of Dawn','The first note carries to the valley floor.'],
-    [5000,'Reed Crossing','The ferryman has hidden his boat from the river bandits.','Reed Boat','A lantern drifts out across the water.'],
+    [5000,'Reed Crossing','An old ferryman works the black water. The crowd on the bank never grows smaller.','Reed Boat','A lantern burns at the water’s edge.'],
     [10000,'Peach Hollow','Someone has cut a path into the sacred orchard.','Wild Peach','A single pink blossom falls into your palm.'],
     [25000,'Shrine of Rain','A patrol has driven the keeper into the hills.','Summer Rain','The keeper lights incense for the travellers.'],
     [50000,'Cloud Stair','Shadows wait at the top of the stone steps.','White Cloud','The mist parts above the last stair.'],
     [100000,'Eastern Sea','The harbour watch has gone silent.','Jade Tide','The fishing fleet sails home at sunrise.'],
     // The second road, through the Underworld. It opens when the sixth seal is won, and steps beyond 100,000 already count.
     [101000,'Ghost Gate','The guards want a name for their list. Wukong struck his out long ago.','Gate Pass','Two lamps burn again under the old roof.'],
-    [105000,'Old Ferry','The ferryman will not push off. Something waits in the middle of the lake.','Ferry Coin','A lamp hangs over the bow again.'],
+    [105000,'Old Ferry','The boatman will not push off. Something waits in the middle of the lake.','Ferry Coin','A lamp hangs over the bow again.'],
     [110000,'Bridge of No Return','The dead crowd the bank and nobody dares to cross.','Soul Lantern','Small lights drift out from under the arch.'],
     [125000,'Isle of Graves','Someone has scratched the names off the stones.','Red Lily','Three red lilies open between the graves.'],
-    [150000,'Homeward Pavilion','From here the dead look home one last time. His lost half stood here for a long while.','Last Look','A warm light stays on in the pavilion.'],
+    [150000,'Homeward Pavilion','From here the dead look home one last time. Someone in a straw hat stood here for a long while.','Last Look','A warm light stays on in the pavilion.'],
     [200000,'City of Darkness','The gate stands open. No guard, no sound, only his own footprints going in.','Black Gate','One window lights up, then another.']
   ]
   const ROAD=100000,EACH=6                          // steps and seals of one road
-  const legKey='vow.road.leg'                       // he has followed his lost half through the last gate (only this device; the seals are in the save)
+  const legKey='vow.road.leg'                       // he has gone through the last gate (only this device; the seals are in the save)
   let crossed=false,lookBack=false
   try{crossed=localStorage.getItem(legKey)==='1'}catch{}
   const open2=()=>s.won>=EACH                       // the second road is open
@@ -4004,6 +4004,26 @@
     route:r.route,
     milestones:r.stops.map((fraction,i)=>({fraction,steps:stops[n*EACH+i][0],name:stops[n*EACH+i][1]}))
   }))
+  // WV_ROAD_STORY: the storybook pages and the spirits of the story, words and order in spirit-story.js. `road.tale` = how many of its BEATS
+  // are done, `road.past` = he was beyond the Reed Crossing before there was a story, so its bridge always stood for him.
+  const storyAt=()=>s.road?.tale||0,beat=()=>SpiritStory.BEATS[storyAt()]
+  const FERRY=1,FERRY_BEAT=4                        // his seal in `stops`; BEATS done once he is beaten
+  const bridge=()=>!!s.road?.past||s.won>FERRY||storyAt()>=FERRY_BEAT
+  const reached=()=>{const b=beat();return !!b&&total()>=b.at&&(!b.fight||s.won>=FERRY)}   // a fight waits for the seal before it
+  let dared=false                                   // he lost to him or walked away just now: the other encounters come first
+  const storyNow=()=>reached()&&!(dared&&beat().fight&&s.road.flags.length)
+  function told(n){if(n<=storyAt())return true;return save({...s,road:{...copyRoad(),tale:n}})}
+  // Everything the story has waiting: the unread pages one after the other, then the fight, or the talk and its page.
+  function goStory(){
+    if(!reached()||document.querySelector('dialog[open]'))return
+    const b=beat(),from=storyAt(),back=()=>{draw();syncMap()}
+    if(b.fight)return ambush(null,b.fight)
+    const list=[];let n=from
+    while(SpiritStory.BEATS[n]?.page&&total()>=SpiritStory.BEATS[n].at&&(n===from||!SpiritStory.BEATS[n].talk))list.push(SpiritStory.BEATS[n++].page)
+    const open=()=>SpiritStory.pages(list,{seen(p){told(SpiritStory.BEATS.findIndex(x=>x.page===p)+1)},done:back})
+    if(b.talk)SpiritStory.talk(b.talk,open);else open()
+    syncMap()
+  }
   const fmt=n=>n.toLocaleString('en-AU')
   const date=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
   const box=document.createElement('div')
@@ -4042,7 +4062,9 @@
   const total=()=>Object.values(s.days).reduce((a,b)=>a+b,0)
   const found=()=>stops.filter(([n],i)=>total()>=n&&(i<EACH||open2())).length
   function save(next){
+    const before=next.road?.tale===undefined           // the story is new to this save
     next={...next,road:advance(next.road?JSON.parse(JSON.stringify(next.road)):fresh(),Object.values(next.days).reduce((a,b)=>a+b,0))}
+    if(before){next.road.tale=0;if(next.road.cursor>=stops[FERRY][0])next.road.past=true}
     try{localStorage.setItem(slot,JSON.stringify(next))}catch{return error()}
     s=next
     draw()
@@ -4085,7 +4107,7 @@
   ]
   const talesUnder=[null,
     ['Guard on the Causeway','An armoured ghost steps out of the mist and lowers his trident across the stones.','Face the guard','His trident lies on the lake bed now.'],
-    ['The Ferryman','An old ferryman waits with his lamp lit. He asks for no coin, only for someone to listen.','Hear his story','“I have rowed everybody across. Nobody has ever asked me where I come from.”'],
+    ['The Boatman','A boatman of the Underworld waits with his lamp lit. He asks for no coin, only for someone to listen.','Hear his story','“I have rowed everybody across. Nobody has ever asked me where I come from.”'],
     ['The Drowned Chest','A chest hangs in the roots of a dead tree, wrapped in wet chains and paper charms.','Open the chest','The chains fell away. Discovery Fortune rises by 15%.'],
     ['The Judge in the Mist','A judge as tall as the cave looks up from his book. He is searching for one name.','Read the omen','He closed the book. The next discovery has greater Fortune.'],
     ['The Cliff Path','The causeway has sunk here. The only way on climbs through a crack in the rock and along a knife-edge.','Cross the path','He crossed the ridge without looking down.']
@@ -4218,6 +4240,7 @@
       <p>Walk 2,500–4,500 steps per encounter. Fortune favours caches and omens. At five encounters, resolve one to make space. Each crossing covers 25,000 steps.</p>
       ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tale(v)[3]}</div>`).join('')}
       ${stops.slice(0,open2()?2*EACH:EACH).map(([limit,name,,seal,lore],j)=>`<div class="entry"><b>${name}</b> · ${fmt(limit)} steps<br>${j<s.won?`<div class="seal">${seal}</div><br>${lore}`:j<k?'Discovered · waiting':'Unexplored'}</div>`).join('')}</details>
+      ${SpiritStory.vows(storyAt()).length?'<div style="margin-top:16px" class="pilover">Black Vows undone</div>'+SpiritStory.vows(storyAt()).map(v=>'<div class="entry"><b>'+v.who+'</b>'+SpiritStory.slat(v).outerHTML+'</div>').join(''):''}
       <div style="margin-top:16px" class="pilover">Last 7 days · ${fmt(rows.reduce((a,d)=>a+d.count,0))} steps</div>
       <div class="weekRows">${rows.map((d,i)=>`<div style="font-size:12px;text-align:center;width:14%"><div style="height:${Math.max(2,d.count/max*50)}px;margin:0 auto 6px;width:12px;background:${i===6?'#973a26':'#596c43'};border-radius:3px"></div>${d.label}<br>${d.count?fmt(d.count):'–'}</div>`).join('')}</div>
       <label style="display:flex;justify-content:space-between;min-height:44px">Catch up missed days (iOS only)<input disabled type="checkbox" role="switch" ${s.sync?'checked':''}></label>
@@ -4490,11 +4513,13 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     box?.addEventListener('close',()=>panel.querySelector('[data-fight]')?.focus({preventScroll:true}))
   }
   // `mirror` ({weak, won}): the duel at Home against the Six-Eared Macaque (mirror.js). Same screen, but it leaves the road alone.
-  function ambush(mirror){
-    const ev=mirror?null:selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
-    if(kind===2||(!mirror&&!ev&&index>=found())||document.getElementById('trailDuel'))return
+  // `story`: a spirit of the road's story by name (spirit-story.js). He guards the Reed Crossing, so his fight wins that seal if it is still open.
+  function ambush(mirror,story){
+    const ev=mirror||story?null:selected(),kind=ev?.kind||1,index=s.won,cache=kind===3
+    if(kind===2||(!mirror&&!story&&!ev&&index>=found())||document.getElementById('trailDuel'))return
+    if(!mirror&&!story&&!ev&&index===FERRY&&storyAt()<FERRY_BEAT)return goStory()
     if((cache||kind===5)&&window.SpiritTrials)return roadTrial(ev)
-    const steps=mirror?total():ev?.at||stops[index][0],deep=!mirror&&under(steps)
+    const steps=mirror?total():story?stops[FERRY][0]:ev?.at||stops[index][0],deep=!mirror&&under(steps)
     const region=deep?kind===4||steps>=ROAD*1.5?5:4:kind===4?3:Math.min(2,Math.floor(steps/25000))
     const cfg={...duelRegions[Math.min(3,region)]}
     // Duel rules, foes and numbers: spirit-duel.js. The cfg above is only the chest's now.
@@ -4502,8 +4527,8 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     // Which spirit comes is drawn once and kept with the encounter (`foe`, or `sealFoe` for a seal's guardian), so opening it again,
     // or after a defeat, brings the same one. `met` = who came lately, so nobody comes twice in a row. Nothing saved: still a duel.
     const sounds=window.DuelSounds,kept0=ev?ev.foe:s.road.sealFoe?.at===index?s.road.sealFoe.who:null
-    const who=cache||mirror?null:rules.fits(region).includes(kept0)?kept0:rules.draw(region,s.road.met)
-    if(who&&who!==kept0){
+    const who=story||(cache||mirror?null:rules.fits(region).includes(kept0)?kept0:rules.draw(region,s.road.met))
+    if(who&&!story&&who!==kept0){
       const r=copyRoad(),mine=r.flags.find(x=>x.id===ev?.id)
       if(mine)mine.foe=who;else r.sealFoe={at:index,who}
       r.met=[who,...(r.met||[])].slice(0,rules.NOT_AGAIN)
@@ -4610,7 +4635,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     }
     function win(){
       if(mirror){finishDuel('Victory','Your place is yours again');window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}));won=true;return}
-      const r=copyRoad(),seal=!cache&&index<found(),award=cache?0:VowFocus.award(10)
+      const r=copyRoad(),seal=!cache&&index<found()&&(!story||index===FERRY),award=cache?0:VowFocus.award(10)
       if(ev)finish(r,ev)
       if(!cache){
         r.xp=(r.xp||0)+award
@@ -4618,12 +4643,14 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         r.qiDay=key()
       }
       const summary=cache?'Cache opened · +15 Fortune':'+'+award+' XP · +'+award+' Qi today'+(seal?' · '+stops[index][3]:'')+(kind===4?' · +30 Fortune':'')
+      if(story)r.tale=Math.max(r.tale||0,FERRY_BEAT)
       active=0;message=summary
       if(!save({...s,road:r,won:index+Number(seal),armed:seal?false:s.armed})){
         message=''
         return finishDuel('Storage full','Could not save. Your discovery remains.')
       }
-      finishDuel('Victory',summary)
+      finishDuel('Victory',summary);won=true
+      if(story)hit.textContent='Go to him'
       window.dispatchEvent(new CustomEvent('vow:tap',{detail:'relief'}))
       if(!cache)window.dispatchEvent(new Event('wv:roadAward'))
     }
@@ -4718,6 +4745,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         if(angrier)sounds.rage();else if(!foe)sounds.win();else if(!hp)sounds.lose()
       }
       if(angrier)setTimeout(()=>pose.rage(),420)
+      if(!foe&&story){pose.play([[4,500],[7,0]],true);enemy.style.setProperty('--fire','#0000');return win()}   // he falls to his knees and stays
       if(!foe){enemy.animate?.([{},{opacity:0,filter:'brightness(2) blur(6px)'}],{duration:900,delay:380,fill:'forwards',easing:'ease-in'});return win()}
       if(!hp)return finishDuel('Driven back',mirror?'You lost nothing · Face him again any time':'Discovery saved · No rewards this time')
       if(ended)turn++
@@ -4807,7 +4835,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     burst.onclick=()=>cache?score(true,false):duelTap(true)
     exit.onclick=()=>!cache?d.close():finishDuel('Retreated','Discovery saved · No rewards this time')
     d.oncancel=e=>{if(!over){e.preventDefault();exit.click()}}
-    d.onclose=()=>{stop();pose?.stop();me?.stop();if(!cache)sounds?.close();d.remove();if(mirror){if(won)mirror.won()}else panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
+    d.onclose=()=>{stop();pose?.stop();me?.stop();if(!cache)sounds?.close();d.remove();if(mirror){if(won)mirror.won()}else if(story){dared=!won;active=0;draw();if(won)goStory();else syncMap()}else panel.querySelector('[data-fight]')?.focus({preventScroll:true})}
     document.body.append(d);d.showModal()
     if(!cache)sounds?.open(kind===4?'omen':'road',rival.look.tall)
     paint();bar.hidden=true;hit.disabled=false
@@ -4877,6 +4905,8 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       </div>
       <p class="rl-intro" id="v2RoadLoreIntro"></p>
       <div class="rl-next" id="v2RoadLoreNext"></div>
+      <div class="rl-secLabel" id="v2StoryLabel">The Story So Far</div>
+      <div id="v2StoryBook"></div>
       <div class="rl-secLabel">The Six Seals (<span id="v2RoadLoreSeals">0 / 6</span>)</div>
       <div class="rl-list" id="v2RoadLoreList"></div>
       <button type="button" class="rl-done" id="v2RoadLoreSwap" style="margin-bottom:8px" hidden></button>
@@ -4935,7 +4965,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   function renderRoadLore(){
     const n=total(),k=found(),road=leg(),first=road*EACH,last=first+EACH
     loreModal.querySelector('#v2RoadLoreTitle').textContent=road?'The Drowned Lake':'The Unseen Road'
-    loreModal.querySelector('#v2RoadLoreIntro').textContent=road?'His lost half slipped through the gate at the Eastern Sea, down into the Underworld. The road goes on across a drowned lake, and your real steps still follow him. Six more seals lie on the way.':'The golden band tore half of Wukong’s soul loose. It walks the road to the Eastern Sea, and your real steps follow him. Each of the six seals brings you closer to him.'
+    loreModal.querySelector('#v2RoadLoreIntro').textContent=road?'The gate at the Eastern Sea led down into the Underworld. The road goes on across a drowned lake, and your real steps still carry him. Six more seals lie on the way.':'The golden band tore half of Wukong’s soul loose. It woke on a cold road under a sky with no sun, and your real steps carry him on. Six seals lie on the way to the Eastern Sea.'
     const swap=loreModal.querySelector('#v2RoadLoreSwap');swap.hidden=!(open2()&&crossed)
     swap.textContent=lookBack?'Back to the Underworld':'Look back at the first road'
     const sealsEl=loreModal.querySelector('#v2RoadLoreSeals')
@@ -4957,10 +4987,13 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         nextBox.innerHTML=`
           <div class="rl-nextTop"><span>${road?'Six Seals Won':'The First Road Is Behind You'}</span><b>${fmt(n)} steps</b></div>
           <h4>${road?'City of Darkness':'Eastern Sea Reached'}</h4>
-          <p>${road?'His lost half was here. The far gate stands open, and cold air blows in from the mountains beyond. Your steps still awaken new encounters and fortune.':'At the last gate his lost half stopped, looked back once and slipped through. The road goes on, under the earth.'}</p>
+          <p>${road?'Someone was here before him. The far gate stands open, and cold air blows in from the mountains beyond. Your steps still awaken new encounters and fortune.':'The last gate stands open. The road goes on, under the earth.'}</p>
         `
       }
     }
+    // The book: every page he has read, to open again
+    const read=SpiritStory.read(storyAt()),book=loreModal.querySelector('#v2StoryBook');loreModal.querySelector('#v2StoryLabel').hidden=book.hidden=!read.length;book.replaceChildren()
+    read.forEach((n,i)=>{const e=document.createElement('button');e.type='button';e.setAttribute('aria-label','Read page '+n);e.style.backgroundImage='url('+SpiritStory.picture(n)+')';e.innerHTML='<span>'+n+'</span>';e.onclick=()=>SpiritStory.pages(read.slice(i));book.append(e)})
     const listEl=loreModal.querySelector('#v2RoadLoreList')
     if(listEl){
       listEl.innerHTML=stops.slice(first,last).map(([limit,name,clue,seal,verse],i)=>{
@@ -5032,7 +5065,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     map.dataset.leg=n;SpiritRoad.use(n)
     if(live)visitRoad()                             // already open: he has just gone through the gate, or looks back
   }
-  const visitRoad=()=>{warmFighter();SpiritRoad.visit(place(total()),beaten(),typeof stage==='number'?stage:0,Math.max(0,Math.min(EACH,s.won-shown*EACH)))}
+  const visitRoad=()=>{warmFighter();shapeOf();SpiritRoad.visit(place(total()),beaten(),Math.max(0,Math.min(EACH,s.won-shown*EACH)))}
   function at(f){
     const d=f*endDist
     let i=1
@@ -5063,6 +5096,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       if(lit){c.fillStyle='#1f2a3522';c.beginPath();c.arc(X(x),Y(y),3.5,0,tau);c.fill()}
     }
     for(const r of regions){
+      if(!shown&&r===regions[FERRY]&&!bridge())continue      // nothing there yet but water
       const [x,y]=at(r.fraction)
       c.beginPath();c.arc(X(x),Y(y),4,0,tau);c.fillStyle=r.fraction<=unit?'#1f2a35':'#eceeea';c.fill();c.strokeStyle=r.fraction<=unit?'#dfe4e5':'#1f2a35';c.stroke()
     }
@@ -5103,22 +5137,29 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   }
   pic.onload=ground;if(pic.complete)ground()
   // How far along the road a number of steps is, 0 to 1.
+  const BANK=.094                                   // the last dry ground before the ferryman's water
   function place(n){
+    if(!shown&&!bridge()&&n>=stops[0][0]){const a=regions[0].fraction;return a+(BANK-a)*Math.min(1,(n-stops[0][0])/(stops[FERRY][0]-stops[0][0]))}
     const k=regions.filter(r=>n>=r.steps).length,a=regions[k-1],b=regions[k],base=a?.fraction||0,low=a?.steps||shown*ROAD
     return b?base+(b.fraction-base)*Math.max(0,(n-low)/(b.steps-low)):1
+  }
+  // Who stands in the mist: at his own spot, or just ahead of a traveller who is already beyond it.
+  function shapeOf(){
+    const b=shown?null:beat(),left=b?Math.max(0,b.at-total()):0
+    SpiritRoad.story({who:b?.shape||'',x:left,ahead:!!s.road.past,bridge:bridge()})
   }
   // Every fight he has won on the road, newest first: encounters with a spirit and the guardians of the seals.
   const beaten=()=>[
     ...s.road.history.filter(e=>(e.kind===1||e.kind===4)&&under(e.at)===!!shown).map(e=>({at:place(e.at),who:e.foe,steps:e.at})),
-    ...stops.slice(shown*EACH,Math.min(s.won,(shown+1)*EACH)).map(([n],i)=>({at:regions[i].fraction,who:s.road.sealFoe?.at===i+shown*EACH?s.road.sealFoe.who:'',steps:n}))
+    ...stops.slice(shown*EACH,Math.min(s.won,(shown+1)*EACH)).map(([n],i)=>({at:regions[i].fraction,who:s.road.sealFoe?.at===i+shown*EACH?s.road.sealFoe.who:'',steps:n})).filter(e=>e.steps!==stops[FERRY][0])   // the ferryman is at peace
   ].sort((a,b)=>b.steps-a.steps)
   function updateMap(){
     if(!s.road)return
     pickRoad()
-    const n=total(),r=s.road,gate=open2()&&!leg(),ready=gate||found()>s.won||r.flags.length>0,k=regions.filter(p=>n>=p.steps).length
+    const n=total(),r=s.road,gate=open2()&&!leg(),tell=storyNow()&&!(gate&&beat().fight),ready=tell||gate||found()>s.won||r.flags.length>0,k=regions.filter(p=>n>=p.steps).length
     const prevStop=regions[k-1],next=regions[k],low=prevStop?.steps||shown*ROAD
     const part=next?Math.max(0,Math.min(1,(n-low)/(next.steps-low))):1
-    unit=place(n);SpiritRoad.walked(unit)
+    unit=place(n);shapeOf();SpiritRoad.walked(unit)
     const [x,y]=at(unit)
     trav.style.left=x+'%';trav.style.top=y+'%'
     const name=next?(prevStop?.name||(shown?'Eastern Sea':'Flower Fruit Mountain')):shown?prevStop.name:'Journey West'
@@ -5141,7 +5182,8 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     }
     badges.hidden=!badges.childElementCount
     enter.disabled=!ready
-    enter.textContent=gate?lookBack?'Back to the Underworld':'Follow him through the gate':ready?'Enter Encounter':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
+    const b=beat(),mist=b?.shape&&!b.fight&&b.at>n&&b.at<=Math.min(next?.steps??Infinity,r.next)
+    enter.textContent=tell?b.go:gate?lookBack?'Back to the Underworld':'Go through the gate':ready?'Enter Encounter':mist?fmt(b.at-n)+' steps to the shape in the mist':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
     if(live)render(clock)
   }
   function showBook(){
@@ -5179,6 +5221,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   el('.loreBtn').onclick=()=>showLore()
   el('.journal').onclick=()=>{active=0;draw();panel.querySelector('details').open=true;showBook()}
   enter.onclick=()=>{
+    if(storyNow()&&!(open2()&&!leg()&&beat().fight))return goStory()
     if(open2()&&!leg()){                            // the first road is done: on into the Underworld
       lookBack=false;crossed=true;try{localStorage.setItem(legKey,'1')}catch{}
       updateMap();layoutMap();return
@@ -5225,6 +5268,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     if(now-prev>=48){clock+=Math.min(110,now-prev)/1000;prev=now;render(clock)}
     raf=requestAnimationFrame(tick)
   }
+  let firstPage=0
   function syncMap(){
     if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;loreModal.hidden=true;map.inert=false}
     const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open],#roadTrial')&&map.getClientRects().length>0
@@ -5233,6 +5277,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       if(live){if(s.road){pickRoad();visitRoad()}updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
       windState()
     }
+    if(live&&!storyAt()&&!firstPage&&!(navigator.webdriver&&!/[?&]story\b/.test(location.search)))firstPage=setTimeout(()=>{firstPage=0;if(live&&!storyAt())goStory()},1300)
     if(live&&animate()&&!raf){prev=performance.now();raf=requestAnimationFrame(tick)}
     if(!live||!animate()){cancelAnimationFrame(raf);raf=0}
   }
@@ -5249,7 +5294,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   })
   for(const signal of ['vow:powerChanged','wukong:focus-completed','wukong:focus-broken','wukong:focus-reset'])window.addEventListener(signal,()=>{if(live)updateMap()})
   queueMicrotask(syncMap)
-  if(!s.road){if(!save({...s}))return}
+  if(s.road?.tale===undefined){if(!save({...s}))return}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()})
   document.querySelector('#v2Nav [data-tab="journey"]')?.addEventListener('click',()=>{draw();catchup()})
   draw()

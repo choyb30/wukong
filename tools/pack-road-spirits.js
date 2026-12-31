@@ -1,5 +1,5 @@
-// Packs the faint figures of the Spirit Road (spirit-road.js) into art/spirit-road/figures.webp: every spirit of the duels, a few souls of
-// the Underworld and Wukong's lost half walking away from us (five forms, four steps each). All in grey ink, their feet dissolved.
+// Packs the faint figures of the Spirit Road (spirit-road.js) into art/spirit-road/figures-2.webp: every spirit of the duels, a few souls of
+// the Underworld and the hooded pilgrim walking away from us (four steps, tools/spirit-story/pilgrim.webp). All in grey ink, their feet dissolved.
 // Needs the server on port 8000. Run again after changing one of those pictures: node tools/pack-road-spirits.js
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
 ;(async()=>{
@@ -15,17 +15,15 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
   }
   const folk=await load('art/underworld-folk.webp')
   for(const [x,y,w,h] of [[370,240,95,235],[915,240,85,240],[0,490,95,245],[125,490,95,240],[700,240,105,175]]){const k=(h<200?72:92)/h;cells.push(c=>c.drawImage(folk,x,y,w,h,W/2-w*k/2,FOOT-h*k,w*k,h*k))}
-  for(let form=0;form<5;form++)for(let s=0;s<4;s++){
-   for(let i=0;i<60&&!WukongForms.sheet(form);i++)await new Promise(r=>setTimeout(r,200))
-   cells.push(c=>{c.translate(W/2,FOOT);WukongForms.away(c,form,s*Math.PI/2+.2,84)})
-  }
+  const pilgrim=await load('tools/spirit-story/pilgrim.webp')   // from behind, four steps
+  for(const [x,foot] of [[224,650],[543,645],[864,650],[1182,645]])cells.push(c=>{const k=96/520;c.drawImage(pilgrim,x-130,110,270,560,W/2-130*k,FOOT-(foot-110)*k,270*k,560*k)})
   const out=document.createElement('canvas');out.width=W*COLS;out.height=H*Math.ceil(cells.length/COLS);const o=out.getContext('2d')
   cells.forEach((draw,i)=>{
    const a=document.createElement('canvas');a.width=W;a.height=H;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingQuality='high'
    c.save();draw(c);c.restore();const d=c.getImageData(0,0,W,H),q=d.data
    for(let j=0;j<q.length;j+=4){
     const y=Math.min(1,(q[j]*.3+q[j+1]*.59+q[j+2]*.11)/190),row=Math.floor(j/4/W),t=y**.7
-    const k=i<cells.length-20?1:.72;q[j]=18+t*112*k;q[j+1]=27+t*116*k;q[j+2]=39+t*120*k   // his lost half is the darkest
+    const k=i<cells.length-4?1:.72;q[j]=18+t*112*k;q[j+1]=27+t*116*k;q[j+2]=39+t*120*k   // the pilgrim is the darkest
     q[j+3]*=Math.min(1,Math.max(0,(FOOT+4-row)/42))   // the feet fade into the mist
    }
    c.putImageData(d,0,0);o.drawImage(a,i%COLS*W,Math.floor(i/COLS)*H)
@@ -34,5 +32,5 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
   return out.toDataURL('image/webp',.86)
  })
  console.log(await p.evaluate(()=>window.__n))
- fs.writeFileSync(path.join(__dirname,'../art/spirit-road/figures.webp'),Buffer.from(url.split(',')[1],'base64'));await b.close()
+ fs.writeFileSync(path.join(__dirname,'../art/spirit-road/figures-2.webp'),Buffer.from(url.split(',')[1],'base64'));await b.close()
 })()
