@@ -57,7 +57,7 @@ const player=([way,skill])=>{
  if(!PART||PART==='3')jobs.push((async()=>{
   // An older save: five numbers in counts, a chest waiting, no cliff path yet
   const p=await page('#today',app,()=>{if(!localStorage.getItem('vow.pilgrimage.1')){const d=new Date();localStorage.setItem('vow.pilgrimage.1',JSON.stringify({days:{[[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')]:9000},won:0,armed:false,
-   road:{cursor:9000,next:9500,last:7000,omen:0,fortune:0,flags:[{id:3,kind:3,at:7000}],serial:3,cleared:1,counts:[0,1,1,0,0],history:[]}}))}})
+   road:{tale:9,past:true,cursor:9000,next:9500,last:7000,omen:0,fortune:0,flags:[{id:3,kind:3,at:7000}],serial:3,cleared:1,counts:[0,1,1,0,0],history:[]}}))}})
   const road=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vow.pilgrimage.1')).road)
   await p.waitForFunction(()=>document.querySelector('#wvRoadMap .enter'))
   const won=async()=>{for(let i=0;i<300;i++){const t=await p.evaluate(()=>{const g=document.querySelector('#roadTrial .go');if(g.hidden)return '';if(g.textContent==='Try again')g.click();return g.textContent});if(t==='Return to trail')return;await p.waitForTimeout(400)}assert.fail('never won')}

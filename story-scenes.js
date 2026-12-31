@@ -895,7 +895,7 @@ const StoryScenes=(()=>{
   Fighter.beaten(r)
   if(skipped||!play('soul')){remember('soul');roadOpens(r)}
  }
- function roadOpens(r){r.message='The Spirit Road is open. Your real steps follow your lost half';r.notice=(r.time||0)+6;window.EasyStart?.paint()}
+ function roadOpens(r){r.message='The Spirit Road is open. Your real steps carry your lost half';r.notice=(r.time||0)+6;window.EasyStart?.paint()}
  const wonFight=fightWon
  fightWon=function(r){if(r.fighter&&losing(r)&&r.wave===Fighter.target(r).last&&lose(r))return;return wonFight.apply(this,arguments)}
  // Called by havoc-boss.js: at half health, and when he is on both knees.

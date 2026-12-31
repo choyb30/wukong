@@ -80,10 +80,13 @@ window.SpiritDuel=(()=>{
     horse:{name:'Horse-Face',say:'Fast, and never at one speed',tiers:[4,5],pace:1.06,atk:.96,hp:1.05,mix:{surge:.8},
       look:{src:'horse',rows:5,cell:[440,330],foot:[.466,.927],body:300,tall:1.12,idle:[0],wind:4,strike:2,hurt:3}},
     registrar:{name:'The Registrar',say:'Every trick \u00b7 He writes your fate',tiers:[5],hp:1,mix:{feint:.35,surge:.3,drift:.35},
-      look:{src:'registrar',rows:7,cell:[440,330],foot:[.466,.927],body:265,tall:1,idle:[0],wind:4,strike:5,hurt:16}}
+      look:{src:'registrar',rows:7,cell:[440,330],foot:[.466,.927],body:265,tall:1,idle:[0],wind:4,strike:5,hurt:16}},
+    // Spirits of the road's story (spirit-story.js): never drawn, only their page brings them
+    ferryman:{name:'The Ferryman',say:'None shall cross without me',tiers:[],story:true,pace:.96,atk:1.1,hp:1.12,mix:{drift:.7,feint:.2},
+      look:{src:'ferryman',rows:2,cell:[440,370],foot:[.495,.968],body:325,tall:1.06,idle:[0,0,1,1],wind:2,strike:3,hurt:4,rage:{idle:[5],wind:2,strike:6,hurt:4}}}
   }
   // Wukong's second mind, met at Home after missed days (mirror.js), never drawn on the road. Fights like the tier of the road he has reached.
-  const MIRROR={name:'Six-Eared Macaque',say:'He knows every move you make',hp:.95,mix:{feint:.35,surge:.3,drift:.35},
+  const MIRROR={name:'???',say:'He knows every move you make',hp:.95,mix:{feint:.35,surge:.3,drift:.35},
     look:{src:'mirror',rows:2,cell:[440,440],foot:[.52,.79],body:290,tall:1.15,idle:[0,0,1,1],wind:2,strike:3,hurt:4,rage:{idle:[5],wind:6,strike:7,hurt:4}}}
   const NOT_AGAIN=3   // nobody who came in the last three duels comes again
   // ---- end of tuning ----
@@ -95,7 +98,7 @@ window.SpiritDuel=(()=>{
     return from[Math.floor(rnd()*from.length)]
   }
   function foe(tier,who,attack=1){
-    const k=SPIRITS[who]?.tiers.includes(tier)?who:fits(tier)[0]
+    const k=SPIRITS[who]?.story||SPIRITS[who]?.tiers.includes(tier)?who:fits(tier)[0]
     return build(TIERS[tier],k,SPIRITS[k],attack)
   }
   function mirror(tier,attack=1,weak=1){const f=build(TIERS[tier],'mirror',MIRROR,attack);f.hp=Math.round(f.hp*weak);return f}

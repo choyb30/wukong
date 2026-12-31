@@ -52,7 +52,7 @@ const days=(n,from=1)=>Object.fromEntries(Array.from({length:n},(_,i)=>[D(i+from
   },
   async 'the band is tight'(){
    const p=await visit('missed',{...base,...camps(0),days:{[D(2)]:dy('Exercise')},tips:['new-gear','new-focus','focus-next','new-gym']}),s=await p.see()
-   assert(s.road,'a tight band opens the road');assert.match(s.line,/^Your lost half walks/);await p.shot('road')
+   assert(s.road,'a tight band opens the road');assert.match(s.line,/^Half of your soul/);await p.shot('road')
    await p.click('#easyNext');await p.waitForTimeout(500);await p.tab('home');assert.equal((await p.see()).line,'Next: keep 2 vows to loosen the headband');await p.shot('home')
    await p.evaluate(()=>{checkHabit(1);checkHabit(2)});await p.waitForTimeout(300);const t=await p.see();assert(t.road,'and it stays open');assert(!/loosen/.test(t.line),t.line)
   },
@@ -69,7 +69,7 @@ const days=(n,from=1)=>Object.fromEntries(Array.from({length:n},(_,i)=>[D(i+from
   },
   async 'one message a visit'(){
    const p=await visit('queue',{...base,scenes:['clamp','soul'],days:{[D(0)]:dy(...T)}},{},undefined,21.5)
-   assert.match((await p.see()).line,/^Your lost half/);await p.click('#easyNext');await p.waitForTimeout(400);await p.tab('home');assert.match((await p.see()).line,/^Next:/,'the rest wait')
+   assert.match((await p.see()).line,/^Half of your soul/);await p.click('#easyNext');await p.waitForTimeout(400);await p.tab('home');assert.match((await p.see()).line,/^Next:/,'the rest wait')
    const next=async()=>{await p.reload();await p.waitForTimeout(1500);const l=(await p.see()).line;await p.click('#easyNext');await p.waitForTimeout(300);return l}
    assert.match(await next(),/^New gear/)
    await p.reload();await p.waitForTimeout(1500);assert.match((await p.see()).line,/^Your real life changes Wukong/);assert(await p.on2('#easyMore'));await p.shot('real-life')

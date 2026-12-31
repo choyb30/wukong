@@ -16,18 +16,18 @@ const {chromium}=require('playwright'),assert=require('assert')
  const steps=p=>p.evaluate(()=>Mirror.steps()),close=p=>p.context().close()
  for(const [past,want,today] of [['',0],['kkk',0],['m',1],['mm',2],['mmm',3],['kmm',1],['mkmm',2],['gmm',2],['kkkk'+'mmmm',0],['mm',1,1]]){
   const p=await open(past,{},today);assert.equal(await steps(p),want,'steps for '+past)
-  assert(!/Six-Eared/i.test(await p.evaluate(()=>document.body.innerText)),'named too early')
+  assert(!/\?\?\?/i.test(await p.evaluate(()=>document.body.innerText)),'named too early')
   if(past==='mm'&&!today){
    const at=()=>p.evaluate(()=>{const r=document.querySelector('.mirrorHim:not(.gone)')?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2]})
    const [x,y]=await at(),coins=()=>p.evaluate(()=>db.satchel.copper),had=await coins();await p.touchscreen.tap(x,y);await p.waitForTimeout(1000)
    assert(!await at(),'still there after a tap');assert.equal(await coins(),had+5);await p.evaluate(()=>draw());assert(!await at(),'back too soon')}
   await close(p)}
  let p=await open('mmmm');assert.equal(await steps(p),4)
- await p.waitForSelector('#mirrorSay',{timeout:9000});assert(/Six-Eared/.test(await p.textContent('#mirrorSay')));await p.click('#mirrorSay');await p.click('#mirrorSay')
+ await p.waitForSelector('#mirrorSay',{timeout:9000});assert(/\?\?\?/.test(await p.textContent('#mirrorSay')));await p.click('#mirrorSay');await p.click('#mirrorSay')
  assert(await p.isHidden('#mirrorFace'),'duel before two vows')
  assert(await p.evaluate(()=>migrate(JSON.parse(JSON.stringify(db))).mirror.met),'save loses him')
  await p.evaluate(()=>{checkHabit(0);checkHabit(1)});await p.waitForSelector('#mirrorSay',{timeout:15000});await p.click('#mirrorSay');await p.click('#mirrorSay');await p.click('#mirrorFace')
- assert(/Six-Eared/.test(await p.textContent('#trailDuel h2')));const road=await p.evaluate(()=>localStorage.getItem('vow.pilgrimage.1'))
+ assert(/\?\?\?/.test(await p.textContent('#trailDuel h2')));const road=await p.evaluate(()=>localStorage.getItem('vow.pilgrimage.1'))
  await p.click('#trailDuel .back');await p.waitForTimeout(300);assert(await p.isVisible('#mirrorFace'),'gone after a retreat')
  assert.equal(await p.evaluate(()=>localStorage.getItem('vow.pilgrimage.1')),road,'the duel touched the road')
  await p.evaluate(()=>{const real=SpiritDuel.mirror;SpiritDuel.mirror=(...a)=>({...real(...a),hp:1});const swing=SpiritDuel.swing;SpiritDuel.swing=(...a)=>({...swing(...a),judge:()=>'perfect'})})

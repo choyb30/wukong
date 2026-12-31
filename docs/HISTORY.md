@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v224: the Spirit Road's story, chapter 1 (2026-12-31)
+Hayden's own story as storybook pages: four paintings, shapes in the mist with the steps left, the Ferryman's fight at 5,000 steps, his talk word for word, his Black Vow rewritten, the bridge he leaves. A hooded pilgrim walks ahead instead of the lost half; the macaque's name is "???" until the story names him. The Ferryman is met as a friend first: a talk by the fire (1,500 steps), the girl on the bank, the oar, the knot with moss, then the fight (5,000); at the end the girl says his name, Old Shen. Chapters 2 to 4 follow. Every page and line of the talk has its own sound (story-sounds.js). Made alive before release: the paintings move, faces blink, lines come at speaking pace, he feeds the fire, takes half a rice cake and pulls the rope; one visit a day over four days.
+
 ## v223: Wukong fights in the Spirit Duels (2026-12-31)
 He stands, punches, leaps, guards, flinches and falls with his own map poses, in his current form (it was one still picture of the smallest form). Greyed with mist at his feet like on the road map, enemies greyed too, and the orange flood when he is hit became a short darkening.
 
