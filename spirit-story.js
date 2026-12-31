@@ -21,22 +21,23 @@ window.SpiritStory=(()=>{
   2:['There was only one road, so he took it.','Twice he turned around. Twice there was nobody there.'],
   3:['A ferryman worked the black water. He had carried souls for a thousand years, and he was proud of it.','Yet the crowd on the bank never grew smaller.'],
   4:['Where the boat had been, there was a bridge.','The last soul crossed, and the old man went with the mist.','“May they find their way, even without me.”']}
- // Hayden's scene, word for word. ['', line] is told, 'him' and 'hero' speak; a number changes his face: 0 proud, 1 weeping, 2 at peace.
+ // Hayden's scene, word for word. ['', line] is told, 'him' and 'hero' speak; a number changes his face: 0 proud, 1 weeping, 2 at peace;
+ // the last word is what is heard with it (CUES in story-sounds.js).
  const TALKS={ferryman:{name:'The Ferryman',art:'art/spirit-story/ferryman.webp',scene:3,lines:[
-  ['','After the battle, the Ferryman falls to his knees beside his shattered boat.'],
+  ['','After the battle, the Ferryman falls to his knees beside his shattered boat.',,'knees'],
   ['him','“Without me, how will they reach the other side?”',0],
   ['hero','“You have carried them for a thousand years. Tell me, how many have reached the other shore?”'],
-  ['','The Ferryman falls silent. The mist begins to clear. Beneath the water lie the remains of the bridge he destroyed.'],
+  ['','The Ferryman falls silent. The mist begins to clear. Beneath the water lie the remains of the bridge he destroyed.',,'clears'],
   ['hero','“Did you wish to save them… or did you wish to be needed?”'],
-  ['','The Ferryman looks towards the waiting souls. Among them, he recognises the villagers who drowned that night.'],
+  ['','The Ferryman looks towards the waiting souls. Among them, he recognises the villagers who drowned that night.',,'souls'],
   ['him','“I knew the bridge would fall.”',1],
-  ['him','“I loosened the ropes myself.”',1],
-  ['him','“I wanted them to call my name again.”',1],
-  ['','He begins to weep.',1],
+  ['him','“I loosened the ropes myself.”',1,'rope'],
+  ['him','“I wanted them to call my name again.”',1,'name'],
+  ['','He begins to weep.',1,'weeps'],
   ['him','“Forgive me. I have kept you waiting long enough.”',1],
-  ['','He dismantles his boat, using its timber to rebuild the crossing.',2],
-  ['','One by one, the spirits walk across. The Ferryman remains behind until the last soul has departed.',2],
-  ['vow','His Black Vow cracks.',2]]}}
+  ['','He dismantles his boat, using its timber to rebuild the crossing.',2,'builds'],
+  ['','One by one, the spirits walk across. The Ferryman remains behind until the last soul has departed.',2,'cross'],
+  ['vow','His Black Vow cracks.',2,'vow']]}}
  // The Black Vows he has undone, in the travel journal: after = the beat it is won with.
  const VOWS=[{after:4,who:'The Ferryman',old:'None shall cross without me.',now:'May they find their way, even without me.'}]
  // ===============================
@@ -89,7 +90,7 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
   const next=()=>{if(performance.now()-since<TAP_GAP)return;since=performance.now();if(step(d,++i)===false)d.close()}
   d.onclick=e=>{if(!e.target.closest('[data-skip]'))next();else d.close()}
   d.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')){e.preventDefault();if(e.target.closest?.('[data-skip]'))d.close();else next()}}
-  d.onclose=()=>{if(finished)return;finished=true;d.remove();done?.()}
+  d.onclose=()=>{if(finished)return;finished=true;d.remove();window.StorySounds?.close();done?.()}
   step(d,0);document.body.append(d);d.showModal();d.focus({preventScroll:true})
   return d
  }
@@ -99,7 +100,7 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
   return screen('Story',(d,i)=>{
    const n=list[i];if(!n)return false
    d.innerHTML='<div class="leaf"><img alt=""><div class="words" aria-live="polite">'+PAGES[n].map(t=>'<p>'+t+'</p>').join('')+'</div><div class="foot"><span>Page '+n+'</span><span>'+(list[i+1]?'Tap for the next page':'Tap to close')+'</span></div></div>'
-   d.querySelector('img').src=picture(n);if(list[i+1])new Image().src=picture(list[i+1]);seen?.(n)
+   d.querySelector('img').src=picture(n);if(list[i+1])new Image().src=picture(list[i+1]);window.StorySounds?.page(n);seen?.(n)
   },done)
  }
  // The talk after a fight. Skip closes it; what follows happens either way.
@@ -111,7 +112,7 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
     d.innerHTML='<div class="talk"><img alt="" src="'+picture(t.scene)+'"><div class="bust hero"></div><div class="bust him" style="background-image:url('+t.art+')"></div><div class="say" aria-live="polite"><b></b><p></p><div class="foot"><span role="button" tabindex="0" data-skip>Skip</span><span>Tap to go on</span></div></div></div>'
     hero(d.querySelector('.hero'))
    }
-   const [who,text,face]=l,box=d.querySelector('.say'),him=d.querySelector('.him'),p=document.createElement('p')
+   window.StorySounds?.line(id,l[3]);const [who,text,face]=l,box=d.querySelector('.say'),him=d.querySelector('.him'),p=document.createElement('p')
    if(face!==undefined)him.style.backgroundPosition=face*50+'% 0'
    if(face===2)d.querySelector('.talk>img').src=picture(4)
    him.classList.toggle('on',who==='him'||who!=='hero'&&face>0);d.querySelector('.hero').classList.toggle('on',who==='hero')
