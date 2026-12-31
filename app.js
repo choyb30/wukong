@@ -154,6 +154,7 @@ const SPIRIT_LEVELS_PER_BREW=3    // Spirit: +1 brew charge every 3 levels
 const SPIRIT_MAX_EXTRA_BREWS=2    // Spirit: at most +2 brew charges
 const GRACE_EVERY_DAYS=7          // earn 1 Grace Scroll for every 7 streak days
 const GRACE_MAX=3                 // most Grace Scrolls you can hold
+const GRACE_GAP=3                 // back after 2 to this many missed days, one scroll covers them all
 // ===== SHARPNESS AND SPEED =====
 // Canvas pixels per screen point. The game starts at the first number. If it can't hold about
 // 38 frames a second it moves to the next, less sharp one, and goes back if that didn't help.
@@ -288,7 +289,7 @@ const PLACE_NAMES=false           // true brings back the floating place names a
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
 const PATROL_BREWS=1              // used brews that come back for beating a patrol; a cleared camp, a won quest fight or a new habit gives all back
-function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[],form:0}}
+function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[],form:0,eased:true}}
 function migrate(x){
  const base=freshSave()
  if(!x||typeof x!=='object'||Array.isArray(x))return base
@@ -308,6 +309,7 @@ function migrate(x){
  // Grace Scrolls (added 2026-12-19). Optional fields; older saves start with none.
  const g=x.grace&&typeof x.grace==='object'?x.grace:{}
  x.grace={scrolls:Math.min(GRACE_MAX,Number.isSafeInteger(g.scrolls)&&g.scrolls>0?g.scrolls:0),
+  ...(g.gift===true?{gift:true}:{}),...(typeof g.asked==='string'?{asked:g.asked.slice(0,10)}:{}),   // the first scroll was a gift; the gap he was last asked about
   earned:words(g.earned).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).slice(-40)}
  for(const d of Object.values(x.days))if(d.grace!==true)delete d.grace
  // First-map offers reuse the collected ID array in version 2.
@@ -359,6 +361,8 @@ function migrate(x){
  if(x.village)x.village=VillageGames.clean(x.village)
  // The form he had before evolutions got slower (2026-12-29). Older saves have none: draw works it out once.
  if(!(Number.isInteger(x.form)&&x.form>=0&&x.form<5))delete x.form
+ // The gentle start (easy-start.js, 2026-12-31) is only for saves that began with it. Older ones keep everything on screen.
+ if(x.eased!==true)delete x.eased
  x.version=SAVE_VERSION
  return x
 }
@@ -547,6 +551,36 @@ function graceSheet(){
    persist();closeVowSheet();draw();graceToast(a==='undo'?'Rest undone · scroll returned':'Rested · streak frozen')
   }
  })
+}
+// Back after two or more missed days (Hayden, 2026-12-31): one scroll covers the whole gap, up to GRACE_GAP days, and the first one is a gift.
+function graceGap(){
+ const past=Object.keys(db.days).filter(k=>k<key()&&db.days[k].done?.length).sort();if(!past.length)return null
+ const last=past.at(-1),days=[]
+ for(let i=1;i<=60&&key(i)>last;i++)if(!vowExcused(key(i)))days.push(key(i))
+ return {last,days}
+}
+// Opens by itself, once for each gap. True when it did.
+function graceBack(){
+ const g=db.grace??={scrolls:0,earned:[]},gap=graceGap(),n=gap?.days.length||0
+ if(n<2||n>GRACE_GAP||g.asked===gap.last||g.gift&&g.scrolls<1)return false
+ const gift=!g.gift&&g.scrolls<1,met=db.wins>0||!!db.fighter||(db.scenes||[]).includes('seal')
+ g.asked=gap.last;persist()
+ vowSheet('<h3>'+(gift?'A Grace Scroll for you':'Grace Scroll')+'</h3><div class=graceArt>'+vowIcon('scroll')+'</div>'+
+  (gift?'<p class=graceText>'+(met?'Elder Gibbon: “I kept this for you.”':'The troop kept this for you.')+'</p>':'')+
+  '<p class=graceText>You missed '+n+' days. One scroll turns them all into <b>rest</b>: your streak is saved and the headband lets go.</p>'+
+  '<div class=vowGain>'+(gift?'The first one is a gift. After this, ':'You have <b>'+many(g.scrolls,'scroll','scrolls')+'</b>. ')+(gift?'every ':'Every ')+GRACE_EVERY_DAYS+' days of streak earns one</div>'+
+  '<button type=button data-g="use" class="gold">Use the scroll</button><button type=button data-g="close" class=vowLink>Keep it for later</button>',box=>{
+  box.onclick=e=>{
+   const a=e.target.dataset?.g;if(!a)return
+   if(gift){g.gift=true;g.scrolls=Math.min(GRACE_MAX,g.scrolls+1)}   // his either way
+   if(a==='use'&&g.scrolls>0){
+    g.scrolls--
+    for(const k of gap.days)(db.days[k]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}).grace=true
+   }
+   persist();closeVowSheet();draw();if(a==='use')graceToast('Rested · streak saved')
+  }
+ })
+ return true
 }
 // Stat pillars: lifetime checks of vows tagged to each pillar.
 function pillarLevels(){
@@ -8425,7 +8459,9 @@ function riseAtShrine(r){
   db.checkpoint=cp;run=null;startFight();r=run;r.healsUsed=spent
  }
  Object.assign(r,{px:home.x,py:home.y,x:home.x,y:home.y,hp:Math.ceil(stats.hp*WAKE_HEALTH),arenaFX:null,cam:null,fallen:null,message:WAKE_WORDS,notice:(r.time||0)+5})
- db.shaken=SHAKEN_TIME
+ // Nobody is Shaken by the very first camp.
+ if(r.fighter&&!pv&&!Fighter.index(r.fighter)&&!db.wins){r.hp=stats.hp;r.message='Rested. Try the first camp again'}
+ else db.shaken=SHAKEN_TIME
  saveQuest(r);active=true;last=performance.now();deck();paint()
 }
 // Shown only when he has used some: a defeat does not give them back, so say what does.
@@ -8659,6 +8695,7 @@ function step(dt){
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
  if(src)r.face=src.x>=r.x?1:-1
+ if(r.hp<=0&&window.StoryScenes?.struck(r))return
  if(r.hp<=0){
   combatTouch=null;drag=null;r.punch=null;r.dodge=null;r.chase=false;r.hitAnim=null
   r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0
@@ -8754,7 +8791,7 @@ function step(dt){
    r.message='Demon King of Havoc · Phase 2!';r.notice=r.time+2.8
   }
  }
- if(r.hp<=0&&!r.dying){r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:2.15,dx:-(r.face||1),dy:0,cardShown:false};return}
+ if(r.hp<=0&&!r.dying){if(window.StoryScenes?.struck(r))return;r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:2.15,dx:-(r.face||1),dy:0,cardShown:false};return}
  if(!r.foes.length&&!r.fallen&&!r.buff[0]&&!r.buff[5]&&!r.dying)fightWon(r)
 }
 function circle(x,y,r,color,outline=false){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=c.strokeStyle=color;outline?c.stroke():c.fill()}
@@ -10385,7 +10422,7 @@ const satchel=(()=>{
   const grid=get('grid'),oldY=grid.scrollTop,head=t=>'<h3>'+t+'</h3>'
   get('money').textContent=wallet().copper
   ui.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-selected',i===tab))
-  grid.innerHTML=(now.length?head('Needed now')+now.map(q=>row(q,q===o)).join(''):!tab?head('Needed now')+'<p class="calm">Your quest needs no items right now.</p>':'')+
+  grid.innerHTML=(now.length?head('Needed now')+now.map(q=>row(q,q===o)).join(''):!tab?window.EasyStart?.bagLine()?head('What comes next')+'<p class="calm">'+EasyStart.bagLine()+'</p>':head('Needed now')+'<p class="calm">Your quest needs no items right now.</p>':'')+
    (bag.length?head('In your bag'):'')+bag.map(q=>'<button class="item" aria-pressed="'+(q===o)+'" data-key="'+q.key+'" aria-label="'+q.name+', '+q.count+'">'+tile(q,true)+'<span class="name">'+({shard:'Stone Shard',tablet:'Tablet Note'}[q.key]||q.name.replace('Waterproof','Water\u00adproof'))+'</span></button>').join('')+
    (rest.length?head(['','Next','Get more','Still to find'][tab])+rest.map(q=>row(q,q===o)).join(''):'')+
    (more?'<button class="row more" data-tab="3"><span class="say"><b>Still to find on the mountain</b></span><span class="count">'+more+' ›</span></button>':'')
@@ -10395,7 +10432,7 @@ const satchel=(()=>{
   get('title').textContent=o?.name||'Nothing here yet'
   get('rarity').textContent=o?(o.count?({celestial:'Celestial',jade:'Spirit',green:'Fine','':'Common'})[o.rank]+' · '+(o.category==='Quest'?'Quest item':o.category):o.category==='Gear'?'Locked':'Not in your bag'):'Empty'
   get('desc').textContent=o?.desc||'Things you pick up on Flower-Fruit Mountain are kept here.'
-  use.hidden=!o||!(o.heal&&o.count||o.category==='Gear')
+  use.hidden=!o||!(o.heal&&o.count||o.category==='Gear'&&!window.EasyStart?.bagLine())   // nothing to change into yet: no button
   buy.hidden=!o?.price
   let effect=o?.hint||o?.where||''
   if(o?.heal&&o.count){

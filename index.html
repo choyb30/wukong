@@ -417,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     head.hidden=view==='trail'&&!!id('pilgrim')
     if(view==='profile')profile.open=true
     book.querySelector('.wvTip')?.remove()
-    const help=view==='bag'?'Open Rucksack for supplies or Equipment to change your gear.':view==='trail'?'Steps move Wukong along the trail. Tap Enter Encounter when ready, or open Spirit Quests to unlock companions.':''
+    const help=view==='bag'?window.EasyStart?.open.gear===false?'Your Rucksack keeps everything you pick up on the way.':'Open Rucksack for supplies or Equipment to change your gear.':view==='trail'?'Steps move Wukong along the trail. Tap Enter Encounter when ready'+(window.EasyStart?.open.companions===false?'.':', or open Spirit Quests to unlock companions.'):''
     if(help){
       const hint=tip(view,help)
       if(hint)head.after(hint)
@@ -472,4 +472,4 @@ document.addEventListener('DOMContentLoaded', () => {
   bubble()
 },{once:true})
 
-</script><!-- End HomeNav --><script defer src="intro-art/intro.js"></script><script defer src="browser-activity.js"></script><script defer src="quiet-focus.js"></script><script defer src="my-gym.js"></script></html>
+</script><!-- End HomeNav --><script defer src="exercise-words.js"></script><script defer src="intro-art/intro.js"></script><script defer src="browser-activity.js"></script><script defer src="quiet-focus.js"></script><script defer src="my-gym.js"></script><script defer src="easy-start.js"></script></html>

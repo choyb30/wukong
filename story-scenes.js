@@ -4,12 +4,13 @@
 const StoryScenes=(()=>{
  // ===== STORY TUNING =====
  const LETTERS=48          // letters per second
- const FACE={hero:.25,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23,white:.34,black:.34,ox:.33,horse:.33,old:.32,registrar:.35,seller:.27,soldier:.28,merchant:.3,granny:.27,monk:.29,bride:.29,girl:.25,scholar:.3}   // portrait height, as a share of the screen height
+ const FACE={hero:.25,sash:.27,kid:.23,elder:.28,havoc:.29,fisher:.27,king:.3,queen:.28,crab:.26,subhuti:.31,wolf:.33,pupil:.31,scout:.25,pale:.23,white:.34,black:.34,ox:.33,horse:.33,old:.32,registrar:.35,seller:.27,soldier:.28,merchant:.3,granny:.27,monk:.29,bride:.29,girl:.25,scholar:.3}   // portrait height, as a share of the screen height
  const FADE=.35            // seconds to fade to and from black
  const FLY_OUT=.95,FLY_IN=1.25,FLY_FAR=300   // the view flies off through cloud: seconds to leave, seconds to arrive, distance seen at each end
  const CLOUD_MAX=6                             // never longer in the cloud than this many seconds
  const VILLAGE_NEAR=300    // how close to the middle of the village its scenes start
  const DUSK=19.8           // hour of the day in the two scenes after the raid
+ const LOSE_AT=.5,LOSE_AFTER=2.5   // the first camp's last group: the band clamps with this much of the group left, but not before this many seconds
  const TAP_GAP=180         // a second tap this soon (ms) is ignored, so a double tap never skips a line
  // ========================
  const FACES={havoc:[0,0,845,460],havoc_roar:[849,0,777,460],havoc_rest:[0,464,662,460],elder:[666,464,566,460],elder_talk:[0,928,613,460],hero:[617,928,491,420],hero_angry:[0,1392,646,420],
@@ -21,7 +22,8 @@ const StoryScenes=(()=>{
  const FORMS=[null,['second',[262,0,420,370],[262,0,420,560,1.7]],['third',[210,0,420,370],[210,0,420,560,1.7]],['fourth',[210,0,420,370],[210,0,420,560,1.7]],['monkeyking',[17,123,389,195]]]
  // (The waiting souls lose their lowest dots: the ragged edge of the painting.)
  // Portraits in files of their own: file, the part of it (or one part for each face), where they are needed.
- const EXTRA={wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den||!!db.wolf?.won||!!mountainReplay],
+ const EXTRA={sash:['art/scout-face.webp',{mean:[0,0,480,480],grin:[484,0,480,480]},r=>!!r.fighter&&Fighter.index(r.fighter)===0],
+  wolf:['art/wolf-face.webp',[0,0,385,415],r=>r.den||!!db.wolf?.won||!!mountainReplay],
   pupil:['art/lingtai-faces.webp',{bruised:[0,0,249,441],proud:[253,0,245,440],shocked:[502,0,294,440],bow:[800,0,276,430]},r=>r.subzone==='lingtai'],
   king:['art/palace-faces.webp',[0,0,244,440],r=>r.subzone==='palace'],queen:['art/palace-faces.webp',[530,0,187,400],r=>r.subzone==='palace'],crab:['art/palace-faces.webp',[721,0,534,380],r=>r.subzone==='palace'],
   white:['art/underworld-faces.webp',[40,8,322,430],r=>r.uq],black:['art/underworld-faces.webp',[424,8,272,430],r=>r.uq],ox:['art/underworld-faces.webp',[868,8,460,430],r=>r.uq],horse:['art/horse-face.webp',[0,0,386,470],r=>r.uq],
@@ -29,7 +31,7 @@ const StoryScenes=(()=>{
  const KIDS={kidA_run:[0,0,181,120],kidA_scared:[185,0,161,120],kidA_sit:[350,0,121,120],kidB_run:[475,0,181,120],kidB_scared:[660,0,161,120],kidB_sit:[825,0,121,120]}
  // He has no name until Subhuti gives him one in quest 6.
  const NAMES={hero:()=>job?.stage.named||db.wins>0||!run?.fighter&&(run?.wave>5||run?.collected?.includes(105))?'Sun Wukong':'Stone Monkey',
-  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey',white:()=>'White Summoner',black:()=>'Black Summoner',ox:()=>'Ox-Head',horse:()=>'Horse-Face',old:()=>'Old Monkey',registrar:()=>'The Registrar',seller:()=>'Noodle Seller',soldier:()=>'Old Soldier',merchant:()=>'Merchant',granny:()=>'Grandmother',monk:()=>'Wandering Monk',bride:()=>'Bride',girl:()=>'Girl with the lantern',scholar:()=>'Scholar'}
+  kid:()=>'Little Monkey',elder:()=>'Elder Gibbon',havoc:()=>'Demon King of Havoc',fisher:()=>'Old Fisher',subhuti:()=>'Master Subhuti',scout:()=>'Monkey Scout',sash:()=>'Red Sash Scout',wolf:()=>'Frost Wolf King',pupil:()=>'Top Pupil',king:()=>'Ao Guang',queen:()=>'Dragon Queen',crab:()=>'Crab General',pale:()=>'Young Monkey',white:()=>'White Summoner',black:()=>'Black Summoner',ox:()=>'Ox-Head',horse:()=>'Horse-Face',old:()=>'Old Monkey',registrar:()=>'The Registrar',seller:()=>'Noodle Seller',soldier:()=>'Old Soldier',merchant:()=>'Merchant',granny:()=>'Grandmother',monk:()=>'Wandering Monk',bride:()=>'Bride',girl:()=>'Girl with the lantern',scholar:()=>'Scholar'}
  const TURNED=new Set(['old','registrar'])   // painted looking left already
  const faces=SeaMemory.image(),kids=SeaMemory.image();let own=null   // own: Wukong's portrait in his present form
  // Automated tests drive the game directly, so scenes only start by themselves there with ?scenes.
@@ -68,12 +70,10 @@ const StoryScenes=(()=>{
     ['act',1.3,(k,s)=>{const h=s.actors.havoc,q=span(k,.25,.55);h.a=q;h.lift=(1-q)*(1-q)*260;h.col=1;s.red=span(k,0,.5)*.34;s.shake=k>.5?(1-k)*14:0
      for(const n of ['kidA','kidB'])s.actors[n].art=n+(k>.5?'_scared':'_sit')
      const b=s.actors.ball,r=ease(span(k,.5,1));b.x=mix(-62,s.ball.x,r);b.y=mix(-30,s.ball.y,r);b.turn=-r*9}],   // the ball rolls to where it stays
-    ['say','havoc','havoc_rest','So this is the mountain with no king.'],
-    ['say','elder','elder_talk','Little ones! Get behind me!'],
+    ['say','havoc','havoc_rest','So this is the mountain with no king. No one to stop me, then.'],
     ['act',1.7,(k,s)=>{const h=s.actors.havoc;h.row=k<.25?1:2;h.col=k<.25?1:2
      for(const n of ['kidA','kidB']){const a=s.actors[n],q=ease(span(k,.2,.95));a.ghost=q;a.art=n+'_scared';a.x=mix(n==='kidA'?-74:22,4,q);a.y=mix(n==='kidA'?-34:-62,-142,q);a.hop=Math.sin(q*Math.PI)*34+q*40;a.a=1-span(q,.7,1);a.size=1-.55*q}}],
     ['say','kid','kid_scared','Stone Monkey! Help!'],
-    ['say','havoc','havoc','No king means no one to ask. The small ones are mine now.'],
     ['say','hero','hero_angry','Give them back!'],
     ['act',.7,(k,s)=>{const h=s.actors.havoc;h.row=1;h.col=k<.4?0:1;s.shake=k>.5?(1-k)*8:0}],
     ['fly','bridge',0,-1],
@@ -85,16 +85,57 @@ const StoryScenes=(()=>{
     ['act',2.6,(k,s)=>{const h=s.actors.havoc,p=s.walk,q=k<.3?ease(k/.3)*.3:k,at=q<.3?{x:mix(4,p.x,q/.3),y:mix(-138,p.y,q/.3)}:{x:p.x+p.ux*(q-.3)/.7*230,y:p.y+p.uy*(q-.3)/.7*230}
      h.x=at.x;h.y=at.y;h.row=0;h.col=[1,2,3,2][Math.floor(k*13)%4];h.hop=Math.abs(Math.sin(k*20))*3;s.red=.34*(1-k*.7);s.shake=Math.abs(Math.sin(k*20))>.96?3:0;job.r.face=-1
      if(q>.3)job.r.signs=p.s+(q-.3)/.7*230;if(k>=1){h.a=0;job.r.signs=Infinity}}],
-    ['say','hero','hero_angry','Then I am going to Red Ridge.'],
-    ['say','elder','elder_talk','Wait. Three of his camps stand between here and Red Ridge. You must break them first.'],
     ['fly','camp',-1,.3],
     ['act',.6,()=>{}],
-    ['say','elder','elder','The first is Smoldering Foothill, west of here. You will see the smoke.'],
+    ['say','elder','elder','Three of his camps stand between you and Red Ridge. The first is Smoldering Foothill, west of here.'],
     ['act',.5,()=>{}],
     ['fly','home',1,-.3],
     ['say','elder','elder_talk','He left deep footprints on the west road. Follow them.'],
     ['say','elder','elder_kind',vowLine]
    ]},
+  // The first camp is always lost once: the band clamps on his temper, and half his soul walks off to the Spirit Road (Hayden, 2026-12-31).
+  // Started by `losing` further down, in the last group or whenever he really goes down there before that.
+  clamp:{title:'The band clamps',here:true,
+   stage(r,f){
+    const o=getCampArena(r)||r,side=f.x<r.x?-1:1,at=[[side*70,-62],[-side*78,-70],[side*4,-122]]
+    // All three are there for it: whoever was beaten comes running back in.
+    for(const g of Fighter.group(r,r.wave-1))if(r.foes.length<3)r.foes.push(Object.assign(g,{x:o.x+at[r.foes.length][0]*3.4,y:o.y-150}))
+    const foes=[f,...r.foes.filter(g=>g!==f)].slice(0,3);r.foes=foes;MobAnimator.begin(r)
+    return {red:0,dark:0,shake:0,f,side,from:{x:r.x,y:r.y},to:{x:o.x,y:o.y-14},foes:foes.map((g,i)=>({g,x0:g.x,y0:g.y,x:o.x+at[i][0],y:o.y+at[i][1]}))}
+   },
+   steps:[
+    ['act',.9,(k,s)=>{const r=job.r,q=ease(k);r.x=mix(s.from.x,s.to.x,q);r.y=mix(s.from.y,s.to.y,q);r.walk=k<1?k*9+.1:0;r.face=s.side
+     for(const o of s.foes)stand(o,o.x0,o.y0,o.x,o.y,k,r)
+     s.zoom=q*.7}],
+    ['say','sash','mean','Your little ones cried all the way to Red Ridge. We laughed the whole road.'],
+    ['say','hero','hero_angry','Say that again.'],
+    // He hits at everything and thinks of nothing.
+    ['act',2.1,(k,s)=>{const r=job.r,n=Math.min(3,Math.floor(k*4)),u=k*4%1,a=[s.side>0?0:Math.PI,s.side>0?Math.PI:0,-Math.PI/2,s.side>0?0:Math.PI][n]
+     r.punch=k<1?{a,heavy:true,t:HEAVY_TIME*u*.98,hit:true}:null;if(n!==2)r.face=Math.cos(a)<0?-1:1
+     s.red=.1+.24*k;s.shake=u>.4&&u<.7?7:0
+     for(const o of s.foes){const d=1+.34*ease(k);o.g.x=s.to.x+(o.x-s.to.x)*d;o.g.y=s.to.y+(o.y-s.to.y)*d;o.g.moving=k<1?1:0;o.g.gait=k*14;look(o.g,r);o.at={x:o.g.x,y:o.g.y}}}],
+    ['act',1.3,(k,s)=>{const r=job.r;if(!s.rang){s.rang=true;chime('exit')}
+     r.hitAnim={t:Math.min(.99,.35+k*.6)*.44,dur:.44,dx:0,dy:0};s.band=k;s.red=.34+.2*ease(k);s.shake=(1-k)*12;s.zoom=.7+.3*ease(k)}],
+    ['say','hero','hero_scared','My head! The band! It is crushing me!'],
+    ['act',.6,(k,s)=>{for(const o of s.foes)stand(o,o.at.x,o.at.y,mix(s.to.x,o.x,.62),mix(s.to.y,o.y,.62),k,job.r);s.band=1}],
+    ['act',1.7,(k,s)=>{const r=job.r;for(const [i,o] of s.foes.entries())o.g.dash=k>i*.1&&k<.28+i*.1?{a:Math.atan2(r.y-o.g.y,r.x-o.g.x)}:null
+     s.shake=k<.35?9:0;r.hitAnim=null;r.dying={t:Math.min(.94,k*1.5),dur:2.15,dx:0,dy:0,cardShown:false};s.dark=ease(span(k,.45,1))}]
+   ]},
+  soul:{title:'Half of me',dark:true,
+   stage(r){
+    const on=Fighter.outside(r,Fighter.target(r),270)   // he follows the road, away from the camp
+    return {x:r.px,y:r.py,way:{x:on.x-r.px,y:on.y-r.py},hero:{x:0,y:0},heroHide:true,red:.2,seal:0,shake:0,down:1,ghost:{x:0,y:0,a:0},actors:{
+     me:{x:0,y:0,draw(g,x,y){const s=job.stage;heroWas({...job.r,x,y,...(s.down>.5?{dying:{t:.94,dur:2.15,cardShown:false}}:s.down>0?{hitAnim:{t:(s.down>.25?.75:.95)*.44,dur:.44}}:{})})}},
+     soul:{x:0,y:1,draw(g,x,y,t){const q=job.stage.ghost;spirit(g,x+q.x,y+q.y,q,t)}}}}
+   },
+   steps:[
+    ['act',.7,()=>{}],
+    ['act',1.6,(k,s)=>{const q=ease(k);Object.assign(s.ghost,{a:q,x:q*20,y:-q*14+Math.sin(k*Math.PI)*-12});s.red=.2*(1-k)}],
+    ['act',3.6,(k,s)=>{s.ghost.x=20+k*s.way.x;s.ghost.y=-14+k*(s.way.y+14);s.ghost.walk=k*22+.1;s.ghost.a=1-span(k,.65,1);s.down=k>.55?.4:1}],
+    ['act',.6,(k,s)=>{s.down=k<.5?.2:0}],
+    ['say','hero','hero_sad','I feel weaker all of a sudden.']   // Hayden's own line
+   ],
+   after:r=>roadOpens(r)},
   // Red Ridge, before and after Havoc's camp fight.
   ridge:{title:'Red Ridge',
    due:r=>!!r.fighter&&walking(r)&&r.wave===9&&!Fighter.ready(r.fighter)&&near(r,Fighter.target(r),330),
@@ -372,6 +413,20 @@ const StoryScenes=(()=>{
  const near=(r,p,d)=>Math.hypot(r.px-p.x,r.py-p.y)<d
  const walking=r=>!!r.travel&&!r.travel.full&&!r.subzone&&!r.hall
  const story=r=>!r.fighter&&(db.wins===0||!!mountainReplay?.scenes)&&!!r.land.route&&!!r.travel&&!r.travel.full&&!r.hall&&!r.trial&&!r.companion
+ // A fighter of the scene goes from one place to another, looking at Wukong.
+ function stand(o,x0,y0,x1,y1,k,r){const g=o.g,q=ease(k);g.x=mix(x0,x1,q);g.y=mix(y0,y1,q);g.moving=k<1?1:0;g.gait=k*12;g.faceAngle=Math.atan2(r.y-g.y,r.x-g.x);look(g,r);g.release=0;g.plan=null;g.flash=0}
+ const look=(g,r)=>{if(g.anim)g.anim.face=g.x>r.x?-1:1}
+ // The half of his soul that left: himself, pale as jade and see-through.
+ let mist=null
+ function spirit(g,x,y,q,t){
+  if(q.a<=0)return
+  mist||=SeaMemory.canvas();const W=120,K=3;mist.width=mist.height=W*K
+  const m=mist.getContext('2d');m.scale(K,K)
+  WukongForms.draw(m,{...job.r,x:W/2,y:W*.68,travel:null,foes:null,aloft:true,hp:stats.hp,walk:q.walk||0,heading:0,face:1,time:t},formStage,stats.hp)
+  m.globalCompositeOperation='source-atop';m.fillStyle='rgba(214,255,240,.6)';m.fillRect(0,0,W,W)
+  const l=g.createRadialGradient(x,y-6,4,x,y-6,58);l.addColorStop(0,'#e6fff4e0');l.addColorStop(.45,'#b8ffe070');l.addColorStop(1,'#c8ffe800')
+  g.save();g.globalAlpha=q.a;g.fillStyle=l;g.fillRect(x-58,y-64,116,116);g.globalAlpha=q.a*.95;g.drawImage(mist,x-W/2,y-W*.68+Math.sin(t*2.6)*2,W,W);g.restore()
+ }
  const chime=n=>{try{ArenaMist.playSFX(n)}catch{}}
  const pool=(r,actors)=>({x:r.land.wild.falls.x,y:r.land.wild.falls.y,hero:{x:-74,y:278},red:0,seal:0,shake:0,actors})   // on the bank, clear of the pool and the stream
  // The village scenes: places are measured from the middle of the square. The big tree fills x -75 to 75, y -60 to 92.
@@ -462,13 +517,14 @@ const StoryScenes=(()=>{
    // Whatever was in the air is gone. Taps from the fight must not skip the first line.
    for(const n of ['punch','pop','callout','slashFX','dodge','dodgeTrail','hitAnim','tapQueued'])r[n]=null
    r.swing=r.charging=r.hurt=0;r.pending=r.chase=false;r.hazards=[];combatTouch=null;job.phase='load'
-   for(const s of foe.hv.shots)s.on=false
-   foe.hv.puff=null;foe.flash=0
+   if(foe.hv){for(const s of foe.hv.shots)s.on=false;foe.hv.puff=null}
+   foe.flash=0
   }else r.travel.auto=false
   if(scene.stays){
    r.land.tileBonus=Math.max(r.land.tileBonus||0,16)   // room for the ground at both ends of a flight
    const s=job.stage;if(Math.hypot(r.px-s.x,r.py-s.y)<900)Object.assign(job.home,{px:s.x,py:s.y,face:-1})
   }
+  if(scene.dark)job.black=1   // it follows a scene that ended in the dark
   active=false;keys.clear();drag=null;r.walk=0;deck()
   document.body.classList.add('storyOn');el.hidden=false;el.classList.remove('talk')
   if(job.stage.hide){job.pack=job.stage.hide.pack;job.stage.hide.pack=[]}
@@ -570,7 +626,7 @@ const StoryScenes=(()=>{
  function end(done){
   if(!job||job.phase==='out'||job.phase==='back')return
   if(done===true&&job.scene.next)job.on=job.scene.next
-  job.phase='out';el.classList.remove('talk')
+  job.phase='out';job.skipped=done!==true;el.classList.remove('talk')
   remember(job.id)
   if(job.scene.here)backToFight()
   job?.scene.after?.(job.r)
@@ -580,7 +636,7 @@ const StoryScenes=(()=>{
   const j=job,r=j.r;job=null
   r.punch=null;r.walk=0;r.inv=Math.max(r.inv||0,.6);if(r.message)r.notice=r.time+2.8
   document.body.classList.remove('storyOn');el.hidden=true;el.classList.remove('talk')
-  active=true;last=performance.now();deck();focusHUD();j.then?.()
+  active=true;last=performance.now();deck();focusHUD();j.then?.(j.skipped)
  }
  function close(resume){
   const j=job;job=null
@@ -596,6 +652,7 @@ const StoryScenes=(()=>{
  }
  function tick(now){
   if(!job)return
+  const mine=job
   if(run!==job.r||$('game').hidden){close(false);return}
   const dt=Math.max(0,Math.min(.05,(now-job.last)/1000));job.last=now
   const r=job.r,s=job.stage
@@ -610,9 +667,9 @@ const StoryScenes=(()=>{
    if(q[0]==='act'){const k=Math.min(1,job.t/q[1]);q[2](k,s);if(k>=1)step1()}
    else if(q[0]==='fly')fly(q,dt)
    else{job.letters+=dt*LETTERS;write();lookAhead(5)}
-   if(!job)return
+   if(job!==mine)return   // over, or the next scene has already begun
   }
-  el.querySelector('.ssBlack').style.opacity=job.black
+  el.querySelector('.ssBlack').style.opacity=Math.max(job.black,s.dark||0)
   el.querySelector('.ssMist').style.opacity=job.phase==='back'?0:job.mist||0
   if(job.black<1)paintSafe()
   requestAnimationFrame(tick)
@@ -637,6 +694,11 @@ const StoryScenes=(()=>{
  function drawHere(){
   const s=job.stage,r=job.r,f=s.f
   if(s.wind)wind(f.x,f.y+34,s.wind,r.time)
+  if(s.band){   // the golden band glows and closes in on his head
+   const y=r.y+25-WukongForms.HEIGHT[formStage]*.74,q=s.band,R=mix(64,13,ease(Math.min(1,q*1.3))),b=.75+.25*Math.sin(r.time*22),l=c.createRadialGradient(r.x,y,2,r.x,y,46)
+   l.addColorStop(0,'#ffe28ad0');l.addColorStop(1,'#ff9a2000');c.save();c.globalCompositeOperation='screen';c.globalAlpha=b*Math.min(1,q*3);c.fillStyle=l;c.fillRect(r.x-46,y-46,92,92);c.restore()
+   c.save();c.globalAlpha=q<1?.95*(1-span(q,.8,1)):0;c.strokeStyle='#ffd65a';c.lineWidth=3;c.beginPath();c.ellipse(r.x,y,R,R*.42,0,0,7);c.stroke();c.restore()
+  }
   if(s.blade)holdBlade(f,r,s.blade,s.swing||0)
   if(s.cut>0&&s.cut<1){
    const q=s.cut,x=f.x,y=f.y-22,w=Math.sin(Math.PI*Math.min(1,q*1.2+.1))
@@ -810,10 +872,32 @@ const StoryScenes=(()=>{
  }
  step=function(){
   if(job||film)return
+  if(run?.fighter&&!run.travel&&run.wave===Fighter.target(run).last&&run.battleTime>LOSE_AFTER&&losing(run)){
+   const left=run.foes.reduce((n,f)=>n+Math.max(0,f.hp)/f.max,0)
+   if(left<=LOSE_AT*3&&lose(run))return
+  }
   const id=due(run)
   if(id&&play(id)||visit(run))return
   return stepWas.apply(this,arguments)
  }
+ // ---- The fight he always loses once ----
+ const losing=r=>!free()&&!mountainReplay&&!seen('clamp')&&db.wins===0&&!!r.fighter&&!r.roam&&!r.travel&&!r.gorgeBattle&&!r.dying&&Fighter.index(r.fighter)===0
+ function lose(r){
+  r.hp=Math.max(1,r.hp);r.stone=0;r.animal=null;r.dying=null
+  const f=r.foes[0]||Fighter.group(r,r.wave-1)[0];if(!r.foes.length)r.foes=[f]
+  return play('clamp',skipped=>beaten(r,skipped),true,f)
+ }
+ // app.js asks this at his last breath: at the first camp a real defeat is the story's defeat.
+ const struck=r=>losing(r)&&lose(r)
+ // No card, no Shaken: he lies on the road outside, healthy, and only the group that beat him is left.
+ function beaten(r,skipped){
+  if(run!==r)return
+  Fighter.beaten(r)
+  if(skipped||!play('soul')){remember('soul');roadOpens(r)}
+ }
+ function roadOpens(r){r.message='The Spirit Road is open. Your real steps follow your lost half';r.notice=(r.time||0)+6;window.EasyStart?.paint()}
+ const wonFight=fightWon
+ fightWon=function(r){if(r.fighter&&losing(r)&&r.wave===Fighter.target(r).last&&lose(r))return;return wonFight.apply(this,arguments)}
  // Called by havoc-boss.js: at half health, and when he is on both knees.
  // A quest replay saves nothing, so there they play every time.
  const again=()=>!quiet&&!!mountainReplay&&!mountainReplay.scenes
@@ -870,7 +954,12 @@ const StoryScenes=(()=>{
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route()
   if(FILMS[m[1]]){showFilm(m[1]);return}
-  startMountainReplay(['seal','ridge','freed'].includes(m[1]))
+  startMountainReplay(['seal','ridge','freed','clamp','soul'].includes(m[1]))
+  if(m[1]==='clamp'||m[1]==='soul'){
+   const r=run;r.fighter=Fighter.normalize();r.fighter.cleared=[false,false,false,false];r.wave=2;Fighter.prepare(r);const o=Fighter.target(r);r.px=o.x;r.py=o.y+70;engage(r,o,false)
+   if(m[1]==='clamp')lose(r);else{Fighter.beaten(r);play('soul')}
+   return
+  }
   if(SCENES[m[1]].here){
    const r=run,n=r.land.nodes[9];r.wave=9;r.travel={};r.px=n.x;r.py=n.y+60;engage(r,n,false)
    const f=r.foes.find(f=>f.featured),h=HavocBoss.mind(f,r);h.spoke=true;f.x=n.x;f.y=n.y-20;r.x=n.x+30;r.y=n.y+70
@@ -887,6 +976,6 @@ const StoryScenes=(()=>{
   play(m[1])
  }
  addEventListener('hashchange',preview);setTimeout(preview)
- return {play,watch,fresh,fight,wants,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
+ return {play,watch,fresh,fight,wants,struck,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
 })()
 window.StoryScenes=StoryScenes
