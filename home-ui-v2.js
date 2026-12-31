@@ -799,10 +799,11 @@
       if (hazy) sg.clearRect(0, 0, W, H);
       if (sharp) g.clearRect(0, 0, W, H);
       if (!mode && !hasAmb) return;
+      const painted = () => document.body.classList.contains('training') || document.body.classList.contains('painted-storm');
       const storm = mode === 'Thunderstorm', rain = storm || mode === 'Rain', snow = mode === 'Snow';
 
       // Soft upper-sky atmospheric wash that fades cleanly before the bamboo habit list
-      if (mode && mode !== 'Clear' && !(storm && document.body.classList.contains('training'))) { // that storm is painted dark already
+      if (mode && mode !== 'Clear' && !(storm && painted())) { // that storm is painted dark already
         const wash = sg.createLinearGradient(0, 0, 0, H);
         if (storm) {
           wash.addColorStop(0, 'rgba(14,28,50,.36)');
@@ -844,7 +845,7 @@
       }
 
       // Subtle distant lightning flash & bolt in Thunderstorm
-      if (storm && !animationsOff() && t % 11 < .32 && !document.body.classList.contains('training')) { // the training grounds have painted lightning
+      if (storm && !animationsOff() && t % 11 < .32 && !painted()) { // home-storm.js and the training grounds have painted lightning
         const flash = Math.sin((t % 11) / .32 * Math.PI);
         g.fillStyle = `rgba(235,244,255,${(flash * 0.14).toFixed(3)})`;
         g.fillRect(0, 0, W, H * 0.52);

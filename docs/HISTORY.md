@@ -1392,6 +1392,9 @@ Gear pictures: all 40 painted again (Flow), tier T1 to T5 = the clothes and armo
 - Hayden: "found a bug where i can double tap zoom on the game home screen". Only buttons refused it; the picture, words and scrolling boxes did not. The app's own rule in companion.js leaves out everything in `#game`, and Capacitor only switches off pinching.
 - One rule at the top of style.css for every element, `gesturestart` in upright.js, and the page setting, which also stops the jump when a field with small text is tapped.
 
+## v208: a painted thunderstorm on the normal Home Screen (2026-12-31)
+On the first mountain (area foothills) a thunderstorm shows the same Flow storm sky behind the peaks, hills and trees: `mountain-storm.webp`, `storm-bolts.webp`, made by tools/make-home-storm.py, shown by home-storm.js. The sky is mirrored so the big bolt strikes behind the pine and not on the peak. The grey wash and the drawn bolt stay for the other story areas, which have no storm painting yet.
+
 ## v207: training grounds, a painted thunderstorm (2026-12-31)
 In thunderstorm weather the far layer is a storm sky painted in Google Flow (0 credits). tools/training-grounds/storm.py takes the lightning out of it: `posts-far-storm.webp` is the sky, `posts-bolts.webp` both bolts, which strike every 11 s together with the thunder of home-weather.js (`STRIKE`); with animations off they stay. The grey wash and the drawn bolt of home-ui-v2.js are off there. Loaded only in that weather.
 
