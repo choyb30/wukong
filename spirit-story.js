@@ -23,7 +23,7 @@ window.SpiritStory=(()=>{
  const PAGES={
   1:['He remembered the camp, and the fight. Then nothing.','He woke on a cold road under a sky with no sun, and moss had grown on his sleeve.'],
   2:['There was only one road, so he took it.','Twice he turned around. Twice there was nobody there.'],
-  3:['He knew every soul on the bank by name, and he had a joke for each of them.','A small girl pulled at his sleeve. “Next trip, little fish,” he said, and she laughed.','When I am old, Wukong thought, I want to be like him.'],
+  3:['He knew every soul on the bank by name, and had a joke for each.','“Next trip, little fish,” he told a small girl, and she laughed.','When I am old, Wukong thought, I want to be like him.'],
   4:['Wukong got up early, to ready the boat for him.','The rope would not come loose. Moss had grown over the knot.','The boat had never left the bank.'],
   5:['Where the boat had been, there was a bridge.','The last soul crossed, and the old man went with the mist.','“May they find their way, even without me.”']}
  // The talks. [who, line, face, sound]: '' is told, him, hero and girl speak, 'hush' = no words at all for so many ms. His faces are in
@@ -105,7 +105,7 @@ window.SpiritStory=(()=>{
   // Added for Hayden (asked for 2026-12-31, go given): he hears his name
   ['','The last one is the small girl. In the middle of the bridge she turns and runs back.',2,'girl'],
   ['','She puts half a rice cake in his hand.',2],
-  ['girl','“The bigger half, Old Shen.”',,'cake'],
+  ['girl','“The bigger half, Old Shen.”','glad','cake'],
   ['','The old man holds it in both hands.',1,'weeps'],
   ['vow','His Black Vow cracks.',2,'vow']]}}
  // The Black Vows he has undone, in the travel journal: after = the beat it is won with.
@@ -130,7 +130,10 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
 #storyPage .bust{position:absolute;z-index:1;bottom:calc(238px + env(safe-area-inset-bottom,0px));height:min(46vh,74vw,390px);background-repeat:no-repeat;opacity:0;transition:opacity .35s,transform .35s;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 #storyPage .bust.him{right:-6px;aspect-ratio:300/447;background-size:300% 100%;transform:translateX(16px)}
 #storyPage .bust.hero{left:-2px;height:min(36vh,60vw,310px);transform:translateX(-16px);filter:grayscale(.72) brightness(.9) sepia(.06)}
-#storyPage .bust.girl{right:14px;height:min(30vh,50vw,260px);aspect-ratio:3/4;background-size:contain;background-position:50% 100%;transform:translateX(16px)}
+#storyPage .bust.girl{right:14px;height:min(30vh,50vw,260px);aspect-ratio:2/3;background-size:contain;background-position:50% 100%;transform:translateX(16px)}
+#storyPage .hushed>img{opacity:1}
+#storyPage .hushed:after{opacity:0}
+#storyPage .talk:after{transition:opacity 1s}
 #storyPage .hushed .say{opacity:0;pointer-events:none}
 #storyPage .say{transition:opacity .8s}
 #storyPage .hero canvas{height:100%;width:auto;display:block}
@@ -188,15 +191,15 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
    if(!i){
     d.innerHTML='<div class="talk"><img alt="" src="'+where(t)+'"><div class="bust hero"></div><div class="bust girl" style="background-image:url(art/spirit-story/girl.webp)"></div><div class="bust him" style="background-image:url('+t.art+')"></div><div class="say" aria-live="polite"><b></b><p></p><div class="foot"><span role="button" tabindex="0" data-skip>Skip</span><span>Tap to go on</span></div></div></div>'
     hero(d.querySelector('.hero'))
-    if(t.lines.some(l=>l[0]==='girl'))new Image().src='art/spirit-story/girl.webp'
+    if(t.lines.some(l=>l[0]==='girl'))for(const g of ['girl','girl-glad'])new Image().src='art/spirit-story/'+g+'.webp'
    }
    window.StorySounds?.line(id,l[3]);const [who,text,face]=l,box=d.querySelector('.say'),him=d.querySelector('.him'),p=document.createElement('p')
-   d.querySelector('.talk').classList.toggle('hushed',who==='hush');if(who==='hush'){him.classList.remove('on');d.querySelector('.hero').classList.add('on');d.querySelector('.hero').dataset.face='';return face}
+   d.querySelector('.talk').classList.toggle('hushed',who==='hush');if(who==='hush'){for(const e of d.querySelectorAll('.bust'))e.classList.remove('on');return face}
    const his=typeof face==='number',wuk=d.querySelector('.hero')
    if(his)him.style.backgroundPosition=face*50+'% 0'
    if(his&&face===peace&&t.peace)d.querySelector('.talk>img').src=picture(t.peace)
    wuk.dataset.face=face==='glad'?face:''
-   him.classList.toggle('on',who==='him'||who!=='hero'&&who!=='girl'&&his);wuk.classList.toggle('on',who==='hero'||face==='glad');d.querySelector('.girl').classList.toggle('on',who==='girl')
+   him.classList.toggle('on',who==='him'||who!=='hero'&&who!=='girl'&&his);wuk.classList.toggle('on',who==='hero'||face==='glad'&&who!=='girl');if(who==='girl')d.querySelector('.girl').style.backgroundImage='url(art/spirit-story/girl'+(face==='glad'?'-glad':'')+'.webp)';d.querySelector('.girl').classList.toggle('on',who==='girl')
    const name=box.querySelector('b');name.textContent=who==='him'?t.name:who==='hero'?'Spirit Wukong':who==='girl'?'Small girl':'';name.hidden=!name.textContent
    box.classList.toggle('told',who===''||who==='vow');p.textContent=text;box.querySelector('p').replaceWith(p)
    if(who==='vow'){const v=VOWS.find(v=>v.who===t.name);p.after(slat(v))}
@@ -208,7 +211,7 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
   const form=Math.max(0,Math.min(4,typeof stage==='number'?stage:0))
   const [src,x,y,w,h]=form===0?['art/spirit-story/wukong.webp',0,0,350,420]:form===4||typeof WukongForms==='undefined'?['art/head-monkeyking.webp',0,0,240,240]:[WukongForms.talk(form),form===1?262:210,0,420,370]
   const draw=(src,x,y,w,h,face)=>{const c=document.createElement('canvas'),im=new Image();c.width=w;c.height=h;c.dataset.face=face;im.onload=()=>c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);im.src=src;el.append(c)}
-  if(form===0){draw(src,x,y,w,h,'sad');draw('art/spirit-story/wukong-glad.webp',0,0,350,420,'glad')}else draw(src,x,y,w,h,'any')     // only the smallest form has two faces
+  if(form===0){draw(src,x,y,w,h,'sad');draw('art/spirit-story/wukong-glad.webp',0,0,380,420,'glad')}else draw(src,x,y,w,h,'any')     // only the smallest form has two faces
  }
  const read=tale=>BEATS.slice(0,tale).filter(b=>b.page).map(b=>b.page)   // pages he may read again
  const talks=tale=>BEATS.slice(0,tale).filter(b=>b.talk).map(b=>({id:b.talk,title:TALKS[b.talk].title,art:where(TALKS[b.talk])}))   // talks he may hear again

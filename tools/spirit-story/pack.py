@@ -19,6 +19,16 @@ a=np.array(Image.open('art/story-faces.webp').convert('RGBA').crop((0,2280,350,2
 m=((b>r-14)&(a[...,3]>200)&(r>95)).astype(np.uint8);m[:190]=0;m[245:]=0;m=cv2.dilate(m,np.ones((9,9)))
 a[...,:3]=cv2.inpaint(a[...,:3].copy(),m,4,cv2.INPAINT_TELEA);Image.fromarray(a).save('art/spirit-story/wukong.webp',quality=86,method=6)
 
-# His smiling face, for the fire (the tip of the tail beside him cut away)
-from PIL import ImageDraw
-a=Image.open('art/story-faces.webp').convert('RGBA').crop((620,930,970,1350));ImageDraw.Draw(a).rectangle((344,270,350,420),fill=(0,0,0,0));a.save('art/spirit-story/wukong-glad.webp',quality=86,method=6)
+# His smiling face, for the fire (without the tip of the tail beside him)
+a=np.array(Image.open('art/story-faces.webp').convert('RGBA').crop((620,930,1000,1350)));n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>60).astype(np.uint8))
+a[...,3]*=cv2.dilate((l==1+np.argmax(st[1:,4])).astype(np.uint8),np.ones((3,3)));Image.fromarray(a).save('art/spirit-story/wukong-glad.webp',quality=86,method=6)
+# The Ferryman's cloak without the pink rim of the painted background
+a=np.array(Image.open('art/spirit-story/ferryman.webp').convert('RGBA')).astype(int);s=np.clip(np.minimum(a[...,0],a[...,2])-a[...,1]-3,0,None);a[...,0]-=s;a[...,2]-=s
+Image.fromarray(a.clip(0,255).astype(np.uint8)).save('art/spirit-story/ferryman.webp',quality=86,method=6)
+# The small girl, sad and smiling, cut out of the painted magenta (the two sit on the same spot)
+for name in ('girl','girl-glad'):
+ f=np.array(Image.open('tools/spirit-story/'+name+'.webp').convert('RGB')).astype(float);bg=np.median(f[40:200,20:120].reshape(-1,3),0)
+ mg=np.minimum(f[...,0],f[...,2])-f[...,1];al=1-np.clip((mg-14)/((min(bg[0],bg[2])-bg[1])*.86-14),0,1);al[al<.06]=0;al[:,:4]=0;al[:6]=0;al[:,-4:]=0
+ fg=np.clip((f-bg*(1-al[...,None]))/np.maximum(al[...,None],.05),0,255);s=np.clip(np.minimum(fg[...,0],fg[...,2])-fg[...,1]-6,0,None);fg[...,0]-=s;fg[...,2]-=s
+ n,l,st,_=cv2.connectedComponentsWithStats((al>.3).astype(np.uint8));al*=cv2.dilate((l==1+np.argmax(st[1:,4])).astype(np.uint8),np.ones((7,7)))
+ Image.fromarray(np.dstack([fg,al*255]).clip(0,255).astype(np.uint8)).crop((90,45,630,852)).resize((420,628),Image.LANCZOS).save('art/spirit-story/'+name+'.webp',quality=86,method=6)

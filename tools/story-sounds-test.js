@@ -1,10 +1,9 @@
 // Sound of the storybook: every page and line has its sound, tapping on, switching off, locking and closing. Server on port 8000.
-// REC=file.webm records the whole chapter as it sounds (and prints when each page opened).
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
 ;(async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),errors=[]
- const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',...(process.env.REC?{deviceScaleFactor:2,recordVideo:{dir:'/tmp/story-video',size:{width:390,height:844}}}:{})}),p=await ctx.newPage(),born=Date.now();p.on('pageerror',e=>errors.push(e.message))
+ const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message))
  await p.addInitScript(()=>{let hid=false;Object.defineProperty(document,'hidden',{get:()=>hid});Object.defineProperty(document,'visibilityState',{get:()=>hid?'hidden':'visible'});window.__lock=v=>{hid=v;document.dispatchEvent(new Event('visibilitychange'))}})
  await p.route('**/intro-art/intro.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
  const st=()=>p.evaluate(()=>{const {ctx,out,...s}=StorySounds.state;return s}),tap=()=>p.mouse.click(195,200)
@@ -13,14 +12,6 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
   await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()))
   // Every page and every cue a line names exists, and every sound can be made
   assert.deepEqual(await p.evaluate(()=>{const S=StorySounds,bad=[];for(const n in SpiritStory.PAGES)if(!S.CUES[n]||!S.BED[n])bad.push('page '+n);for(const [id,t] of Object.entries(SpiritStory.TALKS)){if(!S.BED[id])bad.push(id);for(const l of t.lines)if(l[3]&&!S.CUES[l[3]])bad.push(l[3])}return bad}),[])
-  if(process.env.REC){
-   await p.evaluate(()=>{window.__rec=()=>{const S=StorySounds.state,d=S.ctx.createMediaStreamDestination();S.out.connect(d);const m=new MediaRecorder(d.stream,{audioBitsPerSecond:192000}),parts=[];m.ondataavailable=e=>parts.push(e.data);m.start();window.__end=()=>new Promise(ok=>{m.onstop=async()=>{const a=new Uint8Array(await new Blob(parts).arrayBuffer());let t='';for(let i=0;i<a.length;i+=8192)t+=String.fromCharCode(...a.subarray(i,i+8192));ok(btoa(t))};m.stop()})}
-    SpiritStory.pages([1,2,3],{done(){SpiritStory.talk('ferryman',()=>SpiritStory.pages([4]))}});__rec()})
-   console.log('sound starts at',(Date.now()-born)/1000)
-   for(const wait of [7,6,6.5,3,2.5,3.2,4.3,2.6,3,2,2.8,2.5,3.2,2.2,4,4.4,4.2]){await p.waitForTimeout(wait*1000);await tap()}
-   await p.waitForTimeout(8500)
-   fs.writeFileSync(process.env.REC,Buffer.from(await p.evaluate(()=>__end()),'base64'));await ctx.close();console.log('video',await p.video().path());return
-  }
   await p.evaluate(()=>SpiritStory.pages([1,2,3]));await p.waitForFunction(()=>StorySounds.state.wind);await p.waitForTimeout(1300)
   let s=await st();assert.equal(s.audio,'running');assert(!s.water,'no river on page 1');assert(s.counts.turn&&s.counts.bell,JSON.stringify(s.counts))
   await tap();await p.waitForTimeout(500);s=await st();assert.equal(s.now,'2');assert(s.counts.step>=6,'steps '+JSON.stringify(s.counts));assert.equal(s.counts.turn,2)
