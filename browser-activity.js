@@ -13,7 +13,7 @@
    function tick(){
      const left=Math.ceil((end-Date.now())/1000)
      const minutes=focus?.settle().minutes||25
-     const text=left>0?'End focus · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):(window.wvQuietMounted?'Focus · 25 min':'Focus · '+minutes+' min'),style=[['display','flex'],['align-items','center'],['justify-content','center'],['width','fit-content'],['min-width','180px'],['padding','9px 22px'],['min-height','38px'],['height','auto'],['font-size','14px'],['border-radius','999px'],['margin-left','auto'],['margin-right','auto'],['align-self','center'],['flex','0 0 auto']]
+     const text=left>0?'End focus · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):(window.wvQuietMounted?'Focus · 25 min':'Focus · '+minutes+' min'),style=[['display','flex'],['align-items','center'],['justify-content','center'],['width','fit-content'],['min-width','150px'],['padding','9px 22px'],['min-height','36px'],['height','auto'],['font-size','16px'],['border-radius','999px'],['margin-left','auto'],['margin-right','auto'],['align-self','center'],['flex','0 0 auto']]
      // Only what changed: doing it all every second re-styled the page, a small hitch each time.
      if(btn.textContent!==text)btn.textContent=text
      if(btn.style.cssText!==styled){style.forEach(([k,v])=>btn.style.setProperty(k,v,'important'));styled=btn.style.cssText}
