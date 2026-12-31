@@ -237,7 +237,7 @@ const ADAPT_EXTRA=1.5             // this many times stronger than the place exp
 const ROUGH_HP=2                // health of ordinary mobs, compared with before
 const ROUGH_PAIR=1.35             // extra health when only one or two of them stand there
 const ROUGH_CAPTAIN=1.4          // the same for patrol captains
-const ROUGH_BLOW=1.25             // strength of their blows
+const ROUGH_BLOW=1.15             // strength of their blows
 const ROUGH_FIRST=.5              // how soon they strike when a fight starts (lower = sooner)
 const ROUGH_REST=.75              // their rests between blows
 const ROUGH_CROWD=4               // from this many enemies on, one more may swing at once
