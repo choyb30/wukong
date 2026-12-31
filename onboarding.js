@@ -133,21 +133,21 @@
     <h2 tabindex="-1">Your habits make Wukong stronger</h2>
     <div class="wgForms" aria-hidden="true">${PORTRAITS.map(n => `<img src="art/opening-wukong-${n}.webp" alt="">`).join('')}</div>
     <div class="wgForm" aria-hidden="true"></div>
-    <div class="wgLoop" aria-label="Three pillars of the journey">
+    <div class="wgLoop" aria-label="How it works">
       <div class="wgLoopItem">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11L12 3 22 11M5 10V21H10V15H14V21H19V10"/></svg>
-        <b>Vows &amp; Focus</b>
-        <small>Power up Wukong</small>
+        <b>Keep vows</b>
+        <small>A few each day</small>
+      </div>
+      <div class="wgLoopItem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11L12 4 19 11"/></svg>
+        <b>He grows</b>
+        <small>Stronger each vow</small>
       </div>
       <div class="wgLoopItem">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 18.8L18.8 2.8A1.7 1.7 0 0 1 21.2 5.2L5.2 21.2A1.7 1.7 0 0 1 2.8 18.8ZM5.4 15L9 18.6M15 5.4L18.6 9"/></svg>
-        <b>Mountain</b>
-        <small>Fight &amp; evolve</small>
-      </div>
-      <div class="wgLoopItem">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 21C5.5 16 11 15 10.5 11.2C10 8.2 7.5 6.8 10 3M20.5 21C19 16 15.5 14.8 15 11.2C14.6 8.2 12.6 6.8 14 3M12 19.8L12.4 17.2M12.8 14.1L12.7 11.8"/></svg>
-        <b>Spirit Road</b>
-        <small>Walk for companions</small>
+        <b>He fights</b>
+        <small>Better every time</small>
       </div>
     </div>
     <div class="wgFoot"><button type="button" class="wgMain" data-act="next">Start</button></div>`

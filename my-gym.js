@@ -9,7 +9,6 @@ window.MyGym=(()=>{
  const EVERY=2                                     // how often Home looks while it is open
  const REMEMBER=30                                 // opened again this soon after being there: the scene is there at once
  const TRAIN=30,LAPSE=240                          // minutes that count as training; a session never finished is dropped after this
- const EXERCISE=/exerci|work ?out|train|gym|lift|weights|strength|fitness/i // the vow that Finish ticks off
  const SLOT='wukong.gym.1',app=location.protocol==='capacitor:',bridge=window.webkit?.messageHandlers?.vowWeather
  let gym=null,here=false,busy=false,again=false,looked=0,msg=null
  try{const g=JSON.parse(localStorage.getItem(SLOT));if(g&&Number.isFinite(g.lat)&&Number.isFinite(g.lon))gym=g}catch{}
@@ -89,7 +88,9 @@ window.MyGym=(()=>{
    if(p.off>EXACT||m>GONE)return tell(p.off>EXACT?'Location not exact enough':'You are not at your gym')
    if(!g.start){g.start=Date.now();keep();return}
    const min=Math.floor(passed());delete g.start;keep()
-   const row=[...document.querySelectorAll('#today #habits [data-record]')].find(r=>EXERCISE.test(r.querySelector('.vowName')?.textContent||'')),box=row?.querySelector('input[type=checkbox]')
+   const rows=[...document.querySelectorAll('#today #habits [data-record]')],name=r=>r.querySelector('.vowName')?.textContent||''
+   // A gym vow first; another way of moving only if there is none, so "Walk the dog" is never ticked by mistake.
+   const row=rows.find(r=>ExerciseWords.gym(name(r)))||rows.find(r=>ExerciseWords.test(name(r))),box=row?.querySelector('input[type=checkbox]')
    if(box&&!box.checked&&!box.disabled){row.scrollIntoView({block:'nearest',behavior:'smooth'});box.click()}
    tell(min+' minutes trained',6)
   }catch(e){tell(e?.code===1?'Location is switched off':'Could not find you. Try again')}

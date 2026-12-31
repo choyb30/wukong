@@ -154,6 +154,7 @@ const SPIRIT_LEVELS_PER_BREW=3    // Spirit: +1 brew charge every 3 levels
 const SPIRIT_MAX_EXTRA_BREWS=2    // Spirit: at most +2 brew charges
 const GRACE_EVERY_DAYS=7          // earn 1 Grace Scroll for every 7 streak days
 const GRACE_MAX=3                 // most Grace Scrolls you can hold
+const GRACE_GAP=3                 // back after 2 to this many missed days, one scroll covers them all
 // ===== SHARPNESS AND SPEED =====
 // Canvas pixels per screen point. The game starts at the first number. If it can't hold about
 // 38 frames a second it moves to the next, less sharp one, and goes back if that didn't help.
@@ -308,6 +309,7 @@ function migrate(x){
  // Grace Scrolls (added 2026-12-19). Optional fields; older saves start with none.
  const g=x.grace&&typeof x.grace==='object'?x.grace:{}
  x.grace={scrolls:Math.min(GRACE_MAX,Number.isSafeInteger(g.scrolls)&&g.scrolls>0?g.scrolls:0),
+  ...(g.gift===true?{gift:true}:{}),...(typeof g.asked==='string'?{asked:g.asked.slice(0,10)}:{}),   // the first scroll was a gift; the gap he was last asked about
   earned:words(g.earned).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).slice(-40)}
  for(const d of Object.values(x.days))if(d.grace!==true)delete d.grace
  // First-map offers reuse the collected ID array in version 2.
@@ -549,6 +551,36 @@ function graceSheet(){
    persist();closeVowSheet();draw();graceToast(a==='undo'?'Rest undone · scroll returned':'Rested · streak frozen')
   }
  })
+}
+// Back after two or more missed days (Hayden, 2026-12-31): one scroll covers the whole gap, up to GRACE_GAP days, and the first one is a gift.
+function graceGap(){
+ const past=Object.keys(db.days).filter(k=>k<key()&&db.days[k].done?.length).sort();if(!past.length)return null
+ const last=past.at(-1),days=[]
+ for(let i=1;i<=60&&key(i)>last;i++)if(!vowExcused(key(i)))days.push(key(i))
+ return {last,days}
+}
+// Opens by itself, once for each gap. True when it did.
+function graceBack(){
+ const g=db.grace??={scrolls:0,earned:[]},gap=graceGap(),n=gap?.days.length||0
+ if(n<2||n>GRACE_GAP||g.asked===gap.last||g.gift&&g.scrolls<1)return false
+ const gift=!g.gift&&g.scrolls<1,met=db.wins>0||!!db.fighter||(db.scenes||[]).includes('seal')
+ g.asked=gap.last;persist()
+ vowSheet('<h3>'+(gift?'A Grace Scroll for you':'Grace Scroll')+'</h3><div class=graceArt>'+vowIcon('scroll')+'</div>'+
+  (gift?'<p class=graceText>'+(met?'Elder Gibbon: “I kept this for you.”':'The troop kept this for you.')+'</p>':'')+
+  '<p class=graceText>You missed '+n+' days. One scroll turns them all into <b>rest</b>: your streak is saved and the headband lets go.</p>'+
+  '<div class=vowGain>'+(gift?'The first one is a gift. After this, ':'You have <b>'+many(g.scrolls,'scroll','scrolls')+'</b>. ')+(gift?'every ':'Every ')+GRACE_EVERY_DAYS+' days of streak earns one</div>'+
+  '<button type=button data-g="use" class="gold">Use the scroll</button><button type=button data-g="close" class=vowLink>Keep it for later</button>',box=>{
+  box.onclick=e=>{
+   const a=e.target.dataset?.g;if(!a)return
+   if(gift){g.gift=true;g.scrolls=Math.min(GRACE_MAX,g.scrolls+1)}   // his either way
+   if(a==='use'&&g.scrolls>0){
+    g.scrolls--
+    for(const k of gap.days)(db.days[k]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}).grace=true
+   }
+   persist();closeVowSheet();draw();if(a==='use')graceToast('Rested · streak saved')
+  }
+ })
+ return true
 }
 // Stat pillars: lifetime checks of vows tagged to each pillar.
 function pillarLevels(){
@@ -8427,7 +8459,9 @@ function riseAtShrine(r){
   db.checkpoint=cp;run=null;startFight();r=run;r.healsUsed=spent
  }
  Object.assign(r,{px:home.x,py:home.y,x:home.x,y:home.y,hp:Math.ceil(stats.hp*WAKE_HEALTH),arenaFX:null,cam:null,fallen:null,message:WAKE_WORDS,notice:(r.time||0)+5})
- db.shaken=SHAKEN_TIME
+ // Nobody is Shaken by the very first camp.
+ if(r.fighter&&!pv&&!Fighter.index(r.fighter)&&!db.wins){r.hp=stats.hp;r.message='Rested. Try the first camp again'}
+ else db.shaken=SHAKEN_TIME
  saveQuest(r);active=true;last=performance.now();deck();paint()
 }
 // Shown only when he has used some: a defeat does not give them back, so say what does.
@@ -8661,6 +8695,7 @@ function step(dt){
  const src=r.foes[0],ang=src?Math.atan2(r.y-src.y,r.x-src.x):((r.face||1)>0?Math.PI:0)
  const dx=Math.cos(ang),dy=Math.sin(ang)
  if(src)r.face=src.x>=r.x?1:-1
+ if(r.hp<=0&&window.StoryScenes?.struck(r))return
  if(r.hp<=0){
   combatTouch=null;drag=null;r.punch=null;r.dodge=null;r.chase=false;r.hitAnim=null
   r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0
@@ -8756,7 +8791,7 @@ function step(dt){
    r.message='Demon King of Havoc · Phase 2!';r.notice=r.time+2.8
   }
  }
- if(r.hp<=0&&!r.dying){r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:2.15,dx:-(r.face||1),dy:0,cardShown:false};return}
+ if(r.hp<=0&&!r.dying){if(window.StoryScenes?.struck(r))return;r.stone=0;r.animal=null;r.cloudTarget=null;if(r.buff)r.buff[4]=0;if(r.mobFX)r.mobFX.stop=0;r.dying={t:0,dur:2.15,dx:-(r.face||1),dy:0,cardShown:false};return}
  if(!r.foes.length&&!r.fallen&&!r.buff[0]&&!r.buff[5]&&!r.dying)fightWon(r)
 }
 function circle(x,y,r,color,outline=false){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=c.strokeStyle=color;outline?c.stroke():c.fill()}

@@ -4826,7 +4826,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         </div>
         <button type="button" class="rl-x" id="v2CloseRoadLoreX" aria-label="Close lore card">✕</button>
       </div>
-      <p class="rl-intro">Walk in the waking world and Wukong’s spirit walks the road to the Eastern Sea. Six seals wait along the path.</p>
+      <p class="rl-intro">The golden band tore half of Wukong’s soul loose. It walks the road to the Eastern Sea, and your real steps follow him. Each of the six seals brings a piece of him home.</p>
       <div class="rl-next" id="v2RoadLoreNext"></div>
       <div class="rl-secLabel">The Six Seals (<span id="v2RoadLoreSeals">0 / 6</span>)</div>
       <div class="rl-list" id="v2RoadLoreList"></div>
@@ -4903,7 +4903,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         nextBox.innerHTML=`
           <div class="rl-nextTop"><span>Pilgrimage Complete</span><b>${fmt(n)} steps</b></div>
           <h4>Eastern Sea Reached</h4>
-          <p>All six seals shine along the Spirit Road. Your steps still awaken new encounters and fortune.</p>
+          <p>All six pieces are home and Wukong is whole again. Your steps still awaken new encounters and fortune.</p>
         `
       }
     }

@@ -206,6 +206,15 @@ const Fighter=(()=>{
   if(typeof ArenaMist!=='undefined')ArenaMist.playSFX('exit')
   checkpoint(r);deck()
  }
+ // The defeat of the story at the first camp (story-scenes.js): he lies outside in full health with every brew back,
+ // and only the group that beat him still stands.
+ function beaten(r){
+  const at=r.wave-1
+  Object.assign(r,{dying:null,hitAnim:null,legs:0});leave(r)
+  Object.assign(r,{wave:at,hp:stats.hp,face:1,message:'',notice:0});setBrewsUsed(r,0);prepare(r)
+  const p=outside(r,target(r),70);Object.assign(r,{px:p.x,py:p.y,x:p.x,y:p.y});checkpoint(r)
+ }
+ const group=(r,n)=>waves[n].map((k,j)=>enemy(k,target(r),j))
  // Red Ridge is meant for a player who has kept some habits. Say so, instead of letting him wonder why he loses.
  function tooEarly(r){
   const n=habitsDone()
@@ -223,8 +232,8 @@ const Fighter=(()=>{
  function later(){const r=run;panel.innerHTML='';leave(r);r.message='Red Ridge can wait · Keep a habit today';startFight()}
  function anyway(){db.havocTold=key();persist();startFight()}   // not again today
  // The nearest open spot back along the road that leads to the camp.
- function outside(r,o){
-  const path=r.fortPath,open=p=>dist(p,o)>=LEAVE_AT&&!r.land.solid(p.x,p.y)
+ function outside(r,o,more=0){
+  const path=r.fortPath,open=p=>dist(p,o)>=LEAVE_AT+more&&!r.land.solid(p.x,p.y)
   for(let i=path.length-1;i>0;i--){
    const a=path[i],b=path[i-1],n=Math.max(1,Math.ceil(dist(a,b)/20))
    for(let k=0;k<=n;k++){const p={x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n};if(open(p))return p}
@@ -395,5 +404,5 @@ const Fighter=(()=>{
    c.strokeStyle='#ffdc88';c.lineWidth=4;c.beginPath();c.arc(0,0,34,f.faceAngle-1.39,f.faceAngle+1.39);c.stroke()
   }
  }
- return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,tooEarly,warn,later,anyway,install,prepare,target,objective,launch,checkpoint,reset,leave,walkedOut,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
+ return {camps,titles,canTrack,track,enterNearby,habitXP,alternate,offerSwitch,normalize,index,ready,checklist,tooEarly,warn,later,anyway,install,prepare,target,objective,launch,checkpoint,reset,leave,beaten,group,outside,walkedOut,cleared,rank,begin,blocked,drink,sturdy,hit,clock,tick,cue}
 })()

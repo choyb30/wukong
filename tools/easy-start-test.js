@@ -9,8 +9,9 @@ const base={version:2,eased:true,tasks:T,goals:[8,2200,140,250,70],wins:0,satche
 const days=(n,from=1)=>Object.fromEntries(Array.from({length:n},(_,i)=>[D(i+from),dy('Exercise')]))
 ;(async()=>{
  const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),errors=[]
- async function visit(name,save,store={},query='?nosplash&eased'){
+ async function visit(name,save,store={},query='?nosplash&eased',at=11){
   const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:SHOTS?2:1,serviceWorkers:'block'}),p=await c.newPage()
+  if(at!==null){const d=new Date();d.setHours(at,0,0,0);await p.clock.install({time:d})}   // the hour of the day matters: at night his real life already changes him
   p.on('pageerror',e=>errors.push(name+': '+e.message))
   await p.addInitScript(o=>{if(sessionStorage.s)return;sessionStorage.s=1;for(const [k,v] of Object.entries(o))localStorage[k]=typeof v==='string'?v:JSON.stringify(v)},
    {...(save?{wukong1:save}:{}),wukong25_onboarding_v1:'done','wukong.nav.tips.1':{profile:true},wukong_intro_home_done:'true',wukong_intro_game_done:'true',wukong_intro_pilgrimage_done:'true',...store})
@@ -44,36 +45,60 @@ const days=(n,from=1)=>Object.fromEntries(Array.from({length:n},(_,i)=>[D(i+from
    assert.equal(await p.evaluate(()=>EasyStart.on),true,'stays a gentle start after a reload')
   },
   async 'day 2'(){
-   const p=await visit('day2',{...base,...camps(1),days:days(1),tips:['new-gear']})
-   const s=await p.see();assert(s.focus&&s.hint&&!s.road&&!s.activity,JSON.stringify(s));assert.match(s.line,/^New: Focus/);await p.shot('home')
+   const p=await visit('day2',{...base,...camps(1),days:days(1),tips:['new-gear','new-road'],scenes:['clamp','soul']},{},'?nosplash&eased')
+   const s=await p.see();assert(s.focus&&s.road&&s.activity,JSON.stringify(s));assert.match(s.line,/^New: Focus/);await p.shot('home')
    await p.click('#easyNext');await p.waitForTimeout(900);await p.shot('focus');assert.equal((await p.see()).line,'Next: keep 1 vow, then beat the second camp')
    assert(!/Rabbit/.test(await p.textContent('#v2FocusHint')),'no companion is promised yet')
   },
-  async 'day 2 without a single vow'(){
-   const p=await visit('novow',{...base,days:{[D(1)]:dy()}}),s=await p.see();assert(s.focus&&!s.road);assert.match(s.line,/^New: Focus/)
-   await p.waitForTimeout(9500);await p.tab('satchel');await p.waitForTimeout(1300);await p.tab('home');await p.waitForTimeout(1300)
-   assert.equal((await p.see()).line,'Next: keep 1 vow, then beat the first camp','a line nobody taps makes room for the next step')
+  async 'the band is tight'(){
+   const p=await visit('missed',{...base,...camps(0),days:{[D(2)]:dy('Exercise')},tips:['new-gear','new-focus','focus-next','new-gym']}),s=await p.see()
+   assert(s.road,'a tight band opens the road');assert.match(s.line,/^Your lost half walks/);await p.shot('road')
+   await p.click('#easyNext');await p.waitForTimeout(500);await p.tab('home');assert.equal((await p.see()).line,'Next: keep 2 vows to loosen the headband');await p.shot('home')
+   await p.evaluate(()=>{checkHabit(1);checkHabit(2)});await p.waitForTimeout(300);const t=await p.see();assert(t.road,'and it stays open');assert(!/loosen/.test(t.line),t.line)
   },
-  async 'after Red Ridge'(){
-   const p=await visit('ridge',{...base,...camps(4),days:{...days(2),[D(0)]:dy('Exercise')},lastBackup:Date.now(),tips:['new-gear','new-focus']})
-   const s=await p.see();assert(s.focus&&s.road&&s.activity,JSON.stringify(s));assert.match(s.line,/^New: the Spirit Road/);await p.shot('home')
-   await p.click('#easyNext');await p.waitForTimeout(900);await p.shot('road');assert(await p.on2('#wvRoadMap .enter'));assert(!await p.on2('#wvRoadMap .quests'),'companions wait for the first encounter')
-   await p.evaluate(()=>{const s=JSON.parse(localStorage['vow.pilgrimage.1']);s.road.counts[2]=1;localStorage['vow.pilgrimage.1']=JSON.stringify(s)});await p.tab('home');await p.waitForTimeout(1300)
-   assert.match((await p.see()).line,/^New: companions/);await p.click('#easyNext');await p.waitForTimeout(700);await p.shot('companions');assert(await p.on2('#wvRoadMap .quests'))
-   await p.tab('home');await p.waitForTimeout(1200);assert.equal((await p.see()).line,'Next: build the raft')
+  async 'Focus: a morning away'(){
+   const now=new Date();now.setHours(13,0,0,0);const left=+now-3.5*36e5
+   let p=await visit('away',{...base,days:{[D(0)]:dy('Read 10 pages')},tips:['new-gear']},{'wukong.left.1':{at:left}},undefined,13),s=await p.see();assert(s.focus);assert.match(s.line,/^Gone for hours/);await p.shot('home')
+   p=await visit('short',{...base,days:{[D(0)]:dy('Read 10 pages')},tips:['new-gear']},{'wukong.left.1':{at:+now-2*36e5}},undefined,13);assert(!(await p.see()).focus,'two hours is not long')
+   p=await visit('late',{...base,days:{[D(0)]:dy('Read 10 pages')},tips:['new-gear','new-real']},{'wukong.left.1':{at:left}},undefined,2);s=await p.see();assert(!s.focus&&!/Focus|hours/.test(s.line),'never at 2 am: '+s.line)
+   p=await visit('evening',{...base,days:days(1),tips:['new-gear','new-real','focus-next','new-evolve']},{},undefined,22);assert(!/Focus/.test((await p.see()).line),'no Focus line after 9 pm')
   },
-  async 'plays for hours on day one'(){const p=await visit('long',{...base,...camps(4)}),s=await p.see();assert(s.focus&&s.road,'Red Ridge opens Focus too')},
+  async 'Focus: all done on day one'(){
+   const p=await visit('done',{...base,days:{[D(0)]:dy(...T)},tips:['new-gear','new-evolve','new-gym']});assert(!(await p.see()).focus,'the first look back is not enough')
+   await p.reload();await p.waitForTimeout(1000);assert.match((await p.see()).line,/^All done for today/)
+  },
+  async 'one message a visit'(){
+   const p=await visit('queue',{...base,scenes:['clamp','soul'],days:{[D(0)]:dy(...T)}},{},undefined,21.5)
+   assert.match((await p.see()).line,/^Your lost half/);await p.click('#easyNext');await p.waitForTimeout(400);await p.tab('home');assert.match((await p.see()).line,/^Next:/,'the rest wait')
+   const next=async()=>{await p.reload();await p.waitForTimeout(1500);const l=(await p.see()).line;await p.click('#easyNext');await p.waitForTimeout(300);return l}
+   assert.match(await next(),/^New gear/)
+   await p.reload();await p.waitForTimeout(1500);assert.match((await p.see()).line,/^Your real life changes Wukong/);assert(await p.on2('#easyMore'));await p.shot('real-life')
+   await p.click('#easyMore');await p.waitForTimeout(500);assert(await p.on2('#v2WeatherLoc'),'the button opens the weather place')
+   assert.match(await next(),/^Every vow makes him grow/);assert.match(await next(),/^Next:/)
+  },
   async 'only keeps habits'(){
-   let p=await visit('habits6',{...base,days:days(6)});assert(!(await p.see()).road)
-   p=await visit('habits7',{...base,days:days(7)});assert((await p.see()).road);await p.tab('journey');assert(await p.on2('#wvRoadMap .quests'))
+   let p=await visit('habits2',{...base,days:days(2)});assert(!(await p.see()).road)
+   p=await visit('habits3',{...base,days:days(3)},{wukong_intro_pilgrimage_done:''});assert((await p.see()).road);await p.tab('journey');await p.waitForTimeout(700);assert.match(await p.textContent('#firstSteps'),/half of his soul tore loose/);await p.shot('road')
+   p=await visit('habits7',{...base,days:days(7)});await p.tab('journey');assert(await p.on2('#wvRoadMap .quests'))
   },
   async 'used in another order'(){
    let p=await visit('focused',base,{'vow.focus.v1':{minutes:25,end:Date.now()+6e5,verified:true}});assert((await p.see()).focus,'a running session is never hidden')
    p=await visit('rabbit',base,{'wv.ui.companions.v1':{focusSessions:10,jadeSkin:'classic'}});assert((await p.see()).road);await p.tab('journey');assert(await p.on2('#wvRoadMap .quests'),'an earned companion can be reached')
+  },
+  async 'my gym'(){
+   const open=p=>p.evaluate(()=>EasyStart.open.gym),read=n=>Object.fromEntries(Object.entries(days(n)).map(([k,d])=>[k,{...d,done:['Read 10 pages']}]))
+   let p=await visit('gym3',{...base,days:read(3)});assert(!await open(p));await p.evaluate(()=>dispatchEvent(new CustomEvent('vow:trailSteps',{detail:4000})));await p.evaluate(()=>EasyStart.paint());assert(await open(p),'steps typed in')
+   p=await visit('gym4',{...base,days:read(4)});assert(await open(p),'four kept days')
+   p=await visit('gymvow',{...base,tasks:['Morning walk','Read 10 pages'],days:{}});assert(!await open(p));await p.evaluate(()=>checkHabit(0));await p.waitForTimeout(200);assert(await open(p),'an exercise vow')
    p=await visit('gym',base,{'wukong.gym.1':{lat:1.2345,lon:1.2345}});await p.evaluate(()=>document.querySelector('#wvCog').click());await p.waitForTimeout(500);assert(await p.on2('#gymCard'),'a saved gym stays')
   },
-  async 'gym comes last'(){
-   let p=await visit('gym7',{...base,...camps(4),days:days(7)});assert(!await p.evaluate(()=>EasyStart.open.gym));p=await visit('gym8',{...base,...camps(4),days:days(8)});assert(await p.evaluate(()=>EasyStart.open.gym))
+  async 'grace scroll'(){
+   const gap=n=>({...base,...camps(1),grace:{scrolls:0,earned:[]},days:Object.fromEntries([0,1,2,3].map(i=>[D(n+1+i),dy('Exercise')])),tips:['new-road']})
+   let p=await visit('grace2',gap(2),{'wukong.left.1':{at:1}});await p.clock.runFor(1500);await p.waitForTimeout(600);assert.match(await p.textContent('#vowSheet'),/Elder Gibbon.*missed 2 days/);await p.shot('scroll')
+   await p.click('#vowSheet [data-g=use]');await p.waitForTimeout(500);const r=await p.evaluate(()=>[activeStreak(),WukongHabitProgression.getDailyAura(db.days,key).missed||0,db.grace.scrolls,db.grace.gift,EasyStart.line]);assert.deepEqual(r.slice(0,4),[4,0,0,true]);assert.match(r[4],/^Next:/,'its one message')
+   p=await visit('grace3',{...gap(3),scenes:[],...{fighter:undefined,checkpoint:undefined}});await p.clock.runFor(1500);await p.waitForTimeout(600);assert.match(await p.textContent('#vowSheet'),/The troop kept this/);await p.click('#vowSheet [data-g=close]');assert.equal(await p.evaluate(()=>db.grace.scrolls),1,'no keeps the scroll')
+   await p.reload();await p.waitForTimeout(700);await p.clock.runFor(1500);assert(!await p.evaluate(()=>!!document.querySelector('#vowSheet.open')),'asked once for a gap');assert.equal(await p.evaluate(()=>db.grace.scrolls),1,'and it is saved')
+   for(const [n,g] of [[1],[4],[2,{scrolls:0,earned:[],gift:true}]]){p=await visit('grace-no'+n,{...gap(n),...(g?{grace:g}:{})});await p.clock.runFor(1500);assert(!await p.evaluate(()=>!!document.querySelector('#vowSheet.open')),n+' days')}
   },
   async 'older saves'(){
    const {eased,...old}=base
