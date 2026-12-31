@@ -28,7 +28,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000')+'/?nosplash#today'
   async 'the ferryman: fight, talk, page 4, bridge, vow, seal'(){
    const p=await road(5200,1,{tale:7});assert.equal((await map(p)).gap,1);assert.equal(await label(p),'Face the Ferryman');await cheat(p,'perfect');await go(p);assert.equal(await p.textContent('#duelName'),'The Ferryman');await duel(p,/Victory/)
    let s=await save(p);assert.equal(s.won,2);assert.equal(s.road.tale,8);await p.click('#trailDuel .tap');assert.match(await p.textContent('#storyPage .say'),/falls to his knees/)
-   for(let i=0;i<16;i++)await tap(p);assert.match(await p.textContent('#storyPage .say'),/his name for a thousand/);await tap(p);assert.match(await p.textContent('#storyPage .blackVow'),/None shall cross without me\.May they find/);await tap(p);assert.match(await words(p),/there was a bridge/);await tap(p)
+   for(let i=0;i<16;i++)await tap(p);assert.match(await p.textContent('#storyPage .say'),/in both hands/);await tap(p);assert.match(await p.textContent('#storyPage .blackVow'),/None shall cross without me\.May they find/);await tap(p);assert.match(await words(p),/there was a bridge/);await tap(p)
    s=await save(p);assert.equal(s.road.tale,9);assert.equal(s.won,2);await p.waitForFunction(()=>SpiritRoad.state.gap===0,null,{timeout:12000});await p.click('#wvRoadMap .journal');assert.match(await p.textContent('#pilgrim .blackVow'),/even without me/);return p},
   async 'left before the talk: it waits; skip still brings the page'(){
    const p=await road(5200,2,{tale:8});assert.equal(await label(p),'Go to the Ferryman');await go(p);await p.click('#storyPage [data-skip]');assert.match(await words(p),/there was a bridge/);await tap(p);assert.equal((await save(p)).road.tale,9);return p},

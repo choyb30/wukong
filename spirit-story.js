@@ -43,7 +43,7 @@ window.SpiritStory=(()=>{
   ['him','“I asked that too. At first I counted the days. Then I counted the souls.”',wry],
   ['hero','“So you’re lost too?”'],
   ['him','“Lost is not so bad, with company.”',kind],
-  ['','Wukong laughs. It is the first time he has laughed here.','glad','warm'],
+  ['','Wukong laughs.','glad','warm'],
   ['hero','“Well, if it’s the afterlife… what happened with you?”','glad'],
   ['','The old man looks at the fire for a long time.',,'pop'],
   ['him','“I had a boat, and a village on the river. Forty years I rowed them. Day or night, they called my name and I came.”',kind],
@@ -106,7 +106,7 @@ window.SpiritStory=(()=>{
   ['','The last one is the small girl. In the middle of the bridge she turns and runs back.',2,'girl'],
   ['','She puts half a rice cake in his hand.',2],
   ['girl','“The bigger half, Old Shen.”',,'cake'],
-  ['','Nobody has said his name for a thousand years.',1,'weeps'],
+  ['','The old man holds it in both hands.',1,'weeps'],
   ['vow','His Black Vow cracks.',2,'vow']]}}
  // The Black Vows he has undone, in the travel journal: after = the beat it is won with.
  const VOWS=[{after:8,who:'The Ferryman',old:'None shall cross without me.',now:'May they find their way, even without me.'}]
