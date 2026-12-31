@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## Closer fight camera (2026-12-31)
+Hayden asked for only the camera out of five combat ideas. Fights were drawn at .62 upright and .8 sideways so the whole ring fitted. `targetCam` now frames Wukong and all living enemies, up to 1.05 and 1.15 (bosses .86 and .98), and moves out when they spread. Ground and scenery used to be padded only below zoom 1, now always while the camera stands beside him. The storm picture is stretched between repaints because the zoom changes all the time.
+
 ## v201: Home sounds like the weather outside (2026-12-30)
 Birds and a stream when it is clear, crickets at night, rain, rain with far thunder after a flash, wind, a muffled hush for snow. home-weather.js follows the weather the picture shows and melts from one to the next in about 5 seconds. Unknown weather or no network sounds like a clear day. Wind strength is new in the weather request: heavy from 38 km/h or gusts of 60, fresh from 22 or gusts of 42. Real recordings (CC0, public domain, CC BY 4.0), not ElevenLabs: its credits were used up, and these may be used in a paid app. Thunder has overdrive because a phone plays nothing below about 250 Hz.
 
