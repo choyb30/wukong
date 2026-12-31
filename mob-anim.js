@@ -10,6 +10,7 @@ const MobAnim=(()=>{
  // Cell grid, foot position inside a cell, and the area that preloads each file ('every' = all areas).
  const FILES={
   ravine:  {src:'art/mob-ravine.webp',biome:'every',rows:3,anchorX:.51,anchorY:.914}, // holds the bell sentry, who walks with the imps
+  lion:    {src:'art/mob-jade-lion.webp',biome:'hall',rows:6,anchorX:.5,anchorY:344/366},
   crab:    {src:'art/mob-crab-general.webp',biome:'ravine',rows:4,anchorX:.506,anchorY:.914},
   raiders: {src:'art/mob-foothill-raiders.webp',biome:'foothills',rows:4,anchorX:.417,anchorY:.913},
   elites:  {src:'art/mob-foothill-elites.webp',biome:'foothills',rows:4,anchorX:.411,anchorY:.913},
@@ -43,7 +44,7 @@ const MobAnim=(()=>{
   PV_Raider:strip('peach',0,192,59,{run:['peachRun',0,212]}),PV_Slinger:strip('peach',1,178,54,{run:['peachRun',1,206]}),PV_Smuggler:strip('peach',2,174,58,{run:['peachRun',2,210]}),
   PV_Brute:strip('blossom',0,223,76),PV_Commander:strip('blossom',1,258,86,{rage:2}),
   BambooWarlord:sheet('boar',242,86,{charge:2}),
-  JadeLion:strip('ravine',0,212,100),RavineGatekeeper:strip('ravine',1,270,86),BellBearer:strip('ravine',2,190,56,{run:['imp',5,210]}),
+  JadeLion:sheet('lion',287,100,{fps:0,move:4,hit:5,stun:2,rows:{charge:1,pit:2,paw:3}}),RavineGatekeeper:strip('ravine',1,270,86),BellBearer:strip('ravine',2,190,56,{run:['imp',5,210]}),
   Watchman:strip('watch',0,194,57,{run:['watch',1,194]}),
   CrabGeneral:sheet('crab',248,84,{alt:2}),FrostSpirit:sheet('frost',234,82,{alt:2}),
   BriarStalker:sheet('briar',220,76,{move:1,attack:2,fps:5,stun:2}),
@@ -101,7 +102,7 @@ const MobAnim=(()=>{
   if(t-checked<1)return
   checked=t
   const place=r?.land?.wild&&r.land.biomeOf?areas[r.land.biomeOf(r.px,r.py)?.name]:null
-  area=r?.subzone==='palace'?'ravine':r?.subzone?'lingtai':r?.hall?'ravine':place
+  area=r?.subzone==='palace'?'ravine':r?.subzone?'lingtai':r?.hall?'hall':place
   for(const name in FILES)if(area&&(FILES[name].biome===area||FILES[name].biome==='every'))load(name)
   for(const [name,s] of live)if(FILES[name].biome!==area&&FILES[name].biome!=='every'&&t-s.used>KEEP_SECONDS)release(name)
  }
@@ -110,6 +111,7 @@ const MobAnim=(()=>{
  const P={file:'',body:0,legs:false,row:0,frame:0,face:1,lean:0,dx:0,flash:0,still:false}
  function memory(f){return f.ma||(f.ma={plan:null,count:0,row:0,hp:f.hp,hitAt:-9,strikeAt:-9,struck:false})}
  function attackRow(m,f,p,n){
+  if(m.rows)return m.rows[p.type]??m.attack
   if(m.charge!=null&&p.lane)return m.charge
   if(m.rage!=null&&f.phase2)return m.rage
   return m.alt!=null&&n%2===0?m.alt:m.attack
@@ -207,6 +209,13 @@ const MobAnim=(()=>{
   g.restore()
   return true
  }
+ // One picture standing still on x, y (his feet). stone = not awake yet: grey, no breath.
+ function still(g,name,row,frame,x,y,face=1,stone){
+  const m=MOB_SHEETS[name],s=load(m.file);if(!s.ready)return false
+  const k=m.tall/m.body,b=stone?0:Math.sin(now()*2.2)*.012
+  g.save();g.translate(x,y);shadow(g,0,m.tall*.36);g.scale(face*k,k*(1+b))
+  g.drawImage(s.tile,frame*s.frameW,row*s.frameH,s.frameW,s.frameH,-s.ax,-s.ay,s.frameW,s.frameH);g.restore();return true
+ }
  // Height of the health bar above the enemy's centre, or null for old art.
  function top(f,size){
   const m=entry(f)
@@ -242,6 +251,6 @@ const MobAnim=(()=>{
   g.restore()
   return true
  }
- return {MOB_SHEETS,FILES,key,draw,lit,painted,top,tick,load,release,prop,shot,gale,live,get area(){return area}}
+ return {MOB_SHEETS,FILES,key,draw,still,lit,painted,top,tick,load,release,prop,shot,gale,live,get area(){return area}}
 })()
 window.MobAnim=MobAnim

@@ -78,7 +78,7 @@ const GuidingWind=(()=>{
  function hallScout(r){
   const g={x:r.x,y:r.y},end=hallGoal(),pts=[{x:g.x,y:g.y}]
   for(let i=0;i<60&&dist(g,end)>37;i++){
-   const to=hallAim(g,end),d=Math.hypot(to.x-g.x,to.y-g.y)||1,l=Math.min(12,d)
+   const to=hallAim(g,end),d=Math.hypot(to.x-g.x,to.y-g.y)||1,l=Math.min(18,d)
    g.x+=(to.x-g.x)/d*l;g.y+=(to.y-g.y)/d*l;pts.push({x:g.x,y:g.y})
   }
   return pts
@@ -97,13 +97,13 @@ const GuidingWind=(()=>{
   return out
  }
  const circle=(x,y,rad)=>Array.from({length:90},(_,i)=>({x:x+Math.cos(i*STEP/rad)*rad*(1-i*.004),y:y+Math.sin(i*STEP/rad)*rad*.62*(1-i*.004)}))
- function say(r,s){if(r.hall){r.hall.note=s;r.hall.until=r.time+2.5}else{r.message=s;r.notice=r.time+2.5}}
+ function say(r,s){r.message=s;r.notice=r.time+2.5}
  // The button. free: the first gust, which blows by itself (opening-trail.js).
  let used=false   // tapped since the game was opened (first-tips.js)
  function blow(r,free){
   if(!free)used=true
   if(r.wind&&r.time>=r.wind.t&&r.time-r.wind.t<.8)return
-  const hall=!!r.hall,scale=hall?.5:1,way=hall?hallScout(r):scout(r)
+  const hall=!!r.hall,scale=hall?.7:1,way=hall?hallScout(r):scout(r)
   let length=0;for(let i=1;i<way.length;i++)length+=dist(way[i],way[i-1])
   const x=hall?r.x:r.px,y=hall?r.y:r.py,place=!r.subzone&&r.localGoal,q=hall||place?null:mission(r),end=hall?hallGoal():place||q?.point||goal(r),stop=hall?null:hush(r,q)
   const near=length<(hall?25:CLOSE)   // the hall is one room, so there it always shows the way

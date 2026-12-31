@@ -3,13 +3,14 @@
 // The quest around it is in lingtai-quests.js. Art: art/lingtai-pupil.webp (4 x 3), cut by tools/cut-lingtai.py.
 const PupilFight=(()=>{
  // ===== TOP PUPIL TUNING (seconds, game units, damage multipliers) =====
- const PUPIL={hp:300,tall:80,speed:[135,165],pause:[.75,.5]},HITS=22   // he takes at least this many plain hits
+ const PUPIL={hp:300,tall:80,speed:[135,165],pause:[.6,.35]},HITS=44   // he takes at least this many plain hits
  const SECOND=.5                                                       // health left when he stops holding back
- const PALM={warn:[.46,.26],lunge:52,time:.12,size:76,power:.65,times:[2,3]}
+ const PALM={warn:[.46,.26],lunge:52,time:.12,size:76,power:.75,times:[2,4]}
  const KICK={warn:.6,again:.4,air:.4,high:52,size:52,far:260,lead:.25,power:.95,open:1.3}   // open: he lands badly and can be hit hard
- const SWEEP={warn:.5,size:98,power:.8}
- const PUSH={warn:[.5,.3],reach:200,half:.42,time:.34,power:.75,shove:70}   // a wind from both palms, only in the second half
+ const SWEEP={warn:.5,size:98,power:.95}
+ const PUSH={warn:[.42,.28],reach:200,half:.42,time:.34,power:.75,shove:70}   // a wind from both palms, only in the second half
  const OPEN=1.5                                                        // damage he takes while off balance
+ const PARRY={hits:4,rest:2.6,warn:.4}                                 // this many blows in a row while he is not striking, and he sweeps your legs
  const DEFEAT=[.5,.9]                                                  // knocked back, then on one knee
  const FEET=30
  // ======================================================================
@@ -55,8 +56,8 @@ const PupilFight=(()=>{
   }
   tired(g,'OFF BALANCE!');yield*rest(g,...CROUCH,KICK.open,true)
  }
- function*sweep(g){
-  yield*aim(g,'Low sweep',CROUCH,SWEEP.warn,.06);strike(g);show(g,LEG);g.sweep=0;dust(g,7);let landed=false
+ function*sweep(g,time=SWEEP.warn){
+  yield*aim(g,'Low sweep',CROUCH,time,.06);strike(g);show(g,LEG);g.sweep=0;dust(g,7);let landed=false
   yield*wait(.24,q=>{g.sweep=q;if(!landed&&away(g)<SWEEP.size)landed=hit(g,SWEEP.power,true)})
   g.sweep=null;yield*rest(g,...LEG,.38)
  }
@@ -89,6 +90,11 @@ const PupilFight=(()=>{
    clean(g);g.stage=1;f.phase2=true;g.last=null;g.script=(function*(){g.safe=true;look(g);show(g,LOW);yield*wait(.7);clean(g);yield*push(g);clean(g);yield*brain(g)})();g.script.next()
    r.message='“Not bad for a stone. Now I will stop holding back.”';r.notice=(r.time||0)+2.6
   }
+  // Mashing him is answered.
+  const lost=(g.hp??f.hp)-f.hp;g.hp=f.hp;g.calm=Math.max(0,(g.calm||0)-dt);g.since=(g.since||0)+dt
+  if(lost>0){g.blows=g.since<1?(g.blows||0)+1:1;g.since=0}
+  if(g.label||g.open||g.up||g.safe)g.blows=0
+  else if(g.blows>=PARRY.hits&&!g.calm){g.blows=0;g.calm=PARRY.rest;clean(g);g.script=(function*(){yield*sweep(g,PARRY.warn);clean(g);yield*brain(g)})();g.script.next()}
   if(!g.script){g.script=brain(g);g.script.next()}
   g.script.next(dt)
  }

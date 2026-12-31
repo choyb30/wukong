@@ -64,7 +64,7 @@ const gameHUD=(()=>{
  // The long bar of a boss, under Wukong's own bars, once the title of the fight has gone.
  const bossBox=document.createElement('div');bossBox.id='bossBar';bossBox.hidden=true;bossBox.innerHTML='<strong></strong><div><i></i></div>';campBanner.after(bossBox)
  function bossBar(r){
-  const f=!r.travel&&!r.hall&&r.foes?.find(f=>f.boss&&f.max>1),show=!!f&&campBanner.hidden
+  const f=!r.travel&&r.foes?.find(f=>f.boss&&f.max>1),show=!!f&&campBanner.hidden
   if(bossBox.hidden===show)bossBox.hidden=!show
   if(!show)return
   text(bossBox.firstChild,r.roam?.pack?.name||(r.wave===10?'Demon King of Havoc':r.zoneName||Fighter.target?.(r)?.name||'Boss'))
@@ -353,7 +353,7 @@ const gameHUD=(()=>{
   },
   frame(r){
    if(!active||!r)return
-   const special=!!(r.travel?.full||r.hall||r.vista)
+   const special=!!(r.travel?.full||r.vista)
    if(special||!r.travel)expand(false)
    this.live=!special
    if(field.classList.contains('special')!==special)field.classList.toggle('special',special)
