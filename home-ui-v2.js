@@ -1259,9 +1259,19 @@
         }
       `;
       const fsSrc = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
         precision mediump float;
+        #endif
         varying vec2 vUv;
         uniform sampler2D uCur;
+        uniform sampler2D uTree;
+        uniform sampler2D uMatte;
+        uniform float uArea;
+        uniform vec2 uSpan;
+        uniform vec2 uCell;
+        uniform vec2 uGrid;
         uniform vec3 uKey;
         uniform vec3 uTint;
         uniform float uFog;
@@ -1296,7 +1306,14 @@
 
           if (a < 0.02) a = 0.0;
           vec3 lit = mix(c * uTint, vec3(0.74, 0.79, 0.82) * uTint, uFog);
-          gl_FragColor = vec4(lit * a, a);
+          if (uArea < 0.5) { gl_FragColor = vec4(lit * a, a); return; }
+          // the story area's own tree (home-trees.js): only Wukong is left of the film
+          vec2 q = vec2((vUv.x - uSpan.x) / (uSpan.y - uSpan.x), vUv.y);
+          float him = (q.x > 0.0 && q.x < 1.0) ? texture2D(uMatte, (uCell + clamp(q, 0.004, 0.996)) / uGrid).r : 0.0;
+          a *= smoothstep(0.12, 0.80, him);
+          vec4 t = texture2D(uTree, vUv);
+          vec3 tree = mix(t.rgb * uTint, vec3(0.74, 0.79, 0.82) * uTint * t.a, uFog);
+          gl_FragColor = vec4(lit * a + tree * (1.0 - a), a + t.a * (1.0 - a));
         }
       `;
       const compile = (type, src) => {
@@ -1329,14 +1346,48 @@
           uCur: gl.getUniformLocation(glProg, 'uCur'),
           uKey: gl.getUniformLocation(glProg, 'uKey'),
           uTint: gl.getUniformLocation(glProg, 'uTint'),
-          uFog: gl.getUniformLocation(glProg, 'uFog')
+          uFog: gl.getUniformLocation(glProg, 'uFog'),
+          uArea: gl.getUniformLocation(glProg, 'uArea'),
+          uSpan: gl.getUniformLocation(glProg, 'uSpan'),
+          uCell: gl.getUniformLocation(glProg, 'uCell'),
+          uGrid: gl.getUniformLocation(glProg, 'uGrid')
         };
         gl.uniform1i(uniforms.uCur, 0);
+        gl.uniform1i(gl.getUniformLocation(glProg, 'uTree'), 1);
+        gl.uniform1i(gl.getUniformLocation(glProg, 'uMatte'), 2);
+        gl.uniform1f(uniforms.uArea, 0.0);
         gl.uniform3f(uniforms.uKey, 0.295, 0.463, 0.725);
         gl.uniform3f(uniforms.uTint, 1.0, 1.0, 1.0);
         gl.uniform1f(uniforms.uFog, 0.0);
         gl.clearColor(0, 0, 0, 0);
       }
+    }
+
+    // The story area's tree in place of the film's own (home-trees.js). False = its pictures are still on the way.
+    const areaTex = [null, null], areaImg = [null, null];
+    function setAreaTree(time) {
+      const set = window.HomeTrees?.forFilm(loadedSrc);
+      if (set === 'wait') return false;
+      gl.uniform1f(uniforms.uArea, set ? 1 : 0);
+      if (!set) return true;
+      [set.tree, set.matte].forEach((img, i) => {
+        gl.activeTexture(gl.TEXTURE1 + i);
+        if (areaImg[i] === img) { gl.bindTexture(gl.TEXTURE_2D, areaTex[i]); return; }
+        if (!areaTex[i]) areaTex[i] = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, areaTex[i]);
+        for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+        for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
+        const kind = i ? gl.LUMINANCE : gl.RGBA;
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !i);
+        gl.texImage2D(gl.TEXTURE_2D, 0, kind, kind, gl.UNSIGNED_BYTE, img);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        areaImg[i] = img;
+      });
+      const [col, row] = HomeTrees.cell(time, v.duration, set.rows);
+      gl.uniform2f(uniforms.uSpan, HomeTrees.X[0], HomeTrees.X[1]);
+      gl.uniform2f(uniforms.uCell, col, row);
+      gl.uniform2f(uniforms.uGrid, HomeTrees.COLS, set.rows);
+      return true;
     }
 
     const probeCanvas = document.createElement('canvas');
@@ -1355,6 +1406,7 @@
 
     const SLEEP_START = 4.15, SLEEP_END = 5.45, SLEEP_FRAMES = 14;
     let sleepTexes = [], sleepLastCapture = -1, sleepPingPong = false, sleepTimer = 0;
+    let filmTime = null;   // exact time of the film frame being drawn, where the browser tells it
     let currentEvo = -1, loadedSrc = '', rvfcId = null, rafId = null;
 
     function isNightSleepClip() {
@@ -1381,11 +1433,19 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+      t.filmTime = filmTime ?? v.currentTime;
       sleepTexes.push(t);
       sleepLastCapture = v.currentTime;
     }
 
+    // Forms without a film stand on the area's tree too: the one of the films, at the films' place.
+    function dressStill() {
+      const a = window.HomeTrees?.area() || '', src = a ? HomeTrees.treeSrc(a, '') : 'art/home-ui/pine_full.png';
+      if (pineTree.getAttribute('src') !== src) pineTree.src = src;
+      stageEl.classList.toggle('area-tree', !!a);
+    }
     function showStaticFallback(evoIndex) {
+      dressStill();
       stageEl.classList.remove('whole-tree');
       canvas.hidden = true;
       pineTree.hidden = false;
@@ -1395,8 +1455,8 @@
       staticForm.hidden = false;
     }
 
-    function drawTexture(tex) {
-      if (!gl || !glProg) return;
+    function drawTexture(tex, time) {
+      if (!gl || !glProg || !setAreaTree(time)) return;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.activeTexture(gl.TEXTURE0);
@@ -1431,7 +1491,7 @@
       if (sleepPingPong && sleepTexes.length >= 2) {
         const phase = 0.5 - 0.5 * Math.cos((nowMs - sleepTimer) / 1450);
         const idx = Math.min(sleepTexes.length - 1, Math.floor(phase * sleepTexes.length));
-        drawTexture(sleepTexes[idx]);
+        drawTexture(sleepTexes[idx], sleepTexes[idx].filmTime);
         return;
       }
       if (v.readyState < 2) return;
@@ -1442,7 +1502,7 @@
           sleepPingPong = true;
           sleepTimer = nowMs;
           v.pause();
-          drawTexture(sleepTexes[sleepTexes.length - 1]);
+          drawTexture(sleepTexes[sleepTexes.length - 1], sleepTexes[sleepTexes.length - 1].filmTime);
           scheduleLoop();
           return;
         }
@@ -1451,7 +1511,7 @@
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, texCur);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
-        drawTexture(texCur);
+        drawTexture(texCur, filmTime ?? v.currentTime);
       }
     }
 
@@ -1468,7 +1528,7 @@
         return;
       }
       if (v.requestVideoFrameCallback) {
-        const tick = () => { rvfcId = null; if (!isHomeVisible() || v.paused || sleepPingPong || animationsOff() || !resolveClip(currentEvo)) return; renderFrame(); rvfcId = v.requestVideoFrameCallback(tick); };
+        const tick = (now, frame) => { rvfcId = null; if (!isHomeVisible() || v.paused || sleepPingPong || animationsOff() || !resolveClip(currentEvo)) return; filmTime = frame?.mediaTime ?? null; renderFrame(); filmTime = null; rvfcId = v.requestVideoFrameCallback(tick); };
         rvfcId = v.requestVideoFrameCallback(tick);
       } else {
         const tick = ts => { rafId = null; if (!isHomeVisible() || v.paused || sleepPingPong || animationsOff() || !resolveClip(currentEvo)) return; renderFrame(ts); rafId = requestAnimationFrame(tick); };
@@ -1556,6 +1616,9 @@
       showStaticFallback(Math.max(0, currentEvo));
     };
     reducedMotion.addEventListener('change', syncPlayback);
+    const treeChanged = () => { dressStill(); if (currentEvo >= 0 && isHomeVisible() && resolveClip(currentEvo) && v.readyState >= 2) renderFrame(); };
+    window.HomeTrees?.onLoad(treeChanged);
+    new MutationObserver(treeChanged).observe(document.body, { attributes: true, attributeFilter: ['data-v2-area'] });
     window.addEventListener('pagehide', () => { cancelLoop(); v.pause(); });
 
     function setBand(band) {
