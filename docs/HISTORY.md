@@ -1452,3 +1452,6 @@ Research on what keeps players showed that every reward runs out after about fou
 
 ## v220: gym scene that stuck, media player again (2026-12-31)
 A location check that never answered blocked all later ones, so Home stayed on the training grounds until the app was closed. A touch ending just after leaving set the sound type back to 'playback', and the iPhone could show a media player. Both rehearsed in a browser, not on an iPhone.
+
+## v225: smaller road bar, one book, tilt (2026-12-31)
+Hayden: "put the quests and lore into the book and make the bamboo bar smaller", then "i want 3d tilt in this aswell". The two buttons under the bar are gone, the book has the tabs Journey, Quests and Lore, the painting leans with the phone and its near cliffs move a little more. The list of seals was in the journal too and is now only in Lore.

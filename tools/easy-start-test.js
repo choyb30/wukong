@@ -79,11 +79,11 @@ const days=(n,from=1)=>Object.fromEntries(Array.from({length:n},(_,i)=>[D(i+from
   async 'only keeps habits'(){
    let p=await visit('habits2',{...base,days:days(2)});assert(!(await p.see()).road)
    p=await visit('habits3',{...base,days:days(3)},{wukong_intro_pilgrimage_done:''});assert((await p.see()).road);await p.tab('journey');await p.waitForTimeout(700);assert.match(await p.textContent('#firstSteps'),/half of his soul tore loose/);await p.shot('road')
-   p=await visit('habits7',{...base,days:days(7)});await p.tab('journey');assert(await p.on2('#wvRoadMap .quests'))
+   p=await visit('habits7',{...base,days:days(7)});await p.tab('journey');await p.evaluate(()=>document.querySelector('#wvRoadMap .journal').click());assert(await p.on2('#wvRoadTabs [data-tab=quests]'))
   },
   async 'used in another order'(){
    let p=await visit('focused',base,{'vow.focus.v1':{minutes:25,end:Date.now()+6e5,verified:true}});assert((await p.see()).focus,'a running session is never hidden')
-   p=await visit('rabbit',base,{'wv.ui.companions.v1':{focusSessions:10,jadeSkin:'classic'}});assert((await p.see()).road);await p.tab('journey');assert(await p.on2('#wvRoadMap .quests'),'an earned companion can be reached')
+   p=await visit('rabbit',base,{'wv.ui.companions.v1':{focusSessions:10,jadeSkin:'classic'}});assert((await p.see()).road);await p.tab('journey');await p.evaluate(()=>document.querySelector('#wvRoadMap .journal').click());assert(await p.on2('#wvRoadTabs [data-tab=quests]'),'an earned companion can be reached')
   },
   async 'my gym'(){
    const open=p=>p.evaluate(()=>EasyStart.open.gym),read=n=>Object.fromEntries(Object.entries(days(n)).map(([k,d])=>[k,{...d,done:['Read 10 pages']}]))

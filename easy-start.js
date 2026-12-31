@@ -129,7 +129,7 @@ window.EasyStart=(()=>{
  style.textContent=`
 body.easy-noroad #v2Nav [data-tab=journey],body.easy-noroad #easyShelf,body.easy-noroad #today :is(#mountainFocus,#easyShelf)~details,
 body.easy-noroad #roadNoticeSettings,body.easy-noroad #v2Settings details:has(#roadNoticeSettings),
-body.easy-nocompanions #pilgrim #wvRoadMap .quests,body.easy-nogear .v2-kit-gear,body.easy-nogear #v2KitSlots .empty,body.easy-nolore .v2-kit-lore,
+body.easy-nocompanions #pilgrim #wvRoadTabs [data-tab=quests],body.easy-nogear .v2-kit-gear,body.easy-nogear #v2KitSlots .empty,body.easy-nolore .v2-kit-lore,
 body.easy-nogym #gymCard,body.easy-graced #notice,body.easy-line #v2ReminderPill,#easyShelf{display:none!important}
 #easyNext{margin-inline:auto;width:fit-content;max-width:calc(100vw - 48px);min-height:32px;padding:6px 14px;position:relative;text-align:center}
 #easyNext:hover{color:#342214;border-color:rgba(136,94,52,.38)}:is([data-light=night],[data-light=dusk]) #easyNext:hover{color:#fff4d5}#easyMore:hover{color:#fff2ce}

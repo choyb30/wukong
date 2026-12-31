@@ -1,5 +1,5 @@
 // The look and life of the Spirit Road map (spirit-road.js): lanterns, echoes, souls, sound switch, still pictures.
-// Needs the server on port 8000. Three checks side by side at a time, about 40 seconds.
+// Needs the server on port 8000. Three checks side by side at a time, about a minute.
 const {chromium}=require('playwright'),assert=require('assert')
 const base=(process.env.BASE_URL||'http://127.0.0.1:8000')+'/?nosplash#today'
 const FOES=['demon','ghost','boar','antler','shaman']
@@ -46,7 +46,7 @@ const FOES=['demon','ghost','boar','antler','shaman']
    assert.match(await go.textContent(),/through the gate/);await go.click();await until(p,()=>SpiritRoad.state.road===1&&SpiritRoad.state.lit===SpiritRoad.state.passed&&SpiritRoad.state.passed>5)
    assert.equal(await go.textContent(),'Enter Encounter','the stops he has passed wait for him');assert.equal((await state(p)).seals,0)
    await p.reload();await open(p);assert.equal((await state(p)).road,1,'he stays there')
-   const swap=async()=>{await p.locator('#wvRoadMap .loreBtn').click();await p.locator('#v2RoadLoreSwap').click();await p.waitForTimeout(300);return (await state(p)).road}
+   const swap=async()=>{await p.locator('#wvRoadMap .journal').click();await p.locator('#wvRoadTabs [data-tab=lore]').click();await p.locator('#v2RoadLoreSwap').click();await p.waitForTimeout(300);return (await state(p)).road}
    assert.equal(await swap(),0);assert.equal((await state(p)).seals,6);assert.equal(await swap(),1);return p}),
   test('a fight on road 2: from the book too, a spirit of the Underworld, and its seal is won',async()=>{
    const p=await page(131000,{'vow.road.leg':'1'},{},6);await p.evaluate(()=>{const f=SpiritDuel.foe;SpiritDuel.foe=(...a)=>({...f(...a),hp:1});const w=SpiritDuel.swing;SpiritDuel.swing=(...a)=>({...w(...a),judge:()=>'perfect'})})
@@ -56,6 +56,21 @@ const FOES=['demon','ghost','boar','antler','shaman']
    await p.locator('#trailDuel .tap').click();await p.waitForTimeout(1500);for(let i=0;i<20&&!await p.evaluate(()=>/Victory/.test(document.querySelector('#trailDuel h3')?.textContent));i++){await p.locator('#trailDuel .tap').click({timeout:900,force:true}).catch(()=>{});await p.waitForTimeout(500)}
    const s=await p.evaluate(()=>JSON.parse(localStorage['vow.pilgrimage.1']));assert.equal(s.won,7);assert.equal(s.road.sealFoe.at,6);return p}),
   test('100,000 steps but five seals: still on road 1, nothing of road 2 to win yet',async()=>{const p=await page(140000,{},{},5);await p.waitForTimeout(500);assert.equal((await state(p)).road,0);assert.equal(await p.locator('#wvRoadMap .enter').textContent(),'Enter Encounter');return p}),
+  test('the book: one icon, three tabs, a dot for news, the X closes it',async()=>{
+   const p=await page(16000);await p.evaluate(()=>localStorage.removeItem('vow.road.book'));await p.reload();await open(p);const box=async q=>p.locator(q).boundingBox(),cog=await box('#wvCog'),bar=await box('#wvRoadMap .scroll')
+   assert(bar.x+bar.width<cog.x&&bar.width<260,'the bar stays left of the settings');for(const q of ['.journal','.wind'])assert((await box('#wvRoadMap '+q)).width>=44)
+   const dot=q=>p.locator(q+' .new').isVisible();assert(!await dot('#wvRoadMap .journal'),'nothing new at first')
+   await p.evaluate(()=>localStorage['vow.road.book']='{"quests":0,"lore":-1}');await p.reload();await open(p);assert(await dot('#wvRoadMap .journal'))
+   await p.locator('#wvRoadMap .journal').click();const on=()=>p.evaluate(()=>['wvRoadBook','wvSpiritQuests','wvRoadLore'].map(i=>+!document.getElementById(i).hidden).join(''))
+   assert.equal(await on(),'100');assert(!await p.locator('#wvCog').isVisible(),'settings hidden');assert.match(await p.textContent('#wvRoadBook'),/Last 7 days/)
+   assert(await dot('#wvRoadTabs [data-tab=lore]'));await p.locator('#wvRoadTabs [data-tab=lore]').click();assert.equal(await on(),'001');assert.equal(await p.locator('#v2RoadLoreList .rl-row').count(),6);assert(!await dot('#wvRoadTabs [data-tab=lore]'))
+   await p.locator('#wvRoadTabs [data-tab=quests]').click();assert.equal(await on(),'010');await p.locator('#wvRoadTabs .shut').click();assert.equal(await on(),'000');assert(await p.locator('#wvCog').isVisible());assert(!await dot('#wvRoadMap .journal'));return p}),
+  test('tilt: the near cliffs move most, he stays on the road, the Settings switch and the book stop it',async()=>{
+   const p=await page(16000),at=()=>p.evaluate(()=>{const g=q=>document.querySelector('#wvRoadMap '+q).getBoundingClientRect();return {land:g('canvas').x,near:g('.near').x,man:g('.traveller').x,way:getComputedStyle(document.querySelector('#wvRoadMap .land')).transform}})
+   const go=x=>p.evaluate(x=>__wvApplyMotion(x,0),x)
+   await go(0);const a=await at();await go(1);const b=await at();assert(b.man-a.man>2&&b.man-a.man<16,JSON.stringify([a,b]));assert(b.near-a.near>b.land-a.land+4,JSON.stringify([a,b]))
+   await p.locator('#wvRoadMap .journal').click();await p.waitForTimeout(900);const c=await at();await go(-1);assert.equal((await at()).way,c.way,'still behind the book');await p.locator('#wvRoadTabs .shut').click()
+   await p.evaluate(()=>{const t=document.getElementById('v2MotionToggle');t.checked=false;t.onchange({target:t})});await go(1);assert.equal((await at()).way,'none');return p}),
   test('reduced motion: all lit at once, nobody wanders',async()=>{const p=await page(60000,{},{reducedMotion:'reduce'});await p.waitForTimeout(1200);const s=await state(p);assert(s.lit===s.passed&&s.lit>9&&!s.soul&&!s.birds,JSON.stringify(s));return p})
  ]
  for(let i=0;i<queue.length;i+=3)await Promise.all(queue.slice(i,i+3).map(run))

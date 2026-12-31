@@ -1918,7 +1918,7 @@
   const TILTS = {
     home: '#today,#v2Moon,#v2Stage,#v2SkySoft,#v2Sky,#v2SunGlint,#v2FgCanopy,#v2FgFerns,.v2-qi-frame',
     game: '#wvStone .homeTitle,#wvStone .homeHim,#panel .wvPower>div,#panel .homeGo.wvPlay button.gold',
-    book: '.v2-kit-card'
+    book: '.v2-kit-card,#wvRoadMap[data-live] .land'
   };
   const tilted = new WeakMap();
   let mTargetX = 0, mTargetY = 0, mCurX = 0, mCurY = 0, mRaf = 0;
@@ -2337,8 +2337,6 @@
 
     const countEl = byId('v2CompCount');
     if (countEl) countEl.textContent = `${unlockedCount} / ${SPIRIT_COMPANIONS.length}`;
-    const hudCountEl = byId('v2RoadQuestsCount');
-    if (hudCountEl) hudCountEl.textContent = `${unlockedCount} / ${SPIRIT_COMPANIONS.length}`;
 
     // Featured Jade Rabbit card
     const jadeVal = vals['jade-rabbit'] || 0;
@@ -4240,8 +4238,7 @@
       <details ${open?'open':''}><summary>Travel journal · ${s.won} / ${open2()?2*EACH:EACH} seals</summary>
       <p>${r.cleared} trials won · ${r.counts[2]} stories · ${r.counts[3]} caches · ${r.counts[4]} omens · ${r.counts[5]||0} cliff paths</p>
       <p>Walk 2,500–4,500 steps per encounter. Fortune favours caches and omens. At five encounters, resolve one to make space. Each crossing covers 25,000 steps.</p>
-      ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tale(v)[3]}</div>`).join('')}
-      ${stops.slice(0,open2()?2*EACH:EACH).map(([limit,name,,seal,lore],j)=>`<div class="entry"><b>${name}</b> · ${fmt(limit)} steps<br>${j<s.won?`<div class="seal">${seal}</div><br>${lore}`:j<k?'Discovered · waiting':'Unexplored'}</div>`).join('')}</details>
+      ${r.history.map(v=>`<div class="entry"><b>${kinds[v.kind]} · ${fmt(v.at)}</b><br>${tale(v)[3]}</div>`).join('')}</details>
       ${SpiritStory.vows(storyAt()).length?'<div style="margin-top:16px" class="pilover">Black Vows undone</div>'+SpiritStory.vows(storyAt()).map(v=>'<div class="entry"><b>'+v.who+'</b>'+SpiritStory.slat(v).outerHTML+'</div>').join(''):''}
       <div style="margin-top:16px" class="pilover">Last 7 days · ${fmt(rows.reduce((a,d)=>a+d.count,0))} steps</div>
       <div class="weekRows">${rows.map((d,i)=>`<div style="font-size:12px;text-align:center;width:14%"><div style="height:${Math.max(2,d.count/max*50)}px;margin:0 auto 6px;width:12px;background:${i===6?'#973a26':'#596c43'};border-radius:3px"></div>${d.label}<br>${d.count?fmt(d.count):'–'}</div>`).join('')}</div>
@@ -4879,31 +4876,26 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   map.id='wvRoadMap';sheet.id='wvRoadBook';sheet.hidden=true
   questsSheet.id='wvSpiritQuests';questsSheet.hidden=true
   loreModal.id='wvRoadLore';loreModal.hidden=true
-  loreModal.setAttribute('role','dialog')
-  loreModal.setAttribute('aria-modal','true')
+  for(const page of [sheet,questsSheet,loreModal])page.setAttribute('role','tabpanel')
   loreModal.setAttribute('aria-label','Spirit Road Lore')
   map.innerHTML=`
-    <div class="land"><canvas aria-hidden="true"></canvas><div class="traveller"><img alt="Wukong" src="art/home-wukong.webp"><span></span></div></div>
+    <div class="land"><i class="near"></i><canvas aria-hidden="true"></canvas><div class="traveller"><img alt="Wukong" src="art/home-wukong.webp"><span></span></div></div>
     <div class="hud"><div class="scroll">
-    <button class="journal" title="Travel journal" aria-label="Open travel journal"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg></button>
+    <button class="journal" title="Book of the road" aria-label="Open the book: journey, quests and lore"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg><i class="new" hidden></i></button>
     <strong></strong>
     <button class="wind" title="Wind sounds" aria-label="Wind sounds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 9H13a3 3 0 1 0-3-3M3 13H19a2 2 0 1 0-2-2M5 17H13a2.5 2.5 0 1 1-2.5 2.5"/><path class="slash" d="M4 3L21 21"/></svg></button>
     <div class="distanceBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
-    <div class="hudPills">
-      <button type="button" class="quests" id="v2RoadQuestsBtn" aria-label="Open Spirit Quests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4L20.5 9.3l-4.2 4.1 1 5.8L12 16.4l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9Z"/></svg>Spirit Quests <em id="v2RoadQuestsCount">0 / 6</em></button>
-      <button type="button" class="loreBtn" id="v2RoadLoreBtn" aria-label="Open Spirit Road Lore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1Zm3 4h7M8 12h7M8 16h4"/></svg>Road Lore</button>
-    </div>
     <div class="badges"></div></div><button class="enter"></button>`
-  const closeMap=document.createElement('button')
-  closeMap.textContent='Return to map'
-  sheet.append(closeMap,heading,frame,panel)
+  // The book: one row of tabs over three pages. Quests stays away until easy-start.js shows companions.
+  const tabs=document.createElement('div');tabs.id='wvRoadTabs';tabs.hidden=true
+  tabs.innerHTML=`<div role="tablist" aria-label="Book of the road">${[['journey','Journey'],['quests','Quests'],['lore','Lore']].map(([k,n])=>`<button type="button" role="tab" data-tab="${k}">${n}<i class="new" hidden></i></button>`).join('')}</div><button type="button" class="shut" aria-label="Close the book">✕</button>`
+  sheet.append(heading,frame,panel)
   loreModal.innerHTML=`
     <div class="rl-card" role="document">
       <div class="rl-head">
         <div class="rl-headTxt">
           <h2 id="v2RoadLoreTitle">The Unseen Road</h2>
         </div>
-        <button type="button" class="rl-x" id="v2CloseRoadLoreX" aria-label="Close lore card">✕</button>
       </div>
       <p class="rl-intro" id="v2RoadLoreIntro"></p>
       <div class="rl-next" id="v2RoadLoreNext"></div>
@@ -4912,11 +4904,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       <div class="rl-secLabel">The Six Seals (<span id="v2RoadLoreSeals">0 / 6</span>)</div>
       <div class="rl-list" id="v2RoadLoreList"></div>
       <button type="button" class="rl-done" id="v2RoadLoreSwap" style="margin-bottom:8px" hidden></button>
-      <button type="button" class="rl-done" id="v2CloseRoadLoreBtn">Return to map</button>
     </div>
   `
   questsSheet.innerHTML=`
-    <button type="button" class="sq-close" id="v2CloseQuestsBtn">Return to map</button>
     <div class="sq-head">
       <h2>Spirit Quests</h2>
       <p>Companions join Wukong on the mountain once you earn their trust. (<span id="v2CompCount">0 / 6</span>)</p>
@@ -4963,7 +4953,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     <div class="sq-sectionLabel">More Companions</div>
     <div class="v2-comp-list" id="v2CompMoreList"></div>
   `
-  box.append(map,sheet,questsSheet,loreModal)
+  box.append(map,sheet,questsSheet,loreModal,tabs)
   function renderRoadLore(){
     const n=total(),k=found(),road=leg(),first=road*EACH,last=first+EACH
     loreModal.querySelector('#v2RoadLoreTitle').textContent=road?'The Drowned Lake':'The Unseen Road'
@@ -5030,19 +5020,28 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
 #wvRoadMap{position:absolute;inset:0;isolation:isolate;overflow:hidden;--nav:calc(76px + env(safe-area-inset-bottom,0px));background:#26303a}
 #wvRoadMap:before{content:'';position:absolute;inset:-5px;background:linear-gradient(#1a2430,#303c4c 26%,#515c66 82%,#1d2731)}
 #wvRoadMap:before{z-index:-2}
-#wvRoadMap[data-leg='1']{--roadArt:url(art/spirit-road/lake.webp)}
+/* Tilt (Hayden, 2026-12-31): the whole picture leans with its top held still, so what is near moves most and Wukong, lanterns and stops stay on
+   the road. --over = how far the picture
+   reaches past the screen, so no edge ever shows. The near cliffs and rocks (NAME-near.webp, tools/make-road-depth.py) move a little more. Mist: MIST_TILT in spirit-road.js. */
+#wvRoadMap{--lean:.95deg;--slide:2px;--rise:3px;--near:5px;--over:calc(2px + 1.4vh);--roadArt:url(art/spirit-road/dusk-back.webp);--roadNear:url(art/spirit-road/dusk-near.webp)}
+#wvRoadMap[data-leg='1']{--roadArt:url(art/spirit-road/lake-back.webp);--roadNear:url(art/spirit-road/lake-near.webp)}
 #wvRoadMap[data-leg='1']:before{background:linear-gradient(#0d151f,#1d2a38 30%,#2a3846 60%,#111a25)}
-#wvRoadMap .land{position:absolute;inset:var(--sky,90px) 0 calc(var(--nav) + 65px)}
-#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:var(--roadArt,url(art/spirit-road/dusk.webp)) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
+#wvRoadMap .land{position:absolute;inset:var(--sky,90px) calc(var(--over)*-1) calc(var(--nav) + 65px)}
+#wvRoadMap .land::before{content:"";position:absolute;inset:0;background:var(--roadArt) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%);mask-image:linear-gradient(transparent,black 10%,black 79%,rgba(0,0,0,.86) 88%,transparent 100%)}
+#wvRoadMap .near{position:absolute;inset:0;background:var(--roadNear) center/100% 100% no-repeat;pointer-events:none}
+body:not([data-anim=off]):not([data-motion=off]) #wvRoadMap .land{transform-origin:50% 0;transform:translate3d(calc(var(--mx,0)*var(--slide)),calc(var(--my,0)*var(--rise)),0) skewX(calc(var(--mx,0)*var(--lean)));will-change:transform}
+body:not([data-anim=off]):not([data-motion=off]) #wvRoadMap .near{--mx:inherit;--my:inherit;transform:translate3d(calc(var(--mx,0)*var(--near)),calc(var(--my,0)*var(--near)*.6),0);will-change:transform}
 #wvRoadMap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#wvRoadMap .hud{position:absolute;top:calc(var(--v2-top-pad,env(safe-area-inset-top,0px)) + 50px);width:min(98%,440px);left:50%;transform:translateX(-50%);text-align:center}
-#wvRoadMap .scroll{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 14% 6px;height:clamp(54px,8dvh,70px);box-sizing:border-box;background:url(art/slat0.png) center top/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #140e0c66)}
-#v2Journey #pilgrim #wvRoadMap .scroll{padding:8px 14% 10px!important;height:clamp(58px,8.4dvh,70px)!important}
-#v2Journey #pilgrim #wvRoadMap .scroll strong{font:400 clamp(15px,4.6vw,21px)/1 'Wukong Wei',serif!important;color:#3f2215;white-space:nowrap;transform:translateY(-5px)}
-#pilgrim #wvRoadMap .scroll button{display:grid;place-items:center;padding:0;background:none;color:#492b1b;width:34px;height:34px;flex:none;justify-content:center!important;align-content:center!important}
+#wvRoadMap .hud{position:absolute;top:calc(var(--v2-top-pad,env(safe-area-inset-top,0px)) + 7px);width:min(98%,440px);left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#wvRoadMap .scroll{position:relative;width:246px;height:48px;margin:0 auto;background:url(art/slat0.png) center top/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #140e0c66);pointer-events:auto}
+#v2Journey #pilgrim #wvRoadMap .scroll strong{position:absolute;left:88px;width:122px;top:14px;text-align:center;font:400 16.5px/1 'Wukong Wei',serif!important;color:#3f2215;white-space:nowrap}
+#pilgrim #wvRoadMap .scroll button{position:absolute;top:1px;display:grid;place-items:center;margin:0;padding:0;background:none;color:#492b1b;width:44px;height:44px;min-height:44px;justify-content:center!important;align-content:center!important}
+#pilgrim #wvRoadMap .scroll .journal{left:20px}#pilgrim #wvRoadMap .scroll .wind{left:208px}
 #wvRoadMap .scroll svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#wvRoadMap .scroll .wind svg{width:17px;height:17px}
+#pilgrim .new{position:absolute;top:8px;right:7px;width:9px;height:9px;box-sizing:content-box;border-radius:50% 45% 55% 50%;background:#b3261e;border:1.5px solid #f3e6c8}#pilgrim .new[hidden]{display:none!important}
 #wvRoadMap .wind[aria-pressed=true] .slash{display:none}
-#wvRoadMap .distanceBar{position:absolute;bottom:25%;left:35%;width:30%;height:4px;border-radius:8px;background:#5a412b;overflow:hidden}
+#wvRoadMap .distanceBar{position:absolute;bottom:10.5px;left:112px;width:74px;height:3px;border-radius:8px;background:#5a412b;overflow:hidden}
 #wvRoadMap .distanceBar i{display:block;height:100%;background:linear-gradient(90deg,#a77924,#ffe296);border-radius:8px}
 #wvRoadMap .badges{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:3px}
 #wvRoadMap .badges span{border-radius:24px;color:#fff1ce;font-size:clamp(11px,3.25vw,14px);padding:4px 8px;border:1px solid #ffe2a380;box-shadow:0 1px 5px #15201344}
@@ -5053,9 +5052,17 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
 #wvRoadMap .traveller span{position:absolute;top:7px;left:0;transform:translateX(-50%);white-space:nowrap;color:#352312;font-size:13px;font-weight:700;text-shadow:0 1px 2px #eef0ee;background:radial-gradient(ellipse,#e6e9e8f2 34%,#e6e9e8a0 55%,transparent 72%);padding:4px 22px}
 #pilgrim #wvRoadMap .enter{position:absolute;bottom:var(--nav);width:max-content;max-width:92%;min-width:210px;min-height:50px;padding:12px 32px;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;left:50%;transform:translateX(-50%);font:400 18px/1.1 'Wukong Wei',Georgia,serif!important;color:#fff6de!important;text-shadow:0 1px 2px #4c1109!important}
 #pilgrim #wvRoadMap .enter:disabled{opacity:.9;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff4d8!important;font-size:16px!important}
-#pilgrim #wvRoadBook{position:absolute;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));background:linear-gradient(#fff5deba,#f5e7ca 38%),url(art/menu-peaks.webp) top center/100% auto no-repeat,#f5e7ca}
-#pilgrim #wvRoadBook[hidden],#pilgrim #wvRoadBook .roadFrame[hidden]{display:none!important}
-#pilgrim #wvRoadBook>button:first-child{width:auto;padding-inline:20px;margin:0 auto 12px}
+#pilgrim{--bookTop:calc(max(var(--v2-top-pad,0px) - 8px,env(safe-area-inset-top,0px) + 10px) + 49px)}
+#pilgrim #wvRoadTabs{position:absolute;inset:0 0 auto;z-index:5;height:var(--bookTop);box-sizing:border-box;display:flex;align-items:flex-end;gap:4px;padding:0 max(10px,calc(50% - 208px));border-bottom:2px solid #6b4526;background:url(art/menu-peaks.webp) center 30%/cover no-repeat,#e9d5a6}
+#pilgrim #wvRoadTabs[hidden]{display:none!important}
+#pilgrim #wvRoadTabs>div{flex:1;min-width:0;display:flex;align-items:flex-end;gap:4px}
+#v2Journey #pilgrim #wvRoadTabs [role=tab]{position:relative;flex:1;min-width:0;width:auto;min-height:44px;height:44px;margin:0;padding:0 4px;border:1.5px solid #6b4526;border-bottom:0;border-radius:7px 9px 0 0;background:#d8bf88;box-shadow:none;color:#5f4526;font:400 18px/1 'Wukong Wei',serif!important;text-align:center!important;text-shadow:none;display:grid;place-items:center!important;place-content:center!important}
+body:has(#wvRoadTabs:not([hidden])) #wvCog{display:none!important}
+#v2Journey #pilgrim #wvRoadTabs [role=tab][aria-selected=true]{height:49px;margin-bottom:-2px;background:#f6e9c6;color:#33200f}
+#pilgrim #wvRoadTabs [role=tab] .new{top:5px}
+#pilgrim #wvRoadTabs .shut{flex:none;width:44px;height:44px;min-height:44px;margin:0 0 2px;padding:0;border:0;border-radius:0;box-shadow:none;background:url(art/menu-close.webp) center/32px no-repeat;color:transparent;font-size:0}
+#pilgrim :is(#wvRoadBook,#wvSpiritQuests,#wvRoadLore){position:absolute;inset:var(--bookTop) 0 0;z-index:4;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px max(18px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));background:#e9d5a6;color:#33200f}
+#pilgrim :is(#wvRoadBook,#wvSpiritQuests,#wvRoadLore)[hidden],#pilgrim #wvRoadBook .roadFrame[hidden]{display:none!important}
 `
   document.head.append(css)
   let route,regions,dist,endDist,dotList,shown=-1
@@ -5090,7 +5097,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       g.addColorStop(0,'rgba('+rgb+','+alpha+')');g.addColorStop(1,'rgba('+rgb+',0)')
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
     }
-    SpiritRoad.paint(c,{t,W,H,unit,at,still:!animate()})
+    SpiritRoad.paint(c,{t,W,H,unit,at,still:!animate(),tilt:document.body.dataset.motion==='off'?0:+land.style.getPropertyValue('--mx')||0})
     const step=H<455?2:1
     for(let i=0;i<dotList.length;i+=step){
       const [x,y]=dotList[i],lit=i/129<=unit
@@ -5115,7 +5122,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const hud=el('.hud')
     map.style.setProperty('--sky',Math.max(0,hud.offsetTop+hud.offsetHeight-map.clientHeight*.026)+'px')
     W=land.clientWidth;H=land.clientHeight
-    const markerX=at(unit)[0];el(".traveller span").style.marginLeft=markerX<23?Math.max(0,85-W*markerX/100)+"px":"0"
+    const markerX=at(unit)[0];el(".traveller span").style.marginLeft=markerX<23?Math.max(0,85+(W-map.clientWidth)/2-W*markerX/100)+"px":"0"
     land.style.setProperty("--figure",Math.max(34,Math.min(H*.105,58))+"px")
     const scale=Math.min(1.5,devicePixelRatio||1)
     canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);c.setTransform(scale,0,0,scale,0,0)
@@ -5141,7 +5148,9 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   pic.onload=ground;if(pic.complete)ground()
   // How far along the road a number of steps is, 0 to 1.
   const BANK=.094                                   // the last dry ground before the ferryman's water
-  function place(n){
+  const DOOR=.035                                   // where he stands with no steps yet: on the screen, not on its edge
+  const place=n=>Math.max(DOOR,placeOf(n))
+  function placeOf(n){
     if(!shown&&!bridge()&&n>=stops[0][0]){const a=regions[0].fraction;return a+(BANK-a)*Math.min(1,(n-stops[0][0])/(stops[FERRY][0]-stops[0][0]))}
     const k=regions.filter(r=>n>=r.steps).length,a=regions[k-1],b=regions[k],base=a?.fraction||0,low=a?.steps||shown*ROAD
     return b?base+(b.fraction-base)*Math.max(0,(n-low)/(b.steps-low)):1
@@ -5168,7 +5177,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     const name=next?(prevStop?.name||(shown?'Eastern Sea':'Flower Fruit Mountain')):shown?prevStop.name:'Journey West'
     el('.traveller span').textContent=name
     el('.traveller span').style.top=y>93?'-1px':'7px'
-    el('.traveller span').style.marginLeft=x<23?Math.max(0,85-land.clientWidth*x/100)+'px':'0'
+    el('.traveller span').style.marginLeft=x<23?Math.max(0,85+(land.clientWidth-map.clientWidth)/2-land.clientWidth*x/100)+'px':'0'
     el('.scroll strong').textContent=fmt(s.days[date()]||0)+' steps'
     const bar=el('.distanceBar')
     bar.firstChild.style.width=(part*100)+'%'
@@ -5187,42 +5196,38 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
     enter.disabled=!ready
     const b=beat(),mist=b?.shape&&!b.fight&&b.at>n&&b.at<=Math.min(next?.steps??Infinity,r.next)
     enter.textContent=tell?b.go:gate?lookBack?'Back to the Underworld':'Go through the gate':ready?'Enter Encounter':late?'The Ferryman rests until tomorrow':mist?fmt(b.at-n)+' steps to the shape in the mist':fmt(Math.max(0,Math.min(next?.steps??Infinity,r.next)-n))+' steps to '+(next&&next.steps<=r.next?next.name:'discovery')
+    news()
     if(live)render(clock)
   }
-  function showBook(){
-    questsSheet.hidden=true;loreModal.hidden=true;sheet.hidden=false;map.inert=true;sheet.scrollTop=0;closeMap.focus({preventScroll:true});syncMap()
+  // The book. `page` = journey, quests or lore.
+  const pages={journey:sheet,quests:questsSheet,lore:loreModal},tabOf=k=>tabs.querySelector('[data-tab='+k+']')
+  function openBook(page){
+    if(page==='lore')renderRoadLore()
+    if(page==='quests')window.__wvSyncSpiritCompanions?.()
+    for(const k in pages){pages[k].hidden=k!==page;tabOf(k).setAttribute('aria-selected',String(k===page))}
+    tabs.hidden=false;map.inert=true;pages[page].scrollTop=0;news(page)
+    tabOf(page).focus({preventScroll:true});syncMap()
   }
-  function showQuests(){
-    sheet.hidden=true;loreModal.hidden=true;questsSheet.hidden=false;map.inert=true;questsSheet.scrollTop=0
-    window.__wvSyncSpiritCompanions?.()
-    questsSheet.querySelector('#v2CloseQuestsBtn')?.focus({preventScroll:true})
-    syncMap()
+  function closeBook(){
+    for(const k in pages)pages[k].hidden=true
+    tabs.hidden=true;map.inert=false;active=0;draw();syncMap();el('.journal').focus({preventScroll:true})
   }
-  function showLore(){
-    sheet.hidden=true;questsSheet.hidden=true;renderRoadLore();loreModal.hidden=false;map.inert=true
-    const card=loreModal.querySelector('.rl-card');if(card)card.scrollTop=0
-    loreModal.querySelector('#v2CloseRoadLoreX')?.focus({preventScroll:true})
-    syncMap()
+  const showBook=()=>openBook('journey')
+  // A red dot on the book: a companion or a story page he has not looked at there. Kept on this device; what he has on the first day counts as seen.
+  const newsKey='vow.road.book'
+  function news(opened){
+    const now={quests:parseInt(document.getElementById('v2CompCount')?.textContent)||0,lore:SpiritStory.read(storyAt()).length+SpiritStory.talks(storyAt()).length}
+    let seen=null;try{seen=JSON.parse(localStorage.getItem(newsKey))}catch{}
+    const old=JSON.stringify(seen);seen=seen||{...now};if(opened in now)seen[opened]=now[opened]
+    if(JSON.stringify(seen)!==old)try{localStorage.setItem(newsKey,JSON.stringify(seen))}catch{}
+    let any=false
+    for(const k in now){const fresh=now[k]>(seen[k]||0);tabOf(k).querySelector('.new').hidden=!fresh;any=any||fresh}
+    el('.journal .new').hidden=!any
   }
-  function closeLore(){
-    loreModal.hidden=true;map.inert=false;syncMap()
-    el('.loreBtn')?.focus({preventScroll:true})
-  }
-  closeMap.onclick=()=>{
-    sheet.hidden=true;map.inert=false;active=0;draw();syncMap()
-    el('.journal').focus({preventScroll:true})
-  }
-  questsSheet.querySelector('#v2CloseQuestsBtn').onclick=()=>{
-    questsSheet.hidden=true;map.inert=false;syncMap()
-    el('.quests')?.focus({preventScroll:true})
-  }
-  loreModal.querySelector('#v2RoadLoreSwap').onclick=()=>{lookBack=!lookBack;closeLore()}
-  loreModal.querySelector('#v2CloseRoadLoreX').onclick=closeLore
-  loreModal.querySelector('#v2CloseRoadLoreBtn').onclick=closeLore
-  loreModal.onclick=e=>{if(e.target===loreModal)closeLore()}
-  el('.quests').onclick=()=>showQuests()
-  el('.loreBtn').onclick=()=>showLore()
-  el('.journal').onclick=()=>{active=0;draw();panel.querySelector('details').open=true;showBook()}
+  tabs.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>{if(b.dataset.tab==='journey'){active=0;draw();panel.querySelector('details').open=true}openBook(b.dataset.tab)}})
+  tabs.querySelector('.shut').onclick=closeBook
+  loreModal.querySelector('#v2RoadLoreSwap').onclick=()=>{lookBack=!lookBack;closeBook()}
+  el('.journal').onclick=()=>tabOf('journey').click()
   enter.onclick=()=>{
     if(storyNow()&&!(open2()&&!leg()&&beat().fight))return goStory()
     if(open2()&&!leg()){                            // the first road is done: on into the Underworld
@@ -5273,10 +5278,10 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
   }
   let firstPage=0
   function syncMap(){
-    if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;loreModal.hidden=true;map.inert=false}
+    if(book.hidden||book.dataset.page!=='trail'){sheet.hidden=true;questsSheet.hidden=true;loreModal.hidden=true;tabs.hidden=true;map.inert=false}
     const visible=!book.hidden&&book.dataset.page==='trail'&&!document.hidden&&sheet.hidden&&questsSheet.hidden&&loreModal.hidden&&!document.querySelector('dialog[open],#roadTrial')&&map.getClientRects().length>0
     if(live!==visible){
-      live=visible;clearInterval(timer)
+      live=visible;clearInterval(timer);map.toggleAttribute('data-live',live)
       if(live){if(s.road){pickRoad();visitRoad()}updateMap();layoutMap();setTimeout(layoutMap,350);timer=setInterval(updateMap,15000)}
       windState()
     }
