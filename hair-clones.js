@@ -24,7 +24,6 @@ const HairClones=(()=>{
  const seen=f=>f.hp>0&&HavocBoss.seen(f)>.5
  const minded=f=>f.boss||f.featured||f.guard||f.den||f.pupil||f.sea||f.uw||f.gv||f.hv   // bosses and everybody with a script of his own
  function inside(r,c){
-  if(r.hall)return confineDuel(c)
   const arena=getCampArena(r);if(arena)leash(c,arena,arena.r*(r.roam?.pack?.room||ARENA_CLAMP_RATIO))
  }
  function begin(r){

@@ -1,5 +1,6 @@
 // Simulated players for Map 1 fights: how often they win, how much health a fight costs, how long it lasts.
 // Needs a server (BASE_URL) and CHROME. RUNS = tries each (default 12), ONLY = part of a fight's name, HABITS = fixed number of habits,
+// NO_VOWS_TODAY=1 = nothing kept yet today (no Qi, headband at rest).
 // PLAYERS = masher,casual,good. The numbers compare one build with another; no bot plays like a person.
 const {chromium}=require('playwright')
 const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/',RUNS=+process.env.RUNS||12
@@ -19,9 +20,10 @@ const run1=async(b,job)=>{
   // Building the map takes seconds, so every try on this page shares one. Fights only use up the enemies on it.
   const build=mapBuild,kept={};window.mapBuild=(...a)=>{const k=a.join(),o=kept[k]??=(m=>({m:{...m},packs:JSON.stringify(m.nodes.map(n=>n.pack))}))(build(...a));JSON.parse(o.packs).forEach((v,i)=>o.m.nodes[i].pack=v);return {...o.m}}
   // One player: how he sees a blow coming. late/early = his timing, sees = share of blows he reacts to
+  const rest=job.rest?1:0
   const P={masher:{sees:0,heavy:.35,skills:.5,brewAt:.35},casual:{sees:.45,off:.16,heavy:.5,skills:.7,brewAt:.4},good:{sees:.88,off:.07,heavy:.9,skills:1,brewAt:.45}}[job.player]
   const setup=()=>{
-   run=null;panel.innerHTML='';db.days={};for(let i=0;i*4<n;i++)db.days[key(i)]={...day,log:[0,0,0,0,0],done:['a','b','c','d'].slice(0,n-i*4)}
+   run=null;panel.innerHTML='';db.days={};for(let i=0;i*4<n;i++)db.days[key(i+rest)]={...day,log:[0,0,0,0,0],done:['a','b','c','d'].slice(0,n-i*4)}
    db.wins=0;db.shaken=undefined;db.brewsUsed=0;db.bridges=true;db.alternateStory=null;db.habitQi=0;db.satchel=freshSave().satchel
    for(const s of H.LOADOUT_SLOTS)db.loadout={...db.loadout,[s]:4}
    const w=kind==='camp'?[0,3,5,7][arg]:typeof arg==='number'&&arg<5||kind==='pupil'?arg:2,ids=[...Array(kind==='pupil'||w>=4?20:13).keys()].map(i=>100+i).concat(30,45,50,51,40,41)
@@ -38,7 +40,7 @@ const run1=async(b,job)=>{
    if(kind==='robbers'){const f=roamFoes(2,24);f.forEach(e=>Object.assign(e,{unit:'Raider',kindOf:'Raider',tough:1,faceAngle:0}));pack(f,spot)}
    if(kind==='peach'){const c=r.land.wild.peachValley.byId[arg];r.px=c.x;r.py=c.y+80;PeachValley.startCampBattle(r,c)}
    if(kind==='gorge'){const o=BambooGorge.sites?.find(s=>s.i===arg)||r.land.wild.gorge?.sites?.find(s=>s.i===arg);r.px=o.x;r.py=o.y+60;BambooGorge.fight(r,o)}
-   if(kind==='lion'){r.hall={note:'',until:0};r.x=300;r.y=230;r.travel={};wakeLion(r)}
+   if(kind==='lion'){r.wave=3;r.hall={auto:false};r.travel={};wakeLion(r)}
    if(kind==='quest'){const o=goal(r);r.px=o.x;r.py=o.y+90;engage(r,o,false)}
    if(kind==='pupil'){r.px=r.x=PupilRing.x-70;r.py=r.y=PupilRing.y+30;const f=PupilFight.foe(PupilRing.x+52,PupilRing.y-8);engageRoam(r,{topPupil:true,name:'Top pupil',foes:[f],arenaX:PupilRing.x,arenaY:PupilRing.y,arenaR:278,wide:false});f.hits=PupilFight.HITS;const least=Math.ceil(stats.atk*r.power*strikePower()*PupilFight.HITS);f.hp=f.max=Math.max(least,Math.min(f.max,least*1.6))}
   }
@@ -97,7 +99,7 @@ const run1=async(b,job)=>{
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME})
  const list=FIGHTS.filter(f=>!process.env.ONLY||process.env.ONLY.split(',').some(o=>f[0].includes(o))),players=(process.env.PLAYERS||'masher,casual,good').split(',')
- const jobs=list.flatMap(fight=>players.map(player=>({fight,player,runs:RUNS,habits:process.env.HABITS?+process.env.HABITS:undefined}))),out=[]
+ const jobs=list.flatMap(fight=>players.map(player=>({fight,player,runs:RUNS,rest:!!process.env.NO_VOWS_TODAY,habits:process.env.HABITS?+process.env.HABITS:undefined}))),out=[]
  await Promise.all([0,1,2,3].map(async()=>{while(jobs.length){const j=jobs.shift();out.push(await run1(b,j))}}))
  for(const f of list)for(const p of players){const o=out.find(o=>o.name===f[0]&&o.player===p);if(o.error){console.log(f[0],p,'ERROR',o.error);continue}
   if(p===players[0])console.log('\n'+f[0].toUpperCase()+' · '+o.n+' habits · '+o.max+' HP · blow '+Math.round(o.blow*100)+'% · hits to beat: '+o.foes.map(x=>x.join(' ')).join(', '))

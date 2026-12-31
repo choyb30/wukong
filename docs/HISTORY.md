@@ -1422,6 +1422,11 @@ Home with small Wukong balancing on posts above the clouds, only with ?training 
 ## v213: My gym takes an address
 Hayden typed an address while home was still saved as the gym: the box refused it and the training grounds stayed. The box now looks an address up, and every refusal says that the old gym is still saved.
 
+## v214: a new cave and a new Jade Lion (2026-12-31)
+- Hayden: the Jade Lion's room "is still old and is using a very old build". The old 768 x 512 picture, its own small bars, its red box and the box he fought in are gone, with art/stone-hall.webp and art/jade-lion.webp. The room is now lion-hall.js: a painted cave with stove, stream, bridge, throne and daylight behind the falls, the normal walking, camera, HUD, boss bar, dodge flash and quest card.
+- The lion sits as a statue until the hearth is inspected. New painted sheet with a walk, one row for each attack, hurt, stunned and bow.
+- The fight area is an oval (`HALL_ARENA`, `flat` in `leash`) instead of a box of 334 x 166, so he has more room to dodge. Attack numbers were not touched here.
+
 ## Harder fights after Red Ridge (2026-12-31)
 Hayden: "in between the fights have been way tooo easy" (12 to 17 habits, T3 armour, at Lingtai). Measured with tools/fight-bots.js: a player who only mashes beat every fight there in 2 to 8 seconds, because one Heavy plus one Qi attack hits the whole group for a mob's full health before its first swing.
 Now (THE ROUGH ROAD at the top of app.js, `rough(r)` = where it counts): mobs hit back after three blows in a row (`pressed`), strike sooner, rest less, take about twice the blows; a mob that has just missed takes 1.6x. Jade Lion 42 hits and a chained second half; the top pupil sweeps when mashed (PARRY). Unchanged: the four foothill camps with Red Ridge, the last peach camp, the Pine Warden, quest 10.
