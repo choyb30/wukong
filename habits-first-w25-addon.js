@@ -133,13 +133,20 @@ const WukongHabitsFirstW25 = (() => {
       syncDay();
       save();
     }
+    // Its old name stays with the vow, so its days (peach tree, pillar) come along.
+    function oldNames(r) {
+      if (typeof vowKeptOn !== 'function' || !Object.keys(db.days).some(k=>k<key()&&vowKeptOn(r,k))) return r.was;
+      const was = Array.isArray(r.was) ? r.was : [];
+      return was.at(-1)?.to===key(1) ? was : was.concat({name:r.title,to:key(1)});
+    }
     function editTasks(tasks) {
       const exact = new Set(tasks);
       const old = active(records);
       const list = tasks.map((title,i)=>{
         const prior = records.find(r=>r.title===title) || (!exact.has(old[i]?.title) && old[i]);
         if (prior && prior.title!==title) delete day().habitProgress[prior.id];
-        return {...prior,title,archived:false};
+        const was = prior && prior.title!==title ? oldNames(prior) : prior?.was;
+        return {...prior,title,archived:false,...(was?{was}:{})};
       });
       const used = new Set(list.map(r=>r.id));
       for (const r of records) if (!used.has(r.id)) {
@@ -225,6 +232,7 @@ const WukongHabitsFirstW25 = (() => {
           const sched=mode==='week'?{type:'week',times}:days.length===7?{type:'daily'}:{type:'days',days:days.slice()};
           const next={...current,title,type,target:goal,pillar:pillar||undefined,sched};
           if(!next.pillar)delete next.pillar;
+          if(r&&r.title!==title){const was=oldNames(r);if(was)next.was=was}
           if(r){
             const changed=r.type!==next.type||r.target!==goal;
             if(changed)delete day().habitProgress[r.id];
@@ -270,6 +278,7 @@ const WukongHabitsFirstW25 = (() => {
       const meta=(r,extra='')=>{const on=due(r)||r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0;
         const text=[schedText(r)==='Daily'?'':schedText(r),on||d.done.includes(r.title)?'':'rest day'].filter(Boolean).join(' · ');
         return extra+(text?'<small>'+text+'</small>':'')};
+      const tree=r=>globalThis.VowTrees?VowTrees.mark(r):'';
       const counted=live.filter(r=>due(r)||d.done.includes(r.title)||(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0));
       const G=typeof db!=='undefined'?db.grace:null, scrolls=G?.scrolls??0, rested=!!d.grace;
       box.innerHTML='<div class=vowTop><h3>'+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</h3><b>'+counted.filter(r=>d.done.includes(r.title)).length+' of '+counted.length+' vows</b>'+(G?'<button type="button" data-hf="grace" class="graceChip'+(rested?' rested':'')+'" aria-label="Grace Scrolls: '+scrolls+'">'+vowIcon('scroll')+' '+(rested?'Rested':scrolls)+'</button>':'')+'</div><div class=vowMat>'+
@@ -277,9 +286,9 @@ const WukongHabitsFirstW25 = (() => {
           const p=progress(r),done=d.done.includes(r.title);
           const name=safe(r.title), off=!due(r)&&!done&&!(r.sched?.type==='week'&&typeof weekLeft==='function'&&weekLeft(r)>0);
           const label='<span class=vowName>'+name;
-          const control=r.type==='check'?'<label'+(done?' class=kept':'')+'><input type="checkbox" '+(done?'checked':'')+'>'+pic(r)+label+meta(r)+'</span><span class=vowXP>10 XP</span></label>':
+          const control=r.type==='check'?'<label'+(done?' class=kept':'')+'><input type="checkbox" '+(done?'checked':'')+'>'+pic(r)+label+meta(r)+'</span>'+tree(r)+'<span class=vowXP>10 XP</span></label>':
             '<div class="vowSet'+(done?' kept':'')+'">'+pic(r)+label+meta(r,'<small data-time>'+(r.type==='timer'?clock(p.value)+' / '+clock(r.target):p.value+' / '+r.target)+'</small>')+'<span class=vowTools>'+
-            (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+'</span></span><span class=vowXP>10 XP</span></div>';
+            (r.type==='timer'?btn('timer',done?'Reset':running(p)?'Pause':'Start')+(!done?btn('reset','Reset'):''):btn('minus','−')+btn('plus','+'))+'</span></span>'+tree(r)+'<span class=vowXP>10 XP</span></div>';
           return '<div class="row'+(off?' vowOff':'')+'" data-record="'+safe(r.id)+'">'+control+'<button type="button" class=vowEdit data-hf="edit" aria-label="Edit '+name+'">Edit</button><button type="button" class=vowEdit data-hf="drop" aria-label="Remove '+name+'">Remove</button></div>';
         }).join('')+'</div><div class=vowLinks>'+btn('new','New vow')+btn('editing',editing?'Done':'Edit')+(typeof pillarHelp==='function'?btn('pillars','Pillars'):'')+(archived.length?btn('list','Removed · '+archived.length):'')+'</div>'+
         (expanded?archived.map(r=>'<div class=track data-record="'+safe(r.id)+'">'+safe(r.title)+btn('restore','Bring back')+'</div>').join(''):'');
@@ -292,6 +301,7 @@ const WukongHabitsFirstW25 = (() => {
         if(!ctx.current())return ctx.draw();
         const r=record(e.target);
         if(action==='edit'){editing=false;renderInto(box);return editor(r)}   // back to ticking once a vow is picked
+        if(action==='tree'){e.preventDefault();return VowTrees.open(r)}
         if(action==='drop')return askRemove(r);
         if(action==='new')return editor(r);
         if(action==='editing'){editing=!editing;return renderInto(box)}
@@ -318,7 +328,7 @@ const WukongHabitsFirstW25 = (() => {
     }
     ctx.setTasks(titles(records));
     save();
-    return {build:BUILD_TARGET,getRecords:()=>records,setRecords,editTasks,syncDay,renderInto,
+    return {build:BUILD_TARGET,getRecords:()=>records,setRecords,editor,editTasks,syncDay,renderInto,
       attachToBackup:b=>attachToBackup(b,records),
       restoreFromBackup:b=>{
         const data=Array.isArray(b.habitsFirst?.records)?b:{habitsFirst:{records:[]}};

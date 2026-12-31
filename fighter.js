@@ -260,7 +260,7 @@ const Fighter=(()=>{
  }
  // Nutrition, sleep and earlier region rewards do not count as completed habits.
  function habitXP(){
-  return Object.values(db.days).reduce((sum,d)=>sum+rewards(d)[0]+(fullDay(d)?d.bonus+(d.focusBonus||0):0),0)
+  return Object.values(db.days).reduce((sum,d)=>sum+rewards(d)[0]+comebackXP(d)+(fullDay(d)?d.bonus+(d.focusBonus||0):0),0)
  }
  function rank(){
   const king=habitXP()>=100,n=habitsDone()
