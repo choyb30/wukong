@@ -114,11 +114,11 @@ window.VowTrees=(()=>{
 #today #habits .vowMat .vowTree::before{content:"";position:absolute;inset:-6px -5px;width:auto;height:auto;background:none}
 #today #habits.editing .vowTree{display:none}
 #today #habits .vowMat .kept .vowTree{opacity:1}
-.vtArt{position:relative;width:176px;height:176px;margin:10px auto 12px;padding:10px;box-sizing:border-box;background:#f3e6c8;border-radius:16px}
-.vtArt .vtPic{position:absolute;inset:10px;width:auto;height:auto}
+.vtArt{position:relative;width:176px;height:176px;margin:6px auto 10px}
+.vtArt .vtPic{position:absolute;inset:0;width:auto;height:auto}
 .vtGrow .vtNow{transform-origin:50% 100%;animation:vtUp 1s .35s cubic-bezier(.3,1.4,.5,1) both}.vtGrow .vtOld{animation:vtGone .5s .35s both}
 @keyframes vtUp{from{transform:scale(.35);opacity:0}40%{opacity:1}}@keyframes vtGone{to{opacity:0}}
-.vtRow{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}.vtRow span{width:44px;padding:3px;border-radius:9px;background:#f3e6c8;text-align:center}
+.vtRow{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}.vtRow span{width:44px;padding:3px;text-align:center}
 .vtRow .vtPic{height:38px}.vtRow small{display:block;font:600 12px/1.3 'Loadout Sans',system-ui,sans-serif;color:#2b1d14}.vtRow .vtLater .vtPic{opacity:.25}
 #vowSheet .vtSecond{display:block;width:100%;min-height:46px;margin-top:8px;font-size:16px}
 #vtCard{position:fixed;z-index:1500;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);padding:11px 16px;text-align:center;background:#f3e6c8;color:#2b1d14;border:1.5px solid #8a6a3c;border-radius:14px;box-shadow:0 4px 14px #0005;animation:vtCard .25s both}
