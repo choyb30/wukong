@@ -497,90 +497,7 @@ body[data-wet] #v2Hero:before{display:none}
 #v2DragonCompanion.fallback #v2DragonCanvas{display:none}
 #v2DragonCompanion.fallback #v2DragonImg{display:block}
 
-/* Spirit Road → Top Carved Bamboo Tags (Spirit Quests + Road Lore) & Companion Scroll */
-#pilgrim #wvRoadMap .hudPills{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  margin:4px auto 2px;
-  max-width:100%;
-}
-#pilgrim #wvRoadMap .quests,
-#pilgrim #wvRoadMap .loreBtn{
-  box-sizing:border-box;
-  display:inline-flex!important;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  width:auto!important;
-  min-height:36px!important;
-  height:36px!important;
-  margin:0!important;
-  padding:0 6px 0 8px!important;
-  border:solid transparent!important;
-  border-width:10px 13px 10px 15px!important;
-  border-image:var(--bamboo) 36 42 36 48 fill/10px 13px 10px 15px!important;
-  border-radius:0!important;
-  background:none!important;
-  color:#33200f!important;
-  font:400 15px/1 'Wukong Wei',Georgia,serif!important;
-  letter-spacing:.01em;
-  text-shadow:0 1px 0 #fbe8b8!important;
-  box-shadow:none!important;
-  filter:drop-shadow(0 3px 5px rgba(10,18,12,.42));
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  white-space:nowrap;
-}
-#pilgrim #wvRoadMap .loreBtn{
-  --bamboo:url(art/btn-bamboo1.webp);
-}
-#pilgrim #wvRoadMap .quests svg,
-#pilgrim #wvRoadMap .loreBtn svg{
-  width:13px;height:13px;flex:none;
-  stroke:#5c3419;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
-}
-#pilgrim #wvRoadMap .quests em{
-  font-style:normal;
-  padding:0 0 0 2px;
-  border-radius:0;
-  background:none;
-  color:#8f2b1e;
-  font:700 12px/1 'Loadout Sans',system-ui,sans-serif;
-}
-
-/* Spirit Road Floating Silk-Framed Lore Scroll (matches menus.css) */
-#pilgrim #wvRoadLore{
-  position:absolute;
-  inset:0;
-  z-index:4;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(88px + env(safe-area-inset-bottom,0px));
-  background:rgba(16,28,18,.72);
-  box-sizing:border-box;
-}
-#pilgrim #wvRoadLore[hidden]{display:none!important}
-#pilgrim #wvRoadLore .rl-card{
-  position:relative;
-  width:min(100%,380px);
-  max-height:100%;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  box-sizing:border-box;
-  border:solid transparent;
-  border-width:21px 20px;
-  border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;
-  border-radius:0;
-  padding:14px 12px 14px;
-  background:url(art/menu-peaks.webp) 0 0/100% auto no-repeat local,url(art/menu-hills.webp) 0 100%/100% auto no-repeat local,#e9d5a6;
-  background-clip:padding-box;
-  filter:drop-shadow(0 10px 18px rgba(8,16,8,.6));
-  color:#33200f;
-  text-align:left;
-}
+/* Spirit Road: the pages Lore and Quests of the book (its tabs and frame are in home-ui-v2.js) */
 #pilgrim #wvRoadLore .rl-head{
   display:flex;
   align-items:center;
@@ -594,22 +511,6 @@ body[data-wet] #v2Hero:before{display:none}
   font-size:26px!important;
   line-height:1.06!important;
   color:#33200f;
-}
-#pilgrim #wvRoadLore .rl-x{
-  flex:none;
-  width:38px!important;
-  height:38px!important;
-  min-height:38px!important;
-  padding:0!important;
-  margin:-4px -6px 0 0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:url(art/menu-close.webp) center/30px no-repeat!important;
-  color:transparent!important;
-  font-size:0!important;
-  text-shadow:none!important;
-  box-shadow:none!important;
-  filter:drop-shadow(0 1px 2px #0006);
 }
 #pilgrim #wvRoadLore .rl-intro{
   margin:8px 0 10px;
@@ -725,15 +626,6 @@ body[data-wet] #v2Hero:before{display:none}
   margin:2px 0 0!important;
 }
 
-#pilgrim #wvSpiritQuests{
-  position:absolute;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;
-  padding:calc(12px + env(safe-area-inset-top,0px)) max(18px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));
-  background:url(art/menu-peaks.webp) top center/100% auto no-repeat,url(art/menu-hills.webp) bottom center/100% auto no-repeat,#e9d5a6;
-}
-#pilgrim #wvSpiritQuests[hidden]{display:none!important}
-#pilgrim #wvSpiritQuests>button.sq-close{
-  width:auto;padding-inline:22px;margin:0 auto 14px;
-}
 #pilgrim #wvSpiritQuests .sq-head{
   margin-bottom:12px;
   padding-bottom:10px;

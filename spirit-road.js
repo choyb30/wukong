@@ -12,6 +12,7 @@ window.SpiritRoad=(()=>{
   {y:57,w:110,h:9,cross:95,loud:.38,breath:27},
   {y:71,w:120,h:9,cross:-125,loud:.42,breath:35},
   {y:88,w:130,h:11,cross:105,loud:.40,breath:24}]
+ const MIST_TILT=[3,5,8,11,14]                      // points each bank drifts on top of the road when the phone is tilted, far to near
  const LIGHT={from:.8,walk:4,fade:.9,glow:.62,flicker:.05}      // lanterns: wait after opening, time for all new ones, one lighting up, glow
  const ECHO={most:5,apart:.055,behind:.05,strength:.62}         // beaten spirits: how many, how far apart on the road, how far behind him
  const SOUL={first:[5,9],rest:[28,55],lasts:9,strength:.9,pilgrim:.4,pilgrimFirst:true}   // pilgrim: how often it is the hooded pilgrim
@@ -89,7 +90,7 @@ window.SpiritRoad=(()=>{
  }
  // He walked on while the road was open.
  function walked(unit){if(unit>to){from=front;to=unit;if(start!==null)start=last-LIGHT.from;kept=false}}
- function paint(c,{t,W,H,unit,at,still}){
+ function paint(c,{t,W,H,unit,at,still,tilt=0}){
   const X=x=>x*W/100,Y=y=>y*H/100
   if(start===null){start=last=t;soulAt=t+between(R.soul.first);ringAt=t+between(LAKE.drops);birdsAt=t+between(RAVENS.first);seen=0}
   const art=figures(),gone=t-last;last=t
@@ -132,7 +133,7 @@ window.SpiritRoad=(()=>{
    for(const shift of [0,.5]){                       // two banks follow each other, so there is always one
     const u=(run+shift)%1,x=(m.cross>0?u:1-u)*(100+m.w)-m.w
     c.globalAlpha=(i<2?calm:1)*m.loud*(.25+.75*breath)*Math.min(1,Math.sin(Math.PI*u)*2.2)
-    c.drawImage(mist,X(x),Y(m.y-m.h/2),X(m.w),Y(m.h))
+    c.drawImage(mist,X(x)+tilt*(MIST_TILT[i]||0),Y(m.y-m.h/2),X(m.w),Y(m.h))
    }
   })
   c.globalAlpha=1
@@ -173,7 +174,7 @@ window.SpiritRoad=(()=>{
   const mist=bank();c.globalAlpha=.8*breath;c.drawImage(mist,x-34*s,y-5*s+(boat?4*s:0),68*s,15*s);c.globalAlpha=1
   if(tale.x>0||tale.rest){                           // the steps left, or he is asleep
    const text=tale.rest?'Tomorrow':tale.x.toLocaleString('en-AU')+(tale.x===1?' step away':' steps away');c.save();c.font="400 "+15*s+"px 'Wukong Wei',serif";c.textAlign='center';c.textBaseline='middle'
-   const tw=c.measureText(text).width+18*s,ty=y-(TALL*SHAPE.tall*near(py))-16*s,tx=Math.max(tw/2+6,Math.min(X(100)-tw/2-6,x+8*s))
+   const tw=c.measureText(text).width+18*s,ty=y-(TALL*SHAPE.tall*near(py))-16*s,tx=Math.max(tw/2+22,Math.min(X(100)-tw/2-22,x+8*s))
    c.fillStyle='#dfe0dbe6';c.beginPath();c.moveTo(tx-tw/2+11*s,ty-11*s);c.arcTo(tx+tw/2,ty-11*s,tx+tw/2,ty+11*s,11*s);c.arcTo(tx+tw/2,ty+11*s,tx-tw/2,ty+11*s,11*s);c.arcTo(tx-tw/2,ty+11*s,tx-tw/2,ty-11*s,11*s);c.arcTo(tx-tw/2,ty-11*s,tx+tw/2,ty-11*s,11*s);c.fill()
    c.fillStyle='#1c232c';c.fillText(text,tx,ty+.5*s);c.restore()
   }
