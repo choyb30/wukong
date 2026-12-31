@@ -1,10 +1,11 @@
 // The training grounds: small Wukong balancing on posts above the clouds, with staff moves, in place of the Home picture.
-// A TEST ONLY (Hayden, 2026-12-31): it shows only when the address has ?training, saves nothing and knows nothing about real places.
+// A TEST ONLY (Hayden, 2026-12-31): it shows when the address has ?training, or when my-gym.js calls `show` because he is at his gym.
+// Nothing is built or loaded before that.
 // The film holds his colours in the upper half and his outline (white = there) in the lower half, because iPhones can't play see-through films.
 // It is one take, forward and then back, so it has no cut. Made by tools/training-grounds (read its README).
 window.TrainingGrounds=(()=>{
- const on=/[?&]training\b/.test(location.search)
- if(!on)return {on}
+ const TEST=/[?&]training\b/.test(location.search)
+ let on=TEST,built=null,asking=0
  // TRAINING GROUNDS TUNING
  const ART='art/training/',PICTURE=[1180,3258]      // size of the painting
  const UP=76                                        // how far the painting starts above the title, in screen points
@@ -27,8 +28,11 @@ window.TrainingGrounds=(()=>{
  // A thunderstorm has its own painted sky (Google Flow, tools/training-grounds/storm.py), and its lightning strikes on the clock of the thunder in home-weather.js.
  const STORM=['posts-far-storm','#909391','#4b5863','#c6ced6'] // picture, the tone it ends in below, above it, how much darker than painted
  const BOLTS=[440,540],STRIKE=11,SECOND=5.5,BRIGHT=.3 // where the bolts lie on the painting: top, height; seconds between strikes; when the small one on the left follows; how much the clouds light up
+ const VEIL=550                                      // milliseconds the mist takes to close, and again to open, when the scene changes
  const pc=(a,b)=>(a/b*100).toFixed(3)+'%'
- const body=document.body,today=document.getElementById('today'),css=document.createElement('style')
+ const body=document.body,today=document.getElementById('today')
+ function build(){
+ const css=document.createElement('style')
  css.textContent=`
 body.training[data-v2-area]{--v2-area-ground:${GROUND};--v2-area-deep:${DEEP};--v2-edge:${GROUND}}
 #tgScene{--mx:inherit;--my:inherit;position:absolute;inset:-24px;z-index:-2;isolation:isolate;overflow:hidden;pointer-events:none;background:linear-gradient(var(--tg-sky,${SKY}),var(--tg-sky,${SKY})) top/100% 200px no-repeat,var(--tg-ground,${GROUND})}
@@ -61,9 +65,9 @@ body.training[data-weather=Thunderstorm] #wvCog{color:#fff4d5!important}
 #tgStorm>i{position:absolute;top:${pc(BOLTS[0],PICTURE[1])};height:${pc(BOLTS[1],PICTURE[1])};width:50%;background:0 0/200% 100% no-repeat}
 #tgStorm>i+i{left:50%;background-position:100% 0}
 #tgStorm>b{position:absolute;left:0;right:0;top:0;height:${pc(1300,PICTURE[1])};background:radial-gradient(60% 45% at 82% 40%,rgba(240,244,248,${BRIGHT}),rgba(240,244,248,0))}
-body.training.playing #tgScene{display:none}
+body.training.playing #tgScene,body:not(.training) #tgScene{display:none}
 body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=Thunderstorm]) #today :is(#habits .vowLinks button,#habits .vowLinks button *,.v2-focus-note,#mountainFocus~*){color:${INK}!important;text-shadow:0 1px 3px ${GLOW}!important}`
- document.head.append(css);body.classList.add('training')
+ document.head.append(css)
  const scene=document.createElement('div');scene.id='tgScene';scene.setAttribute('aria-hidden','true')
  scene.innerHTML=`<div id="tgPicture"><div class="${FAR[0]}"><div id="tgStorm"><b></b><i></i><i></i></div></div><div class="${PAVILION[0]}"></div><div id="tgDragon"></div><div id="tgNear"><div class="${POSTS[0]}"></div><img src="${ART}posts-small-still.webp" alt=""><canvas width="760" height="656" hidden></canvas></div><div class="${ROCKS[0]}"></div></div>`
  today.append(scene)
@@ -87,15 +91,16 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
  // The companions of the normal Home move in. They lie under the page there, so taps on them are passed on.
  const pets=[]
  function join(){
-  for(const [id,put] of [['v2Companion',e=>still.before(e)],['v2DragonCompanion',e=>scene.querySelector('#tgDragon').append(e)]]){const e=document.getElementById(id);if(e&&!pets.includes(e)){put(e);pets.push(e)}}
+  for(const [id,put] of [['v2Companion',e=>still.before(e)],['v2DragonCompanion',e=>scene.querySelector('#tgDragon').append(e)]]){const e=document.getElementById(id);if(e&&!pets.includes(e)){homes.set(e,[e.parentNode,e.nextSibling]);put(e);pets.push(e)}}
  }
- addEventListener('DOMContentLoaded',join);addEventListener('load',join)
+ const homes=new Map()
+ function part(){for(const e of pets.splice(0).reverse()){const [home,next]=homes.get(e);home.insertBefore(e,next?.parentNode===home?next:null)}}
  // Phones hand a tap beside a button to that button, so the place counts, not only what was hit. On Wukong himself it is always his profile.
  const inside=(el,e)=>{const r=el.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom}
  let finger=null;today.addEventListener('pointerdown',e=>{finger=e},true)
  today.addEventListener('click',c=>{
   const e={target:c.target,clientX:(finger||c).clientX,clientY:(finger||c).clientY}
-  if(!c.isTrusted||pets.some(p=>p.contains(e.target)))return
+  if(!on||!c.isTrusted||pets.some(p=>p.contains(e.target)))return
   const hit=e.target.closest('button,a,input,select,textarea,.wvBubble')
   if(hit&&(hit.id!=='wvPortrait'||inside(hit,e)))return
   const pet=pets.find(p=>!p.hidden&&inside(p,e))
@@ -131,7 +136,7 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
   if(ready){gl.uniform3fv(tone,light);draw()}
  }
  let tone
- function build(){
+ function painter(){
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s},p=gl.createProgram()
   gl.attachShader(p,shader(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'))
   // .499 and .501: the two halves must not run into each other at the seam
@@ -151,7 +156,7 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
  }
  // One picture per frame of the film, never more.
  const next=v.requestVideoFrameCallback?f=>v.requestVideoFrameCallback(f):f=>requestAnimationFrame(f)
- const wanted=()=>!document.hidden&&!today.hidden&&!body.classList.contains('playing')&&body.dataset.anim!=='off'&&!document.querySelector('.v2-book:not([hidden]),dialog[open]')
+ const wanted=()=>on&&!document.hidden&&!today.hidden&&!body.classList.contains('playing')&&body.dataset.anim!=='off'&&!document.querySelector('.v2-book:not([hidden]),dialog[open]')
  function loop(id){if(id!==asked||v.paused)return;draw();next(()=>loop(id))}
  function check(){
   scene.querySelector('#tgDragon').classList.toggle('wait',!wanted())
@@ -162,8 +167,31 @@ body.training:not([data-light=night]):not([data-light=dusk]):not([data-weather=T
  }
  // If the phone takes the graphics away the still picture comes back.
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;v.pause();canvas.hidden=true;still.hidden=false})
- canvas.addEventListener('webglcontextrestored',()=>{build();check()})
- if(gl&&build()){v.src=ART+'posts-small.mp4';setInterval(check,600);document.addEventListener('visibilitychange',check);addEventListener('pointerup',check);check()}
- tint();new MutationObserver(tint).observe(body,{attributes:true});addEventListener('resize',tint);setInterval(tint,2000)
- return {on,film:v,check}
+ canvas.addEventListener('webglcontextrestored',()=>{painter();check()})
+ if(gl&&painter()){v.src=ART+'posts-small.mp4';setInterval(check,600);document.addEventListener('visibilitychange',check);addEventListener('pointerup',check);check()}
+ new MutationObserver(tint).observe(body,{attributes:true});addEventListener('resize',tint);setInterval(tint,2000)
+ return {film:v,join,part,tint,check,rest(){lightning(false);farAway.classList.remove('storm');last=''}}
+ }
+ function change(want){
+  on=want
+  if(on){built=built||build();built.join()}
+  body.classList.toggle('training',on)
+  if(on)built.tint();else{built.rest();built.part()}
+  built.check()
+ }
+ // Ask for the scene or the normal Home. Its pictures are loaded first, so a bad connection never leaves an empty page.
+ async function show(want){
+  want=TEST||!!want
+  const n=++asking;if(want===on)return true
+  if(want&&!built)try{await Promise.all([FAR,PAVILION,POSTS,ROCKS].map(l=>l[0]).concat('posts-small-still').map(name=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=ART+name+'.webp'})))}catch{return false}
+  if(n!==asking)return false
+  if(document.hidden||today.hidden||body.classList.contains('playing')||body.dataset.anim==='off'){change(want);return true}
+  const veil=document.createElement('div');veil.style.cssText=`position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:${SKY};opacity:0`
+  document.body.append(veil)
+  const fade=(a,b)=>Promise.race([veil.animate({opacity:[a,b]},{duration:VEIL,fill:'forwards',easing:'ease-in-out'}).finished,new Promise(r=>setTimeout(r,VEIL+300))])
+  await fade(0,1);if(n===asking)change(want);await new Promise(r=>setTimeout(r,120));await fade(1,0);veil.remove()
+  return n===asking
+ }
+ if(TEST){change(true);addEventListener('DOMContentLoaded',()=>built.join());addEventListener('load',()=>built.join())}
+ return {get on(){return on},get film(){return built?.film},show}
 })()
