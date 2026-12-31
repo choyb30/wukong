@@ -32,42 +32,42 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 |---|---|---|
 | 5–131 | Rewards from outside the game: Spirit Road XP and Qi, workout and sleep bonus, Focus sessions (+15% after 25 minutes, -20% when broken; saved in `vow.focus.v1`) | `wvRoadReward`, `WVHealthPower`, `VowFocus` |
 | 132–290 | Tuning numbers: vows, looks, attacks, dodge, arena, brew | `$`, `SAVE_VERSION`, `PILLAR_STEP`, `HEAVY_POWER`, `DODGE_DISTANCE`, `FOCUS_MAX`, `BREW_COOLDOWN` |
-| 291–383 | Saves | `freshSave`, `migrate`, `persist` |
-| 384–471 | Today page, daily streaks | `key`, `rewards`, `score`, `cultivationView`, `draw`, `migrateSatchel`, `fullStreak` |
-| 472–771 | Custom vows, Grace Scrolls, pillars | `PILLARS`, `vowDue`, `vowExcused`, `activeStreak`, `earnGrace`, `graceSheet`, `pillarBonus`, `brewLimit`, `mindStrike`, `vowSheet` |
-| 772–862 | Checking a habit, copper, history, settings, backup | `copperRate`, `toggle`, `checkHabit`, `walletView`, `evolution`, `historyView`, `settings`, `showNotice`, `restore` |
-| 863–1025 | Practice, replay, story offers, gifts | `canvas`, `freeMode`, `startMountainReplay`, `storyOffers`, `offerStory`, `acceptStory`, `gift`, `bossGift`, `setFree` |
-| 1026–1247 | Start screen, stats, links, start a fight | `adventure`, `refreshStats`, `route`, `pauseFight`, `menu`, `startFight`, `makePack` |
-| 1248–1772 | Enemy drawing: shape bodies, then painted bodies | `enemyRig`, `patrol`, `beastBody`, `paintedRigs`, `paintedPlans`, `rigPose`, `mountainPose`, `paintedBody` |
-| 1773–1971 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
-| 1972–2034 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
-| 2035–2114 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
-| 2115–2243 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
-| 2244–2420 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
-| 2421–2627 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
-| 2628–2939 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
-| 2940–3216 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
-| 3217–3836 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
-| 3837–4735 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
-| 4736–5115 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
-| 5116–5315 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
-| 5316–5643 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
-| 5644–5918 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
-| 5919–6283 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
-| 6284–6725 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
-| 6726–7018 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
-| 7019–7105 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
-| 7106–7187 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
-| 7188–7501 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
-| 7502–7617 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
-| 7618–7978 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
-| 7979–8327 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
-| 8328–8391 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
-| 8392–8759 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
-| 8760–9508 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
-| 9509–9812 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
-| 9813–10288 | Southern Foothills camp and quests | `southCamp` |
-| 10289–10518 | Satchel, then service worker start-up | `satchel` |
+| 291–385 | Saves | `freshSave`, `migrate`, `persist` |
+| 386–473 | Today page, daily streaks | `key`, `rewards`, `score`, `cultivationView`, `draw`, `migrateSatchel`, `fullStreak` |
+| 474–773 | Custom vows, Grace Scrolls, pillars | `PILLARS`, `vowDue`, `vowExcused`, `activeStreak`, `earnGrace`, `graceSheet`, `pillarBonus`, `brewLimit`, `mindStrike`, `vowSheet` |
+| 774–864 | Checking a habit, copper, history, settings, backup | `copperRate`, `toggle`, `checkHabit`, `walletView`, `evolution`, `historyView`, `settings`, `showNotice`, `restore` |
+| 865–1027 | Practice, replay, story offers, gifts | `canvas`, `freeMode`, `startMountainReplay`, `storyOffers`, `offerStory`, `acceptStory`, `gift`, `bossGift`, `setFree` |
+| 1028–1249 | Start screen, stats, links, start a fight | `adventure`, `refreshStats`, `route`, `pauseFight`, `menu`, `startFight`, `makePack` |
+| 1250–1774 | Enemy drawing: shape bodies, then painted bodies | `enemyRig`, `patrol`, `beastBody`, `paintedRigs`, `paintedPlans`, `rigPose`, `mountainPose`, `paintedBody` |
+| 1775–1973 | Roaming packs, enemy scaling | `roamSegments`, `roamPack`, `openingPacks`, `roamTick`, `combatModifiers`, `scaleFoe`, `engageRoam`, `roamDone` |
+| 1974–2036 | Enter and leave fights, waves, blessings | `engage`, `leash`, `withdraw`, `waveDone`, `blessings` |
+| 2037–2116 | Story text, gear, checkpoint | `books`, `quest`, `gear`, `equipped`, `armory`, `saveQuest`, `toggleMap` |
+| 2117–2245 | Regions, image loading | `grove`, `regions`, `atlas`, `tactics`, `themes`, `asset`, `castPortrait` |
+| 2246–2422 | NPC talks, side quests, atlas page | `people`, `deeds`, `talk`, `talkPick`, `folkView`, `drawAtlas` |
+| 2423–2629 | Sprites and ground tiles (speed fix lives here) | `props2`, `envArt`, `tex`, `spriteCut`, `cutImage`, `sprite`, `terrain` |
+| 2630–2941 | Map 1 layout and foothills ground | `firstMap`, `foothills` |
+| 2942–3218 | Map 1 river, village, secrets, sites | `firstMapFeatures`, `drawAnimalTracks` |
+| 3219–3838 | Ground, trails, banks | `paintGround`, `trailStyle`, `paintCarvedBanks`, `paintTrail`, `propSolid` |
+| 3839–4737 | World build, scenery placing, collision, tile drawing | `mapBuild`, `scatter`, `layoutTile`, `tall`, `solids`, `solid`, `splatTex`, `render` |
+| 4738–5117 | Trail wildlife, optional stops, jade chests | `waysideStories`, `trailLifeTick`, `trailStops`, `trailTick`, `trailVisit`, `trailReward`, `jadeChest`, `trailCompass` |
+| 5118–5317 | Main quests 1 to 10 | `openLand`, `mountainStages`, `mountainRoute`, `mission`, `completeStory`, `startCrossingAmbush` |
+| 5318–5645 | Quest logic, objectives, route help | `missionTick`, `rescueChild`, `missionAction`, `trailBearing`, `routePoint`, `objectiveView`, `goal` |
+| 5646–5920 | Walking, the way to the quest, puzzles | `routeAim`, `slideStep`, `explore`, `mapLabel`, `puzzles`, `puzzleView` |
+| 5921–6285 | Waterfall, cave, lake | `escarpment`, `cliffSolid`, `mountainArt` |
+| 6286–6727 | Water life, time of day, light, overworld drawing | `waterLife`, `mountainTime`, `mountainLight`, `propsView`, `togglePeak`, `walkView`, `travelHUD` |
+| 6728–7020 | Enemy attacks and AI, fight end | `battlefield`, `planAttack`, `landAttack`, `monsterTick`, `enemyMagic`, `warnings`, `finish` |
+| 7021–7107 | 72 transformations | `moves`, `forms72`, `transform`, `animalMove`, `tickForms`, `drawAnimal` |
+| 7108–7189 | Enemy portraits, cloud somersault | `foesArt`, `drawFoe`, `foeInfo`, `launchCloud`, `tickCloud`, `drawCloud` |
+| 7190–7503 | Abilities, stone form, skill bar, ability effects | `arts`, `stoneForm`, `skillbar`, `layoutHUD`, `resizeViewport`, `magicHit`, `cast`, `showArts`, `deck` |
+| 7504–7619 | Fight buttons and gestures: attack, retreat, brew, basic, heavy | `attackNow`, `retreatFight`, `drinkBrewNow`, `triggerBasicTap`, `triggerHeavyRelease` |
+| 7620–7980 | Hero drawing: forms, arms, armour, faces, weapons | `infant`, `gallery`, `renderArm`, `suit`, `portrait`, `babySprite`, `heldWeapon`, `knuckles` |
+| 7981–8329 | Habit Qi attacks: Sunder Slam, Jade Pillar, Stone Decoy | `HabitQi` |
+| 8330–8393 | Hero sprite (painted forms; only a shadow until the sheet has loaded) | `heroSprite` |
+| 8394–8761 | Defeat card, per-frame game step, damage taken | `spareImpSeed`, `showDefeatCard`, `step`, `hurt` |
+| 8762–9510 | Fight scenery, arena, mist wall, fight drawing | `circle`, `scenery`, `getCampArena`, `ArenaMist`, `releaseMountain`, `paint` |
+| 9511–9814 | Touch and mouse input, dodge, rotation fix, main loop | `point`, `dodgeNow`, `rotationFix`, `frame`, `gameFault` |
+| 9815–10290 | Southern Foothills camp and quests | `southCamp` |
+| 10291–10520 | Satchel, then service worker start-up | `satchel` |
 <!-- map:end -->
 
 ## Other files
@@ -149,6 +149,7 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 | spirit-trials.js | 336 | Two Spirit Road encounters played by tilting the phone, by touch or with the arrow keys: the cliff path (kind 5, balance against wind) and the lock pick on chests (kind 3). TILT, CLIFF PATH and LOCK TUNING at the top. `Tilt` reads the app's `__wvApplyMotion` and adds back what MotionBridge.swift loses by moving its centre (`CREEP`: if .992/.008 or 45 change in Swift, change it here), or the website's `deviceorientation` (asked for on the Begin tap); off when Motion is off in Settings. What they pay is `roadTrial` in home-ui-v2.js; chances and the first guaranteed path (`road.cliff`) are in `advance`. Old chest code in `ambush` is only the fallback. The path gets harder towards the gate (`NEARER`) and gusts can swing round (`TURNS`); the gold drifts to random spots (`GOLD_SPEED`, `GOLD_TURNS`). Hayden wants both properly hard (2026-12-30, after an iPhone): a good simulated player wins the path about 6 times in 10, the lock 7 in 10. Try without saving: #cliff (also -2, -3 = later parts of the road), #lockpick. Wukong from behind: `WukongForms.away`. The path is Hayden's own drawing (2026-12-30), don't redesign it: tools/build-cliff-path.py only crops it, `ART`, `PATH`, `FROM`, `TO`, `TALL`, `SMALL` in `cliffGame` fit the walk to it. Buttons and arrow keys are much easier than tilting, so they have their own numbers (`HAND_WIND`, `HAND_SPEED`, `HAND_GOLD`, `PUSH_BACK`). Test: tools/spirit-trials-test.js (PART=1 to 3) |
 | trial-sounds.js | 117 | Sounds of those two encounters: wind that swells and comes from the side of the gust, steps, falling stones, a far bell; the pick's clicks (brighter in the gold), pins, bolt, snap, lid. TRIAL SOUND TUNING at the top (`LOUD`, `WIND`). Made in code, only wind and steps are files the game already had. Follows the Home sounds switch. Test: tools/spirit-trials-test.js, tools/sound-rest-test.js |
 | home-ui-v2.js, home-ui-v2.css, quiet-focus.js | 5309, 2581, 474 | Hayden's own new Home, Spirit Road, Satchel tab and Focus screen. Antigravity looks after the UI (Hayden, 2026-12-29), Claude after gameplay: don't restyle these, report problems. What Focus and the road pay is at the top of app.js. Companions (`SPIRIT_COMPANIONS`, `readCompanionStats`) come to Home only once earned, no previews (Hayden, 2026-12-31); test: tools/companions-test.js |
+| easy-start.js | 132 | The gentle start for new players (Hayden, 2026-12-31): hides what he can't use yet, no padlocks. GENTLE START TUNING at the top; `work` = when each thing opens: gear with the first better piece (2 vows), Focus on day 2, Spirit Road after Red Ridge or `ROAD_DAYS`, companions after the first road encounter, gym last. `NEW` = the line on Home when something opens, `step` = the one next step there, `bagLine` = the Rucksack's line. Only saves with `db.eased` (set in `freshSave`); older saves and practice see everything, tests too unless ?eased. A new feature on Home should get a row in `work`. Test: tools/easy-start-test.js (ONLY=name) |
 | training-grounds.js | 200 | A TEST, with ?training in the address or when my-gym.js says he is at his gym (`show`; nothing is built or loaded before): Home shows small Wukong balancing on posts above the clouds with staff moves (Hayden picked the picture and loop, 2026-12-31). TRAINING GROUNDS TUNING at the top. The film (art/training) has his colours above and his outline below, drawn by WebGL; weather and time of day tint it (`WEATHER`, `NIGHT`), no heat or cold films there (Hayden); it is one take forward and back, so no cut. `resolveClip` in home-ui-v2.js rests the normal film meanwhile. The painting is four layers that tilt apart (`FAR`, `PAVILION`, `POSTS`, `ROCKS`; cut by layers.py), the companions of the normal Home move in (`RABBIT`, `DRAGON`, `ROUTE`), and no layer with a blend mode may lie over the film (it flashed white). Thunderstorm has its own painted sky and lightning (`STORM`, `BOLTS`, `STRIKE`; storm.py). Keep art/training out of sw.js. Scripts: tools/training-grounds. Test: tools/training-test.js |
 | home-weather.js | 90 | Nature sounds of the Home Screen (real recordings: birds, stream, crickets, rain, wind, thunder; art/sfx/home-*.m4a from tools/make-home-weather.py). HOME WEATHER TUNING at the top (`MIX` = what is heard in each weather and how loud, `NIGHT`, `WINDY`, `THUNDER`). It reads the same `data-weather`, `data-light`, `data-wind`, `data-area` on the page as the picture. When Home may sound at all is still `startHomeBreeze` in home-ui-v2.js, which hands over its channel (`attach`, `open`); its made-up breeze starts at once and stays if a file is missing. Strength of the wind is asked with the weather in `refresh` there (the picture has no wind look). Try each: Settings, Weather & location, Preview weather. Rain and thunder are CC BY 4.0, so their credit in Settings must stay. Test: tools/home-weather-test.js |
 | home-temps.js | 44 | Very hot and very cold days on the Home Screen, by the real temperature (`data-temp`, asked with the weather in `refresh`): HOT AND COLD TUNING at the top (`HOT`, `HOT_NIGHT`, `COLD`; snow always counts as cold, no heatwave in rain). `HomeTemps.now` = 'heat', 'cold' or ''. Colours are here, and the sun: the one of sunrise and sunset, bigger and hotter, also at those hours (Hayden, 2026-12-31: a painted sun looked like space); the first and second Wukong have their own films, awake and asleep (`LIVING` in home-ui-v2.js: `heat`, `heatSleep`, `cold`, `coldSleep`), the other forms keep theirs (Hayden, 2026-12-30). A tight headband's film goes first. Films: made in Google Flow with the first picture of his normal film as start and end, so they loop; packed with ffmpeg, no sound, crf 23. Sound: `HEAT` and `COLD` in home-weather.js. Try it: Preview weather, Heatwave or Freezing cold. Test: ONLY=films node tools/home-weather-test.js |

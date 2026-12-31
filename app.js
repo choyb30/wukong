@@ -288,7 +288,7 @@ const PLACE_NAMES=false           // true brings back the floating place names a
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
 const PATROL_BREWS=1              // used brews that come back for beating a patrol; a cleared camp, a won quest fight or a new habit gives all back
-function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[],form:0}}
+function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[],form:0,eased:true}}
 function migrate(x){
  const base=freshSave()
  if(!x||typeof x!=='object'||Array.isArray(x))return base
@@ -359,6 +359,8 @@ function migrate(x){
  if(x.village)x.village=VillageGames.clean(x.village)
  // The form he had before evolutions got slower (2026-12-29). Older saves have none: draw works it out once.
  if(!(Number.isInteger(x.form)&&x.form>=0&&x.form<5))delete x.form
+ // The gentle start (easy-start.js, 2026-12-31) is only for saves that began with it. Older ones keep everything on screen.
+ if(x.eased!==true)delete x.eased
  x.version=SAVE_VERSION
  return x
 }
@@ -10385,7 +10387,7 @@ const satchel=(()=>{
   const grid=get('grid'),oldY=grid.scrollTop,head=t=>'<h3>'+t+'</h3>'
   get('money').textContent=wallet().copper
   ui.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-selected',i===tab))
-  grid.innerHTML=(now.length?head('Needed now')+now.map(q=>row(q,q===o)).join(''):!tab?head('Needed now')+'<p class="calm">Your quest needs no items right now.</p>':'')+
+  grid.innerHTML=(now.length?head('Needed now')+now.map(q=>row(q,q===o)).join(''):!tab?window.EasyStart?.bagLine()?head('What comes next')+'<p class="calm">'+EasyStart.bagLine()+'</p>':head('Needed now')+'<p class="calm">Your quest needs no items right now.</p>':'')+
    (bag.length?head('In your bag'):'')+bag.map(q=>'<button class="item" aria-pressed="'+(q===o)+'" data-key="'+q.key+'" aria-label="'+q.name+', '+q.count+'">'+tile(q,true)+'<span class="name">'+({shard:'Stone Shard',tablet:'Tablet Note'}[q.key]||q.name.replace('Waterproof','Water\u00adproof'))+'</span></button>').join('')+
    (rest.length?head(['','Next','Get more','Still to find'][tab])+rest.map(q=>row(q,q===o)).join(''):'')+
    (more?'<button class="row more" data-tab="3"><span class="say"><b>Still to find on the mountain</b></span><span class="count">'+more+' ›</span></button>':'')
@@ -10395,7 +10397,7 @@ const satchel=(()=>{
   get('title').textContent=o?.name||'Nothing here yet'
   get('rarity').textContent=o?(o.count?({celestial:'Celestial',jade:'Spirit',green:'Fine','':'Common'})[o.rank]+' · '+(o.category==='Quest'?'Quest item':o.category):o.category==='Gear'?'Locked':'Not in your bag'):'Empty'
   get('desc').textContent=o?.desc||'Things you pick up on Flower-Fruit Mountain are kept here.'
-  use.hidden=!o||!(o.heal&&o.count||o.category==='Gear')
+  use.hidden=!o||!(o.heal&&o.count||o.category==='Gear'&&!window.EasyStart?.bagLine())   // nothing to change into yet: no button
   buy.hidden=!o?.price
   let effect=o?.hint||o?.where||''
   if(o?.heal&&o.count){
