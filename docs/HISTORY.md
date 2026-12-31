@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v223: Wukong fights in the Spirit Duels (2026-12-31)
+He stands, punches, leaps, guards, flinches and falls with his own map poses, in his current form (it was one still picture of the smallest form). Greyed with mist at his feet like on the road map, enemies greyed too, and the orange flood when he is hit became a short darkening.
+
 ## v222: the second Spirit Road, through the Underworld (2026-12-31)
 Hayden picked the "drowned lake" painting. Road 1 no longer ends the story: the lost half slips through the gate at the Eastern Sea. New duel grounds for both roads in the same ink (camp-battle.jpg is no longer used). Also fixed: a fight opened from the travel journal had started the macaque's duel since v219, because the click event was taken for its `mirror` argument.
 
