@@ -232,6 +232,23 @@ const ADAPT_HITS=[3,6.5,11]       // plain hits to beat a mob: never fewer than,
 const ADAPT_BLOW=[.08,.24,.4]      // share of his health one ordinary blow takes: least, usual, most
 const ADAPT_BOSS=[27,35]          // plain hits a boss always takes at least: Red Ridge, the last quest (Havoc's guards have their own, in snow-guards.js)
 const ADAPT_EXTRA=1.5             // this many times stronger than the place expects: one more mob may attack at once
+// ===== THE ROUGH ROAD (first map, every fight after Red Ridge until Havoc in the north) =====
+// Mashing is punished, dodging pays. The four foothill camps, the last peach camp and the Pine Warden keep their own numbers.
+const ROUGH_HP=2                // health of ordinary mobs, compared with before
+const ROUGH_PAIR=1.35             // extra health when only one or two of them stand there
+const ROUGH_CAPTAIN=1.4          // the same for patrol captains
+const ROUGH_BLOW=1.25             // strength of their blows
+const ROUGH_FIRST=.5              // how soon they strike when a fight starts (lower = sooner)
+const ROUGH_REST=.75              // their rests between blows
+const ROUGH_CROWD=4               // from this many enemies on, one more may swing at once
+const PUNISH=1.6                  // your damage to a mob that has just swung and missed
+const COUNTER_HITS=3              // blows in a row a mob takes before it hits back
+const COUNTER_MEMORY=.9           // seconds without a blow until it starts counting again
+const COUNTER_WARN=.45            // warning before it hits back, in seconds: time to roll
+const COUNTER_REST=1.7            // seconds until the same mob can hit back again
+const GORGE_BOSS_HITS=27          // plain hits the warlord of the Bamboo Gorge takes at least
+const LION_HITS=42                // plain hits the Jade Lion takes at least
+const LION_RAGE=[.72,.3,1.15]     // below half health: his warnings, seconds between two chained attacks, rest after them
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
 // MOVING ON THE MAP: a small push of the stick walks, a big push runs (on a keyboard: arrows run, hold C to walk)
 const MAP_WALK=125                // walking speed
@@ -591,9 +608,25 @@ function dodgeOpens(f,r){
  if(first&&f.hold>0&&p&&p.left<=FEINT_AT)return false
  return !!p&&p.left<=(first?PERFECT_WINDOW:.42)&&dist(f,r)<185||!!f.dash&&!f.dash.hit&&dist(f,r)<150
 }
+// Is this one of the harder fights after Red Ridge? (THE ROUGH ROAD at the top)
+function rough(r){
+ const story=r?.gorgeBattle?.parent||r,pack=r?.roam?.pack
+ return !!r&&onFirstMap()&&!story.fighter&&r.wave<10&&pack?.pvCamp?.id!=='C4'&&!(pack?.stop&&r.foes?.some(f=>f.boss))
+}
+// Damage × for an enemy that stands open: after a perfect dodge, or (after Red Ridge) after a swing that missed.
+const opening=f=>f.open>0?PERFECT_DAMAGE:f.stuck>0&&!swinging(f)&&rough(run)?PUNISH:1
+// A mob that is hit again and again without a break hits back, whoever's turn it is.
+function pressed(f,r,dt){
+ const lost=(f.hpSeen??f.hp)-f.hp
+ f.hpSeen=f.hp;f.calm=Math.max(0,(f.calm||0)-dt);f.unhurt=(f.unhurt||0)+dt
+ if(!rough(r)||f.boss&&!f.jade)return
+ if(lost>0){f.blows=f.unhurt<COUNTER_MEMORY?(f.blows||0)+1:1;f.unhurt=0}
+ if(f.open>0||f.stuck>0)f.blows=0
+ if(f.blows>=COUNTER_HITS&&!f.calm&&!swinging(f)){f.blows=0;f.calm=COUNTER_REST;f.counter=true;f.t=0}
+}
 function mayStrike(f,r){
- if(!onFirstMap()||tireless(f))return true
- const turns=(r.fighter?TURNS_CAMP:TURNS_QUEST)[Math.min(9,Math.max(0,r.wave-1))]+(r.combat?.strong?1:0),now=r.fxTime||0
+ if(!onFirstMap()||tireless(f)||f.counter)return true
+ const turns=(r.fighter?TURNS_CAMP:TURNS_QUEST)[Math.min(9,Math.max(0,r.wave-1))]+(r.combat?.strong?1:0)+(rough(r)&&r.foes.length>=ROUGH_CROWD?1:0),now=r.fxTime||0
  if(now-(r.turnAt??-9)<TURN_GAP&&now>=r.turnAt||r.foes.filter(e=>e!==f&&!tireless(e)&&swinging(e)).length>=turns)return false
  r.turnAt=now
  return true
@@ -605,13 +638,16 @@ function circle4turn(f,r,dt){
 // Runs around one mob's own tick and notices when its swing ended without touching him.
 function foeTick(f,r,dt,tick){
  if(!onFirstMap())return tick()
+ pressed(f,r,dt)
  if(f.open>0)f.open=Math.max(0,f.open-dt)
  if(f.stuck>0&&!swinging(f)){f.stuck-=dt;return}
  if(f.hold>0&&f.plan&&f.plan.left<=FEINT_AT){f.hold-=dt;return}
  const busy=swinging(f),flat=!(f.plan||f.dash)?.ground,hp=r.hp
  tick()
  if(r.hp<hp)f.touched=true
+ if(f.counter&&f.plan&&!busy){f.counter=false;f.hold=0;r.countered=true;f.plan.left=f.plan.duration=Math.min(f.plan.duration,COUNTER_WARN)}
  if(!busy||swinging(f))return
+ if(f.t>0&&!f.boss&&rough(r))f.t*=ROUGH_REST
  if(!f.touched&&flat&&!f.combo&&!tireless(f)){
   if(f.open>0){f.stunned=PERFECT_OPEN;f.open=PERFECT_OPEN;if(f.unit==='Vanguard')f.broken=PERFECT_OPEN}
   else f.stuck=MISS_STUCK
@@ -1829,7 +1865,7 @@ function combatModifiers(stageIndex,r=run){
  mods.strong=plainHit(r||{})>ADAPT_EXTRA*WukongHabitProgression.expectedHit(mods.recommendedHabits)*WukongHabitProgression.powerShare(r?.power)
  const kept=(9+stageIndex)*damageKept()/stats.hp,blow=kept*mods.enemyDmgMult,adapted=follow(blow/mods.over.hurt,ADAPT_BLOW)
  // Low habits never soften a boss.
- mods.enemyDmgMult=(stageIndex>=9?Math.max(blow,adapted):adapted)/kept
+ mods.enemyDmgMult=(stageIndex>=9?Math.max(blow,adapted):adapted)*(rough(r)?ROUGH_BLOW:1)/kept
  return mods
 }
 // Pulls a value most of the way to the usual one, inside its limits.
@@ -1838,8 +1874,10 @@ const plainHit=r=>stats.atk*(r.power||1)*strikePower()
 function adaptedHealth(r,f,max){
  const armour=r.fighter&&!f.boss?(r.wave>=8?12:r.wave>=6?8:0):0   // camp armour takes this much off every hit (fighter.js)
  const hit=Math.max(1,plainHit(r)-armour)
+ if(f.jade)return Math.max(max,hit*LION_HITS)
+ if(f.boss&&f.gorgeUnit&&rough(r))return Math.max(max,hit*GORGE_BOSS_HITS)
  if(f.boss)return r.wave>=10?Math.max(max,hit*(f.plainHits||ADAPT_BOSS[r.fighter?0:1])):max
- return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)*(f.tough||1)
+ return hit*follow(max/r.combat.over.hp/hit,ADAPT_HITS)*(f.tough||1)*(rough(r)?f.captain?ROUGH_CAPTAIN:ROUGH_HP*((f.few??=r.foes.length<3)?ROUGH_PAIR:1):1)
 }
 function beginCombat(r){
  Wildlife.scare(r)
@@ -1858,6 +1896,7 @@ function scaleFoe(r,f){
  if(!r.combat)return f
  const fraction=f.hp/f.max
  f.baseMax??=f.max
+ if(!f.set&&!f.boss&&rough(r)){f.set=true;f.t*=ROUGH_FIRST}
  // Wandering mobs keep pace with the player's hits: base 24 is an ordinary one, trail guardians are sturdier.
  const mult=(f.roamer&&r.combat.patrolHp?r.combat.patrolHp/24:r.combat.enemyHpMult*(f.boss&&!f.unit?r.combat.bossHpMult||1:1))*
   WukongHabitProgression.powerShare(r.combat.patrolHp?r.power:1)
@@ -6926,6 +6965,7 @@ function planAttack(f,r){
   p.duration=p.left=lane?1:ground?1.08:.84
   p.radius=ground?58:lane?225:86;p.width=29
   if(lane)confineDuel(p)
+  if(rough(r)&&f.hp<=f.max/2){p.duration*=LION_RAGE[0];p.left=p.duration;f.chained=!f.chained}
  }
 }
 function landAttack(f,r,p,hurt){
@@ -6968,6 +7008,7 @@ function monsterTick(f,r,dt,hurt)
   const p=f.plan
   if((p.left-=dt)>0)return
   f.lastMove=p.type;f.release=.32;f.plan=null;f.t=(1.55-.075*r.wave)*(rage?.48:f.boss?.75:1)*(f.roamer&&onFirstMap()?PATROL_REST:1)
+  if(f.jade&&rough(r)&&f.hp<=f.max/2)f.t=LION_RAGE[f.chained?1:2]
   if(p.lane||p.type==='leap')f.dash={...p,t:0}
   else landAttack(f,r,p,hurt)
   return
@@ -7453,7 +7494,7 @@ function protection(f){
 }
 function magicHit(f,amount,basic=false){
  if(f.hp<=0)return
- let [hit,crit]=mindStrike((f.open>0?PERFECT_DAMAGE:1)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(f)*(run.buff[3]>0?2:1))
+ let [hit,crit]=mindStrike(opening(f)*amount*(run.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(f)*(run.buff[3]>0?2:1))
  if(fortFight(run,f))hit=Fighter.hit(run,f,hit,basic); f.hp-=hit;f.flash=.16;run.damage=(run.damage||0)+hit
  run.pop={x:f.x,y:f.y,value:crit&&hit?hit+'!':hit,life:.5}
  if(f.hp<=0&&stats.n>=5)run.hp=Math.min(stats.hp,run.hp+4)
@@ -7801,7 +7842,7 @@ function landPunch(r,dt){
   let landed=false
   for(let e of r.foes){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2&&dist(e,r)<=72?false:p.foe===e?dist(e,r)>strikeReach(e)+HIT_GRACE:p.id===2||dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
-   let [damage,crit]=mindStrike((e.open>0?PERFECT_DAMAGE:1)*(r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
+   let [damage,crit]=mindStrike(opening(e)*(r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
    if(fortFight(r,e))damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
    r.pop={x:e.x,y:e.y,value:damage?'+'+damage+(crit?'!':''):'Blocked',life:.52}
    e.flash=.15;landed=true
