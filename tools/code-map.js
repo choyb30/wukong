@@ -1,41 +1,39 @@
-// Developer tool. Rewrites the line numbers in AGENTS.md. Run: node tools/code-map.js
-// Each app.js row starts at its first name and ends where the next row starts.
+// Developer tool, for the notes in docs/guide.
+// node tools/code-map.js        checks that every name and file in the notes still exists, and every .js file has a note
+// node tools/code-map.js WORD   prints the app.js systems that match, with their line numbers now, and the notes about WORD
 const fs=require('fs'),path=require('path')
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8')
-const count=f=>read(f).trimEnd().split('\n').length
-const code=read('app.js'),lines=code.trimEnd().split('\n'),problems=[]
-const starts=new Map()
+const root=path.resolve(__dirname,'..'),guide=path.join(root,'docs/guide'),read=f=>fs.readFileSync(path.join(root,f),'utf8')
+const FIRST_PAGE=6000 // AGENTS.md is read by every job: keep it under this many characters
+const code=read('app.js'),lines=code.trimEnd().split('\n'),problems=[],starts=new Map()
 lines.forEach((line,i)=>{
  const m=line.match(/^(?:async )?(?:function|const|let|var|class) ([\w$]+)/)
  if(m&&!starts.has(m[1]))starts.set(m[1],i+1)
 })
-function section(text,name,fn){
- const re=new RegExp('(<!-- '+name+':start[^\\n]*\\n)([\\s\\S]*?)(<!-- '+name+':end)')
- if(!re.test(text))throw Error('AGENTS.md has no '+name+' section')
- return text.replace(re,(_,a,body,b)=>a+fn(body)+b)
+// Each app.js row starts at its first name and ends where the next row starts.
+const rows=read('docs/guide/app-map.md').split('\n').filter(l=>l.startsWith('| ')&&l.includes('`')).map(row=>{
+ const names=[...row.split('|')[2].matchAll(/`([^`]+)`/g)].map(m=>m[1])
+ return {row,names,at:starts.get(names[0])||0}
+}).sort((a,b)=>a.at-b.at)
+rows.forEach((r,i)=>r.end=(rows[i+1]?.at||lines.length+1)-1)
+const notes=fs.readdirSync(guide).filter(f=>f.endsWith('.md')&&f!=='app-map.md').flatMap(f=>read('docs/guide/'+f).split('\n').map((text,i)=>({f,i:i+1,text})))
+const word=process.argv.slice(2).join(' ').toLowerCase()
+if(word){
+ for(const r of rows)if(r.row.toLowerCase().includes(word))console.log('app.js '+r.at+'-'+r.end+' '+r.row)
+ if(starts.has(process.argv[2]))console.log('app.js '+starts.get(process.argv[2])+' '+process.argv[2])
+ for(const n of notes)if(n.text.toLowerCase().includes(word))console.log('docs/guide/'+n.f+':'+n.i+' '+n.text.slice(0,160))
+}else{
+ for(const r of rows){
+  for(const n of r.names)if(!new RegExp('(^|[^\\w$])'+n.replace(/\$/g,'\\$')+'($|[^\\w$])').test(code))problems.push('not in app.js: '+n)
+  if(!r.at)problems.push('app-map.md: a row must start with a top-level name: '+r.names[0])
+ }
+ const listed=new Set(['app.js'])
+ for(const n of notes){
+  const m=n.text.match(/^- \*\*([^*]+)\*\*:/)
+  if(m)for(const f of m[1].split(', ')){listed.add(f);if(!fs.existsSync(path.join(root,f)))problems.push(n.f+': missing file '+f)}
+ }
+ for(const f of fs.readdirSync(root))if(f.endsWith('.js')&&!listed.has(f))problems.push('add a note in docs/guide for '+f)
+ const size=read('AGENTS.md').length
+ if(size>FIRST_PAGE)problems.push('AGENTS.md is '+size+' characters, keep it under '+FIRST_PAGE+': move details to docs/guide')
+ console.log(problems.length?problems.join('\n'):'The notes are up to date.')
+ process.exitCode=problems.length?1:0
 }
-let doc=read('AGENTS.md')
-doc=section(doc,'map',body=>{
- const all=body.trimEnd().split('\n'),head=all.slice(0,2)
- const rows=all.slice(2).map(row=>{
-  const cells=row.split('|').map(s=>s.trim()),names=[...cells[3].matchAll(/`([^`]+)`/g)].map(m=>m[1])
-  for(const n of names)if(!new RegExp('(^|[^\\w$])'+n.replace(/\$/g,'\\$')+'($|[^\\w$])').test(code))problems.push('not in app.js: '+n)
-  if(!starts.has(names[0]))problems.push('row must start with a top-level name: '+names[0])
-  return {cells,at:starts.get(names[0])||0}
- }).sort((a,b)=>a.at-b.at)
- return [...head,...rows.map((r,i)=>'| '+(r.at+'–'+((rows[i+1]?.at||lines.length+1)-1))+' | '+r.cells[2]+' | '+r.cells[3]+' |')].join('\n')+'\n'
-})
-const listed=new Set(['app.js'])
-doc=section(doc,'files',body=>{
- const all=body.trimEnd().split('\n')
- return [...all.slice(0,2),...all.slice(2).map(row=>{
-  const cells=row.split('|').map(s=>s.trim()),files=cells[1].split(', ')
-  files.forEach(f=>listed.add(f))
-  const sizes=files.map(f=>fs.existsSync(path.join(root,f))?count(f):(problems.push('missing file: '+f),0))
-  return '| '+cells[1]+' | '+sizes.join(', ')+' | '+cells[3]+' |'
- })].join('\n')+'\n'
-})
-for(const f of fs.readdirSync(root))if(f.endsWith('.js')&&!listed.has(f))problems.push('add a row for '+f)
-fs.writeFileSync(path.join(root,'AGENTS.md'),doc)
-console.log(problems.length?problems.join('\n'):'Code map is up to date.')
-process.exitCode=problems.length?1:0

@@ -1,0 +1,8 @@
+# Dragon Palace, quests 11 to 13
+
+- **jade-seal.js**: Waterfall seal: spend 30 Habit Qi, then dive to the Dragon Palace
+- **dragon-sea.js**: The Dragon Palace, end of Map 1 (quests 11 to 13), a painted map of its own like Lingtai (`r.subzone` is 'palace', `zoneMap(r)` in app.js picks the map): PALACE PLACES at the top (`THINGS`, `STANDS`, stairs, trench), `solid`, `follow`, `view`, `atlasView`, and the six rooms (`ROOMS`, `r.room`, art/palace-room-0 to 5, drawn by tools/palace-rooms/: cut.py, then build.js; `HOUSES` = the courtyard's small houses he walks round; art/inside-* is only for the old page), the palace's outer wall and gate (`front`, art/palace-front.webp from tools/palace-rooms/front.py). Art: tools/cut-palace.py (sources in the project files), loaded on entry and freed on exit, so keep it out of sw.js
+- **palace-quests.js**: Quests 11 to 13: PALACE QUEST TUNING, `STEP`, `objective`, `tick`, `act`, scenes, who stands where, `arrive`, `surface`. Starts once the wolf is home (id 192) or from the pause menu. Save: `db.palace` {step, tried, in, at}; the story checkpoint stays at the waterfall. Links, unsaved: #palace, #palace-crab, -king, -yard, -pillar, -serpent, -armour, -home, -visit. Test: tools/palace-test.js (PART=1, 2)
+- **sea-fights.js**: The Crab General and the sea serpent, two phases each: tuning at the top, `moves`, `PLANS`, the pillar that ends the serpent fight (`FINISH`)
+- **dragon_palace.js, dragon_palace.html**: The old East Sea page, D1 to D6. Nothing leads there since the Dragon Palace moved into the game; kept for anybody still on it
+- **sea-floor.js, sea-depth.js, palace-rooms.js**: East Sea floors, gates, six palace rooms
