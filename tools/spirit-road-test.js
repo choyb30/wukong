@@ -1,5 +1,5 @@
 // The look and life of the Spirit Road map (spirit-road.js): lanterns, echoes, souls, sound switch, still pictures.
-// Needs the server on port 8000. The checks run side by side, about 20 seconds.
+// Needs the server on port 8000. Three checks side by side at a time, about 40 seconds.
 const {chromium}=require('playwright'),assert=require('assert')
 const base=(process.env.BASE_URL||'http://127.0.0.1:8000')+'/?nosplash#today'
 const FOES=['demon','ghost','boar','antler','shaman']
@@ -23,8 +23,8 @@ const FOES=['demon','ghost','boar','antler','shaman']
   await p.reload();await open(p);return p
  }
  const state=p=>p.evaluate(()=>SpiritRoad.state)
- const test=async(name,f)=>{try{const p=await f();assert.deepEqual(p.errors,[]);console.log('PASS',name)}catch(e){failed++;console.log('FAIL',name,e.message.slice(0,400))}}
- await Promise.all([
+ const queue=[],test=(name,f)=>queue.push([name,f]),run=async([name,f])=>{try{const p=await f();assert.deepEqual(p.errors,[]);console.log('PASS',name)}catch(e){failed++;console.log('FAIL',name,e.message.slice(0,400))}}
+ ;[
   test('a new traveller: few lanterns, no echoes',async()=>{const p=await page(300);await p.waitForTimeout(5000);const s=await state(p);assert(s.passed<=2&&s.lit===s.passed&&!s.echoes.length,JSON.stringify(s));return p}),
   test('lanterns light as he passes and stay lit next time, echoes where he won',async()=>{
    const p=await page(16000);await p.waitForTimeout(300)
@@ -41,7 +41,23 @@ const FOES=['demon','ghost','boar','antler','shaman']
    await p.reload();await open(p);await p.waitForTimeout(2500);assert.equal((await state(p)).wind,false,'stays off');return p}),
   test('Home sounds off means a silent road',async()=>{const p=await page(16000,{wukongHomeSounds:'off'});await p.waitForTimeout(2500);assert.equal((await state(p)).wind,false);return p}),
   test('won seals stay on the road, an old save with six opens',async()=>{const p=await page(100500,{},{},6);await until(p,()=>localStorage['vow.road.seals']);assert.equal((await state(p)).seals,6);assert.equal(await p.evaluate(()=>localStorage['vow.road.seals']),'6');return p}),
+  test('six seals won: the button leads through the gate, old steps count on road 2, and he can look back',async()=>{
+   const p=await page(131000,{},{},6);let s=await state(p);assert.equal(s.road,0);const go=p.locator('#wvRoadMap .enter')
+   assert.match(await go.textContent(),/through the gate/);await go.click();await until(p,()=>SpiritRoad.state.road===1&&SpiritRoad.state.lit===SpiritRoad.state.passed&&SpiritRoad.state.passed>5)
+   assert.equal(await go.textContent(),'Enter Encounter','the stops he has passed wait for him');assert.equal((await state(p)).seals,0)
+   await p.reload();await open(p);assert.equal((await state(p)).road,1,'he stays there')
+   const swap=async()=>{await p.locator('#wvRoadMap .loreBtn').click();await p.locator('#v2RoadLoreSwap').click();await p.waitForTimeout(300);return (await state(p)).road}
+   assert.equal(await swap(),0);assert.equal((await state(p)).seals,6);assert.equal(await swap(),1);return p}),
+  test('a fight on road 2: from the book too, a spirit of the Underworld, and its seal is won',async()=>{
+   const p=await page(131000,{'vow.road.leg':'1'},{},6);await p.evaluate(()=>{const f=SpiritDuel.foe;SpiritDuel.foe=(...a)=>({...f(...a),hp:1});const w=SpiritDuel.swing;SpiritDuel.swing=(...a)=>({...w(...a),judge:()=>'perfect'})})
+   await p.locator('#wvRoadMap .journal').click();await p.locator('#pilgrim [data-fight]').click()
+   assert(/duel-lake/.test(await p.getAttribute('#trailDuel .scene','src')));assert.match(await p.textContent('#trailDuel .hpLine small'),/5/)
+   assert(['Ghost Soldier','White Summoner','Black Summoner','Ox-Head','Horse-Face'].includes(await p.textContent('#duelName')),await p.textContent('#duelName'))
+   await p.locator('#trailDuel .tap').click();await p.waitForTimeout(1500);for(let i=0;i<20&&!await p.evaluate(()=>/Victory/.test(document.querySelector('#trailDuel h3')?.textContent));i++){await p.locator('#trailDuel .tap').click({timeout:900,force:true}).catch(()=>{});await p.waitForTimeout(500)}
+   const s=await p.evaluate(()=>JSON.parse(localStorage['vow.pilgrimage.1']));assert.equal(s.won,7);assert.equal(s.road.sealFoe.at,6);return p}),
+  test('100,000 steps but five seals: still on road 1, nothing of road 2 to win yet',async()=>{const p=await page(140000,{},{},5);await p.waitForTimeout(500);assert.equal((await state(p)).road,0);assert.equal(await p.locator('#wvRoadMap .enter').textContent(),'Enter Encounter');return p}),
   test('reduced motion: all lit at once, nobody wanders',async()=>{const p=await page(60000,{},{reducedMotion:'reduce'});await p.waitForTimeout(1200);const s=await state(p);assert(s.lit===s.passed&&s.lit>9&&!s.soul&&!s.birds,JSON.stringify(s));return p})
- ])
+ ]
+ for(let i=0;i<queue.length;i+=3)await Promise.all(queue.slice(i,i+3).map(run))
  await b.close();process.exit(failed?1:0)
 })()

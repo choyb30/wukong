@@ -19,7 +19,7 @@ window.SpiritDuel=(()=>{
   // sweep and swing = one pass of the needle in a strike and in a blow; passes = chances per strike.
   // phases: under = share of his health where it starts, blows = how many in a row, pace = speed.
   // tricks: feint = the zone jumps, surge = the needle changes speed, drift = the zone slides. `trick` = how often a pass is one.
-  // The four steps of the road. Who stands there is drawn from SPIRITS, so the road alone decides how hard it is.
+  // The steps of the road. Who stands there is drawn from SPIRITS, so the road alone decides how hard it is.
   const TIERS=[
     {hp:190,atk:20,counter:10,strike:125,block:122,sweep:1450,swing:1300,passes:2,phases:[
       {under:1,blows:[1,2],pace:1,trick:0},
@@ -33,9 +33,18 @@ window.SpiritDuel=(()=>{
     {hp:250,atk:16,counter:12,strike:118,block:114,sweep:1200,swing:1100,passes:1,phases:[
       {under:1,blows:[2,3],pace:1,trick:.4},
       {under:.6,blows:[3,4],pace:1.08,trick:.65},
-      {under:.25,blows:[4,5],pace:1.16,trick:.75}]}
+      {under:.25,blows:[4,5],pace:1.16,trick:.75}]},
+    // The second road, through the Underworld: up to its middle, then the second half and every omen.
+    {hp:255,atk:16,counter:12,strike:117,block:113,sweep:1190,swing:1090,passes:1,phases:[
+      {under:1,blows:[2,3],pace:1,trick:.45},
+      {under:.6,blows:[3,4],pace:1.09,trick:.65},
+      {under:.25,blows:[4,5],pace:1.16,trick:.75}]},
+    {hp:265,atk:16,counter:12,strike:116,block:112,sweep:1170,swing:1070,passes:1,phases:[
+      {under:1,blows:[2,3],pace:1,trick:.5},
+      {under:.6,blows:[3,4],pace:1.1,trick:.7},
+      {under:.25,blows:[4,5],pace:1.17,trick:.8}]}
   ]
-  // Who can come: his name, the line at the start, the tiers he appears in (3 = the watcher in the clouds), and his way of fighting:
+  // Who can come: his name, the line at the start, the tiers he appears in (3 = the watcher in the clouds, 4 and 5 = the second road), and his way of fighting:
   // mix = his tricks by share, more = extra blows in a row, atk and pace = harder or faster than the tier, hp evens the odds out
   // (run the test with TABLE=1 after any change: nobody may be much easier or harder than the others of his tier).
   // look: the painted sheet of the map's enemy, its rows, cell size and foot point, body = his height in the cell, tall = height
@@ -43,7 +52,7 @@ window.SpiritDuel=(()=>{
   const SPIRITS={
     imp:{name:'Cave Imp',say:'Quick blows, many of them',tiers:[0,1,2],more:1,pace:1.1,atk:.88,hp:1.06,mix:{surge:.4},
       look:{src:'imp',rows:6,cell:[300,256],foot:[.487,.922],body:222,tall:.72,idle:[0,1,2,3],wind:8,strike:10,hurt:16}},
-    ghost:{name:'Ghost Soldier',say:'The zone never stands still',tiers:[0,1,2],hp:1.06,mix:{drift:1},
+    ghost:{name:'Ghost Soldier',say:'The zone never stands still',tiers:[0,1,2,4,5],hp:1.06,mix:{drift:1},
       look:{src:'ghost',rows:6,cell:[440,330],foot:[.466,.927],body:284,tall:.98,idle:[0],wind:1,strike:2,hurt:3,float:1}},
     shaman:{name:'Skull Shaman',say:'The zone jumps \u00b7 Don\u2019t rush',tiers:[0,1,2],hp:.92,mix:{feint:1},
       look:{src:'foothill-elites',rows:4,cell:[362,306],foot:[.411,.913],body:232,tall:.95,idle:[8],wind:9,strike:10,hurt:11}},
@@ -60,7 +69,18 @@ window.SpiritDuel=(()=>{
     frost:{name:'Frost Spirit',say:'Every trick there is',tiers:[1,2,3],hp:1,mix:{feint:.35,surge:.3,drift:.35},
       look:{src:'frost-spirit',rows:4,cell:[314,272],foot:[.45,.911],body:234,tall:1.08,idle:[0,1,2,3],wind:5,strike:6,hurt:12,float:1}},
     crimson:{name:'Crimson Commander',say:'Every trick \u00b7 Angry twice',tiers:[3],hp:1,mix:{feint:.4,surge:.4,drift:.2},
-      look:{src:'peach-elites',rows:3,cell:[330,414],foot:[.538,.817],body:258,tall:1.12,idle:[4],wind:5,strike:6,hurt:7,rage:{idle:[8],wind:9,strike:10,hurt:11}}}
+      look:{src:'peach-elites',rows:3,cell:[330,414],foot:[.538,.817],body:258,tall:1.12,idle:[4],wind:5,strike:6,hurt:7,rage:{idle:[8],wind:9,strike:10,hurt:11}}},
+    // The Underworld's own, second road only
+    white:{name:'White Summoner',say:'His chain slides \u00b7 So does the zone',tiers:[4,5],hp:1.04,mix:{drift:.6,feint:.3},
+      look:{src:'white',rows:7,cell:[440,330],foot:[.466,.927],body:290,tall:1.08,idle:[0],wind:1,strike:5,hurt:3}},
+    black:{name:'Black Summoner',say:'He pulls the zone away',tiers:[4,5],hp:.94,mix:{feint:.6,surge:.3},
+      look:{src:'black',rows:7,cell:[440,330],foot:[.466,.927],body:290,tall:1.08,idle:[0],wind:1,strike:5,hurt:3}},
+    ox:{name:'Ox-Head',say:'Few blows, heavy ones',tiers:[4,5],pace:.95,atk:1.16,hp:.96,mix:{feint:.4,drift:.35},
+      look:{src:'ox',rows:7,cell:[440,330],foot:[.466,.927],body:300,tall:1.14,idle:[0],wind:13,strike:14,hurt:3}},
+    horse:{name:'Horse-Face',say:'Fast, and never at one speed',tiers:[4,5],pace:1.06,atk:.96,hp:1.05,mix:{surge:.8},
+      look:{src:'horse',rows:5,cell:[440,330],foot:[.466,.927],body:300,tall:1.12,idle:[0],wind:4,strike:2,hurt:3}},
+    registrar:{name:'The Registrar',say:'Every trick \u00b7 He writes your fate',tiers:[5],hp:1,mix:{feint:.35,surge:.3,drift:.35},
+      look:{src:'registrar',rows:7,cell:[440,330],foot:[.466,.927],body:265,tall:1,idle:[0],wind:4,strike:5,hurt:16}}
   }
   // Wukong's second mind, met at Home after missed days (mirror.js), never drawn on the road. Fights like the tier of the road he has reached.
   const MIRROR={name:'Six-Eared Macaque',say:'He knows every move you make',hp:.95,mix:{feint:.35,surge:.3,drift:.35},

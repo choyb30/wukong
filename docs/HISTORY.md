@@ -12,6 +12,9 @@ Serve the extracted folder with python3 -m http.server 8000 and open http://loca
 
 
 
+## v222: the second Spirit Road, through the Underworld (2026-12-31)
+Hayden picked the "drowned lake" painting. Road 1 no longer ends the story: the lost half slips through the gate at the Eastern Sea. New duel grounds for both roads in the same ink (camp-battle.jpg is no longer used). Also fixed: a fight opened from the travel journal had started the macaque's duel since v219, because the click event was taken for its `mirror` argument.
+
 ## v221: the Spirit Road in cold dusk (2026-12-31)
 Hayden: "make it feel alive without adding colour". New ink painting, ink dots instead of gold, Wukong slightly blended in (CSS filter, mist at his feet). Petals, green wisps and warm lights are gone. Each seal now changes the road for good, the only colour is one blossom and the last sunrise. The old pictures art/spirit-road/0 to 4.webp are no longer used by the game.
 

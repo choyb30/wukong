@@ -105,14 +105,14 @@ body:has(#roadTrial) #v2Nav{display:none!important}
  document.head.append(css)
 
  let now=null   // what the open game is doing, for tools/spirit-trials-test.js
- // o: kind 'cliff' or 'lock', level 0 to 2, rested, valid() = still waiting on the road, win() saves and returns {title,text}
+ // o: kind 'cliff' or 'lock', level 0 to 2, rested, valid() = still waiting on the road, win() saves and returns {title,text}, art and name = the chest's painting and title
  function open(o){
   if(document.getElementById('roadTrial'))return null
   const cliff=o.kind==='cliff',before=document.activeElement,box=document.createElement('div')
   box.id='roadTrial';now=()=>game.state();box.className=o.kind
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','trialName')
-  box.innerHTML=`<div class="tr-stage"><img alt="" src="art/spirit-road/${cliff?'cliff':'dusk-3'}.webp"><canvas aria-hidden="true"></canvas>
-   <div class="tr-card"><h2 id="trialName">${cliff?'The Cliff Path':'Mist-Sealed Hollow'}</h2><p role="status"></p><div class="tr-pips"></div></div>
+  box.innerHTML=`<div class="tr-stage"><img alt="" src="art/spirit-road/${cliff?'cliff':o.art||'dusk-3'}.webp"><canvas aria-hidden="true"></canvas>
+   <div class="tr-card"><h2 id="trialName">${o.name||(cliff?'The Cliff Path':'Mist-Sealed Hollow')}</h2><p role="status"></p><div class="tr-pips"></div></div>
    <div class="tr-foot"><button type="button" class="tr-pad" data-way="-1" hidden>${cliff?'Lean left':'Turn left'}</button><button type="button" class="tr-pad" data-way="1" hidden>${cliff?'Lean right':'Turn right'}</button>
    <button type="button" class="tr-wide go">Begin</button><button type="button" class="tr-quiet">Leave for later</button></div></div>`
   const q=s=>box.querySelector(s),stage=q('.tr-stage'),canvas=q('canvas'),c=canvas.getContext('2d'),say=q('p'),pips=q('.tr-pips'),go=q('.go'),quit=q('.tr-quiet'),pads=[...box.querySelectorAll('.tr-pad')]

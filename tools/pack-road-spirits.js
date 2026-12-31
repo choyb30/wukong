@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
    c.save();draw(c);c.restore();const d=c.getImageData(0,0,W,H),q=d.data
    for(let j=0;j<q.length;j+=4){
     const y=Math.min(1,(q[j]*.3+q[j+1]*.59+q[j+2]*.11)/190),row=Math.floor(j/4/W),t=y**.7
-    const k=i<15?1:.72;q[j]=18+t*112*k;q[j+1]=27+t*116*k;q[j+2]=39+t*120*k   // his lost half is the darkest
+    const k=i<cells.length-20?1:.72;q[j]=18+t*112*k;q[j+1]=27+t*116*k;q[j+2]=39+t*120*k   // his lost half is the darkest
     q[j+3]*=Math.min(1,Math.max(0,(FOOT+4-row)/42))   // the feet fade into the mist
    }
    c.putImageData(d,0,0);o.drawImage(a,i%COLS*W,Math.floor(i/COLS)*H)
