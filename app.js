@@ -288,6 +288,8 @@ const GOT_SHOWS=3.8               // seconds the "+1" card stays after a pickup
 const PLACE_NAMES=false           // true brings back the floating place names and "Cleared" tags on the map you walk
 const BREW_HEAL_AMOUNT=35         // HP restored per gourd brew tap
 const BREW_COOLDOWN=8             // seconds between brews
+const COMEBACK_XP=10,COMEBACK_EVERY=7   // XP for the first vow after a missed day, at most once in this many days
+const STREAK_DAYS=4000            // how far back a streak is counted
 const PATROL_BREWS=1              // used brews that come back for beating a patrol; a cleared camp, a won quest fight or a new habit gives all back
 function freshSave(){return {version:SAVE_VERSION,sealNodes:[0,0,0],habitQi:0,tasks:['Drink water','Exercise','Read 10 pages','Meditate','Complete daily priorities'],goals:[8,2200,140,250,70],days:{},wins:0,satchel:{copper:0,berries:0,lingzhi:0,ginseng:0,pin:null,tonic:0,grass:0,picked:[]},grace:{scrolls:0,earned:[]},loadout:WukongHabitProgression.normalizeLoadout(),loreClues:[],tips:[],learned:[],form:0,eased:true}}
 function migrate(x){
@@ -302,6 +304,8 @@ function migrate(x){
   const d=x.days[k]
   if(!d||typeof d!=='object'||Array.isArray(d)){delete x.days[k];continue}
   if(d.focusChecks!==undefined)d.focusChecks=Array.isArray(d.focusChecks)?d.focusChecks.filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&Number.isInteger(v[1])&&v[1]>=8&&v[1]<=14):[]
+  if(!(Number.isSafeInteger(d.kept)&&d.kept>=0))delete d.kept   // checks when half the day's vows were kept, 0 = not a kept day; stampKept fills it in
+  if(d.comeback!==COMEBACK_XP)delete d.comeback
   d.done=words(d.done);d.log=five(d.log,[0,0,0,0,0]);d.goals=five(d.goals,x.goals)
  }
  if(!Number.isSafeInteger(x.focusBattleDelta))delete x.focusBattleDelta
@@ -363,6 +367,11 @@ function migrate(x){
  if(!(Number.isInteger(x.form)&&x.form>=0&&x.form<5))delete x.form
  // The gentle start (easy-start.js, 2026-12-31) is only for saves that began with it. Older ones keep everything on screen.
  if(x.eased!==true)delete x.eased
+ // Peach trees, days kept, comeback bonus (vow-trees.js, 2026-12-31). Older saves have none: vow-trees.js starts from the days already kept.
+ const whole=v=>Number.isSafeInteger(v)&&v>=0
+ if(x.trees&&typeof x.trees==='object'&&!Array.isArray(x.trees))x.trees=Object.fromEntries(Object.entries(x.trees).filter(e=>whole(e[1])));else delete x.trees
+ if(!whole(x.keptTold))delete x.keptTold
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(x.comebackAt))delete x.comebackAt
  x.version=SAVE_VERSION
  return x
 }
@@ -388,7 +397,8 @@ function persist(){
 function key(n=0){let d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function rewards(d){return [VowFocus.earned(d),d.log[0]>=d.goals[0]?20:0,d.log.slice(1).reduce((s,v,i)=>s+(Math.abs(v/d.goals[i+1]-1)<=.101?5:0),0)]}
-const score=d=>d?rewards(d).reduce((a,b)=>a+b)+(fullDay(d)?d.bonus+(d.focusBonus||0):0):0
+const comebackXP=d=>d.done.length&&d.comeback||0
+const score=d=>d?rewards(d).reduce((a,b)=>a+b)+comebackXP(d)+(fullDay(d)?d.bonus+(d.focusBonus||0):0):0
 function popup(html){$('body').innerHTML=html;if(!modal.open)modal.showModal()}
 function picture(i){return '<img src="'+WukongForms.portrait(i)+'" alt="'+names[i]+'">'}
 // Story cultivation is separate from the five existing XP sprite forms.
@@ -421,6 +431,7 @@ function draw(){
 day=db.days[key()]??={paid:0,copper:0,full:0,bonus:0,done:[],log:[0,0,0,0,0],goals:db.goals.slice()}
 habitAdapter.syncDay()
 day.scheduledDay=dueVows().length>0
+stampKept()
 persist()
 xp=wvRoadReward(false)+Object.values(db.days).reduce((s,d)=>s+score(d),(db.wins*25+(db.focusBattleDelta||0)))
 // A save from before v172 keeps the form it had reached (db.form); a new one starts at 0.
@@ -462,7 +473,7 @@ function migrateSatchel(x){
 function fullDay(d){return !!d?.full&&d.done.length>=d.full}
 function fullStreak(offset=0){
  let s=0
- for(let i=offset;i<offset+400;i++){
+ for(let i=offset;i<offset+STREAK_DAYS;i++){
   if(fullDay(db.days[key(i)]))s++
   else if(!vowExcused(key(i)))break
  }
@@ -475,13 +486,30 @@ const vowIcon=name=>'<img class=vowIcon src="art/vow-'+name+'.webp" alt="">'   /
 const pillarInk=name=>'<img class=vowIcon src="art/pillar-'+name+'.webp" alt="">'   // brush characters: tools/make-pillar-ink.py
 const PILLARS={body:{name:'Body',icon:pillarInk('body'),gain:'+HP & Armour'},mind:{name:'Mind',icon:pillarInk('mind'),gain:'+Crit & Staff DMG'},spirit:{name:'Spirit',icon:pillarInk('spirit'),gain:'+Brew charge'}}
 function vowRecords(){try{return habitAdapter.getRecords()}catch{return []}}
+// The days a vow was kept. Checks are stored by name, so a renamed vow keeps its old names with the last day each was used: r.was=[{name,to}].
+function vowNameOn(r,k){return (Array.isArray(r.was)?r.was:[]).find(w=>w&&k<=w.to)?.name??r.title}
+function vowKeptOn(r,k){
+ const t=vowNameOn(r,k)
+ return !!db.days[k]?.done?.includes(t)&&!vowRecords().some(o=>o.id!==r.id&&o.was?.length&&vowNameOn(o,k)===t)   // another vow had that name then
+}
+function vowDays(r){return Object.keys(db.days).filter(k=>vowKeptOn(r,k)).length}
+// Days kept, for life: at least half of that day's vows. Written on the day itself, so it never goes down when vows are added later.
+function stampKept(){
+ for(const [k,d] of Object.entries(db.days)){
+  const n=d.done.length
+  if(k===key()?!d.kept||n<d.kept:d.kept===undefined)d.kept=n&&(fullDay(d)||n>=Math.ceil(dueVows(k).length/2))?n:0
+ }
+}
+function daysKept(){return Object.values(db.days).filter(d=>d.kept>0).length}
+// The first vow after a missed day (a day rested with a Grace Scroll isn't missed).
+function comebackDue(){return !day.comeback&&!(db.comebackAt>key(COMEBACK_EVERY))&&!!graceGap()?.days.length}
 function dateOf(k){return new Date(k+'T12:00:00')}
 function keyOf(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function weekDone(r,k){
  // Checks of this vow from Monday of k's week up to (not including) k.
  const d=dateOf(k),back=(d.getDay()+6)%7
  let n=0
- for(let i=1;i<=back;i++){const x=new Date(d);x.setDate(d.getDate()-i);if(db.days[keyOf(x)]?.done?.includes(r.title))n++}
+ for(let i=1;i<=back;i++){const x=new Date(d);x.setDate(d.getDate()-i);if(db.days[keyOf(x)]?.done?.includes(vowNameOn(r,keyOf(x))))n++}
  return n
 }
 // 'due' = must be done that day for a perfect day and to keep the streak.
@@ -509,7 +537,7 @@ function vowExcused(k){
 }
 function activeStreak(){
  let s=0
- for(let i=score(db.days[key()])?0:1;i<400;i++){
+ for(let i=score(db.days[key()])?0:1;i<STREAK_DAYS;i++){
   if(score(db.days[key(i)]))s++
   else if(!vowExcused(key(i)))break
  }
@@ -584,9 +612,8 @@ function graceBack(){
 }
 // Stat pillars: lifetime checks of vows tagged to each pillar.
 function pillarLevels(){
- const tag={},pts={body:0,mind:0,spirit:0}
- for(const r of vowRecords())if(PILLARS[r.pillar])tag[r.title]=r.pillar
- for(const d of Object.values(db.days))for(const t of d.done)if(tag[t])pts[tag[t]]++
+ const pts={body:0,mind:0,spirit:0}
+ for(const r of vowRecords())if(PILLARS[r.pillar])pts[r.pillar]+=vowDays(r)
  const lv=p=>Math.min(PILLAR_MAX_LEVEL,Math.floor(pts[p]/PILLAR_STEP))
  return {pts,body:lv('body'),mind:lv('mind'),spirit:lv('spirit')}
 }
@@ -814,6 +841,7 @@ function checkHabit(i){
  const n=day.done.length
  let gainedQi=0,coins=0,title='Habit complete'
  if(adding&&n>day.paid){
+  if(n===1&&comebackDue()){day.comeback=COMEBACK_XP;db.comebackAt=key();window.VowTrees?.back()}
   day.paid=n;coins=copperRate(n);gainedQi=VowFocus.paidCheck(day,"focusQiFraction");db.habitQi+=gainedQi
   refillBrews()
   if(db.shaken){delete db.shaken;if(run?.message?.startsWith('Shaken'))run.notice=0;   // the banner must not come back after the habit cured it
@@ -840,6 +868,7 @@ function checkHabit(i){
    note.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],210)
   }
  }else $('payout').hidden=true
+ if(adding)window.VowTrees?.kept(name)
 }
 function walletView(){
  $('balance').textContent=db.satchel.copper.toLocaleString('en-US')

@@ -19,6 +19,7 @@ Since 2026-12-29 this repository's `main` is the only place where the game is ed
 - `loadout` = {head, shoulders, chest, gloves, pants, shoes, belt, weapon}, tiers 0 to 4 (old `[weapon, armour]` saves convert in `migrate`). `loreClues` = clue ids such as `shoulders-4`. Gear only changes at a Camp Shrine; a map adds its own with `land.campShrines=[{x,y}]`.
 - `localStorage.wukong1`, version 2, written only by `persist()`. `habitQi` and `sealNodes` are the newest fields. Practice mode uses `wukongUnlimited`; vows use `wukong25_habits_first_v1`. `db.ravine` = `{step,done,lore}` for the tutorial.
 - Two separate Qi values: `db.habitQi` is saved and pays for the waterfall seal; `run.qi` is for Qi attacks and refills from today's habits.
+- `db.trees`, `db.keptTold`, `db.comebackAt`, and on a day `kept` and `comeback`: peach trees, days kept, comeback bonus (vow-trees.js).
 - `db.seen` = explored squares of the mountain map (30 rows of 30 bits), written by bird-map.js.
 - `db.stops` = names of the shrines and fires he can travel to (shrine-travel.js).
 - Checkpoint `collected` ids already used: 0–12, 20, 30–32, 40–46, 50–52, 60–61, 64–66, 70–72, 80–90, 99–139, 150–157, 170–178, 180–192 (190 Havoc dead and the ice cave open, 191 wolf beaten, 192 wolf home; 86–88 were the old quest 9). Never reuse one. Grep before picking a new id. Meanings: docs/old-HANDOFF.md and docs/HISTORY.md.

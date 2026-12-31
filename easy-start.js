@@ -177,7 +177,7 @@ body.easy-nogym #gymCard,body.easy-graced #notice,body.easy-line #v2ReminderPill
  function tock(){
   const now=onHome()
   // The Grace Scroll goes before everything, for older saves too. It is that visit's one message.
-  if(!quiet&&!freeMode&&!graced&&clear()){graced=true;if(graceBack()){spent=true;news='';document.body.classList.toggle('easy-graced',!storageProblem);paint();return}}
+  if(!quiet&&!freeMode&&!graced&&clear()){graced=true;if(graceBack()||window.VowTrees?.hello()){spent=true;news='';document.body.classList.toggle('easy-graced',!storageProblem);paint();return}}
   if(now&&eased())realLife()
   if(now&&!$('notice').hidden)spent=true
   if(now&&news)since++
