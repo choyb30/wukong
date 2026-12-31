@@ -3,15 +3,25 @@
 // does not mute the game) while one of its audio channels is still awake. Loads before everything that makes sound, so it
 // knows every channel (`all`). Coming back, every channel that was awake is asked again until it runs (COMING BACK). Test: tools/sound-rest-test.js
 window.SoundRest=(()=>{
+ const away=()=>document.hidden||left>0
  const all=new Set(),Real=window.AudioContext||window.webkitAudioContext
  if(Real){
   class Channel extends Real{
-   constructor(...a){super(...a);all.add(this)}
+   constructor(...a){super(...a);all.add(this);if(away()){were.add(this);super.suspend().catch(()=>{})}}
    resume(){return document.hidden?Promise.resolve():super.resume()}   // nothing may wake up behind a locked screen
    close(){all.delete(this);return super.close()}
   }
   window.AudioContext=Channel
  }
+ // One place decides: while he is away nothing may set the sound type to 'playback'. That alone makes even a sleeping channel
+ // count as a media player (Dynamic Island), and a touch that ends just after leaving used to do it (`wake` in home-sounds.js).
+ const session=navigator.audioSession
+ try{
+  let proto=session,real;while(proto&&!(real=Object.getOwnPropertyDescriptor(proto,'type')))proto=Object.getPrototypeOf(proto)
+  let plain=real?.value
+  const get=()=>real.get?real.get.call(session):plain,set=t=>{real.set?real.set.call(session,t):plain=t}
+  if(real)Object.defineProperty(session,'type',{configurable:true,enumerable:true,get,set(t){if(t==='playback'&&away()){loud=true;return}set(t)}})
+ }catch{}
  const type=t=>{try{const s=navigator.audioSession;if(s&&s.type!==t)s.type=t}catch{}}
  // COMING BACK. Seconds he may be away before the Home channel is made anew (a long sleep can leave it dead, as if the app
  // had to be closed fully), seconds a channel is asked again after coming back, and how long before a silent one is replaced.
@@ -29,9 +39,9 @@ window.SoundRest=(()=>{
   try{if(navigator.audioSession?.type==='playback'){loud=true;type('ambient')}}catch{}
  }
  function back(){
+  const gone=left?(Date.now()-left)/1000:0;left=0
   if(loud){loud=false;type('playback')}
-  const away=left?(Date.now()-left)/1000:0;left=0
-  if(app&&away>=AWAY&&were.has(window.__wvUiAudioCtx))renew()
+  if(app&&gone>=AWAY&&were.has(window.__wvUiAudioCtx))renew()
   for(const c of were)c.resume().catch(()=>{})
   // The page is shown again a moment before the iPhone lets the app make sound, so the first try can be refused without
   // a word. Ask until each channel really runs.

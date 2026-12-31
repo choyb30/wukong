@@ -1437,3 +1437,6 @@ Before it went live Hayden made it one big update ("send that shit"): the first 
 
 ## v217: peach trees, days kept, comeback bonus (2026-12-31)
 Research on what keeps players showed that every reward runs out after about four months. Each vow now grows a peach tree (1, 7, 21, 66, 150 days kept, then a peach every 100 that gives a ginseng root), Home shows days kept for life, and the first vow after a missed day pays +10 XP, at most once a week. Renamed vows keep their days (tree, pillar and weekly count). Streaks count past 400 days. `day.kept` for days before v217 is worked out once from the vows of that moment.
+
+## v220: gym scene that stuck, media player again (2026-12-31)
+A location check that never answered blocked all later ones, so Home stayed on the training grounds until the app was closed. A touch ending just after leaving set the sound type back to 'playback', and the iPhone could show a media player. Both rehearsed in a browser, not on an iPhone.
