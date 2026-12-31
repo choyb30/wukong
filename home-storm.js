@@ -7,7 +7,7 @@ window.HomeStorm=(()=>{
  const STRIKE=11,SECOND=5.5                        // seconds between strikes; when the small one on the right follows
  const BRIGHT=.3                                   // how much the clouds light up
  const ART='art/home-ui/',body=document.body,today=document.getElementById('today')
- if(!today||window.TrainingGrounds?.on)return {on:()=>false,AREAS}
+ if(!today)return {on:()=>false,AREAS}
  const pc=(a,b)=>(a/b*100).toFixed(3)+'%',css=document.createElement('style'),box=document.createElement('div')
  css.textContent=`
 #homeStorm{--mx:inherit;--my:inherit;position:absolute;inset:-24px;width:auto!important;max-width:none!important;margin:0!important;z-index:-2;overflow:hidden;pointer-events:none;transform:translate3d(calc(var(--mx,0)*-9px),calc(var(--my,0)*-6px),0) scale(1.06)} /* moves exactly like the painting, #today::before */
@@ -34,7 +34,7 @@ ${Object.entries(AREAS).map(([a,n])=>`body.painted-storm[data-v2-area=${a}]:not(
   strikes=[[big,bolt,0],[lit,glow,0],[small,bolt,SECOND]].map(([e,k,at])=>{const a=e.animate(k.map(([t,opacity])=>({offset:t/STRIKE,opacity})),{duration:STRIKE*1e3,iterations:Infinity,fill:'backwards'});a.startTime=at*1e3;return a})
  }
  function check(){
-  const d=body.dataset,name=d.weather==='Thunderstorm'&&AREAS[d.v2Area];if(name)fetchArt(name)
+  const d=body.dataset,name=!window.TrainingGrounds?.on&&d.weather==='Thunderstorm'&&AREAS[d.v2Area];if(name)fetchArt(name)
   const run=!!name&&have[name]===2
   if(run&&!box.isConnected){document.head.append(css);today.append(box)}
   if(body.classList.contains('painted-storm')!==run)body.classList.toggle('painted-storm',run)

@@ -20,11 +20,13 @@ const {chromium}=require('playwright'),assert=require('assert')
   t.style.removeProperty('--mx');t.style.removeProperty('--my');out.old=getComputedStyle(t,'::before').display;return out})
  const went=tilt.x[1].map((v,i)=>v-tilt.x[0][i]);assert(tilt.covers&&tilt.old==='none','an edge shows when tilted');assert(went[0]<went[1]&&went[1]<went[2]&&went[2]<went[3],'the layers move as one '+went)
  // The companions: the rabbit moves with the posts, the dragon lies behind Wukong, taps reach them.
- await p.evaluate(()=>{__wvToggleJadeCompanion();__wvToggleDragonCompanion();document.querySelectorAll('.wvBubble').forEach(e=>e.remove());window.pets=[];for(const id of ['v2Companion','v2DragonCompanion'])document.getElementById(id).addEventListener('click',()=>pets.push(id));document.getElementById('tgDragon').getAnimations()[0].currentTime=11500});await p.waitForTimeout(900)
+ await p.evaluate(()=>{localStorage.setItem('wv.ui.companions.v1','{"focusSessions":10,"active":"jade-rabbit","dragonOn":true}');for(let i=1;i<31;i++)db.days['2001-01-'+String(i).padStart(2,'0')]={paid:1,copper:0,full:1,bonus:0,done:['Exercise'],log:[0,0,0,0,0],goals:db.goals.slice()};persist()});await p.reload();await p.waitForTimeout(3500);await p.evaluate(()=>{document.getElementById('firstSteps')?.close();document.querySelectorAll('.wvBubble').forEach(e=>e.remove());window.pets=[];for(const id of ['v2Companion','v2DragonCompanion'])document.getElementById(id).addEventListener('click',()=>pets.push(id));document.getElementById('tgDragon').getAnimations()[0].currentTime=11500});await p.waitForTimeout(900)
  const spots=await p.evaluate(()=>['v2Companion','v2DragonCompanion'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return {in:e.parentElement.id,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}}))
  assert(spots[0].in==='tgNear'&&spots[1].in==='tgDragon'&&spots.every(s=>s.w>20),'companions are missing '+JSON.stringify(spots))
  for(const s of spots)await p.touchscreen.tap(s.x,s.y)
  await p.waitForTimeout(300);assert.deepEqual(await p.evaluate(()=>pets),['v2Companion','v2DragonCompanion'],'a tap does not reach the companions')
+ // With the backup notice open he stands below the title all the same.
+ const place=await p.evaluate(()=>({low:document.getElementById('v2Hero').offsetTop,his:document.querySelector('#tgNear>canvas').getBoundingClientRect().top-document.getElementById('v2Hero').getBoundingClientRect().top}));assert(place.low>50&&place.his>40,'the notice does not push the scene down '+JSON.stringify(place))
  // Tapping him opens the profile.
  await p.evaluate(()=>{document.querySelectorAll('.wvBubble').forEach(e=>e.remove());scrollTo(0,0)})
  const him=await p.evaluate(()=>{const r=document.querySelector('#tgNear>canvas').getBoundingClientRect();return [r.left+r.width*.47,r.top+r.height*.3]})

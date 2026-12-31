@@ -1219,7 +1219,7 @@
       setEvolution(currentEvo);
     }
     function resolveClip(evoIndex) {
-      if (window.TrainingGrounds?.on) return null;   // the ?training test shows its own film
+      if (window.TrainingGrounds?.on) return null;   // the training grounds show their own film
       const entry = CLIPS[evoIndex];
       if (!entry) return null;
       if (evoIndex === 0 || evoIndex === 1) {
@@ -1845,7 +1845,7 @@
 
   // Two-step Erase confirmation (exact same safe keys as profile-button-addon.js)
   const SAVE_KEYS = ['wukong1', 'wukong1_unreadable', 'wukong1_before_v2', 'wukongUnlimited', 'wukong25_habits_first_v1',
-    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime', 'wv.ui.bosses.seen.v1'];
+    'wukong1_habits_first_v1', 'wukong25_loadout_v1', 'wukong25_loadout_practice_v1', 'wukong25_onboarding_v1', PROFILE_KEY, 'vow.focus.v1', 'wv.browser.activity.1', 'wv.quiet.web.1', 'focusEndTime', 'wv.ui.bosses.seen.v1', 'wukong.gym.1'];
   const TRIP_KEYS = ['wukong.eastSea.trip', 'wukong.eastSea.trip.frames'];
   byId('v2PfEraseBtn').onclick = () => {
     if (typeof popup !== 'function') return;
@@ -2111,16 +2111,14 @@
     { id: 'spirit-fox', name: 'Spirit Fox', glyph: '\u72d0', req: 'Discover 15 encounters', goal: 15, unit: 'encounters', art: '' }
   ];
 
-  let compUi = { active: '', preview: '', jadeSkin: 'classic', dragonOn: false, dragonPreview: false, dragonSkin: 'classic', focusSessions: 0, lastFocusStamp: '', workoutDays: [] };
+  let compUi = { active: '', jadeSkin: 'classic', dragonOn: false, dragonSkin: 'classic', focusSessions: 0, lastFocusStamp: '', workoutDays: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(COMP_UI_KEY) || '{}');
     if (raw && typeof raw === 'object') {
       compUi = {
         active: typeof raw.active === 'string' ? raw.active : '',
-        preview: typeof raw.preview === 'string' ? raw.preview : '',
         jadeSkin: raw.jadeSkin === 'hat' ? 'hat' : 'classic',
         dragonOn: !!raw.dragonOn,
-        dragonPreview: !!raw.dragonPreview,
         dragonSkin: raw.dragonSkin === 'flaming' ? 'flaming' : 'classic',
         focusSessions: Math.max(0, Number(raw.focusSessions) || 0),
         lastFocusStamp: typeof raw.lastFocusStamp === 'string' ? raw.lastFocusStamp : '',
@@ -2211,12 +2209,7 @@
 
     try {
       if (typeof db !== 'undefined' && db?.days) {
-        const dueCount = Array.isArray(db.habits) ? db.habits.length : 0;
-        const exerciseIds = new Set(
-          (db.habits || [])
-            .filter(h => /exercise|workout|gym|run|train|lift|swim|walk/i.test(String(h?.title || h?.name || '')))
-            .map(h => h.id)
-        );
+        const isExercise = title => /exercise|workout|gym|\brun|train|lift|swim|walk/i.test(String(title));   // done holds the vows' titles
         const dayKeys = Object.keys(db.days).sort();
         let runStreak = 0, bestStreak = 0, prevTime = 0;
         for (const k of dayKeys) {
@@ -2230,8 +2223,8 @@
             prevTime = t;
             if (runStreak > bestStreak) bestStreak = runStreak;
           }
-          if (dueCount > 0 && doneArr.length >= dueCount) perfectDays++;
-          if (exerciseIds.size > 0 && doneArr.some(id => exerciseIds.has(id))) {
+          if (fullDay(d)) perfectDays++;   // every vow of that day kept, as the streak counts it
+          if (doneArr.some(isExercise)) {
             habitWorkoutDays.add(k);
           }
         }
@@ -2284,7 +2277,7 @@
 
     const shownId = (compUi.active && unlockedMap[compUi.active])
       ? compUi.active
-      : (compUi.preview || '');
+      : '';   // a companion he has not earned never comes to Home (Hayden, 2026-12-31)
     const shownComp = SPIRIT_COMPANIONS.find(c => c.id === shownId && c.art);
 
     const stageEl = byId('v2Companion');
@@ -2306,7 +2299,7 @@
 
     // Jade Dragon Home Stage visibility (independent companion slot floating in the upper-right sky!)
     const dragonUnlocked = unlockedMap['jade-dragon'];
-    const dragonShown = dragonUnlocked ? !!compUi.dragonOn : !!compUi.dragonPreview;
+    const dragonShown = dragonUnlocked && !!compUi.dragonOn;
     const dSkin = currentDragonSkin();
     const dragonStageEl = byId('v2DragonCompanion');
     const dragonStageImg = byId('v2DragonImg');
@@ -2364,8 +2357,10 @@
       if (jadeUnlocked) {
         jadeBtn.textContent = jadeShown ? 'With Wukong' : 'Summon';
       } else {
-        jadeBtn.textContent = jadeShown ? 'On Home (Preview)' : 'Preview on Home';
+        jadeBtn.textContent = 'Locked';
       }
+      jadeBtn.disabled = !jadeUnlocked;
+      document.querySelector('#v2CompJadeCard .v2-comp-skins').hidden = !jadeUnlocked;   // looks are for a companion he has
       jadeBtn.classList.toggle('active', jadeShown);
     }
 
@@ -2384,8 +2379,10 @@
       if (dragonUnlocked) {
         dragonBtn.textContent = dragonShown ? 'With Wukong' : 'Summon';
       } else {
-        dragonBtn.textContent = dragonShown ? 'On Home (Preview)' : 'Preview on Home';
+        dragonBtn.textContent = 'Locked';
       }
+      dragonBtn.disabled = !dragonUnlocked;
+      document.querySelector('#v2CompDragonCard .v2-comp-skins').hidden = !dragonUnlocked;
       dragonBtn.classList.toggle('active', dragonShown);
     }
 
@@ -3377,12 +3374,8 @@
   window.__wvToggleJadeCompanion = () => {
     const vals = readCompanionStats();
     const unlocked = (vals['jade-rabbit'] || 0) >= 10;
-    if (unlocked) {
-      compUi.active = compUi.active === 'jade-rabbit' ? '' : 'jade-rabbit';
-      compUi.preview = '';
-    } else {
-      compUi.preview = compUi.preview === 'jade-rabbit' ? '' : 'jade-rabbit';
-    }
+    if (!unlocked) return;
+    compUi.active = compUi.active === 'jade-rabbit' ? '' : 'jade-rabbit';
     saveCompUi();
     syncSpiritCompanions();
   };
@@ -3395,12 +3388,8 @@
   window.__wvToggleDragonCompanion = () => {
     const vals = readCompanionStats();
     const unlocked = (vals['jade-dragon'] || 0) >= 30;
-    if (unlocked) {
-      compUi.dragonOn = !compUi.dragonOn;
-      compUi.dragonPreview = false;
-    } else {
-      compUi.dragonPreview = !compUi.dragonPreview;
-    }
+    if (!unlocked) return;
+    compUi.dragonOn = !compUi.dragonOn;
     drgBreathStart = -1;
     saveCompUi();
     syncSpiritCompanions();
@@ -3967,7 +3956,7 @@
     if (!hint) {
       hint = document.createElement('p');
       hint.id = 'v2FocusHint';
-      hint.textContent = '25 min focus grants +15% XP & Qi and unlocks Jade Rabbit';
+      hint.textContent = '+15% XP & Qi for 25 min. 10 sessions unlock Jade Rabbit';
       fBtn.after(hint);
     }
     const activeTimer = typeof VowFocus !== 'undefined' && !!VowFocus.settle?.().end;
@@ -4866,7 +4855,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         </div>
         <div class="v2-comp-foot">
           <small id="v2JadeProg">0 / 10 Focus sessions</small>
-          <button type="button" class="v2-comp-btn" id="v2JadeToggleBtn">Preview on Home</button>
+          <button type="button" class="v2-comp-btn" id="v2JadeToggleBtn">Locked</button>
         </div>
       </div>
     </div>
@@ -4885,7 +4874,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         </div>
         <div class="v2-comp-foot">
           <small id="v2DragonProg">0 / 30 perfect days</small>
-          <button type="button" class="v2-comp-btn" id="v2DragonToggleBtn">Preview on Home</button>
+          <button type="button" class="v2-comp-btn" id="v2DragonToggleBtn">Locked</button>
         </div>
       </div>
     </div>

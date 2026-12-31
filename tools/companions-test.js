@@ -1,0 +1,13 @@
+// Companions: locked ones never come to Home, an old preview is gone, earning them unlocks and shows them.
+const {chromium}=require('playwright'),assert=require('assert'),SHOTS=process.env.SHOTS
+;(async()=>{const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),p=await b.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block',deviceScaleFactor:SHOTS?2:1}),errors=[];p.on('pageerror',e=>errors.push(e.message))
+ await p.addInitScript(()=>{for(const n of ['home','road','spirit','game'])localStorage.setItem('wukong_intro_'+n+'_done','true');localStorage.getItem('wv.ui.companions.v1')||localStorage.setItem('wv.ui.companions.v1','{"preview":"jade-rabbit","dragonPreview":true}')})
+ const open=async()=>{await p.goto('http://localhost:8000/?nosplash');await p.waitForTimeout(3200);await p.evaluate(()=>document.getElementById('firstSteps')?.close())}
+ const look=()=>p.evaluate(()=>['v2Companion','v2DragonCompanion','v2JadeToggleBtn','v2DragonToggleBtn'].map(id=>{const e=document.getElementById(id);return id.endsWith('Btn')?e.textContent+(e.disabled?' off':''):!e.hidden}).concat(['v2JadeTag','v2DragonTag'].map(i=>document.getElementById(i).textContent)))
+ await open();assert.deepEqual(await look(),[false,false,'Locked off','Locked off','0 / 10','0 / 30'])
+ await p.evaluate(()=>{__wvToggleJadeCompanion();__wvToggleDragonCompanion()});assert.deepEqual((await look()).slice(0,2),[false,false],'a locked companion comes to Home')
+ if(SHOTS){await p.evaluate(()=>document.querySelector('#v2Nav [data-tab=journey]').click());await p.waitForTimeout(1500);await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/Spirit Quests/i.test(b.textContent)&&b.offsetWidth)?.click());await p.waitForTimeout(900);await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/Step onto/.test(b.textContent))?.click());await p.waitForTimeout(900);await p.screenshot({path:SHOTS+'/locked.png'})}
+ const days=n=>p.evaluate(n=>{for(let i=1;i<=n;i++)db.days['2001-01-'+String(i).padStart(2,'0')]={paid:1,copper:0,full:1,bonus:0,done:['Exercise'],log:[0,0,0,0,0],goals:db.goals.slice()};persist();const c=JSON.parse(localStorage.getItem('wv.ui.companions.v1'));c.focusSessions=10;localStorage.setItem('wv.ui.companions.v1',JSON.stringify(c))},n)
+ await days(29);await open();const near=await look();assert(near[0]&&!near[1]&&near[2]==='With Wukong'&&near[5]==='29 / 30',''+near)
+ await days(30);await open();await p.evaluate(()=>__wvToggleDragonCompanion());const all=await look();assert(all[1]&&all[3]==='With Wukong'&&all[5]==='Unlocked',''+all)
+ assert.deepEqual(errors,[]);await b.close();console.log('companions: all good')})().catch(e=>{console.error(e);process.exit(1)})
