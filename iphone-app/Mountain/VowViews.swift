@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import AppIntents
 
 // WIDGET TUNING. Sizes are for a 338 point wide widget (158 for the small one); other iPhones scale from there.
 private enum Look {
@@ -172,7 +173,7 @@ private struct Slat: View {
         .frame(width: w, height: h)
         .background {
             if mode == .fullColor { Image(index % 2 == 0 ? "slat1" : "slat3").resizable() }
-            else { RoundedRectangle(cornerRadius: 7).fill(.primary.opacity(0.12)) }
+            else { RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.12)) }
         }
         .contentShape(Rectangle())
     }
@@ -245,7 +246,7 @@ struct LargeVows: View {
     let board: VowBoard
     var body: some View {
         Fit(width: 338) { k, h in
-            Hero(board: board, scale: 0.365 * k, x: (board.pose.lying ? 70 : 92) * k, y: 128 * k)
+            Hero(board: board, scale: 0.365 * k, x: (board.pose.lying ? 70 : 92) * k, y: 146 * k)
                 .frame(height: 200 * k).clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             VStack(alignment: .trailing, spacing: 1) {
@@ -274,7 +275,7 @@ struct CircleVows: View {
     let board: VowBoard
     var body: some View {
         ZStack {
-            Circle().stroke(.primary.opacity(0.28), lineWidth: 5.5)
+            Circle().stroke(Color.primary.opacity(0.28), lineWidth: 5.5)
             Circle().trim(from: 0, to: board.total > 0 ? CGFloat(board.kept) / CGFloat(board.total) : 0)
                 .stroke(.primary, style: StrokeStyle(lineWidth: 5.5, lineCap: .round)).rotationEffect(.degrees(-90))
             VStack(spacing: 1) {
