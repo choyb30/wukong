@@ -52,7 +52,7 @@ window.Mirror=(()=>{
 .mirrorHim i{position:absolute;inset:0;background:center/100% 100% no-repeat}
 .mirrorHim .mTail{transform-origin:78% 62%;animation:mirrorTail 5.5s ease-in-out infinite}
 .mirrorHim .mEye{inset:auto;width:4.6%;height:1.5%;top:26.3%;border-radius:50%;background:#e8541c;animation:mirrorBlink 6s infinite}
-.mirrorHim.far .mEye{width:9%;height:3.4%}
+.mirrorHim.far .mEye{width:6.5%;height:3%}
 .mirrorHim.gone{opacity:0;transform:translateY(-10%) scale(1.12);filter:blur(5px);transition:opacity .55s,transform .7s,filter .5s}
 .mirrorHim.far.gone{filter:blur(1px)}
 @keyframes mirrorTail{0%,62%,100%{transform:none}70%{transform:rotate(-13deg)}78%{transform:rotate(7deg)}86%{transform:rotate(-4deg)}}
@@ -63,9 +63,9 @@ body.playing #mirrorFar{display:none}
 body.mirror-here #v2Stage :is(#v2Movie,#v2StaticForm,.v2-companion,.v2-dragon-companion){visibility:hidden}
 body.mirror-here .wvBubble{visibility:hidden!important}
 body.mirror-here #v2Stage.whole-tree #v2PineTree{display:block}
-#mirrorSeat{position:absolute;z-index:3;left:20%;bottom:5%;width:41%;aspect-ratio:${W}/${H};pointer-events:none}
+#mirrorSeat{position:absolute;z-index:3;left:17%;bottom:5%;width:41%;aspect-ratio:${W}/${H};pointer-events:none}
 #mirrorSeat .mirrorHim{left:${FOOT[0]*100}%;top:${FOOT[1]*100}%;width:100%}
-#mirrorSay{position:absolute;z-index:6;right:12px;bottom:44px;box-sizing:border-box;width:min(300px,45%);padding:11px 16px 12px;text-align:center;background:#f3e6c8;color:#2b1d14;border:1.5px solid #8a6a3c;border-radius:14px;box-shadow:0 4px 14px #0005;pointer-events:auto}
+#mirrorSay{position:absolute;z-index:6;right:12px;bottom:10px;box-sizing:border-box;width:min(300px,45%);padding:11px 16px 12px;text-align:center;background:#f3e6c8;color:#2b1d14;border:1.5px solid #8a6a3c;border-radius:14px;box-shadow:0 4px 14px #0005;pointer-events:auto}
 #mirrorSay b{display:block;font:400 18px/1.2 'Wukong Wei',Georgia,serif;color:#b3261e}#mirrorSay.wukong b{color:#3f5b3c}
 #mirrorSay span{display:block;margin-top:3px;font:600 16px/1.3 'Loadout Sans',system-ui,sans-serif;color:#2b1d14}
 #today #mirrorFace{position:absolute;z-index:6;left:50%;bottom:6px;transform:translateX(-50%);width:auto;min-width:190px;min-height:50px;margin:0;padding:12px 32px;border:0;border-radius:0;box-shadow:none;background:url(art/red-brush.webp) center/100% 100% no-repeat;color:#fff6de;font:400 19px/1.1 'Wukong Wei',Georgia,serif;pointer-events:auto}
@@ -85,8 +85,11 @@ body.mirror-here #v2Stage.whole-tree #v2PineTree{display:block}
  function covered(e){
   const r=e.getBoundingClientRect(),top=parseFloat(getComputedStyle(body).getPropertyValue('--v2-top-pad'))||0
   if(r.top<Math.max(6,top)||r.right>innerWidth-4)return true
-  return [...today.querySelectorAll('#v2Hero :is(button,h1,h2,strong,span,p,.v2-headband-title,.v2-headband-buffs,.v2-reminder-pill),#wvCog,#wvHomeBreeze')].some(b=>{
-   const q=b.getBoundingClientRect();return q.width&&q.width<innerWidth*.9&&r.left<q.right+3&&r.right>q.left-3&&r.top<q.bottom+3&&r.bottom>q.top-3})
+  const hit=q=>q.width&&r.left<q.right+2&&r.right>q.left-2&&r.top<q.bottom+2&&r.bottom>q.top-2,line=document.createRange()
+  if([...document.querySelectorAll('#wvCog,#wvHomeBreeze,#v2ReminderPill:not([hidden]),.wvBubble')].some(b=>hit(b.getBoundingClientRect())))return true
+  const words=document.createTreeWalker($('v2Hero'),NodeFilter.SHOW_TEXT)            // the words themselves, their boxes are far wider
+  while(words.nextNode()){if(!words.currentNode.data.trim())continue;line.selectNodeContents(words.currentNode);if([...line.getClientRects()].some(hit))return true}
+  return false
  }
  function anywhere(rows){   // a random point between the rows
   const y=rows[0][0]+Math.random()*(rows.at(-1)[0]-rows[0][0]),i=Math.max(1,rows.findIndex(r=>r[0]>=y)),[a,b]=[rows[i-1],rows[i]],u=(y-a[0])/(b[0]-a[0])
