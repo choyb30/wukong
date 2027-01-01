@@ -95,29 +95,27 @@ body:not(.playing) #today:not([hidden])::before{
   will-change:transform;
   pointer-events:none;
 }
-/* Story-area Home backgrounds (peach, bamboo, lingtai, frost, palace, underworld) seamlessly follow story progress */
-body[data-v2-area=peach]{--v2-area-pic:url(art/home-scene-peach.webp);--v2-area-ground:#6b4a4a;--v2-area-deep:#4f3535;--v2-edge:#4f3535}
-body[data-v2-area=bamboo]{--v2-area-pic:url(art/home-scene-bamboo.webp);--v2-area-ground:#2f5344;--v2-area-deep:#223e32;--v2-edge:#223e32}
-body[data-v2-area=lingtai]{--v2-area-pic:url(art/home-scene-lingtai.webp);--v2-area-ground:#5a4f36;--v2-area-deep:#433a27;--v2-edge:#433a27}
-body[data-v2-area=frost]{--v2-area-pic:url(art/home-scene-frost.webp);--v2-area-ground:#43566a;--v2-area-deep:#314050;--v2-edge:#314050}
-body[data-v2-area=palace]{--v2-area-pic:url(art/home-scene-palace.webp);--v2-area-ground:#1f5a62;--v2-area-deep:#164248;--v2-edge:#164248}
-body[data-v2-area=underworld]{--v2-area-pic:url(art/home-scene-underworld.webp);--v2-area-ground:#45405a;--v2-area-deep:#322e44;--v2-edge:#322e44}
+/* Story-area Home backgrounds follow story progress. Tall paintings like the mountain's (Hayden, 2026-12-31), 1170x4400, from tools/home-trees/join.py; ground = the painting's last colour, for very long lists */
+body[data-v2-area=peach]{--v2-area-pic:url(art/home-ui/tall-peach.webp);--v2-area-ground:#c4a577;--v2-area-deep:#4f3535;--v2-edge:#4f3535}
+body[data-v2-area=bamboo]{--v2-area-pic:url(art/home-ui/tall-bamboo.webp);--v2-area-ground:#3f3b27;--v2-area-deep:#223e32;--v2-edge:#223e32}
+body[data-v2-area=lingtai]{--v2-area-pic:url(art/home-ui/tall-lingtai.webp);--v2-area-ground:#62563a;--v2-area-deep:#433a27;--v2-edge:#433a27}
+body[data-v2-area=frost]{--v2-area-pic:url(art/home-ui/tall-frost.webp);--v2-area-ground:#6d7b86;--v2-area-deep:#314050;--v2-edge:#314050}
+body[data-v2-area=palace]{--v2-area-pic:url(art/home-ui/tall-palace.webp);--v2-area-ground:#436866;--v2-area-deep:#164248;--v2-edge:#164248}
+body[data-v2-area=underworld]{--v2-area-pic:url(art/home-ui/tall-underworld.webp);--v2-area-ground:#5b5266;--v2-area-deep:#322e44;--v2-edge:#322e44}
 
 body[data-v2-area]:not([data-v2-area=foothills]):not(.playing) #today:not([hidden])::before{
   background:
+    linear-gradient(to bottom, transparent 50%, rgba(18,28,20,.10) 100%),
     linear-gradient(to bottom, var(--v2-sky-top, #ffffff) 0%, var(--v2-sky-mid, #ffffff) calc(310px + var(--v2-top-pad)), var(--v2-tone, #ffffff) calc(460px + var(--v2-top-pad)), var(--v2-tone, #ffffff) 100%),
-    linear-gradient(to bottom, transparent calc(355px + var(--v2-top-pad)), color-mix(in srgb, var(--v2-area-ground) 72%, transparent) calc(445px + var(--v2-top-pad)), var(--v2-area-ground) calc(515px + var(--v2-top-pad)), var(--v2-area-deep) 100%),
     var(--v2-area-pic) center top/100% auto no-repeat,
     var(--v2-area-ground);
-  background-blend-mode:multiply,normal,normal,normal;
-}
-body[data-v2-area]:not([data-v2-area=foothills]) #today #habits .vowLinks button{
-  color:#fff4d5;
-  text-shadow:0 1px 5px rgba(6,12,22,.82);
+  background-blend-mode:normal,multiply,normal,normal;
 }
 body[data-v2-area]:not([data-v2-area=foothills]) #v2NavVeil{
-  background:linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--v2-area-deep) 88%, transparent) 65%, var(--v2-area-deep) 100%);
+  background:linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--v2-edge) 88%, transparent) 65%, var(--v2-edge) 100%);
 }
+/* the lines under the title cross a gate or a cliff in these paintings: a soft light edge by day */
+body[data-v2-area]:not([data-v2-area=foothills]):not([data-light=night]):not([data-light=dusk]) #v2Hero :is(.v2-headband-title,.v2-headband-buffs){opacity:1;text-shadow:0 0 2px #fffaf0,0 0 4px #fffaf0,0 0 7px rgba(255,250,240,.9),0 0 12px rgba(255,250,240,.8)}
 body[data-light=sunrise]{
   --v2-tone:#e2bfa2;
   --v2-edge:#464833;
@@ -381,6 +379,8 @@ body[data-wet] #v2Hero:before{display:none}
   -webkit-user-drag:none;
   transition:filter .35s ease;
 }
+.v2-stage.area-tree #v2PineTree{left:-13.5%;bottom:1.5%;width:113%}   /* the story area's tree, home-trees.js: where the films have it */
+.v2-stage.area-tree #v2StaticForm{bottom:28.5%;max-height:53%}
 .v2-stage.whole-tree #v2PineTree{display:none}
 #v2Movie{
   position:absolute;
@@ -822,7 +822,7 @@ body[data-wet] #v2SunGlint{opacity:.22}
 body[data-light=dusk] #v2FgCanopy,body[data-light=dusk] #v2FgFerns{filter:brightness(.86) saturate(.94) sepia(.16)}
 body[data-light=night] #v2FgCanopy,body[data-light=night] #v2FgFerns{filter:brightness(.56) saturate(.76) hue-rotate(14deg)}
 body[data-v2-area]:not([data-v2-area=foothills]) #v2FgCanopy,
-body[data-v2-area]:not([data-v2-area=foothills]) #v2FgFerns{opacity:.42}
+body[data-v2-area]:not([data-v2-area=foothills]) #v2FgFerns{display:none}
 body.playing #v2SunGlint,body.playing #v2FgCanopy,body.playing #v2FgFerns,
 body:has(.v2-book:not([hidden])) #v2SunGlint,
 body:has(.v2-book:not([hidden])) #v2FgCanopy,
