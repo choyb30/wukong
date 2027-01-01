@@ -128,40 +128,45 @@ window.SpiritStory=(()=>{
  // ===============================
  const css=document.createElement('style')
  css.textContent=`
-html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-image:none!important;border-radius:0!important;background:#141a21!important;overflow:hidden;color:#262b31;font:400 clamp(20px,5.6vw,25px)/1.4 'Wukong Wei',Georgia,serif;text-align:left;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-image:none!important;border-radius:0!important;background:#141a21!important;overflow:hidden;color:#241e18;font:400 clamp(20px,5.4vw,24px)/1.42 'Wukong Wei',Georgia,serif;text-align:left;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #storyPage::backdrop{background:#141a21}
 #storyPage *{box-sizing:border-box}
-#storyPage .leaf{position:absolute;inset:0;margin:auto;width:100%;max-width:520px;background:#d9d7cd;animation:storyTurn ${TURN}s ease-out}
-#storyPage .leaf{--h:64%}
-#storyPage .leaf img,#storyPage .leaf .alive{display:block;position:absolute;left:0;top:0;width:100%;height:var(--h);object-fit:cover;object-position:50% 62%;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
-#storyPage .words{position:absolute;left:0;right:0;top:var(--h);padding:2px 32px 0;max-height:30%}
+#storyPage .leaf{position:absolute;inset:0;margin:auto;width:100%;max-width:520px;background:url(art/spirit-road/parchment-paper.jpg) center/cover no-repeat,#e8dec8;animation:storyTurn ${TURN}s ease-out}
+#storyPage .leaf{--h:62%}
+#storyPage .leaf img,#storyPage .leaf .alive{display:block;position:absolute;left:0;top:0;width:100%;height:var(--h);object-fit:cover;object-position:50% 62%;-webkit-mask-image:linear-gradient(#000 72%,rgba(0,0,0,.62) 86%,transparent 100%);mask-image:linear-gradient(#000 72%,rgba(0,0,0,.62) 86%,transparent 100%)}
+#storyPage .words{position:absolute;left:0;right:0;top:calc(var(--h) - 10px);padding:6px 30px 0;max-height:32%}
 #storyPage .words p{transition:opacity .9s}
 #storyPage .words p.later{opacity:0}
 #storyPage p{margin:0;font:inherit!important;color:inherit!important;text-align:left!important}
-#storyPage .words p{margin:0 0 .5em}
-#storyPage .foot{position:absolute;left:32px;right:32px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;font-size:16px;color:#565c64}
+#storyPage .words p{margin:0 0 .55em}
+#storyPage .foot{position:absolute;left:30px;right:30px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;font:500 15px/1 'Loadout Sans',system-ui,sans-serif;color:#5b5044}
+#storyPage .foot [data-go].chev{font:300 26px/1 system-ui,sans-serif;color:#3d3228;letter-spacing:0}
 #storyPage [data-skip]{cursor:pointer;padding:12px;margin:-12px}
-#storyPage [data-skip]:focus-visible{outline:2px solid #565c64}
-#storyPage .talk{position:absolute;inset:0;margin:auto;width:100%;max-width:520px;overflow:hidden;background:#141a21}
-#storyPage .talk>img,#storyPage .talk>.alive{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%;opacity:.72;transition:opacity 1s}
-#storyPage .talk:after{content:'';position:absolute;inset:0;background:linear-gradient(#141a2130,transparent 40%,#141a21d0 78%)}
-#storyPage .bust{position:absolute;z-index:1;bottom:calc(238px + env(safe-area-inset-bottom,0px));height:min(46vh,74vw,390px);opacity:0;transform-origin:50% 100%;transition:opacity .45s,transform .7s ease-out;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-#storyPage .bust.him{right:-6px;aspect-ratio:300/447;transform:translateX(16px)}
-#storyPage .bust.hero{left:-2px;height:min(36vh,60vw,310px);transform:translateX(-16px);filter:grayscale(.72) brightness(.9) sepia(.06)}
-#storyPage .bust.girl{right:14px;height:min(30vh,50vw,260px);aspect-ratio:2/3;transform:translateX(16px)}
+#storyPage [data-skip]:focus-visible{outline:2px solid #5b5044}
+#storyPage .talk{--h:64%;position:absolute;inset:0;margin:auto;width:100%;max-width:520px;overflow:hidden;background:url(art/spirit-road/parchment-paper.jpg) center/cover no-repeat,#e8dec8}
+#storyPage .talk>img,#storyPage .talk>.alive{position:absolute;left:0;top:0;width:100%;height:calc(var(--h) + 3%);object-fit:cover;object-position:55% 48%;opacity:1;transition:opacity 1s;z-index:0;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,rgba(0,0,0,.55) 88%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 72%,rgba(0,0,0,.55) 88%,transparent 100%)}
+#storyPage .talk:after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(to bottom,rgba(20,26,33,.16) 0%,transparent 18%);transition:opacity 1s}
+#storyPage .bust{position:absolute;z-index:1;bottom:calc(100% - var(--h) - 2%);height:min(45vh,70vw,365px);opacity:0;transform-origin:50% 100%;transition:opacity .5s ease,transform .65s ease-out,filter .45s ease;-webkit-mask-image:linear-gradient(#000 66%,rgba(0,0,0,.52) 84%,transparent 100%);mask-image:linear-gradient(#000 66%,rgba(0,0,0,.52) 84%,transparent 100%)}
+#storyPage .bust.him{right:-10px;aspect-ratio:300/447;transform:translateX(14px)}
+#storyPage .bust.hero{left:-6px;height:min(36vh,57vw,298px);transform:translateX(-14px);filter:grayscale(.64) brightness(.92) sepia(.10)}
+#storyPage .bust.girl{right:10px;height:min(32vh,51vw,265px);aspect-ratio:2/3;transform:translateX(14px)}
+#storyPage .talk.girl-left .bust.girl{left:14px;right:auto;transform:translateX(-14px)}
+#storyPage .talk.girl-left .bust.girl.on{transform:none}
 #storyPage .talk>.alive{z-index:0}
-#storyPage .hushed>img,#storyPage .hushed>.alive{opacity:1}
+#storyPage .hushed>img,#storyPage .hushed>.alive{height:100%;opacity:1}
 #storyPage .hushed:after{opacity:0}
-#storyPage .talk:after{transition:opacity 1s}
 #storyPage .hushed .say{opacity:0;pointer-events:none}
-#storyPage .say{transition:opacity .8s}
+#storyPage .say{transition:opacity .65s}
 #storyPage .hero canvas,#storyPage .hero .lids{height:100%;width:auto;display:block}
 #storyPage .hero [data-face]{display:block;height:100%;position:relative;transition:opacity .4s}
 #storyPage .hero .lids{position:absolute;left:0;top:0;width:100%}
 #storyPage .hero [data-face=glad]{position:absolute;left:0;bottom:0}
 #storyPage .hero[data-face=glad] [data-face=sad],#storyPage .hero:not([data-face=glad]) [data-face=glad]{opacity:0}
-#storyPage .bust.on{opacity:1;transform:none}
-#storyPage .bust.on.speaks{transform:scale(1.045)}
+#storyPage .bust.on{opacity:.94;transform:none}
+#storyPage .bust.on:not(.speaks){filter:brightness(.93) saturate(.92)}
+#storyPage .bust.hero.on:not(.speaks){filter:grayscale(.68) brightness(.88) sepia(.10)}
+#storyPage .bust.on.speaks{opacity:1;transform:scale(1.035);z-index:1}
+#storyPage .bust.hero.on.speaks{filter:grayscale(.56) brightness(.98) sepia(.08)}
 #storyPage .in{height:100%;position:relative;transform-origin:50% 100%;animation:storyBreath 4.4s ease-in-out infinite}
 #storyPage .hero .in{animation-duration:3.7s;animation-delay:-1.3s}
 #storyPage .speaks .in{animation:storyBreath 4.4s ease-in-out infinite,storyNod 1.9s ease-in-out infinite}
@@ -174,24 +179,26 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
 #storyPage .him .lids{transition:opacity .16s}
 #storyPage .blinks .lids,#storyPage .shut .lids{opacity:1}
 #storyPage .shut .lids{transition:opacity .7s}
-#storyPage .glow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(70% 34% at 44% 62%,#ff9a481c,#ff9a480a 55%,transparent)}
+#storyPage .glow{position:absolute;left:0;top:0;width:100%;height:var(--h);z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(70% 42% at 44% 72%,#ff9a4822,#ff9a480c 55%,transparent)}
 #storyPage .glow:before{content:'';position:absolute;inset:0;background:inherit;animation:storyFlick 2.3s infinite}
-#storyPage .thing{position:absolute;z-index:3;cursor:grab;touch-action:none;filter:drop-shadow(0 5px 7px #0009);transition:transform .5s,opacity .5s}
+#storyPage .thing{position:absolute;z-index:4;cursor:grab;touch-action:none;filter:drop-shadow(0 5px 7px #0009);transition:transform .5s,opacity .5s}
 #storyPage .thing img{display:block;width:100%;animation:storyCall 2.4s ease-in-out infinite;pointer-events:none}
 #storyPage .thing.held{transition:none;cursor:grabbing}
 #storyPage .thing.held img,#storyPage .thing.gone img,#storyPage .thing.shown img{animation:none}
 #storyPage .thing:focus-visible{outline:2px solid #fff6de;outline-offset:6px;border-radius:8px}
-#storyPage .foot .hint{color:#5b2c22;animation:storyCall 2.4s ease-in-out infinite}
+#storyPage .foot .hint{color:#8f2b1e;font-weight:600;animation:storyCall 2.4s ease-in-out infinite}
 #storyPage .leaf.pull{cursor:grab;touch-action:none}
 #storyPage .ring{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:2px solid #f4ecd8;opacity:.8;pointer-events:none;animation:storyRing 1.9s ease-out infinite}
 #storyPage .say p span{font:inherit!important;color:inherit!important;opacity:0;transition:opacity .22s}
 #storyPage .say p span.said{opacity:1}
 #storyPage .say [data-go]{transition:opacity .4s}
 #storyPage .talking [data-go]{opacity:0}
-#storyPage .say{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));min-height:222px;padding:18px 22px 46px;border-radius:14px;background:#d9d7cdf5;box-shadow:0 6px 24px #0008}
-#storyPage .say b{display:block;font:400 21px/1.1 'Wukong Wei',serif;color:#5b2c22;margin:0 0 7px}
-#storyPage .say.told p{color:#545b65!important}
-#storyPage .say .foot{left:22px;right:22px;bottom:12px;font-size:15px}
+#storyPage .say{position:absolute;z-index:3;left:0;right:0;top:var(--h);bottom:0;min-height:0;padding:12px 30px calc(52px + env(safe-area-inset-bottom,0px));border-radius:0;background:none;box-shadow:none}
+#storyPage .say b{display:flex;align-items:center;gap:9px;font:400 20px/1.1 'Wukong Wei',Georgia,serif;letter-spacing:.04em;text-transform:uppercase;color:#2a2018;margin:0 0 10px}
+#storyPage .say b[hidden]{display:none}
+#storyPage .say b:before{content:'印';display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:3px;background:#a32b22;border:1px solid #7d1d16;box-shadow:inset 0 0 0 1.5px rgba(246,236,214,.32);color:#f5ead2;font:600 12px/1 Georgia,serif;letter-spacing:0;text-transform:none}
+#storyPage .say.told p{color:#3c342b!important;font-style:normal}
+#storyPage .say .foot{left:30px;right:30px;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:15px}
 .blackVow{position:relative;display:block;margin:10px 0 0;padding:10px 16px;border-radius:7px;background:linear-gradient(#2d2b2c,#1b1a1c);color:#cfc8ba;text-align:center;font:400 18px/1.25 'Wukong Wei',serif;box-shadow:inset 0 0 0 1px #0a0a0b,inset 0 1px 0 #57504c}
 .blackVow s{display:block;opacity:.6;color:#cfc8ba!important;font:inherit!important;text-decoration-color:#a8322a;text-decoration-thickness:2px}
 .blackVow em{display:block;font:inherit!important;color:#f4ecd8!important;margin-top:5px}
@@ -241,7 +248,7 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
   for(const n of list.slice(0,2))new Image().src=picture(n)
   return screen('Story',(d,i)=>{
    const n=list[i];if(!n)return false
-   d.innerHTML='<div class="leaf"><img alt=""><div class="words" aria-live="polite">'+PAGES[n].map(t=>'<p>'+t+'</p>').join('')+'</div><div class="foot"><span>Page '+n+'</span><span data-go>'+(list[i+1]?'Tap for the next page':'Tap to close')+'</span></div></div>'
+   d.innerHTML='<div class="leaf"><img alt=""><div class="words" aria-live="polite">'+PAGES[n].map(t=>'<p>'+t+'</p>').join('')+'</div><div class="foot"><span>Page '+n+'</span><span data-go class="chev" aria-label="'+(list[i+1]?'Next page':'Close')+'">&#8250;</span></div></div>'
    const img=d.querySelector('img');img.src=picture(n);if(list[i+1])new Image().src=picture(list[i+1]);window.StorySounds?.page(n);seen?.(n)
    alive(d,img,'page-'+n)
    const all=[...d.querySelectorAll('.words p')]
@@ -308,8 +315,8 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
  }
  const middle=(d,sel)=>{const r=d.querySelector(sel).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
  function act(d,what,t){
-  const hint=d.querySelector('[data-go]');hint.textContent=DO[what];hint.classList.add('hint');let gone=false
-  const end=ms=>after(d,still()?0:ms,()=>{hint.textContent='Tap to go on';hint.classList.remove('hint');d.querySelectorAll('.thing').forEach(e=>e.remove());d.go()})
+  const hint=d.querySelector('[data-go]');hint.textContent=DO[what];hint.classList.remove('chev');hint.classList.add('hint');let gone=false
+  const end=ms=>after(d,still()?0:ms,()=>{hint.textContent='\u203a';hint.classList.remove('hint');hint.classList.add('chev');d.querySelectorAll('.thing').forEach(e=>e.remove());d.go()})
   if(what==='wood'){
    const log=thing(d,'branch',DO.wood,[52,56],36,(e,let_go)=>{
     if(gone||!let_go)return e.back();gone=true;const to=d.live?.state.ready?d.live.spot('fire'):[innerWidth*.44,innerHeight*.6];e.to(to[0],to[1],.3)
@@ -331,16 +338,16 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
   return screen(t.name,(d,i)=>{
    const l=t.lines[i];if(!l)return false
    if(!i){
-    d.innerHTML='<div class="talk"><img alt="" src="'+where(t)+'"><div class="glow"></div><div class="bust hero"><div class="in"></div></div><div class="bust girl"><div class="in"><div class="face"></div><div class="lids"></div></div></div><div class="bust him"><div class="in"></div></div><div class="say" aria-live="polite"><b></b><p></p><div class="foot"><span role="button" tabindex="0" data-skip>Skip</span><span data-go>Tap to go on</span></div></div></div>'
+    d.innerHTML='<div class="talk"><img alt="" src="'+where(t)+'"><div class="glow"></div><div class="bust hero"><div class="in"></div></div><div class="bust girl"><div class="in"><div class="face"></div><div class="lids"></div></div></div><div class="bust him"><div class="in"></div></div><div class="say" aria-live="polite"><b></b><p></p><div class="foot"><span role="button" tabindex="0" data-skip>Skip</span><span data-go class="chev" aria-label="Next">&#8250;</span></div></div></div>'
     hero(d.querySelector('.hero .in'));alive(d,d.querySelector('.talk>img'),scene(t));if(id==='fire')d.querySelector('.glow').style.opacity=1
     if(t.lines.some(l=>l[0]==='girl'))for(const g of ['girl','girl-glad'])for(const k of ['','-closed'])new Image().src='art/spirit-story/'+g+k+'.webp'
     let blink=performance.now()+BLINK[0];d.eyes=setInterval(()=>{const now=performance.now();if(still()||now<blink)return;blink=now+BLINK[0]+Math.random()*(BLINK[1]-BLINK[0]);const b=[...d.querySelectorAll('.bust.on')],e=b[Math.floor(Math.random()*b.length)];if(!e)return;e.classList.add('blinks');setTimeout(()=>e.classList.remove('blinks'),BLINK[2]+(e.classList.contains('him')?90:0))},110)
    }
-   const [who,text,face,cue,more={}]=l,box=d.querySelector('.say'),him=d.querySelector('.him'),wuk=d.querySelector('.hero'),girl=d.querySelector('.girl'),p=document.createElement('p')
+   const [who,text,face,cue,more={}]=l,talkEl=d.querySelector('.talk'),box=d.querySelector('.say'),him=d.querySelector('.him'),wuk=d.querySelector('.hero'),girl=d.querySelector('.girl'),p=document.createElement('p')
    window.StorySounds?.line(id,cue);if(more.fire!==undefined){d.live?.fire(more.fire);d.querySelector('.glow').style.opacity=more.fire}
    d.querySelectorAll('.thing').forEach(e=>e.remove())
    for(const e of d.querySelectorAll('.bust'))e.classList.remove('speaks')
-   d.querySelector('.talk').classList.toggle('hushed',who==='hush');if(who==='hush'){for(const e of d.querySelectorAll('.bust'))e.classList.remove('on');return face}
+   talkEl.classList.toggle('hushed',who==='hush');if(who==='hush'){for(const e of d.querySelectorAll('.bust'))e.classList.remove('on');return face}
    const his=typeof face==='number',does=who==='do'
    if(his){
     if(more.snuff&&!still()){him.classList.add('shut');after(d,900,()=>{wear(him,face,SNUFF-900,1);after(d,SNUFF-600,()=>him.classList.remove('shut'))})}
@@ -349,8 +356,15 @@ html body dialog#storyPage#storyPage{position:fixed;inset:0;width:100vw!importan
    him.dataset.line=i
    if(his&&face===peace&&t.peace&&!d.crossed){d.crossed=true;const img=d.querySelector('.talk>img'),old=d.live;img.src=picture(t.peace);img.style.visibility='';d.live=null;old?.sleep();alive(d,img,'page-'+t.peace)}
    wuk.dataset.face=face==='glad'?face:''
-   him.classList.toggle('on',does?face==='cake':who==='him'||who!=='hero'&&who!=='girl'&&his);wuk.classList.toggle('on',who==='hero'||face==='glad'&&who!=='girl');girl.classList.toggle('on',who==='girl')
-   if(who==='girl'){const n='art/spirit-story/girl'+(face==='glad'?'-glad':'');girl.querySelector('.face').style.backgroundImage='url('+n+'.webp)';girl.querySelector('.lids').style.backgroundImage='url('+n+'-closed.webp)'}
+   // Keep both scene participants framed together inside the unified painting!
+   const girlWithHim=id==='ferryman'&&(who==='girl'||cue==='girl'||more.show==='cake-big')
+   talkEl.classList.toggle('girl-left',girlWithHim)
+   const himHere=id==='act'?i>=4:(his||who==='him'||who==='hero'||who==='vow'||does||girlWithHim||him.classList.contains('on'))
+   const girlHere=who==='girl'||girlWithHim||(id==='act'&&i<4)
+   const heroHere=!girlWithHim&&(who==='hero'||who==='him'||does||id==='act'||wuk.classList.contains('on')||id==='fire'||id==='oar')
+   if(himHere&&!him.querySelector('.face.now'))wear(him,id==='ferryman'?cold:kind,0,false)
+   him.classList.toggle('on',himHere);wuk.classList.toggle('on',heroHere);girl.classList.toggle('on',girlHere)
+   if(girlHere){const n='art/spirit-story/girl'+(face==='glad'||girlWithHim?'-glad':'');girl.querySelector('.face').style.backgroundImage='url('+n+'.webp)';girl.querySelector('.lids').style.backgroundImage='url('+n+'-closed.webp)'}
    const one=who==='him'?him:who==='hero'?wuk:who==='girl'?girl:null;one?.classList.add('speaks')
    const name=box.querySelector('b');name.textContent=who==='him'?t.name:who==='hero'?'Spirit Wukong':who==='girl'?'Small girl':'';name.hidden=!name.textContent
    box.classList.toggle('told',who===''||does||who==='vow');box.querySelector('p').replaceWith(p);box.querySelectorAll('.blackVow').forEach(e=>e.remove())

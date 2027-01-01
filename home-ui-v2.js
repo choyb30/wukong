@@ -4497,14 +4497,55 @@ html body dialog#trailDuel#trailDuel.diagonal section.paper{display:flex!importa
 html body dialog#trailDuel#trailDuel.diagonal section.paper::before{display:none!important;content:none!important}
 html body dialog#trailDuel#trailDuel.diagonal:not(.playing,.settled) section.paper h3,html body dialog#trailDuel#trailDuel.diagonal:not(.playing,.settled) section.paper .track{display:none!important}
 html body dialog#trailDuel#trailDuel.diagonal section.paper h3{display:block!important;width:100%!important;padding:0!important;margin:0!important;text-align:center!important;color:#372417!important;font:400 clamp(16px,4.2vw,20px)/1.1 'Wukong Wei',Georgia!important}
-html body dialog#trailDuel#trailDuel.diagonal .commands{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px 8px!important;width:100%!important;margin:0!important}
-html body dialog#trailDuel#trailDuel.diagonal .commands button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-height:40px!important;height:auto!important;margin:0!important;padding:6px 10px!important;border:0!important;border-image:none!important;border-radius:0!important;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff6de!important;font:400 15px/1.1 'Wukong Wei',Georgia,serif!important;text-shadow:0 1px 2px #4c1109!important;box-shadow:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px 0!important;width:100%!important;margin:2px 0 0!important;align-items:center!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;max-width:none!important;min-height:40px!important;height:auto!important;margin:0!important;padding:6px 10px!important;border:0!important;border-image:none!important;border-radius:0!important;background:none!important;color:#efe5cc!important;font:500 15px/1.1 'Loadout Sans',system-ui,sans-serif!important;text-shadow:0 1px 3px rgba(6,10,14,.85)!important;box-shadow:none!important;filter:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button:is(.tap,.parry){grid-column:1/-1!important;min-height:54px!important;padding:10px 24px!important;background:url(art/red-brush.webp) center/100% 100% no-repeat!important;color:#fff7e2!important;font:400 22px/1 'Wukong Wei',Georgia,serif!important;letter-spacing:.05em!important;text-transform:uppercase!important;text-shadow:0 1px 3px #4c1109!important}
+html body dialog#trailDuel#trailDuel.diagonal:not(.is-guard) .commands button.parry{display:none!important}
+html body dialog#trailDuel#trailDuel.diagonal.is-guard .commands button.tap{display:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button.burst{color:#d8e8dc!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button.burst:before{content:'';width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2388c9a5' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 3a9 9 0 1 0 9 9 6 6 0 1 1-6-6 3 3 0 1 1-3 3'/%3E%3C/svg%3E") center/contain no-repeat}
+html body dialog#trailDuel#trailDuel.diagonal .commands button.burst:enabled{color:#a8f7cf!important;text-shadow:0 0 10px rgba(104,230,170,.65)!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button.back{border-left:1px solid rgba(235,224,200,.28)!important;color:#dfd5be!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button.back:before{content:'';width:15px;height:15px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfd5be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 10l5-5-5-5'/%3E%3Cpath d='M4 20v-7a4 4 0 0 1 4-4h12'/%3E%3C/svg%3E") center/contain no-repeat}
 html body dialog#trailDuel#trailDuel.diagonal .commands button[hidden]{display:none!important}
 html body dialog#trailDuel#trailDuel.diagonal.settled .track{display:none!important}
-html body dialog#trailDuel#trailDuel.diagonal section.paper h3{color:#fff2ce!important;text-shadow:0 1px 2px #1a100a,0 0 7px #1a100a,0 0 12px #1a100a!important}
-html body dialog#trailDuel#trailDuel.diagonal .commands button:disabled{opacity:.48!important;filter:grayscale(.22)!important;color:#f5ebd0!important;box-shadow:none!important}
-html body dialog#trailDuel#trailDuel.diagonal .commands button.back{filter:brightness(.82) saturate(.75)!important;color:#fff1d4!important}
-html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;width:100%!important;max-width:none!important;height:36px!important;margin:2px 0!important;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
+html body dialog#trailDuel#trailDuel.diagonal::after{content:''!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;height:44%!important;z-index:2!important;pointer-events:none!important;background:linear-gradient(to top,#0e151bf7 0%,#131c23eb 46%,#17222aa8 76%,transparent 100%)!important}
+html body dialog#trailDuel#trailDuel.diagonal section.paper{position:relative!important;z-index:4!important;padding:8px 0 0!important}
+html body dialog#trailDuel#trailDuel.diagonal section.paper h3{color:#f5ebd2!important;font:400 clamp(18px,4.8vw,22px)/1.1 'Wukong Wei',Georgia,serif!important;letter-spacing:.04em!important;text-transform:uppercase!important;text-shadow:0 2px 8px rgba(6,10,14,.9)!important}
+html body dialog#trailDuel#trailDuel.diagonal .commands button:disabled{opacity:.44!important;filter:grayscale(.25)!important;box-shadow:none!important}
+/* Hand-torn aged parchment title cards for Enemy (top-left) and Wukong (mid-right) */
+html body dialog#trailDuel#trailDuel.diagonal .arena header.paper,
+html body dialog#trailDuel#trailDuel.diagonal .status .paper{
+  background:url(art/spirit-road/duel-tag.png) center/100% 100% no-repeat!important;
+  background-color:transparent!important;
+  clip-path:none!important;
+  filter:drop-shadow(0 4px 10px rgba(8,14,20,.52))!important;
+  padding:13px 22px 14px 20px!important;
+}
+html body dialog#trailDuel#trailDuel.diagonal .arena header.paper::before{
+  content:'';position:absolute;left:9px;top:9px;bottom:9px;width:3px;border-radius:2px;
+  background:linear-gradient(#9b6e3f,#c69c65,#7c542b);opacity:.72;pointer-events:none;
+}
+html body dialog#trailDuel#trailDuel.diagonal .arena header.paper{padding-left:22px!important;width:min(66%,256px)!important}
+html body dialog#trailDuel#trailDuel.diagonal .status .paper{padding:13px 20px 14px 18px!important}
+html body dialog#trailDuel#trailDuel.diagonal .arena header.paper h2,
+html body dialog#trailDuel#trailDuel.diagonal .status .paper h2{
+  color:#261b12!important;font:400 clamp(14px,3.8vw,18px)/1.1 'Wukong Wei',Georgia,serif!important;
+  letter-spacing:.03em!important;text-transform:uppercase!important;margin:0 0 5px!important;
+}
+html body dialog#trailDuel#trailDuel.diagonal .gauge{
+  height:8px!important;border:1.2px solid #59412b!important;border-radius:999px!important;
+  background:#d8caa9!important;padding:0!important;overflow:hidden!important;
+}
+html body dialog#trailDuel#trailDuel.diagonal .gauge i{background:linear-gradient(90deg,#9c2c23,#c44233)!important}
+html body dialog#trailDuel#trailDuel.diagonal .gauge i.q{background:linear-gradient(90deg,#477861,#6da387)!important}
+/* Sleek minimalist timing track with sage-jade zone and bright-gold needle */
+html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;width:100%!important;max-width:none!important;height:38px!important;margin:2px 0 4px!important;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
+html body dialog#trailDuel#trailDuel.diagonal .track:before{inset:14px 0!important;background:rgba(15,22,28,.82)!important;border-radius:999px!important;box-shadow:0 0 0 1.4px #dfd3b8,0 2px 8px rgba(0,0,0,.5)!important}
+html body dialog#trailDuel#trailDuel.diagonal .track span{top:14px!important;height:10px!important;border-radius:999px!important;background:linear-gradient(90deg,#a66f24,#deb056,#a66f24)!important}
+html body dialog#trailDuel#trailDuel.diagonal .track.guard span{background:linear-gradient(90deg,#598169,#89b497,#598169)!important}
+html body dialog#trailDuel#trailDuel.diagonal .track em{background:#f7f1db!important;box-shadow:0 0 8px 2px rgba(255,244,205,.85)!important}
+html body dialog#trailDuel#trailDuel.diagonal .track i{top:4px!important;height:30px!important;width:3.5px!important;border-radius:999px!important;background:#fff4c2!important;box-shadow:0 0 10px 3px rgba(255,224,132,.9)!important}
 `
   document.head.append(roadStyle)
   // Chest lock only. The duels' foes and numbers are in spirit-duel.js.
@@ -4638,7 +4679,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       pair.lastElementChild.insertAdjacentHTML('afterbegin','<strong>Qi</strong>')
       const buttons=document.createElement('div')
       buttons.className='commands';panel.append(buttons)
-      parry.textContent='Deflect';parry.onclick=()=>{if(guard)duelTap()}
+      parry.className='parry';parry.textContent='Deflect';parry.onclick=()=>{if(guard)duelTap()}
       buttons.append(hit,parry,burst,exit)
       for(const [el,c] of [[hero,battleStage.hero],[enemy,battleStage.enemy]]){
         el.style.cssText='left:'+c.x+'%;top:'+c.y+'%;--foot:'+c.foot+'%;--shadow:'+c.shadow+'%;--size:'+c.scale/100
@@ -4692,7 +4733,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
       stop();over=true;paint()
       q('h3').textContent=title;info.textContent=text
       bar.hidden=q('.pair').hidden=exit.hidden=true
-      if(!cache){d.classList.add('settled');burst.hidden=parry.hidden=true;q('.pair').hidden=false}
+      if(!cache){d.classList.remove('is-guard');d.classList.add('settled');burst.hidden=parry.hidden=true;q('.pair').hidden=false}
       hit.disabled=false;hit.textContent=mirror?'Return home':'Return to trail';hit.onclick=()=>d.close()
     }
     function win(){
@@ -4723,7 +4764,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         guard=turn%2===1;blow=0;blows=guard?rules.blows(rival,anger):1
         clean=flawless=true;back=false
       }
-      d.classList.add('playing');d.classList.remove('feedback')
+      d.classList.add('playing');d.classList.remove('feedback');d.classList.toggle('is-guard',guard)
       pose.hold(guard?'wind':'idle');me.hold(guard?'guard':'idle');if(guard)sounds?.swing()
       swing=rules.swing(rival,{guard,ph:anger,round:turn>>1,back,rested:rest,rusty})
       if(guard)back=!back
@@ -5046,10 +5087,58 @@ html body dialog#trailDuel#trailDuel.diagonal .track{display:block!important;wid
         `
       }
     }
-    // The book: every page he has read, to open again
-    const read=SpiritStory.read(storyAt()),book=loreModal.querySelector('#v2StoryBook');loreModal.querySelector('#v2StoryLabel').hidden=book.hidden=!read.length;book.replaceChildren()
-    read.forEach((n,i)=>{const e=document.createElement('button');e.type='button';e.setAttribute('aria-label','Read page '+n);e.style.backgroundImage='url('+SpiritStory.picture(n)+')';e.innerHTML='<span>'+n+'</span>';e.onclick=()=>SpiritStory.pages(read.slice(i));book.append(e)})
-    SpiritStory.talks(storyAt()).forEach(t=>{const e=document.createElement('button');e.type='button';e.className='talked';e.setAttribute('aria-label','Hear again: '+t.title);e.style.backgroundImage='url('+t.art+')';e.innerHTML='<span>'+t.title+'</span>';e.onclick=()=>SpiritStory.talk(t.id);book.append(e)})
+    // The Ferryman's Chapter I Lore Page: vignette, Black Vow crossed out in red, New Vow underneath, and the whole story on one screen!
+    const read=SpiritStory.read(storyAt()),unlockedTalks=SpiritStory.talks(storyAt()),vowList=SpiritStory.vows(storyAt()),book=loreModal.querySelector('#v2StoryBook')
+    const showChapter=read.length>0||unlockedTalks.length>0
+    loreModal.querySelector('#v2StoryLabel').hidden=book.hidden=!showChapter
+    book.replaceChildren()
+    if(showChapter){
+      const card=document.createElement('div');card.className='rl-chapter-page'
+      const vow=vowList[0]
+      const vowHtml=vow?`
+        <div class="rl-vow-block">
+          <div class="rl-vow-cap">Black Vow</div>
+          <div class="rl-vow-old"><span>${vow.old}</span></div>
+          <div class="rl-vow-cap">New Vow</div>
+          <div class="rl-vow-new">${vow.now}</div>
+        </div>
+      `:`<div class="rl-vow-block rl-vow-pending"><div class="rl-vow-cap">Black Vow</div><div class="rl-vow-wait">Still bound in the mist…</div></div>`
+      const storyHtml=read.map(pg=>`
+        <div class="rl-story-sec">
+          <div class="rl-story-pg">Page ${pg}</div>
+          ${(SpiritStory.PAGES[pg]||[]).map(line=>`<p>${line}</p>`).join('')}
+        </div>
+      `).join('')
+      const talksHtml=unlockedTalks.length?`
+        <div class="rl-talks-row">
+          ${unlockedTalks.map(t=>`<button type="button" class="rl-talk-chip" data-talk="${t.id}">${t.title}</button>`).join('')}
+        </div>
+      `:''
+      card.innerHTML=`
+        <div class="rl-chapter-art" aria-hidden="true">
+          <div class="rl-chapter-bg"></div>
+          <div class="rl-chapter-portrait"></div>
+        </div>
+        <div class="rl-chapter-kicker"><i class="rl-chop" aria-hidden="true">印</i><span>Chapter I</span></div>
+        <h3 class="rl-chapter-title">The Ferryman</h3>
+        <div class="rl-chapter-rule" aria-hidden="true"></div>
+        ${vowHtml}
+        <button type="button" class="rl-replay-btn" id="v2ReplayChapterBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>
+          <span>Replay Chapter</span>
+        </button>
+        ${storyHtml?`<div class="rl-story-all">${storyHtml}</div>`:''}
+        ${talksHtml}
+      `
+      card.querySelector('#v2ReplayChapterBtn').onclick=()=>{
+        if(read.length)SpiritStory.pages(read)
+        else if(unlockedTalks.length)SpiritStory.talk(unlockedTalks[0].id)
+      }
+      card.querySelectorAll('.rl-talk-chip').forEach(btn=>{
+        btn.onclick=()=>SpiritStory.talk(btn.dataset.talk)
+      })
+      book.append(card)
+    }
     const listEl=loreModal.querySelector('#v2RoadLoreList')
     if(listEl){
       listEl.innerHTML=stops.slice(first,last).map(([limit,name,clue,seal,verse],i)=>{
@@ -5126,6 +5215,34 @@ body:has(#wvRoadTabs:not([hidden])) #wvCog{display:none!important}
 #pilgrim #wvRoadTabs .shut{flex:none;width:44px;height:44px;min-height:44px;margin:0 0 2px;padding:0;border:0;border-radius:0;box-shadow:none;background:url(art/menu-close.webp) center/32px no-repeat;color:transparent;font-size:0}
 #pilgrim :is(#wvRoadBook,#wvSpiritQuests,#wvRoadLore){position:absolute;inset:var(--bookTop) 0 0;z-index:4;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px max(18px,calc(50% - 200px)) calc(110px + env(safe-area-inset-bottom,0px));background:#e9d5a6;color:#33200f}
 #pilgrim :is(#wvRoadBook,#wvSpiritQuests,#wvRoadLore)[hidden],#pilgrim #wvRoadBook .roadFrame[hidden]{display:none!important}
+/* Ferryman Chapter I Lore Page (vow transformation + full story on one parchment screen) */
+#pilgrim #v2StoryBook{display:block!important;margin:8px 0 18px!important}
+#pilgrim .rl-chapter-page{position:relative;overflow:hidden;padding:14px 18px 26px;border-radius:10px;border:1px solid rgba(107,69,38,.34);background:url(art/spirit-road/parchment-paper.jpg) center/cover no-repeat,#efe4cc;color:#261d16;text-align:center;box-shadow:0 3px 12px rgba(42,26,12,.14)}
+#pilgrim .rl-chapter-page:after{content:'';position:absolute;left:0;right:0;bottom:0;height:68px;background:url(art/menu-peaks.webp) center bottom/100% auto no-repeat;opacity:.22;pointer-events:none}
+#pilgrim .rl-chapter-art{position:relative;width:100%;height:172px;margin:0 auto 10px;overflow:hidden;-webkit-mask-image:radial-gradient(ellipse 68% 66% at 50% 48%,#000 48%,rgba(0,0,0,.45) 74%,transparent 100%);mask-image:radial-gradient(ellipse 68% 66% at 50% 48%,#000 48%,rgba(0,0,0,.45) 74%,transparent 100%)}
+#pilgrim .rl-chapter-bg{position:absolute;inset:0;background:url(art/spirit-story/page-5.webp) center 55%/cover no-repeat;opacity:.75;filter:saturate(.65)}
+#pilgrim .rl-chapter-portrait{position:absolute;top:0;right:8%;width:154px;height:176px;background:url(art/spirit-story/ferryman.webp) 100% 0/300% auto no-repeat;filter:contrast(1.02)}
+#pilgrim .rl-chapter-kicker{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 12px/1 'Loadout Sans',system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#4a3c2f;margin-bottom:4px}
+#pilgrim .rl-chop{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:3px;background:#a32b22;border:1px solid #7d1d16;box-shadow:inset 0 0 0 1.5px rgba(246,236,214,.32);color:#f5ead2;font:600 11px/1 Georgia,serif;font-style:normal;letter-spacing:0}
+#pilgrim .rl-chapter-title{margin:2px 0 0;font:400 30px/1.1 'Wukong Wei',Georgia,serif;color:#231b14}
+#pilgrim .rl-chapter-rule{width:84%;height:1px;margin:14px auto 16px;background:linear-gradient(90deg,transparent,rgba(82,58,36,.42),transparent)}
+#pilgrim .rl-vow-block{margin:0 auto 18px}
+#pilgrim .rl-vow-cap{font:600 11.5px/1 'Loadout Sans',system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#5a4a3a;margin:14px 0 6px}
+#pilgrim .rl-vow-cap:first-child{margin-top:0}
+#pilgrim .rl-vow-old{position:relative;display:inline-block;padding:0 10px;font:400 20px/1.25 'Wukong Wei',Georgia,serif;color:#3d3228}
+#pilgrim .rl-vow-old:after{content:'';position:absolute;left:-4px;right:-4px;top:52%;height:4px;background:linear-gradient(90deg,transparent,#b82b20 12%,#c43125 50%,#b82b20 88%,transparent);border-radius:999px;transform:rotate(-1.8deg);opacity:.92;pointer-events:none}
+#pilgrim .rl-vow-new{font:400 21px/1.3 'Wukong Wei',Georgia,serif;color:#231b14;max-width:26ch;margin:0 auto}
+#pilgrim .rl-vow-wait{font:italic 16px/1.3 'Loadout Sans',system-ui,sans-serif;color:#6d5a46}
+#pilgrim #v2StoryBook .rl-replay-btn{position:relative;z-index:1;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;width:auto!important;min-width:200px!important;height:auto!important;aspect-ratio:auto!important;margin:2px auto 16px!important;padding:12px 26px!important;border:0!important;border-radius:999px!important;background:radial-gradient(ellipse 96% 88% at 50% 50%,#23292d 74%,#1b2024 90%,transparent 100%)!important;color:#f5ebd4!important;font:400 18px/1 'Wukong Wei',Georgia,serif!important;box-shadow:0 3px 10px rgba(18,22,26,.28)!important;cursor:pointer}
+#pilgrim #v2StoryBook .rl-replay-btn span{position:static!important;right:auto!important;bottom:auto!important;left:auto!important;min-width:0!important;padding:0!important;border-radius:0!important;background:none!important;color:#f5ebd4!important;font:inherit!important}
+#pilgrim #v2StoryBook .rl-replay-btn svg{width:18px;height:18px;stroke:#f5ebd4;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pilgrim .rl-story-all{position:relative;z-index:1;text-align:left;border-top:1px solid rgba(82,58,36,.24);padding-top:14px;margin-top:4px;display:flex;flex-direction:column;gap:12px}
+#pilgrim .rl-story-sec{padding:0 4px}
+#pilgrim .rl-story-pg{font:600 11px/1 'Loadout Sans',system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#7a5838;margin-bottom:4px}
+#pilgrim .rl-story-sec p{margin:0 0 5px;font:400 16px/1.45 'Wukong Wei',Georgia,serif;color:#2e241b;text-align:left}
+#pilgrim .rl-story-sec p:last-child{margin-bottom:0}
+#pilgrim .rl-talks-row{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(82,58,36,.2)}
+#pilgrim #v2StoryBook .rl-talk-chip{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;padding:6px 12px!important;border-radius:999px!important;border:1px solid rgba(107,69,38,.4)!important;background:rgba(255,248,232,.72)!important;color:#3d2b1a!important;font:600 13px/1.1 'Loadout Sans',system-ui,sans-serif!important;box-shadow:none!important}
 `
   document.head.append(css)
   let route,regions,dist,endDist,dotList,shown=-1
