@@ -4509,7 +4509,9 @@ html body dialog#trailDuel#trailDuel.diagonal .commands button.back{border-left:
 html body dialog#trailDuel#trailDuel.diagonal .commands button.back:before{content:'';width:15px;height:15px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfd5be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 10l5-5-5-5'/%3E%3Cpath d='M4 20v-7a4 4 0 0 1 4-4h12'/%3E%3C/svg%3E") center/contain no-repeat}
 html body dialog#trailDuel#trailDuel.diagonal .commands button[hidden]{display:none!important}
 html body dialog#trailDuel#trailDuel.diagonal.settled .track{display:none!important}
-html body dialog#trailDuel#trailDuel.diagonal::after{content:''!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;height:44%!important;z-index:2!important;pointer-events:none!important;background:linear-gradient(to top,#0e151bf7 0%,#131c23eb 46%,#17222aa8 76%,transparent 100%)!important}
+html body dialog#trailDuel#trailDuel.diagonal::after{content:none!important}
+/* the shade lies behind the words and buttons only, never over Wukong and his bar (Hayden, 2027-01-01) */
+html body dialog#trailDuel#trailDuel.diagonal section.paper::before{content:''!important;display:block!important;position:absolute!important;inset:-16px -60px -80px!important;width:auto!important;height:auto!important;z-index:-1!important;pointer-events:none!important;background:linear-gradient(#17222a00,#141d24e0 26px,#0e151bf7 90px)!important}
 html body dialog#trailDuel#trailDuel.diagonal section.paper{position:relative!important;z-index:4!important;padding:8px 0 0!important}
 html body dialog#trailDuel#trailDuel.diagonal section.paper h3{color:#f5ebd2!important;font:400 clamp(18px,4.8vw,22px)/1.1 'Wukong Wei',Georgia,serif!important;letter-spacing:.04em!important;text-transform:uppercase!important;text-shadow:0 2px 8px rgba(6,10,14,.9)!important}
 html body dialog#trailDuel#trailDuel.diagonal .commands button:disabled{opacity:.44!important;filter:grayscale(.25)!important;box-shadow:none!important}
