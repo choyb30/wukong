@@ -1455,3 +1455,6 @@ A location check that never answered blocked all later ones, so Home stayed on t
 
 ## v225: smaller road bar, one book, tilt (2026-12-31)
 Hayden: "put the quests and lore into the book and make the bamboo bar smaller", then "i want 3d tilt in this aswell". The two buttons under the bar are gone, the book has the tabs Journey, Quests and Lore, the painting leans with the phone and its near cliffs move a little more. The list of seals was in the journal too and is now only in Lore.
+
+## v227: no media player for good (2027-01-01)
+The iPhone lists Web Audio as a media player only while the page's sound type is 'playback', so the game no longer uses it. Price Hayden agreed to: the silent switch mutes the game.

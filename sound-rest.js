@@ -1,6 +1,5 @@
-// Locking the phone or leaving the game puts all sound to sleep. Without this an iPhone shows the game on the lock screen
-// as if a film were playing: it does that for every page whose sound type is 'playback' (needed so that the silent switch
-// does not mute the game) while one of its audio channels is still awake. Loads before everything that makes sound, so it
+// Locking the phone or leaving the game puts all sound to sleep, and the sound type keeps the game off the iPhone's list of
+// media players (THE SOUND TYPE). Loads before everything that makes sound, so it
 // knows every channel (`all`). Coming back, every channel that was awake is asked again until it runs (COMING BACK). Test: tools/sound-rest-test.js
 window.SoundRest=(()=>{
  const away=()=>document.hidden||left>0
@@ -13,21 +12,19 @@ window.SoundRest=(()=>{
   }
   window.AudioContext=Channel
  }
- // One place decides: while he is away nothing may set the sound type to 'playback'. That alone makes even a sleeping channel
- // count as a media player (Dynamic Island), and a touch that ends just after leaving used to do it (`wake` in home-sounds.js).
- const session=navigator.audioSession
+ // THE SOUND TYPE is always 'ambient', whatever a sound asks for. An iPhone lists a page with Web Audio as a media player (Dynamic
+ // Island, lock screen) only while its type is 'playback'. Price, agreed with Hayden on 2027-01-01: the silent switch mutes the game.
  try{
+  const session=navigator.audioSession
   let proto=session,real;while(proto&&!(real=Object.getOwnPropertyDescriptor(proto,'type')))proto=Object.getPrototypeOf(proto)
-  let plain=real?.value
-  const get=()=>real.get?real.get.call(session):plain,set=t=>{real.set?real.set.call(session,t):plain=t}
-  if(real)Object.defineProperty(session,'type',{configurable:true,enumerable:true,get,set(t){if(t==='playback'&&away()){loud=true;return}set(t)}})
+  if(real){session.type='ambient';const now=()=>real.get?real.get.call(session):'ambient';Object.defineProperty(session,'type',{configurable:true,enumerable:true,get:now,set(){}})
+   window.__wvSession=session}   // kept, or the browser may drop the object and this rule with it
  }catch{}
- const type=t=>{try{const s=navigator.audioSession;if(s&&s.type!==t)s.type=t}catch{}}
  // COMING BACK. Seconds he may be away before the Home channel is made anew (a long sleep can leave it dead, as if the app
  // had to be closed fully), seconds a channel is asked again after coming back, and how long before a silent one is replaced.
  const AWAY=60,INSIST=12,PATIENCE=4
  const app=location.protocol==='capacitor:'   // only there may sound start without a touch
- let films=[],loud=false,left=0,asking=0
+ let films=[],left=0,asking=0
  const were=new Set()   // channels that were awake when he left
  function sleep(){
   left||=Date.now();clearInterval(asking)
@@ -36,11 +33,9 @@ window.SoundRest=(()=>{
    c.suspend().catch(()=>{})
   }
   for(const v of document.querySelectorAll('video,audio'))if(!v.paused&&!v.muted){films.push(v);v.pause()}
-  try{if(navigator.audioSession?.type==='playback'){loud=true;type('ambient')}}catch{}
  }
  function back(){
   const gone=left?(Date.now()-left)/1000:0;left=0
-  if(loud){loud=false;type('playback')}
   if(app&&gone>=AWAY&&were.has(window.__wvUiAudioCtx))renew()
   for(const c of were)c.resume().catch(()=>{})
   // The page is shown again a moment before the iPhone lets the app make sound, so the first try can be refused without

@@ -27,7 +27,7 @@ const base=(process.env.BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/'
    assert.notEqual((await state()).type,'playback',place+': a late touch makes it a media player again')
    assert.equal((await state()).awake,0,place+': stays asleep')
    await p.evaluate(()=>__lock(false));await p.waitForTimeout(400);await p.mouse.click(195,420);await p.keyboard.press('c');await p.waitForTimeout(700)
-   const after=await state();assert(after.awake>0,place+': sound comes back '+JSON.stringify(after));if(before.type==='playback')assert.equal(after.type,'playback')
+   const after=await state();assert(after.awake>0,place+': sound comes back '+JSON.stringify(after));for(const s of [before,locked,after])assert.equal(s.type,'ambient',place+': the sound type makes it a media player')
    console.log('ok '+place,JSON.stringify({before,locked,after}))
   }
   assert.deepEqual(errors,[]);console.log('Sound rests when locked: all passed')
