@@ -4683,7 +4683,7 @@ html body dialog#trailDuel#trailDuel.diagonal .track i{top:4px!important;height:
       buttons.append(hit,parry,burst,exit)
       for(const [el,c] of [[hero,battleStage.hero],[enemy,battleStage.enemy]]){
         el.style.cssText='left:'+c.x+'%;top:'+c.y+'%;--foot:'+c.foot+'%;--shadow:'+c.shadow+'%;--size:'+c.scale/100
-        if(el===enemy){el.append(pose.el);if(rival.look.float&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate?.([{translate:'0 0'},{translate:'0 -3.5%'}],{duration:1700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',composite:'add'});continue}
+        if(el===enemy){el.append(pose.el);if(rival.look.shade)el.style.setProperty('--shade',rival.look.shade);if(rival.look.float&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate?.([{translate:'0 0'},{translate:'0 -3.5%'}],{duration:1700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',composite:'add'});continue}
         el.append(me.el)
         const sheet=new Image()                       // no net and never loaded: the old still picture
         sheet.onerror=()=>{const img=document.createElement('div');img.style.backgroundImage='url('+c.src+')';me.stop();me.el.replaceWith(img)}

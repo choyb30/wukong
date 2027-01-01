@@ -1,7 +1,7 @@
 // The Six-Eared Macaque, Wukong's second mind (Hayden, 2026-12-31). He hides on the tall far mountain of the Home Screen, somewhere else each
 // time, and comes one step closer for every missed day in a row; every kept day sends him one step back. After NEAR missed days he sits in
 // Wukong's place: two kept vows, then the duel. Nothing in the game may name or explain him before that (Hayden).
-// Pictures: tools/mirror/cut.py. The duel's screen is `ambush` in home-ui-v2.js, how he fights is `mirror` in spirit-duel.js.
+// Hayden drew him himself (2027-01-01), the other fight poses are painted from that drawing: don't redraw him. Pictures: tools/mirror/pack.py. The duel's screen is `ambush` in home-ui-v2.js, how he fights is `mirror` in spirit-duel.js.
 window.Mirror=(()=>{
  // MIRROR TUNING
  const NEAR=4                         // missed steps until he takes Wukong's place
@@ -17,15 +17,15 @@ window.Mirror=(()=>{
  // Places by story area, in hundredths of the painting's width. far = rows of the far mountain: [y, from x, to x], he may be anywhere on them.
  // near is baked into its picture, see tools/mirror/near.json (the same numbers).
  const SPOTS={
-  foothills:{far:[[28,74,86],[33,72,87],[44,70,87]],mid:[[59,67.5],[75.5,64.5]],near:[84,79,17]},
-  peach:{far:[[50,60,68],[54,54,88],[60,54,86]],mid:[[28,54.5],[63,65.5]],near:[82,73,17]},
+  foothills:{far:[[28,74,86],[33,72,87],[44,70,87]],mid:[[60,68.6],[75.5,64.5]],near:[84,79,17]},
+  peach:{far:[[50,60,68],[54,54,88],[60,54,86]],mid:[[28,54.5],[63,65.5]],near:[83,80,17]},
   bamboo:{far:[[31,51,58],[38,51,78],[55,52,78]],mid:[[26,60.5],[64,77.5]],near:[78,72,17]},
-  lingtai:{far:[[22,75,79],[26,72,83],[31,70,86]],mid:[[72.5,42],[72,60]],near:[83,52,15]},
-  frost:{far:[[33,69,73],[38,67,76],[47,62,80]],mid:[[25,56.5],[70,63]],near:[87,57,15]},
-  palace:{far:[[42,68,82],[52,62,88]],mid:[[80.5,43.5],[75,53.5]],near:[89,67,15]},
-  underworld:{far:[[16,73,79],[28,72,86],[42,72,85]],mid:[[49,69],[82.5,49.5]],near:[84,82,14]}}
+  lingtai:{far:[[22,75,79],[26,72,83],[31,70,86]],mid:[[72.5,42],[72,60]],near:[78,86.5,17]},
+  frost:{far:[[33,69,73],[38,67,76],[47,62,80]],mid:[[25,56.5],[70,63]],near:[86,69.5,15]},
+  palace:{far:[[42,68,82],[52,62,88]],mid:[[80.5,43.5],[75,53.5]],near:[87,66.5,15]},
+  underworld:{far:[[16,73,79],[28,72,86],[42,72,85]],mid:[[49,69],[82.5,49.5]],near:[84,85,14]}}
  // ---- end of tuning ----
- const today=$('today'),stage=$('v2Stage'),body=document.body,ART='art/mirror/',W=551,H=699,FOOT=[.56,.785],BODY=480
+ const today=$('today'),stage=$('v2Stage'),body=document.body,ART='art/mirror/',W=635,H=700,FOOT=[.59,.975],BODY=671
  const none={steps:()=>0};if(!today||!stage)return none
  const wanted=/[?&]mirror=([0-5])\b/.exec(location.search)?.[1],demo=wanted===undefined?-1:+wanted   // ?mirror=0 to 5 shows each step, nothing is saved
  const save=()=>{if(demo<0)persist()}
@@ -51,20 +51,21 @@ window.Mirror=(()=>{
 .mirrorHim{position:absolute;aspect-ratio:${W}/${H};translate:${-FOOT[0]*100}% ${-FOOT[1]*100}%;opacity:0;transition:opacity 1.2s}
 .mirrorHim.on{opacity:1}
 .mirrorHim i{position:absolute;inset:0;background:center/100% 100% no-repeat}
-.mirrorHim .mTail{transform-origin:78% 62%;animation:mirrorTail 5.5s ease-in-out infinite}
-.mirrorHim .mEye{inset:auto;width:4.6%;height:1.5%;top:26.3%;border-radius:50%;background:#e8541c;animation:mirrorBlink 6s infinite}
-.mirrorHim.far .mEye{width:6.5%;height:3%}
+.mirrorHim .mTail{transform-origin:74% 69%;animation:mirrorTail 5.5s ease-in-out infinite}
+.mirrorHim .mEye{inset:auto;width:4.6%;height:1.8%;top:18%;border-radius:50%;background:#e8541c;animation:mirrorBlink 6s infinite}
+.mirrorHim.far .mEye{width:6%;height:3.4%;top:17.2%}
 .mirrorHim.gone{opacity:0;transform:translateY(-10%) scale(1.12);filter:blur(5px);transition:opacity .55s,transform .7s,filter .5s}
 .mirrorHim.far.gone{filter:blur(1px)}
-@keyframes mirrorTail{0%,62%,100%{transform:none}70%{transform:rotate(-13deg)}78%{transform:rotate(7deg)}86%{transform:rotate(-4deg)}}
+@keyframes mirrorTail{0%,62%,100%{transform:none}70%{transform:rotate(-6deg)}78%{transform:rotate(4deg)}86%{transform:rotate(-2deg)}}
 @keyframes mirrorBlink{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}
 body:is([data-anim=off],[data-motion=off]) .mirrorHim *{animation:none}
 [data-light=dusk] .mirrorHim .mArt{filter:sepia(.2) brightness(.92)}[data-light=night] .mirrorHim .mArt{filter:brightness(.66) saturate(.8)}
 body.playing #mirrorFar{display:none}
-body.mirror-here #v2Stage :is(#v2Movie,#v2StaticForm,.v2-companion,.v2-dragon-companion){visibility:hidden}
+body.mirror-here #v2Stage :is(#v2Movie,#v2PineTree,#v2StaticForm,.v2-companion,.v2-dragon-companion){visibility:hidden}
 body.mirror-here .wvBubble{visibility:hidden!important}
-body.mirror-here #v2Stage.whole-tree #v2PineTree{display:block}
-#mirrorSeat{position:absolute;z-index:3;left:17%;bottom:5%;width:41%;aspect-ratio:${W}/${H};pointer-events:none}
+#mirrorTree{position:absolute;z-index:1;left:-13.5%;bottom:1.5%;width:113%;max-width:none;height:auto;pointer-events:none}  /* the same place as in Wukong's films */
+[data-light=sunrise] #mirrorTree{filter:sepia(.16) saturate(1.14)}[data-light=dusk] #mirrorTree{filter:sepia(.26) saturate(1.12) brightness(.94)}[data-light=night] #mirrorTree{filter:brightness(.58) saturate(.78) hue-rotate(12deg)}
+#mirrorSeat{position:absolute;z-index:3;left:27%;bottom:26.5%;width:41%;aspect-ratio:${W}/${H};pointer-events:none}
 #mirrorSeat .mirrorHim{left:${FOOT[0]*100}%;top:${FOOT[1]*100}%;width:100%}
 #mirrorSay{position:absolute;z-index:6;right:12px;bottom:10px;box-sizing:border-box;width:min(300px,45%);padding:11px 16px 12px;text-align:center;background:#f3e6c8;color:#2b1d14;border:1.5px solid #8a6a3c;border-radius:14px;box-shadow:0 4px 14px #0005;pointer-events:auto}
 #mirrorSay b{display:block;font:400 18px/1.2 'Wukong Wei',Georgia,serif;color:#b3261e}#mirrorSay.wukong b{color:#3f5b3c}
@@ -78,7 +79,7 @@ body.mirror-here #v2Stage.whole-tree #v2PineTree{display:block}
  const free=()=>home()&&!document.querySelector('dialog[open],#wukongGuide,#wukongSplash,#vowSheet:not([hidden]),#vtCard,#mirrorSay')
  function figure(eyes=true){
   const e=document.createElement('div');e.className='mirrorHim'
-  e.innerHTML='<i class="mArt mTail" style="background-image:url('+ART+'tail.webp)"></i><i class="mArt" style="background-image:url('+ART+'body.webp)"></i>'+(eyes?'<i class=mEye style="left:40.6%"></i><i class=mEye style="left:50.4%"></i>':'')
+  e.innerHTML='<i class="mArt mTail" style="background-image:url('+ART+'tail.webp)"></i><i class="mArt" style="background-image:url('+ART+'body.webp)"></i>'+(eyes?'<i class=mEye style="left:18%"></i><i class=mEye style="left:24%"></i>':'')
   return e
  }
  function place(e,x,y,h){e.style.left=x+'%';e.style.top=y+'%';e.style.width=h/BODY*W+'%'}
@@ -142,8 +143,8 @@ body.mirror-here #v2Stage.whole-tree #v2PineTree{display:block}
  },true)
 
  // ---- the encounter ----
- let seat=null,face=null,talking=false
- function leaveSeat(){if(!seat)return;seat.remove();face.remove();$('mirrorSay')?.remove();seat=face=null;talking=false;body.classList.remove('mirror-here')}
+ let seat=null,tree=null,face=null,talking=false
+ function leaveSeat(){if(!seat)return;seat.remove();tree.remove();face.remove();$('mirrorSay')?.remove();seat=face=null;talking=false;body.classList.remove('mirror-here')}
  function say(lines,then){
   talking=true;let i=0;const box=document.createElement('div');box.id='mirrorSay';box.setAttribute('role','button');box.tabIndex=0
   const show=()=>{const [who,text]=lines[i];box.className=who==='Wukong'?'wukong':'';box.innerHTML='<b>'+who+'</b><span>'+text+'</span>'}
@@ -153,10 +154,12 @@ body.mirror-here #v2Stage.whole-tree #v2PineTree{display:block}
  }
  function sit(){
   if(!seat){
+   tree=document.createElement('img');tree.id='mirrorTree';tree.alt='';stage.append(tree)   // the films bring their tree along, without Wukong there is none
    seat=document.createElement('div');seat.id='mirrorSeat';const e=figure(false);seat.append(e);stage.append(seat)
    face=document.createElement('button');face.type='button';face.id='mirrorFace';face.textContent='Face him';face.hidden=true;face.onclick=fight;$('v2Hero').append(face)
    body.classList.add('mirror-here');requestAnimationFrame(()=>e.classList.add('on'))
   }
+  const a=area(),src=a==='foothills'?ART+'tree.webp':'art/home-ui/trees/tree-'+a+'.webp';if(tree.getAttribute('src')!==src)tree.src=src
   talk()
  }
  function talk(){
