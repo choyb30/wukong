@@ -57,8 +57,6 @@ const HomeSounds=(()=>{
  }
  function wake(){
   if(!on())return
-  // Keep playback active even if iOS silent switch is flipped; native AVAudioSession handles mixing with music.
-  try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback'}catch{}
   if(!home())return
   if(!ctx||ctx.state==='closed'){
    ctx=getSharedCtx();if(!ctx)return

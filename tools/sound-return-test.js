@@ -36,7 +36,7 @@ const cases={
    await p.evaluate(()=>__lock(true));await p.waitForTimeout(400)
    await p.evaluate(a=>__lock(false,a),away);await p.waitForTimeout(ms)
    const v=await db(p),is=await p.evaluate(()=>({made:__made.length,fresh:__wvUiAudioCtx!==__old,type:navigator.audioSession.type}))
-   assert(v>-50,name+': silent after coming back '+v);assert.equal(is.fresh,fresh,name+': new channel');assert.equal(is.type,'playback')
+   assert(v>-50,name+': silent after coming back '+v);assert.equal(is.fresh,fresh,name+': new channel');assert.equal(is.type,'ambient')
    if(fresh)assert(is.made<=made+1,name+': only one new channel '+is.made)
    // Bells and bamboo use the same, living channel.
    await p.evaluate(()=>HomeSounds.keep());await p.waitForTimeout(200);assert.equal(await p.evaluate(()=>HomeSounds.state.audio),'running',name+': bamboo')
