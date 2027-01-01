@@ -87,7 +87,7 @@ window.SpiritDuel=(()=>{
   }
   // Wukong's second mind, met at Home after missed days (mirror.js), never drawn on the road. Fights like the tier of the road he has reached.
   const MIRROR={name:'???',say:'He knows every move you make',hp:.95,mix:{feint:.35,surge:.3,drift:.35},
-    look:{src:'mirror',rows:2,cell:[440,440],foot:[.52,.79],body:290,tall:1.15,idle:[0,0,1,1],wind:2,strike:3,hurt:4,rage:{idle:[5],wind:6,strike:7,hurt:4}}}
+    look:{src:'mirror',shade:'saturate(.85) contrast(.98) brightness(1.06)',rows:2,cell:[560,440],foot:[.5,.8],body:300,tall:1.2,idle:[0,0,1,1],wind:2,strike:3,hurt:4,rage:{idle:[5],wind:6,strike:7,hurt:4}}}
   const NOT_AGAIN=3   // nobody who came in the last three duels comes again
   // ---- end of tuning ----
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
