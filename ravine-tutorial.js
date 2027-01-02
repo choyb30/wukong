@@ -393,16 +393,22 @@ const Ravine=(()=>{
   const id=html+hand
   if(id===shown)return
   shown=id;if(!html)document.body.classList.remove('inRavine');card.hidden=!html
-  card.querySelector('p').innerHTML=html;card.firstChild.className='rvHand '+hand
+  card.classList.toggle('loreCard',hand==='lore')
+  card.querySelector('p').innerHTML=hand==='lore'
+   ?('<small class="rvLoreKicker">MISTY RAVINE · STONE TABLET</small><strong>'+LORE.title+'</strong>'+html)
+   :html
+  card.firstChild.className='rvHand '+hand
  }
  const lesson=r=>LESSONS[r.ravine.step]
  function remember(r){if(!r.ravine.replay){db.ravine={...db.ravine,step:r.ravine.step,done:false};persist()}}
  function next(r,message){
+  const finishedTitle=lesson(r)?.title
   r.ravine.step++;r.ravine.count=0;r.travel.auto=false
   const l=lesson(r)
   r.ravine.open=r.ravine.step>=STEP.open
   r.ravine.foes=l.fight==null?null:pack(l.fight)
   if(message){r.message=message;r.notice=r.time+2}
+  if(finishedTitle&&typeof gameHUD!=='undefined')gameHUD.stepDone?.(finishedTitle)
   remember(r);deck()
  }
 
@@ -676,6 +682,7 @@ const Ravine=(()=>{
   if(drag){circle(drag.a,drag.b,30,'#14221b66');circle(drag.x,drag.y,14,'#ffefc8aa')}
   noteRun.time=r.time;noteRun.localGoal=noteGoal
   noteGoal.name=l.title;noteGoal.detail=(l.tip||fights[l.fight]?.tip||'').replace(/<[^>]+>/g,'')
+  noteGoal.step=r.ravine.step+1;noteGoal.total=LESSONS.length
   if(gameHUD.live)gameHUD.note(noteRun,null,len)
  }
  const noteGoal={name:'',detail:'',ravine:true},noteRun={fighter:null,wave:0}
@@ -704,6 +711,7 @@ const Ravine=(()=>{
    deck();paint()
    const l=lesson(run),fighting=!run.travel
    panel.innerHTML='<small>MISTY RAVINE · '+(run.ravine.step+1)+' / '+LESSONS.length+'</small><h2>Tutorial paused</h2><p>'+l.title+'</p><button class=gold onclick="startFight()">Resume</button>'+(fighting?'<button onclick="retreatFight()">Retreat</button>':'')+'<button onclick="Ravine.skip()">'+(run.ravine.replay?'Leave tutorial':'Skip tutorial')+'</button>'
+   panel.querySelector('button.gold')?.focus({preventScroll:true})
    return
   }
   was.menu.apply(this,arguments)

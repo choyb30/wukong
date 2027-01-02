@@ -170,14 +170,28 @@ const GROWN_COMBO_POWER=[.8,.9,.9,1.6]     // damage × for hits 1-4 (hit 3 hits
 const GROWN_COMBO_PACE=[.85,.9,1,1.45]     // time each hit takes, compared with a plain punch
 const GROWN_SWEEP=72                       // reach of hit 3 (longer for the bigger forms)
 const COMBO_RESET=1.1             // seconds without a hit before the combo starts again at hit 1
+// ===== COMBAT FLUIDITY CONFIG (Phase A & C — centralized, easily adjustable) =====
 // Moving while he hits: a second finger taps while the thumb keeps steering (or arrows and Space on a keyboard)
-const ATTACK_MOVE=.5              // his speed while he throws basic hits (1 = full speed, 0 = stands still)
-const HEAVY_MOVE=.3               // his speed while he charges a Heavy (0 = he is held on the spot)
-const HEAVY_ON_MOVE=.65           // damage × of a Heavy let go while he is being steered; standing still it has its full power
-const HEAVY_LEAP=.5               // his speed in the air of the slam; from the landing until the end he stands still
-const ATTACK_HOLD=.45             // seconds after each hit that he stays slower and keeps facing his enemy; a dodge ends it at once
-const ATTACK_EASE=16              // how quickly he slows down and speeds up again (higher = snappier)
-const TAP_KEPT=.5                 // seconds a tap is remembered when he can't strike yet; one during a roll or a slam comes right after it
+const COMBAT_FEEL={
+ attackMove:.72,                   // basic attack movement speed (70-75% of normal; was 0.50)
+ heavyMove:.42,                    // heavy charge movement speed (40-45% of normal; was 0.30)
+ attackHold:.22,                   // post-attack movement restriction in seconds (180-250ms; was 0.45)
+ tapKept:.26,                      // attack input buffer window in seconds (200-300ms; was 0.50)
+ attackEase:18,                    // exponential velocity smoothing rate (60/120Hz frame-rate independent)
+ dodgeFlickSpeed:115,              // min flick speed (world units/s) to prevent accidental dodges on slow drags
+ targetStick:1.15,                 // seconds current target stays preferred during a combo sequence
+ targetSwitchAngle:.55,            // cos(angle) steering bias for deliberate target changes
+ assistMax:30,                     // short-distance forward step assist in facing direction (no teleporting)
+ assistCone:.45                    // cos(angle) ~63 deg facing cone for short-distance attack assist
+}
+window.COMBAT_FEEL=COMBAT_FEEL
+const ATTACK_MOVE=COMBAT_FEEL.attackMove     // his speed while he throws basic hits (1 = full speed, 0 = stands still)
+const HEAVY_MOVE=COMBAT_FEEL.heavyMove       // his speed while he charges a Heavy (0 = he is held on the spot)
+const HEAVY_ON_MOVE=.65                      // damage × of a Heavy let go while he is being steered; standing still it has its full power
+const HEAVY_LEAP=.5                          // his speed in the air of the slam; from the landing until the end he stands still
+const ATTACK_HOLD=COMBAT_FEEL.attackHold     // seconds after each hit that he stays slower and keeps facing his enemy; a dodge ends it at once
+const ATTACK_EASE=COMBAT_FEEL.attackEase     // how quickly he slows down and speeds up again (higher = snappier)
+const TAP_KEPT=COMBAT_FEEL.tapKept           // seconds a tap is remembered when he can't strike yet; one during a roll or a slam comes right after it
 const STEP_IN=28                  // an enemy this far out of reach is still hit: he steps in. Further away he swings at the air
 const STEP_PACE=420               // how fast that step is (his run is about 165 to 205)
 const HIT_GRACE=20                // a hit that started in reach still lands if the two drift this far apart before it does
@@ -275,6 +289,10 @@ const FIGHT_ROOM=[52,88,40]       // free space kept round everybody: at the sid
 const FIGHT_PAN=5                 // how quickly the camera follows (higher = tighter)
 const FIGHT_IN=1.8                // how quickly it moves in; moving out is always quick
 const FIGHT_OUT=9
+const CAM_LEAD_EXPLORE=0          // keep exploration camera steady on stop (no post-walk re-centering drift)
+const CAM_LEAD_COMBAT=16          // subtle directional look-ahead during combat movement
+const CAM_LEAD_RATE=3.4           // damped look-ahead smoothing (prevents whipping on quick reversals)
+const CAM_DEADZONE=14             // small dead-zone so Wukong can shift footing without jittering the camera
 const QI_RING_SPIN=.035           // how fast the gold Qi ring turns in fights (radians per second)
 const QI_RING_PULSE=1.6           // how fast it breathes (higher = quicker)
 const QI_RING_GLOW=[.5,.7]        // its faintest and brightest strength
@@ -1049,8 +1067,10 @@ function setGift(index,limited){
  if(freeMode)practiceGift=item
  else{db.gift=item;draw()}
 }
+let lastFightDamage=0
 function bossGift(){
- panel.innerHTML='<small>STAGE 10 / 10 · '+(freeMode?'PRACTICE VICTORY':'VICTORY · +'+(db.lastBattleXp||25)+' XP')+'</small><h2>'+(arenaWins()===10?'Journey complete':'Boss blessing')+'</h2><p>Lasts through level '+(arenaWins()+1)+'</p>'+['+25% attack','+25% attack speed','Reduce damage by 25%'].map((name,i)=>'<button onclick="pickGift('+i+')">'+name+'</button>').join('')
+ const dmgLine=lastFightDamage>0?' · '+Math.round(lastFightDamage)+' dmg':''
+ panel.innerHTML='<small>STAGE 10 / 10 · '+(freeMode?'PRACTICE VICTORY':'VICTORY · +'+(db.lastBattleXp||25)+' XP')+dmgLine+'</small><h2>'+(arenaWins()===10?'Journey complete':'Boss blessing')+'</h2><p>Lasts through level '+(arenaWins()+1)+'</p>'+['+25% attack','+25% attack speed','Reduce damage by 25%'].map((name,i)=>'<button onclick="pickGift('+i+')">'+name+'</button>').join('')
 }
 function pickGift(i){
  if(gift()?.index!==-1)return
@@ -1986,6 +2006,9 @@ function engageRoam(r,p){
  r.buff.fill(0);r.haste=r.bubble=0
  r.wave++ // fight code reads the stage as r.wave; restored in roamDone
  beginCombat(r);ArenaMist.enter(r);deck()
+ if(!p.pvCamp&&p.name&&typeof gameHUD!=='undefined'&&gameHUD.banner){
+  gameHUD.banner(p.name,locationName())
+ }
 }
 function roamDone(r,won){
  if(r.fighter&&!won&&r.hp<=0&&!r.roam?.pack?.pvCamp)return Fighter.reset(r); r.combat=null
@@ -1996,15 +2019,17 @@ function roamDone(r,won){
  Object.assign(r,{travel:{},stone:0,animal:null,haste:0,bubble:0,punch:null,walk:0,swing:0,flare:null,pop:null,bursts:[],bound:0,hurt:0,hazards:[],drum:0,haze:0,foes:[]})
  r.buff.fill(0)
  if(won){
+  const dealt=Math.round(r.damage||0)
   p.gone=true;p.back=r.time+150
   const captain=p.name&&p.foes.some(f=>f.captain)
   r.px=r.x;r.py=r.y
   r.hp=Math.min(stats.hp,r.hp+35)
   if(p.pvCamp&&window.PeachValley){
-   PeachValley.afterFight(r,true,p.pvCamp)
+   PeachValley.afterFight(r,true,p.pvCamp,dealt)
   }else if(p.bridgeAmbush){
    markStory(r,113)
    r.message='North bank cleared · Lead the young monkey to camp three'
+   gameHUD.receipt?.('North Bank Cleared',(dealt?dealt+' dmg · ':'')+'Lead the young monkey onward')
   }else if(p.redSash)southCamp.afterFight(r,true)
   else if(p.stop)trailReward(r,p.stop)
   else if(p.road)RoadLife.fought(r,true,p.road)
@@ -2016,6 +2041,9 @@ function roamDone(r,won){
     if(db.captains?.day!==key())db.captains={day:key(),won:[]}
     db.captains.won.push(p.name);db.satchel.copper+=CAPTAIN_COPPER;persist()
     r.message='Captain defeated · +'+CAPTAIN_COPPER+' copper · Peach +35 HP'
+    gameHUD.receipt?.(p.name+' Defeated','+'+CAPTAIN_COPPER+' copper · +35 HP'+(dealt?' · '+dealt+' dmg':''))
+   }else{
+    gameHUD.receipt?.('Pack Defeated','+35 HP'+(dealt?' · '+dealt+' dmg':''))
    }
   }
  }else{
@@ -7062,9 +7090,9 @@ function finish(win){
  if(run?.fighter){if(!win)return Fighter.reset(run);if(!run.fighter.built||!Fighter.ready(run.fighter))return}; const advice=!win&&run?.combat&&!freeMode?WukongHabitProgression.getDefeatAdvice({
   stageIndex:run.wave-1,totalHabitsDone:habitsDone(),level:db.wins,daysMap:db.days,dateKeyFn:key,gearTable:gear
  }):''
- const limited=!!run?.challenge,cleared=run?.wave;active=false;drag=null;keys.clear();run=null;deck()
+ const limited=!!run?.challenge,cleared=run?.wave;lastFightDamage=Math.round(run?.damage||0);active=false;drag=null;keys.clear();run=null;deck()
  if(win&&mountainReplay){
-  paint();panel.innerHTML='<small>QUEST REPLAY · 10 / 10</small><h2>Troop rescued</h2><p>Your story save is unchanged.</p><button class=gold onclick="exitMountainReplay()">Return to game menu</button>'
+  paint();panel.innerHTML='<small>QUEST REPLAY · 10 / 10'+(lastFightDamage?' · '+lastFightDamage+' DMG':'')+'</small><h2>Troop rescued</h2><p>Your story save is unchanged.</p><button class=gold onclick="exitMountainReplay()">Return to game menu</button>'
   return
  }
  if(win){
@@ -7076,7 +7104,7 @@ function finish(win){
   }
   setGift(-1,limited);paint();bossGift();return
  }
- paint();panel.innerHTML='<small>ARENA</small><h2>Defeated · Stage '+cleared+'</h2>'+(advice?'<p id="defeatAdvice">'+esc(advice)+'</p>':'')+'<button class=gold onclick="startFight('+limited+')">Retry</button><button onclick="location.hash=&quot;today&quot;">Back to Today</button>' 
+ paint();panel.innerHTML='<small>ARENA'+(lastFightDamage?' · '+lastFightDamage+' DMG':'')+'</small><h2>Defeated · Stage '+cleared+'</h2>'+(advice?'<p id="defeatAdvice">'+esc(advice)+'</p>':'')+'<button class=gold onclick="startFight('+limited+')">Retry</button><button onclick="location.hash=&quot;today&quot;">Back to Today</button>' 
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 // Young forms now have two moves: Basic (4-hit combo) and Heavy (charged slam).
@@ -7599,6 +7627,44 @@ function nextHit(r){
  r.combo=step;r.comboAt=r.time;r.hand=step%2?-1:1
  return step
 }
+// Phase C: Intentional targeting — hold the active combo target through an exchange unless
+// the player dodges, loses the target, or deliberately steers toward another enemy in range.
+function steerVector(){
+ const x=drag?drag.x-drag.a:+keys.has('ArrowRight')-keys.has('ArrowLeft')
+ const y=drag?drag.y-drag.b:+keys.has('ArrowDown')-keys.has('ArrowUp')
+ const m=Math.hypot(x,y)
+ return m>(drag?6:0)?{x:x/m,y:y/m}:null
+}
+function chooseTarget(r){
+ const foes=r?.foes?.filter(f=>f.hp>0)
+ if(!foes?.length){if(r){r.lockFoe=null;r.lockUntil=0}return null}
+ const steer=steerVector()
+ const sticky=r.lockFoe&&r.lockFoe.hp>0&&foes.includes(r.lockFoe)&&(r.time||0)<(r.lockUntil||0)&&dist(r.lockFoe,r)<=strikeReach(r.lockFoe)+125?r.lockFoe:null
+ // Respect deliberate steering first: if steering strongly toward a different reachable foe while steering away from sticky, switch cleanly.
+ if(steer){
+  let best=null,bestScore=Infinity
+  for(const f of foes){
+   const d=dist(f,r)||1
+   const dot=((f.x-r.x)*steer.x+(f.y-r.y)*steer.y)/d
+   if(dot>=COMBAT_FEEL.targetSwitchAngle&&d<=strikeReach(f)+115){
+    const score=d*(1.35-dot*.5)
+    if(score<bestScore){bestScore=score;best=f}
+   }
+  }
+  if(sticky){
+   const sd=dist(sticky,r)||1,sdot=((sticky.x-r.x)*steer.x+(sticky.y-r.y)*steer.y)/sd
+   if(best&&best!==sticky&&sdot<.12)return best
+   return sticky
+  }
+  if(best)return best
+ }
+ if(sticky)return sticky
+ // Otherwise prioritize valid enemies in the player's current facing direction before falling back to closest.
+ const face=r.face||1
+ const inFront=foes.filter(f=>(f.x-r.x)*face>=-14&&dist(f,r)<=strikeReach(f)+95)
+ if(inFront.length)return inFront.reduce((a,b)=>dist(a,r)<dist(b,r)?a:b)
+ return foes[0]
+}
 function triggerBasicTap(r){
  if(!active||!r||r.stone||r.dying||r.travel&&r.dodge||r.cloudTarget||r.animal)return false
  r.charging=0
@@ -7622,20 +7688,28 @@ function triggerBasicTap(r){
   return true
  }
  if(!r.foes.length)return false
- const f=r.foes[0]
+ const f=chooseTarget(r)||r.foes[0]
+ r.lockFoe=f;r.lockUntil=(r.time||0)+COMBAT_FEEL.targetStick
  r.tapQueued='basic';r.tapAt=r.time
  if(dist(f,r)>strikeReach(f))r.chase=true
  return true
 }
 // How far his basic hits reach, per form. A tap always shows a hit: beside an enemy it lands, a little too far away he
-// steps in, and further away he swings at the air when he is being steered (otherwise he runs up to the enemy first).
+// steps in (only within his facing/steering cone, never teleporting), and further away he swings cleanly while steering.
 const strikeReach=f=>formStage<2?(f.boss?78:68):[0,0,50,67,78][formStage]+(f.boss?10:0)
 function strikeNow(r,f){
- if(r.punch||r.dodge||r.charging||r.cool>0)return false
+ if(!f||r.punch||r.dodge||r.charging||r.cool>0)return false
  const d=dist(f,r),reach=strikeReach(f)
  if(d<=reach)return r.tapQueued==='basic'||r.chase
  if(r.tapQueued!=='basic'||r.chase)return false
- if(d<=reach+STEP_IN)r.stepIn={x:(f.x-r.x)/d,y:(f.y-r.y)/d,left:d-reach+2}
+ if(d<=reach+STEP_IN){
+  const steer=steerVector()
+  const fx=(f.x-r.x)/(d||1),fy=(f.y-r.y)/(d||1)
+  const headingDot=steer?(fx*steer.x+fy*steer.y):(fx*(r.face||1))
+  if(!steer||headingDot>=COMBAT_FEEL.assistCone){
+   r.stepIn={x:fx,y:fy,left:Math.min(d-reach+2,COMBAT_FEEL.assistMax)}
+  }
+ }
  return true
 }
 function triggerHeavyRelease(r,charge){
@@ -7654,7 +7728,8 @@ function triggerHeavyRelease(r,charge){
   return true
  }
  if(!r.foes.length)return false
- const f=r.foes[0],a=Math.atan2(f.y-r.y,f.x-r.x)
+ const f=chooseTarget(r)||r.foes[0],a=Math.atan2(f.y-r.y,f.x-r.x)
+ r.lockFoe=f;r.lockUntil=(r.time||0)+COMBAT_FEEL.targetStick
  r.face=Math.cos(a)<0?-1:1
  const d=dist(f,r)
  const leap=d>HEAVY_RADIUS*.72?Math.min(54,d-42):0   // the slam carries him to an enemy further off
@@ -7671,8 +7746,9 @@ function triggerHeavyRelease(r,charge){
  r.callout={text:full?(pips>=3?'MAX HEAVY!':'HEAVY SLAM!'):'HEAVY!',col:'#ffda64',t:.78,x:r.x,y:r.y-42}
  return true
 }
-// From the start of a basic hit until ATTACK_HOLD after it: slower, eyes on his enemy.
+// From the start of a basic hit until ATTACK_HOLD after it: slower (paceHeld); hitUntil stays long enough for full walk-and-hit staff/fist animation.
 const attackHeld=r=>!r.travel&&(r.time||0)<(r.hitUntil||0)
+const paceHeld=r=>!r.travel&&(r.time||0)<(r.paceUntil||0)
 // Turns his legs. While he hits they go at the pace he really moves, and backwards when he backs off.
 function walkClock(r,dt,move,x,rate){
  r.walk=move?(r.walk||0)+dt*rate:0
@@ -7684,8 +7760,9 @@ function infant(r,dt,move,x){
  r.time=(r.time||0)+dt
  walkClock(r,dt,move,x,17)
  if(move&&x&&!r.pending&&!r.charging&&!attackHeld(r))r.face=Math.sign(x)
- let f=r.foes[0]
+ let f=chooseTarget(r)||r.foes[0]
  if(strikeNow(r,f)&&r.tapQueued==='basic'){
+  r.lockFoe=f;r.lockUntil=r.time+COMBAT_FEEL.targetStick
   let a=Math.atan2(f.y-r.y,f.x-r.x)
   r.face=Math.cos(a)<0?-1:1
   r.hand=-(r.hand||1)
@@ -7695,7 +7772,8 @@ function infant(r,dt,move,x){
   r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step]*Gear.finish(step),foe:dist(f,r)<=strikeReach(f)+STEP_IN?f:null}
   r.slashFX={x:r.x+Math.cos(a)*28,y:r.y+Math.sin(a)*24,a,t:.20,heavy:false}
   r.cool=r.fighter?.36:BASIC_COMBO_DELAY[step]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
-  r.hitUntil=r.time+ATTACK_HOLD
+  r.hitUntil=r.time+Math.max(.42,r.cool)
+  r.paceUntil=r.time+ATTACK_HOLD
  }
  landPunch(r,dt)
 }
@@ -7718,8 +7796,7 @@ function landPunch(r,dt){
    r.pop={x:e.x,y:e.y,value:damage?'+'+damage+(crit?'!':''):'Blocked',life:.52}
    e.flash=.15;landed=true
    const push=p.heavy?34:p.id===3?26:6,pa=p.heavy?Math.atan2(e.y-r.y,e.x-r.x):p.a
-   if(!Fighter.sturdy(e)&&damage)e.x=clampX(e.x+Math.cos(pa)*push)
-   if(!Fighter.sturdy(e)&&damage)e.y=clampY(e.y+Math.sin(pa)*push)
+   if(!Fighter.sturdy(e)&&damage)e.recoil={dx:Math.cos(pa),dy:Math.sin(pa),left:push,rate:push/.085}
    if(e.hp<=0&&stats.n>=5)r.hp=Math.min(stats.hp,r.hp+4)
   }
   if(p.heavy)r.slashFX={x:r.x,y:r.y,a:p.a,t:.30,heavy:true}
@@ -8515,11 +8592,12 @@ function showDefeatCard(r){
  const rises=shrineRises(r),sub=rises?'Your spirit wakes at '+nearestShrine(r).name:bossPlace(r)?'Your spirit wakes at '+bossShrine(r).name:'Your spirit returns to the mountain shrine'
  // On the first map there is no instant retry: he walks back from the shrine.
  const retryLbl=(r.roam?.pack?.pvCamp||r.fighter||r.gorgeBattle)?'Retry Camp':'Retry Trial'
+ const dealtLine=r.damage>0?'<p class="defeatDmg">Damage dealt: '+Math.round(r.damage)+'</p>':''
  panel.innerHTML='<div class="defeatOverlay" role="dialog" aria-label="Defeated">'+
   '<div class="defeatPlaque">'+
    '<div class="defeatBox">'+
     '<h2>Defeated</h2>'+
-    '<p>'+sub+'</p>'+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+brewNote(r)+
+    '<p>'+sub+'</p>'+dealtLine+(Fighter.tooEarly(r)?'<p>'+Fighter.tooEarly(r)+'</p>':'')+brewNote(r)+
    '</div>'+
   '</div>'+
   '<div class="defeatSpacer"></div>'+
@@ -8657,7 +8735,7 @@ function step(dt){
    if(hitting.mode!=='charge'){hitting.mode='charge';hitting.from=Math.max(hitting.t+HEAVY_HOLD_START*1000,performance.now()-17)}
    r.chase=false;r.tapQueued=null
    r.charging=Math.min(1,Math.max(.01,(performance.now()-hitting.from)/1000/HEAVY_HOLD_FULL))
-   const nearest=r.foes[0]
+   const nearest=chooseTarget(r)||r.foes[0]
    if(nearest)r.face=nearest.x<r.x?-1:1
   }
  }
@@ -8681,9 +8759,10 @@ function step(dt){
  if(drag)speed*=Math.min(1,m/25);if(r.fighter&&r.hazards.some(z=>z.effect==='ember'&&inHazard(r,z)))speed*=.9
  if(r.bound)speed*=.32
  speed*=Gear.pace(r)
- // Hitting slows him down, a Heavy more, and its landing holds him. Without this he could circle an enemy at full speed and never be hit.
- const busy=attackHeld(r)
- r.hitPace=(r.hitPace??1)+((r.punch?.heavy?HEAVY_LEAP:r.charging>0?HEAVY_MOVE:busy?ATTACK_MOVE:1)-(r.hitPace??1))*Math.min(1,dt*ATTACK_EASE)
+ // Hitting slows him down, a Heavy more, and its landing holds him. Frame-rate independent smoothing preserves natural momentum.
+ const busy=paceHeld(r)
+ const paceTarget=r.punch?.heavy?HEAVY_LEAP:r.charging>0?HEAVY_MOVE:busy?ATTACK_MOVE:1
+ r.hitPace=(r.hitPace??1)+(paceTarget-(r.hitPace??1))*(1-Math.exp(-dt*ATTACK_EASE))
  if(r.punch?.heavy&&r.punch.t>=HEAVY_HIT_AT-.03)speed=0   // his feet are on the ground: no sliding
  else if(!r.chase)speed*=r.hitPace
  if(speed<1)move=false
@@ -8753,13 +8832,15 @@ function step(dt){
  const range=[0,0,50,67,78][formStage]
  const near=f=>dist(f,r)<=range+(f.boss?10:0)
  landPunch(r,dt)
- if(strikeNow(r,r.foes[0])){
+ const chosen=chooseTarget(r)||r.foes[0]
+ if(strikeNow(r,chosen)){
  r.pending=true;r.chase=false;r.tapQueued=null
- const target=r.foes[0];r.aimed=dist(target,r)<=strikeReach(target)+STEP_IN?target:null
+ const target=chosen;r.lockFoe=target;r.lockUntil=r.time+COMBAT_FEEL.targetStick;r.aimed=dist(target,r)<=strikeReach(target)+STEP_IN?target:null
  r.face=target.x<r.x?-1:1;r.aim=Math.atan2(target.y-r.y,Math.abs(target.x-r.x))
  const pace=GROWN_COMBO_PACE[nextHit(r)],even=(n>=1?.36:.48)/r.speed/(r.haste>0?1.5:1)
  r.swing=1;r.swingDuration=even*pace
- r.hitUntil=r.time+Math.max(ATTACK_HOLD,even*pace)
+ r.hitUntil=r.time+Math.max(.42,even*pace)
+ r.paceUntil=r.time+ATTACK_HOLD
  r.cool=(r.fighter?.38:even)*pace}
  if(r.pending&&r.swing<=.55){
  r.pending=false
@@ -8770,7 +8851,7 @@ function step(dt){
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
  if(formStage!==3&&!sweep&&f!==r.aimed&&dot<0)continue
  const hurt=magicHit(f,stats.atk*r.power*strikePower()*GROWN_COMBO_POWER[step]*Gear.finish(step),true);hitAny=true
- if(step===3&&hurt&&!f.boss&&!Fighter.sturdy(f)){f.x=clampX(f.x+Math.cos(a)*26);f.y=clampY(f.y+Math.sin(a)*26)}
+ if(step===3&&hurt&&!f.boss&&!Fighter.sturdy(f))f.recoil={dx:Math.cos(a),dy:Math.sin(a),left:26,rate:26/.085}
  if(formStage===2&&!sweep)break
  }
  r.slashFX={x:r.x+Math.cos(a)*32,y:r.y+Math.sin(a)*26,a,t:.20,heavy:false,big:step>1}
@@ -8781,6 +8862,12 @@ function step(dt){
  HavocBoss.flight(r,dt,hurt)
  for(let f of r.foes){
  f.flash=(f.flash||0)-dt
+ if(f.recoil){
+  const k=Math.min(f.recoil.left,dt*f.recoil.rate)
+  f.x=clampX(f.x+f.recoil.dx*k);f.y=clampY(f.y+f.recoil.dy*k)
+  if(arena)leash(f,arena,clampR)
+  if((f.recoil.left-=k)<=0)f.recoil=null
+ }
  if(f.stunned>0){f.stunned=Math.max(0,f.stunned-dt);continue}
  if(f.hp<=0||(!Fighter.sturdy(f)&&(f.trap>0||r.buff[2]>0)))continue
  const ox=f.x,oy=f.y
@@ -8868,7 +8955,8 @@ function getCampArena(r){
 const ArenaMist=(()=>{
  const FADE_IN=.42,FADE_OUT=.65
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
- let clouds=null,innerCloud=null
+ const quietMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.dataset.anim==='off'
+ let clouds=null,innerCloud=null,leadX=0,leadY=0
  const veilRings=[]
  // Painted rings (tools/cut-arena-rings.py). The fits are ring image half-width / arena radius.
  const MIST_FIT=1.45,QI_FIT=1.24
@@ -9058,14 +9146,20 @@ const ArenaMist=(()=>{
   const h=gameHUD.height,w=gameHUD.width,baseCy=gameHUD.center()
   const arena=!r.travel&&getCampArena(r)
   if(!arena){
-   return {x:r.px,y:r.py,zoom:1,cy:baseCy,active:false}
+   const canLead=!quietMotion()&&r.land?.wild&&!r.travel?.full&&!r.vista&&!r.hall&&!r.den&&!r.mini
+   const lx=canLead?leadX:0,ly=canLead?leadY:0
+   return {x:clamp(r.px+lx,0,edge),y:clamp(r.py+ly,0,edge),zoom:1,cy:baseCy,active:false}
   }
   const landscape=innerWidth>innerHeight
-  // Safe vertical framing: in landscape the 4-diamond HUD sits bottom-right so vertical space is wide open
-  const topSafe=gameHUD.live?(landscape?58:132):(landscape?28:52)
+  // Safe vertical framing: reserve the actual occupied bottom-centred arch strip in both portrait and landscape
+  const topSafe=gameHUD.live?(landscape?56:96):(landscape?28:52)
+  const fieldH=Math.max(1,($('field')?.getBoundingClientRect?.().height)||innerHeight||1)
+  const safeBottom=parseFloat(getComputedStyle($('hud'))?.bottom)||0
+  const archCssH=gameHUD.live?(landscape?80:84)+safeBottom+10:(landscape?10:70)
+  const archWorldH=gameHUD.live?Math.round(archCssH*h/fieldH):archCssH
   const botSafe=landscape
-   ?Math.max(topSafe+130,h-(gameHUD.live?14:10))
-   :Math.max(topSafe+220,h-(gameHUD.live?182:70))
+   ?Math.max(topSafe+130,h-archWorldH)
+   :Math.max(topSafe+220,h-archWorldH)
   const availH=botSafe-topSafe
   const safeCy=(topSafe+botSafe)*.5
   const zW=(w*(landscape?.86:.90))/(2*arena.r)
@@ -9083,11 +9177,13 @@ const ArenaMist=(()=>{
    L=Math.min(L,x);R=Math.max(R,x);T=Math.min(T,y);B=Math.max(B,y)
   }
   L-=FIGHT_ROOM[0]*room;R+=FIGHT_ROOM[0]*room;T-=FIGHT_ROOM[1]*room;B+=FIGHT_ROOM[2]*room
-  const seenW=w*(landscape?.8:.96),fit=Math.min(seenW/(R-L),availH/(B-T))
+  const seenW=w*(landscape?.84:.96),fit=Math.min(seenW/(R-L),availH/(B-T))
   const zoom=clamp(fit,far,Math.max(far,(boss?FIGHT_ZOOM_BOSS:FIGHT_ZOOM)[side]))
-  // The middle of the group; if they stand too far apart even for the widest view, Wukong is the one who stays in it
+  // Centred arch is symmetric: frame the group cleanly with gentle damped directional lead
   const halfW=seenW/2/zoom,halfH=availH/2/zoom
-  const x=clamp((L+R)/2,r.x+FIGHT_ROOM[0]-halfW,r.x-FIGHT_ROOM[0]+halfW),y=clamp((T+B)/2,r.y+FIGHT_ROOM[2]-halfH,r.y-FIGHT_ROOM[1]+halfH)
+  const clx=quietMotion()?0:leadX,cly=quietMotion()?0:leadY
+  const cx=(L+R)/2+clx,cy=(T+B)/2+cly
+  const x=clamp(cx,r.x+FIGHT_ROOM[0]-halfW,r.x-FIGHT_ROOM[0]+halfW),y=clamp(cy,r.y+FIGHT_ROOM[2]-halfH,r.y-FIGHT_ROOM[1]+halfH)
   return {x,y,zoom,cy:safeCy,active:true}
  }
 
@@ -9173,19 +9269,50 @@ const ArenaMist=(()=>{
     if(p>=1)r.arenaFX=null
    }
   }
-  // Smoothly lerp camera toward combat arena center + auto-zoom (or back to Wukong on exit)
+  // Update damped directional look-ahead (respects Reduce Motion & avoids rapid reversal whipping)
+  let wantLX=0,wantLY=0
+  if(!quietMotion()){
+   if(r.travel){
+    if(r.walk>0&&Number.isFinite(r.heading)&&r.land?.wild&&!r.travel.full&&!r.vista&&!r.hall&&!r.den&&!r.mini){
+     wantLX=Math.cos(r.heading)*CAM_LEAD_EXPLORE;wantLY=Math.sin(r.heading)*CAM_LEAD_EXPLORE
+    }
+   }else{
+    const st=typeof steerVector==='function'?steerVector():null
+    if(st){wantLX=st.x*CAM_LEAD_COMBAT;wantLY=st.y*CAM_LEAD_COMBAT}
+    else{wantLX=(r.face||1)*CAM_LEAD_COMBAT*.42;wantLY=0}
+   }
+  }
+  const lk=1-Math.exp(-dt*CAM_LEAD_RATE)
+  leadX+=(wantLX-leadX)*lk;leadY+=(wantLY-leadY)*lk
+  if(Math.abs(leadX)<.15&&!wantLX)leadX=0
+  if(Math.abs(leadY)<.15&&!wantLY)leadY=0
+  // Smoothly lerp camera toward combat arena center + auto-zoom (or exploration lead / return to Wukong)
   const tg=targetCam(r)
+  const hasLead=Math.hypot(leadX,leadY)>.4
   if(!r.cam){
-   if(tg.active||r.arenaFX)r.cam={x:r.px,y:r.py,zoom:1,cy:gameHUD.center()}
+   if(tg.active||r.arenaFX||hasLead)r.cam={x:r.px,y:r.py,zoom:1,cy:gameHUD.center()}
    else return
   }
   if(tg.active)r.cam.goal={x:tg.x,y:tg.y,zoom:tg.zoom,active:true}
-  const k=1-Math.exp(-dt*(tg.active?FIGHT_PAN:6.5)),kz=tg.active?1-Math.exp(-dt*(tg.zoom>r.cam.zoom?FIGHT_IN:FIGHT_OUT)):k
-  r.cam.x+=(tg.x-r.cam.x)*k
-  r.cam.y+=(tg.y-r.cam.y)*k
-  r.cam.zoom+=(tg.zoom-r.cam.zoom)*kz
+  const quiet=quietMotion()
+  const panRate=tg.active?(quiet?FIGHT_PAN*.8:FIGHT_PAN):6.0
+  const k=1-Math.exp(-dt*panRate)
+  const dx=tg.x-r.cam.x,dy=tg.y-r.cam.y,err=Math.hypot(dx,dy)
+  // Soft dead-zone during combat prevents micro-jitters when Wukong shifts footing or throws basic strikes
+  if(!tg.active||err>CAM_DEADZONE){
+   const scale=tg.active&&err>0?Math.max(0,(err-CAM_DEADZONE*.55)/err):1
+   r.cam.x+=dx*scale*k
+   r.cam.y+=dy*scale*k
+  }
+  // Avoid zooming in on every basic staff strike; always allow smooth zoom-out when threats spread apart
+  const basicBusy=tg.active&&!r.punch?.heavy&&(attackHeld(r)||!!r.punch)
+  if(!(basicBusy&&tg.zoom>r.cam.zoom)){
+   const zIn=quiet?FIGHT_IN*.65:FIGHT_IN
+   const kz=tg.active?1-Math.exp(-dt*(tg.zoom>r.cam.zoom?zIn:FIGHT_OUT)):k
+   r.cam.zoom+=(tg.zoom-r.cam.zoom)*kz
+  }
   r.cam.cy+=(tg.cy-r.cam.cy)*k
-  if(!tg.active&&!r.arenaFX&&!veilRings.length&&Math.abs(r.cam.zoom-1)<.003&&Math.hypot(r.cam.x-tg.x,r.cam.y-tg.y)<1&&Math.abs(r.cam.cy-tg.cy)<.5){
+  if(!tg.active&&!hasLead&&!r.arenaFX&&!veilRings.length&&Math.abs(r.cam.zoom-1)<.003&&Math.hypot(r.cam.x-tg.x,r.cam.y-tg.y)<1&&Math.abs(r.cam.cy-tg.cy)<.5){
    r.cam=null
   }
  }
@@ -9651,7 +9778,10 @@ function strikeMove(e){
  const s=combatTouch?.second
  if(s?.id!==e.pointerId)return false
  const p=point(e),dx=p.x-s.sx,dy=p.y-s.sy,d=Math.hypot(dx,dy);s.x=p.x;s.y=p.y
- if(d>=GESTURE_DODGE_DIST&&(s.mode==='pending'||s.mode==='charge')){s.mode='dodged';if(run)run.charging=0;dodgeNow(dx/d,dy/d)}
+ // Clear the strike/charge only when a directional roll actually succeeds.
+ if(d>=GESTURE_DODGE_DIST&&(s.mode==='pending'||s.mode==='charge')){
+  if(dodgeNow(dx/d,dy/d)){s.mode='dodged';if(run)run.charging=0}
+ }
  return true
 }
 function strikeUp(e){
@@ -9680,7 +9810,7 @@ function dodgeNow(vx,vy){
  const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<Gear.rest(DODGE_REST)
  r.rolledAt=perfect?undefined:now
  r.dodge={t:0,dx,dy,tired};r.inv=Math.max(r.inv||0,tired?TIRED_SAFE:DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
- r.punch=null;r.chase=false;r.charging=0;r.tapQueued=null;r.hitUntil=0;if(dx)r.face=Math.sign(dx)
+ r.punch=null;r.chase=false;r.charging=0;r.tapQueued=null;r.hitUntil=0;r.paceUntil=0;r.lockFoe=null;r.lockUntil=0;if(dx)r.face=Math.sign(dx)
  r.heading=Math.atan2(dy,dx)
  r.dodgeTrail={ox,oy,dx,dy,t:.42}
  if(perfect){
@@ -9702,13 +9832,14 @@ canvas.onpointermove=e=>{
   const p=point(e)
   combatTouch.x=p.x;combatTouch.y=p.y
   const dx=p.x-combatTouch.sx,dy=p.y-combatTouch.sy,d=Math.hypot(dx,dy)
-  // Dragging out of Heavy Charge immediately dodge-cancels!
+  // Dragging out of Heavy Charge dodge-cancels only when a roll actually succeeds!
   if(combatTouch.mode==='charge'&&d>=GESTURE_DODGE_DIST){
-   combatTouch.mode='dodged'
-   if(run)run.charging=0
-   dodgeNow(dx/d,dy/d)
-   drag={x:p.x,y:p.y,a:p.x,b:p.y,id:e.pointerId}
-   return
+   if(dodgeNow(dx/d,dy/d)){
+    combatTouch.mode='dodged'
+    if(run)run.charging=0
+    drag={x:p.x,y:p.y,a:p.x,b:p.y,id:e.pointerId}
+    return
+   }
   }
   // Dragging >= 14px immediately activates smooth thumbstick walking!
   // Releasing quickly (quick swipe/flick <= 0.30s & >= 24px) triggers Directional Dodge on pointerup.
@@ -9751,7 +9882,7 @@ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
    if(e.type!=='pointerup');                               // the phone took the touch away: that is no tap
    else if(ct.mode==='charge'&&!slowTap(ct))triggerHeavyRelease(run,run.charging||0)
    else if(ct.mode==='pending'||ct.mode==='charge'||ct.mode==='walk'&&elapsed<=.2&&d<GESTURE_DODGE_DIST&&!ct.second)triggerBasicTap(run)   // a tap that slipped a little is still a tap
-   else if(ct.mode==='walk'&&elapsed<=.30&&d>=GESTURE_DODGE_DIST)dodgeNow(dx/d,dy/d)
+   else if(ct.mode==='walk'&&elapsed<=.28&&d>=GESTURE_DODGE_DIST&&d/Math.max(.04,elapsed)>=COMBAT_FEEL.dodgeFlickSpeed)dodgeNow(dx/d,dy/d)
    if(!combatTouch)run.charging=0
   }
   return
@@ -9784,7 +9915,9 @@ const rotationFix=(()=>{
   resizeViewport()
  }
  function turned(){
-  drag=null;keys.clear()
+  drag=null;combatTouch=null;travelTouch=null;keys.clear()
+  if(run)run.charging=0
+  gameHUD.cancelTouch?.()
   timers.forEach(clearTimeout)
   timers=[0,120,350,700].map(ms=>setTimeout(reset,ms))
  }
@@ -9795,10 +9928,10 @@ const rotationFix=(()=>{
  visualViewport?.addEventListener('resize',check)
  return {turned}
 })()
-// A second finger can use an ability without releasing the movement stick.
+// A second finger can use non-diamond HUD buttons without releasing the movement stick (#diamondHud owns its own per-pointer routing).
 $('hud').addEventListener('pointerdown',e=>{
  const button=e.target.closest('button')
- if(!drag||e.pointerType!=='touch'||!button||button.disabled)return
+ if(!drag||e.pointerType!=='touch'||!button||button.disabled||button.closest('#diamondHud'))return
  e.preventDefault()
  button.dataset.fired=String(performance.now())
  button.click()
@@ -9809,7 +9942,7 @@ $('hud').addEventListener('click',e=>{
 },true)
 onkeydown=e=>{if(active&&run.travel&&!run.hall&&!run.vista&&e.key.toLowerCase()==="t"&&dist(guidePoint(run),{x:200,y:260})<190){talkGuide();return}if(active&&(run.travel||run.hall)&&!e.repeat&&e.key==='Enter'){e.preventDefault();attackNow();return}if(active&&!e.repeat){if(e.key===' '||e.key.toLowerCase()==='j'){e.preventDefault();triggerBasicTap(run);return}if(e.key.toLowerCase()==='k'){e.preventDefault();triggerHeavyRelease(run,1);return}if(e.key==='Shift'){e.preventDefault();dodgeNow();return}}if(e.key.toLowerCase()==='c')keys.add('creep');if(e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}}
 onkeyup=e=>keys.delete(e.key.toLowerCase()==='c'?'creep':e.key)
-onblur=()=>{if(active)pauseFight()}
+onblur=()=>{gameHUD.cancelTouch?.();combatTouch=null;travelTouch=null;drag=null;if(run)run.charging=0;if(active)pauseFight()}
 onhashchange=route
 // Watches the real frame rate in blocks of 90 frames. See SHARPNESS at the top.
 const autoSharp={

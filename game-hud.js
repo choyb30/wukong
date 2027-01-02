@@ -15,17 +15,18 @@ const gameHUD=(()=>{
    <div id="focusPips" aria-label="Focus"><i></i><i></i><i></i></div>
   </div>
   <div id="place"><div id="location"><strong></strong><span></span></div></div>
-  <small id="damage"></small>
+  <small id="damage" hidden></small>
   <div id="campBanner" hidden><strong></strong><span></span></div>
+  <div id="wvReceipt" role="status" aria-live="polite" hidden><strong></strong><span></span></div>
  </div>`)
- hud.insertAdjacentHTML('beforeend',`<div id="taskCard">
-  <button id="taskToggle" type="button" aria-controls="taskDetail" aria-expanded="false"><span><strong></strong><span></span></span><i aria-hidden="true">▾</i></button>
-  <div id="taskDetail" hidden><strong></strong><div id="taskBody"></div><div id="raftList" hidden><b>Raft Materials</b></div><small id="kitHint"></small><div id="taskActions"></div></div>
+ hud.insertAdjacentHTML('beforeend',`<div id="wvObjDone" role="status" aria-live="polite" hidden></div><div id="taskCard">
+  <button id="taskToggle" type="button" aria-controls="taskDetail" aria-expanded="false"><span><strong></strong><span></span></span><i aria-hidden="true">⌃</i></button>
+  <div id="taskDetail" hidden><small id="taskKicker"></small><strong></strong><div id="taskBody"></div><div id="raftList" hidden><b>Raft Materials</b></div><small id="kitHint"></small><div id="taskActions"></div><button id="taskSkip" type="button" hidden>Skip</button></div>
  </div>
  <div id="diamondHud" aria-label="Combat abilities">
   <button type="button" class="d-btn d-top" id="dStone" aria-label="Stone form"><span class="d-in">${ink(INK.stone)}<span class="d-lbl">Stone</span></span></button>
-  <button type="button" class="d-btn d-left" id="dSkill0" aria-label="Ability slot 1"><span class="d-in"><b class="d-glyph">${ink(INK.plus)}</b><span class="d-lbl">Equip</span></span></button>
-  <button type="button" class="d-btn d-right" id="dSkill1" aria-label="Ability slot 2"><span class="d-in"><b class="d-glyph">${ink(INK.plus)}</b><span class="d-lbl">Equip</span></span></button>
+  <button type="button" class="d-btn d-left emptySlot" id="dSkill0" aria-label="Equip ability slot 1"><span class="d-in"><b class="d-glyph">${ink(INK.plus)}</b><span class="d-lbl"></span></span></button>
+  <button type="button" class="d-btn d-right emptySlot" id="dSkill1" aria-label="Equip ability slot 2"><span class="d-in"><b class="d-glyph">${ink(INK.plus)}</b><span class="d-lbl"></span></span></button>
   <button type="button" class="d-btn d-bottom" id="dBrew" aria-label="Drink brew"><span class="d-in">${ink(INK.brew)}<span class="d-lbl">Brew 2/2</span></span></button>
  </div>
  <div id="jadeRow"></div><div id="choices" hidden></div>`)
@@ -58,7 +59,25 @@ const gameHUD=(()=>{
   text(campBanner.lastChild,sub||'')
   campBanner.hidden=false
   campBanner.classList.remove('fade')
-  bannerTimer=setTimeout(()=>{campBanner.classList.add('fade');bannerTimer=setTimeout(()=>{campBanner.hidden=true},380)},2200)
+  bannerTimer=setTimeout(()=>{campBanner.classList.add('fade');bannerTimer=setTimeout(()=>{campBanner.hidden=true},380)},2100)
+ }
+
+ // Phase F: Compact non-blocking parchment reward receipt for ordinary encounter wins (display-only)
+ const receiptEl=el('wvReceipt')
+ let receiptTimer=0
+ function receipt(title,detail){
+  if(!receiptEl||!title)return
+  clearTimeout(receiptTimer)
+  text(receiptEl.firstChild,title)
+  text(receiptEl.lastChild,detail||'')
+  receiptEl.hidden=false
+  receiptEl.classList.remove('fade')
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.dataset.anim==='off'
+  receiptTimer=setTimeout(()=>{
+   if(quiet){receiptEl.hidden=true;return}
+   receiptEl.classList.add('fade')
+   receiptTimer=setTimeout(()=>{receiptEl.hidden=true},320)
+  },3200)
  }
 
  // The long bar of a boss, under Wukong's own bars, once the title of the fight has gone.
@@ -72,13 +91,37 @@ const gameHUD=(()=>{
   if(i.style.width!==w)i.style.width=w
  }
 
+ let savedToggleLabel=''
+ const taskSkip=el('taskSkip'),taskKicker=el('taskKicker'),objDoneEl=el('wvObjDone')
+ let objDoneTimer=0
+ function stepDone(label){
+  if(!label||!objDoneEl)return
+  clearTimeout(objDoneTimer)
+  objDoneEl.textContent='✓ '+label
+  objDoneEl.hidden=false
+  objDoneEl.classList.remove('fade')
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.dataset.anim==='off'
+  objDoneTimer=setTimeout(()=>{
+   if(quiet){objDoneEl.hidden=true;return}
+   objDoneEl.classList.add('fade')
+   objDoneTimer=setTimeout(()=>{objDoneEl.hidden=true},180)
+  },1600)
+ }
+ if(taskSkip)taskSkip.onclick=e=>{e.stopPropagation();expand(false);window.Ravine?.skip?.()}
  function expand(open){
   if(open===!details.hidden)return
   details.hidden=!open
   task.setAttribute('aria-expanded',String(open))
-  task.lastChild.textContent=open?'▴':'▾'
-  if(open&&!hud.classList.contains('follow'))el('taskActions').prepend(action)   // the wind button stays beside Map
-  else hud.insertBefore(action,el('taskCard'))
+  task.lastChild.textContent=open?'':'⌃'
+  if(open){
+   savedToggleLabel=task.firstChild.firstChild.textContent
+   text(task.firstChild.firstChild,'Close objective')
+   if(!hud.classList.contains('follow'))el('taskActions').prepend(action)   // the wind button stays beside Map
+   refreshDetails()
+  }else{
+   if(savedToggleLabel)text(task.firstChild.firstChild,savedToggleLabel)
+   hud.insertBefore(action,el('taskCard'))
+  }
  }
  task.onclick=()=>{
   expand(details.hidden)
@@ -86,15 +129,17 @@ const gameHUD=(()=>{
  }
  const raft=el('raftList')
  const checks=Array.from({length:4},()=>raft.appendChild(document.createElement('span')))
- let detailTitle='',detailBody='',kit='',materials=null
+ let detailTitle='',detailBody='',detailKicker='',detailRavine=false,kit='',materials=null
  function refreshDetails(){
-  text(details.firstChild,detailTitle)
+  if(taskKicker){text(taskKicker,detailKicker);taskKicker.hidden=!detailKicker}
+  text(details.querySelector('strong'),detailTitle)
   text(el('taskBody'),detailBody)
   if(raft.hidden!==!materials)raft.hidden=!materials
   if(materials)Fighter.camps.forEach((camp,i)=>{
    text(checks[i],(materials.includes(camp.item)?'[✓] ':'[ ] ')+camp.short)
   })
   text(el('kitHint'),kit)
+  if(taskSkip)taskSkip.hidden=!detailRavine
  }
  field.addEventListener('pointerdown',e=>{
   if(!el('taskCard').contains(e.target))expand(false)
@@ -198,33 +243,102 @@ const gameHUD=(()=>{
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
  field.addEventListener('pointerdown',e=>{if(!picker.contains(e.target)&&!el('diamondHud').contains(e.target)&&!row.contains(e.target))close()})
 
- // Wire Top Stone & Bottom Brew Diamonds
- dStone.onclick=e=>{e.stopPropagation();if(picker.hidden)el('stone')?.click()}
- dBrew.onclick=e=>{e.stopPropagation();if(picker.hidden&&typeof drinkBrewNow==='function')drinkBrewNow()}
-
- // Wire Left & Right Equip/Skill Diamonds (tap to cast or equip; long-press to swap)
- ;[dSkill0,dSkill1].forEach((btn,idx)=>{
-  btn.onpointerdown=e=>{
-   e.stopPropagation()
-   if(run&&!run.fighter?.locked&&pair()[idx]!==null)hold=setTimeout(()=>pickSkill(idx),420)
+ // Per-pointer-ID input ownership for the 4 centred combat diamonds.
+ // A touch starting on a visible rotated diamond stays owned by that button until release or cancel:
+ // sliding off the diamond cancels cleanly without turning into a strike; lost capture/cancel/rotation/pause never fires a skill.
+ const btnPointers=new Map()
+ function clearDiamondPointers(){
+  for(const entry of btnPointers.values()){
+   clearTimeout(entry.timer)
+   entry.btn.classList.remove('pressing')
   }
-  btn.onpointerup=btn.onpointercancel=btn.onpointerleave=()=>clearTimeout(hold)
+  btnPointers.clear()
+  clearTimeout(hold)
+ }
+ function insideDiamond(btn,clientX,clientY){
+  const rect=btn.getBoundingClientRect()
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2
+  const half=Math.min(rect.width,rect.height)/2
+  return Math.abs(clientX-cx)+Math.abs(clientY-cy)<=half+8
+ }
+ function activateDiamond(kind,idx){
+  if(!picker.hidden)return
+  if(kind==='stone'){el('stone')?.click();return}
+  if(kind==='brew'){if(typeof drinkBrewNow==='function')drinkBrewNow();return}
+  if(!run)return
+  if(run.animal){
+   const src=el('skills').children[idx]
+   if(src)src.click()
+   return
+  }
+  const k=pair()[idx]
+  if(k===null||requirement(k)){pickSkill(idx);return}
+  if(qiSkill(k)){fireQi(k);return}
+  const src=el('skills').children[k-5]
+  if(src&&!src.disabled)src.click()
+ }
+ ;[[dStone,'stone',-1],[dSkill0,'skill',0],[dSkill1,'skill',1],[dBrew,'brew',-1]].forEach(([btn,kind,idx])=>{
+  btn.addEventListener('pointerdown',e=>{
+   e.stopPropagation()
+   if(e.button&&e.button!==0)return
+   if(e.pointerType==='touch'&&e.cancelable)e.preventDefault()
+   if(btn.disabled)return
+   try{btn.setPointerCapture(e.pointerId)}catch{}
+   btn.classList.add('pressing')
+   const entry={btn,kind,idx,timer:0,longPressed:false,cancelled:false}
+   if(kind==='skill'&&run&&!run.fighter?.locked&&pair()[idx]!==null&&!requirement(pair()[idx])){
+    entry.timer=setTimeout(()=>{
+     if(!btnPointers.has(e.pointerId)||entry.cancelled)return
+     entry.longPressed=true
+     btn.classList.remove('pressing')
+     pickSkill(idx)
+    },420)
+   }
+   btnPointers.set(e.pointerId,entry)
+  })
+  btn.addEventListener('pointermove',e=>{
+   const entry=btnPointers.get(e.pointerId)
+   if(!entry||entry.cancelled)return
+   if(!insideDiamond(btn,e.clientX,e.clientY)){
+    clearTimeout(entry.timer)
+    entry.cancelled=true
+    btn.classList.remove('pressing')
+   }
+  })
+  btn.addEventListener('pointerup',e=>{
+   const entry=btnPointers.get(e.pointerId)
+   if(!entry)return
+   e.stopPropagation()
+   clearTimeout(entry.timer)
+   btnPointers.delete(e.pointerId)
+   btn.classList.remove('pressing')
+   // Always stamp ptrHandled so the browser's synthesized follow-up click never fires after a slide-off cancel or long-press!
+   btn.dataset.ptrHandled=String(performance.now())
+   if(entry.cancelled||entry.longPressed||btn.disabled)return
+   if(!insideDiamond(btn,e.clientX,e.clientY))return
+   activateDiamond(kind,idx)
+  })
+  const abort=e=>{
+   const entry=btnPointers.get(e.pointerId)
+   if(!entry)return
+   clearTimeout(entry.timer)
+   btnPointers.delete(e.pointerId)
+   btn.classList.remove('pressing')
+   btn.dataset.ptrHandled=String(performance.now())
+  }
+  btn.addEventListener('pointercancel',abort)
+  btn.addEventListener('lostpointercapture',abort)
+  // Keyboard / screen-reader activation (suppress duplicate mouse/touch clicks already handled on pointerup)
   btn.onclick=e=>{
    e.stopPropagation()
-   if(!picker.hidden)return
-   if(!run)return
-   if(run.animal){
-    const src=el('skills').children[idx]
-    if(src)src.click()
-    return
-   }
-   const k=pair()[idx]
-   if(k===null||requirement(k)){pickSkill(idx);return}
-   if(qiSkill(k)){fireQi(k);return}
-   const src=el('skills').children[k-5]
-   if(src&&!src.disabled)src.click()
+   if(performance.now()-Number(btn.dataset.ptrHandled||0)<500)return
+   if(btn.disabled)return
+   activateDiamond(kind,idx)
   }
  })
+ window.addEventListener('blur',clearDiamondPointers)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDiamondPointers()})
+ window.addEventListener('orientationchange',clearDiamondPointers)
 
  // Keep compact editKit row on Bird's-Eye Map working cleanly too
  for(let i=0;i<2;i++){
@@ -280,11 +394,13 @@ const gameHUD=(()=>{
   dStone.hidden=!Abilities.knows(14)
   dStone.disabled=!active||!!r.cloudTarget||(!stoneLeft&&stoneWait>0)
   dStone.classList.toggle('active',stoneLeft>0)
+  dStone.classList.toggle('cooling',!stoneLeft&&stoneWait>0)
   text(dStone.querySelector('.d-lbl'),stoneLeft?'Break '+stoneLeft+'s':stoneWait?stoneWait+'s':'Stone')
 
   // BOTTOM Diamond: Brew 2/2
   dBrew.disabled=!active||leftBrews<=0||brewWait>0||r.hp>=stats.hp
   dBrew.classList.toggle('spent',leftBrews<=0)
+  dBrew.classList.toggle('cooling',brewWait>0)
   text(dBrew.querySelector('.d-lbl'),brewWait?brewWait+'s':'Brew '+leftBrews+'/'+cap)
 
   // LEFT & RIGHT Diamonds: + Equip / Active Skills
@@ -296,7 +412,7 @@ const gameHUD=(()=>{
     const move=forms72[r.animal.i]?.[2+i]?.[0]||'Skill'
     glyph(glyphEl,8+r.animal.i)
     text(lblEl,r.animal.cd[i]>0?Math.ceil(r.animal.cd[i])+'s':move)
-    btn.classList.remove('qiLow')
+    btn.classList.remove('qiLow','emptySlot')
     btn.disabled=!!src?.disabled
     btn.dataset.ability=move
    }else{
@@ -305,10 +421,12 @@ const gameHUD=(()=>{
     const q=empty?null:qiSkill(k),view=q&&qiView(r,q)
     const src=!empty&&!q?el('skills').children[k-5]:null
     glyph(glyphEl,empty?INK.plus:slotInk(k))
-    text(lblEl,empty?'Equip':q?(view.wait?view.wait+'s':view.free?'Free':q.cost+' Qi'):waitOf(src)||labels[k])
+    text(lblEl,empty?'':q?(view.wait?view.wait+'s':view.free?'Free':q.cost+' Qi'):waitOf(src)||labels[k])
+    btn.classList.toggle('emptySlot',empty)
+    btn.classList.toggle('cooling',!!(q?view.wait>0:waitOf(src)))
     btn.disabled=q?view.off:!!src?.disabled
     btn.classList.toggle('qiLow',!!view?.low)
-    btn.setAttribute('aria-label',empty?'Ability slot '+(i+1)+', empty':labels[k]+(q?', '+(view.free?'free this time':q.cost+' Qi'):''))
+    btn.setAttribute('aria-label',empty?'Equip ability slot '+(i+1):labels[k]+(q?', '+(view.free?'free this time':q.cost+' Qi'):''))
     btn.dataset.ability=empty?'empty':labels[k]
     // Sync Bird's-Eye Map quick-equip buttons
     const mapBtn=row.children[i]?.firstChild
@@ -322,7 +440,7 @@ const gameHUD=(()=>{
  }
 
  return {
-  loadout:current,qiSkills:QI,qiAbout:QI_ABOUT,ink,slotInk,
+  loadout:current,qiSkills:QI,qiAbout:QI_ABOUT,ink,slotInk,stepDone,receipt,cancelTouch:clearDiamondPointers,
   // Puts a skill into an empty slot; never replaces one the player chose.
   lend(k){const i=pair().findIndex(s=>s===null||!!requirement(s));if(i>=0&&!pair().includes(k)){pair()[i]=k;savePair();stamp=''}},
   live:false,wing:0,height:470,width:400,scale:2,banner,qiSurge,
@@ -331,7 +449,7 @@ const gameHUD=(()=>{
   center(){return this.live?Math.round(this.height/2)+(run.travel?0:16):260},
   layout(on,r){
    document.body.classList.toggle('playing',!!on)
-   expand(false);close();stamp=''
+   clearDiamondPointers();expand(false);close();stamp=''
    this.live=!!on;this.wing=0
    if(!on){
     // The start and pause card reaches down to the bottom of the screen.
@@ -373,15 +491,24 @@ const gameHUD=(()=>{
    if(staff.firstChild.style.width!==pct)staff.firstChild.style.width=pct
    const location=r.subzone?locationName():atlas[r.land.id][0]
    text(place.firstChild,location.replace('Flower-Fruit Mountain','Flower-Fruit Mtn'))
-   if(!r.travel){
-    const area=r.roam?.pack?.name||(r.fighter?Fighter.target(r).name:null)||r.zoneName||'Battle'
-    text(place.lastChild,' · '+(r.roam?.pack?.sea||r.roam?.pack?.uw?'':stage+'/10 · ')+area)
-    if(place.title!==area)place.title=area
-    const timer=r.fighter&&!r.roam&&r.wave>=8?(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))+' · ':''
-    text(el('damage'),(shaken()?'SHAKEN · ':'')+timer+'Damage  '+(r.damage||0))
+   const inCombat=!r.travel
+   if(field.classList.contains('inCombat')!==inCombat)field.classList.toggle('inCombat',inCombat)
+   if(inCombat){
+    const parts=[]
+    if(shaken())parts.push('SHAKEN · '+shakenClock())
+    if(r.fighter&&!r.roam&&r.wave>=8){
+     parts.push(r.wave===10?(r.battleTime>=HavocBoss.FURY?'FURY ×2.5':(r.foes.some(f=>f.phase2)?'ENRAGED · ':'')+Math.ceil(HavocBoss.FURY-r.battleTime)+'s'):(r.battleTime>=25?'RAGE ×1.5':Math.ceil(25-r.battleTime)+'s'))
+    }
+    const statusText=parts.join(' · ')
+    const dmgEl=el('damage')
+    if(dmgEl){
+     dmgEl.hidden=!statusText
+     if(statusText)text(dmgEl,statusText)
+    }
     combat(r)
-   }else if(!campBanner.hidden){
-    clearTimeout(bannerTimer);campBanner.hidden=true
+   }else{
+    const dmgEl=el('damage');if(dmgEl)dmgEl.hidden=true
+    if(!campBanner.hidden){clearTimeout(bannerTimer);campBanner.hidden=true}
    }
   },
   note(r,q,len){
@@ -395,9 +522,14 @@ const gameHUD=(()=>{
     if(q?.type==='fight')label=q.label.replace(/^The /,'')+' '+(r.wave+1)+'/10'
     suffix=' · '+heals+' heal'+(heals===1?'':'s')+' · Raft '+f.materials.length+'/4'
    }else if(!r.localGoal) suffix=' · '+(q?.number||(r.wave+1)+'/10')
-   text(task.firstChild.firstChild,label)
+   savedToggleLabel=label
+   if(details.hidden)text(task.firstChild.firstChild,label)
    text(task.firstChild.lastChild,suffix)
    detailTitle=title;detailBody=body||''
+   detailRavine=!!r.localGoal?.ravine
+   detailKicker=detailRavine
+    ?('MISTY RAVINE · '+(r.localGoal.step||1)+' / '+(r.localGoal.total||10))
+    :(r.localGoal?'SIDE TASK':(q?.number?'MAIN QUEST · '+q.number:'MAIN QUEST'))
    materials=f&&!r.localGoal?f.materials:null
    if(materials){
     detailBody=q?.type==='fight'?body.split(' · ')[0]:body.split('Raft Materials:')[0]

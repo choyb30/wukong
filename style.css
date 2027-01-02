@@ -483,39 +483,47 @@ img.vowIcon{display:inline-block;width:1.5em;height:1.5em;object-fit:contain;ver
 #campBanner strong{font:800 13.5px/1.2 system-ui;color:#ffe69e;letter-spacing:.02em;text-shadow:0 1px 3px #000}
 #campBanner span{font:600 11px/1.2 system-ui;color:#cfe7dc;letter-spacing:.03em}
 #campBanner.fade{opacity:0;transform:translate(-50%,-8px)}
+/* Phase F: Compact non-blocking parchment receipt for ordinary encounter victories */
+#wvReceipt{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(88vw,320px);padding:8px 16px;border:1.5px solid #33200f;border-radius:5px 8px 6px 9px;background:#f4e6c2f5;box-shadow:0 4px 14px rgba(10,16,12,.38);pointer-events:none;text-align:center;z-index:4;transition:opacity .32s ease,transform .32s ease}
+#wvReceipt[hidden]{display:none}
+#wvReceipt strong{font:400 17px/1.1 'Wukong Wei',Georgia,serif;color:#2c1c10;letter-spacing:.01em}
+#wvReceipt span{font:600 12.5px/1.25 'Loadout Sans',system-ui,sans-serif;color:#5f4526}
+#wvReceipt.fade{opacity:0;transform:translate(-50%,-6px)}
 #diamondHud{display:none}
-.playing #field:not(.special) #hud:not(.crossing):not(.editKit){pointer-events:none;display:flex;justify-content:center;align-items:flex-end;bottom:max(14px,env(safe-area-inset-bottom))}
+@keyframes wvHudArrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{animation:wvHudArrive 200ms cubic-bezier(.22,1,.36,1) both}
+@media(prefers-reduced-motion:reduce){.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{animation:none}}
+body[data-anim=off] #diamondHud{animation:none!important}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit){pointer-events:none;display:flex;justify-content:center;align-items:flex-end;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:max(20px,calc(env(safe-area-inset-bottom,0px) + 12px));width:auto;max-width:none;transform:none}
 .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #jadeRow{display:none!important}
-.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{display:block;position:relative;width:168px;height:168px;margin:0 auto;pointer-events:none}
-#diamondHud .d-btn{position:absolute;width:62px;height:62px;padding:0;margin:0;min-height:0;border-radius:10px;border:1.5px solid #e2bc6b;background:radial-gradient(ellipse at 30% 25%,#254d47,#142e2d 62%,#0c1d1e);box-shadow:0 4px 12px #0000009c,inset 0 0 0 2.5px #102524,inset 0 0 0 3.6px #d6b1628c;transform:rotate(45deg);pointer-events:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s ease,filter .15s ease;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
-#diamondHud .d-btn:active:not(:disabled){transform:rotate(45deg) scale(.93);filter:brightness(1.16)}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{--arch-s:46px;--arch-step:66px;--arch-lift:17px;display:block;position:relative;width:calc(var(--arch-step) * 3 + 66px);height:calc(var(--arch-lift) + 66px);margin:0 auto;pointer-events:none}
+#diamondHud .d-btn{position:absolute;width:var(--arch-s,46px);height:var(--arch-s,46px);padding:0;margin:0;min-height:0;border-radius:8px;border:1.5px solid #e2bc6b;background:radial-gradient(ellipse at 30% 25%,#254d47,#142e2d 62%,#0c1d1e);box-shadow:0 4px 12px #0000009c,inset 0 0 0 2px #102524,inset 0 0 0 3px #d6b1628c;transform:rotate(45deg);pointer-events:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 80ms ease,filter 120ms ease;-webkit-tap-highlight-color:transparent;touch-action:none}
+#diamondHud .d-btn:active:not(:disabled),
+#diamondHud .d-btn.pressing:not(:disabled){transform:rotate(45deg) scale(.93);filter:brightness(1.1)}
 #diamondHud .d-btn:disabled{opacity:1;filter:saturate(.68) brightness(.86);cursor:default}
 #diamondHud .d-btn.active{border-color:#fff2a6;box-shadow:0 0 14px #ffd868b8,inset 0 0 0 2px #264d42,inset 0 0 0 3.5px #ffe38e}
 #diamondHud .d-btn.spent{opacity:.62;filter:saturate(.35) brightness(.72)}
-#diamondHud .d-top{top:6px;left:53px}
-#diamondHud .d-left{top:53px;left:6px}
-#diamondHud .d-right{top:53px;right:6px}
-#diamondHud .d-bottom{bottom:6px;left:53px}
-#diamondHud .d-in{transform:rotate(-45deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:58px;pointer-events:none;color:#fff6dc;text-shadow:0 1px 3px #091514}
-#diamondHud .d-glyph{font:800 22px/1 system-ui;color:#ffe69e;text-shadow:0 1px 3px #0009}
-#diamondHud .d-lbl{font:700 10px/1.05 system-ui;color:#fffae6;letter-spacing:-.01em;white-space:nowrap;max-width:56px;overflow:hidden;text-overflow:ellipsis}
+/* Bottom-centred arch order left-to-right: Stone, Skill 1 (raised), Skill 2 (raised), Brew */
+#diamondHud .d-top{top:auto;bottom:10px;left:calc(50% - var(--arch-step) * 1.5 - var(--arch-s) / 2);right:auto}
+#diamondHud .d-left{top:auto;bottom:calc(10px + var(--arch-lift));left:calc(50% - var(--arch-step) * 0.5 - var(--arch-s) / 2);right:auto}
+#diamondHud .d-right{top:auto;bottom:calc(10px + var(--arch-lift));left:calc(50% + var(--arch-step) * 0.5 - var(--arch-s) / 2);right:auto}
+#diamondHud .d-bottom{top:auto;bottom:10px;left:calc(50% + var(--arch-step) * 1.5 - var(--arch-s) / 2);right:auto}
+#diamondHud .d-in{transform:rotate(-45deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:52px;height:46px;pointer-events:none;color:#fff6dc;text-shadow:0 1px 3px #091514}
+#diamondHud .d-glyph{font:800 20px/1 system-ui;color:#ffe69e;text-shadow:0 1px 3px #0009;display:flex;align-items:center;justify-content:center}
+#diamondHud .d-lbl{font:700 10px/1.05 system-ui;color:#fffae6;letter-spacing:-.01em;white-space:nowrap;max-width:48px;overflow:hidden;text-overflow:ellipsis}
 #diamondHud .d-bottom .d-lbl{font-size:9.5px;color:#ffe7a8}
 #hud.editKit #jadeRow{grid-template-columns:repeat(2,minmax(0,1fr));max-width:240px;margin:0 auto}
-@media(max-height:600px){
- .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{width:142px;height:142px}
- #diamondHud .d-btn{width:52px;height:52px;border-radius:8px}
- #diamondHud .d-top{top:5px;left:45px}
- #diamondHud .d-left{top:45px;left:5px}
- #diamondHud .d-right{top:45px;right:5px}
- #diamondHud .d-bottom{bottom:5px;left:45px}
- #diamondHud .d-in{width:48px;height:48px}
- #diamondHud .d-glyph{font-size:18px}
- #diamondHud .d-lbl{font-size:9px}
+@media(max-width:350px){
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{--arch-s:44px;--arch-step:62px;--arch-lift:14px}
 }
 @media (orientation: landscape) and (max-height: 500px){
- .playing #field:not(.special) #hud:not(.crossing):not(.editKit){left:auto;right:var(--safe);transform:none;width:auto}
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit){left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,calc(env(safe-area-inset-bottom,0px) + 4px));transform:none;width:auto;max-width:none;justify-content:center}
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{--arch-s:46px;--arch-step:66px;--arch-lift:14px}
  .playing #location{max-width:calc(50vw - 92px)}
  #focusPips{margin:2px auto 1px}
+}
+@media (orientation: landscape) and (max-height: 350px){
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{--arch-s:44px;--arch-step:63px;--arch-lift:12px}
 }
 
 /* ===== v46: Ornate DEFEATED Screen Card, Satchel Fix, Unified Jade-Gold Theme & QoL ===== */
@@ -694,17 +702,18 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 #qiBar b{position:absolute;inset:0;text-align:center;color:#f1ffdf;font:800 10px/13px system-ui;letter-spacing:.25px;text-shadow:0 1px 2px #002521,0 0 3px #002521;white-space:pre}
 #field.special #energyRow,#field:has(.defeatOverlay) #energyRow{display:none}
 
-/* Keep combat controls clear of movement and the center of the arena. */
+/* Keep centred combat arch cleanly spaced; picker opens centred above the arch in both orientations. */
 #diamondHud .qiLow{border-color:#baa989;filter:saturate(.5)}
 #diamondHud .qiLow .d-lbl{color:#f4be8b}
-.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{margin:0}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #diamondHud{margin:0 auto}
 #choices small{grid-column:1/-1;padding:2px 4px;color:#d9cfae;font-size:12px;line-height:1.4;letter-spacing:normal;font-weight:500}
 #choices .pickClose{grid-column:1/-1}
 .playing #field:not(.special) #hud:has(#choices:not([hidden])){z-index:30}
-.playing #field:not(.special) #hud:not(.crossing):not(.editKit){justify-content:flex-end;max-width:420px}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit){justify-content:center;max-width:none}
+.playing #field:not(.special) #hud:not(.crossing):not(.editKit) #choices:not([hidden]){bottom:calc(100% + 10px);left:50%;right:auto;transform:translateX(-50%);width:min(382px,calc(100% - 8px));max-height:calc(100dvh - 180px)}
 @media(orientation:landscape) and (max-height:500px){
- .playing #field:not(.special) #hud:not(.crossing):not(.editKit){left:var(--safe);right:var(--safe);max-width:none;width:auto}
- .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #choices:not([hidden]){bottom:0;left:auto;right:156px;width:min(460px,calc(100% - 160px));max-height:calc(100dvh - 24px)}
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit){left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:none;width:auto;justify-content:center}
+ .playing #field:not(.special) #hud:not(.crossing):not(.editKit) #choices:not([hidden]){bottom:calc(100% + 8px);left:50%;right:auto;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 116px)}
 }
 
 /* ===== Painted HP and Qi bars, portrait medallion, pills (hud-bars.js) ===== */
@@ -756,29 +765,32 @@ dialog:not(#satchel) label{border-top:1px solid rgba(214,164,64,.22);color:#eef4
 }
 @media(prefers-reduced-motion:reduce){.hudArt #staff.low i,.hudArt #qiBar.ready:after{animation:none}.hudArt #qiBar.ready:after{opacity:.7}}
 
-/* Misty Ravine tutorial: lesson card */
-#ravineTip{position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);transform:translateX(-50%);width:max-content;max-width:min(74%,280px);display:flex;align-items:center;gap:7px;padding:1px 5px 1px 10px;background:#f0dfb4f2;border:1.6px solid #2b1d14;border-radius:5px 7px 4px 8px;box-shadow:0 2px 4px #0006;color:#33200f;pointer-events:none}
+/* Misty Ravine tutorial: lesson card (Phase 05/06/10B) */
+#ravineTip{position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);transform:translateX(-50%);width:max-content;max-width:min(88%,330px);min-height:46px;display:flex;align-items:stretch;gap:0;padding:0;background:#f4e6c2f5;border:1.5px solid #2b1d14;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.32);color:#2c1c10;pointer-events:none;overflow:hidden}
 #ravineTip[hidden]{display:none}
-#ravineTip p{flex:1;margin:0;padding:6px 0;font:500 17px/1.2 var(--hs-text);text-align:left}
-#field#field #ravineTip p{color:#33200f}
+#field:has(#taskDetail:not([hidden])) #ravineTip{display:none!important}
+#ravineTip p{flex:1;margin:0;padding:10px 14px;font:500 15.5px/1.25 var(--hs-text);text-align:left;display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}
+#field#field #ravineTip p{color:#2c1c10}
 #field#field #ravineTip b{font-weight:700;color:#8d1c15}
-#field#field #ravineTip small{display:block;margin-top:2px;font:500 14.5px/1.2 var(--hs-text);letter-spacing:0;color:#5f4526}
-#field#field#field #ravineTip#ravineTip button{pointer-events:auto;box-shadow:none;margin:0;flex:none;min-height:28px;position:relative;min-width:38px;padding:0 8px;background:none;border:0;color:#5f4526;font:500 15px/1 var(--hs-text);text-decoration:underline;text-underline-offset:3px}
-/* The Skip button looks small but keeps a 44 px touch area. */
-#ravineTip button:after{content:"";position:absolute;inset:-8px -5px}
-.rvHand{display:none;flex:none;width:30px;height:30px;position:relative;scale:.8;margin:-3px}
-.rvHand:is(.drag,.tap,.hold,.flick){display:block}
-.rvHand:before{content:"";position:absolute;left:8px;top:8px;width:14px;height:14px;border-radius:50%;background:#3a2a1e;box-shadow:0 0 0 3px #3a2a1e33}
-.rvHand.drag:before{animation:rvDrag 1.6s ease-in-out infinite}
-.rvHand.tap:before{animation:rvTap .8s ease-in-out infinite}
-.rvHand.hold:before{animation:rvHold 1.6s ease-in infinite}
-.rvHand.flick:before{animation:rvFlick 1s ease-out infinite}
-@keyframes rvDrag{0%,100%{transform:translate(-8px,6px)}50%{transform:translate(8px,-6px)}}
-@keyframes rvTap{0%,60%,100%{transform:scale(1)}30%{transform:scale(.6)}}
-@keyframes rvHold{0%{box-shadow:0 0 0 1px #a33a22}75%{box-shadow:0 0 0 9px #a33a2299}100%{box-shadow:0 0 0 12px #a33a2200}}
-@keyframes rvFlick{0%,30%{transform:translateX(-9px);opacity:1}70%,100%{transform:translateX(13px);opacity:0}}
-@media (orientation:landscape) and (max-height:500px){#ravineTip,#ravineTip.fight{top:auto;bottom:112px;left:12px;transform:none;width:max-content;max-width:240px}#ravineTip.fight{top:92px;bottom:auto}}
-@media (prefers-reduced-motion:reduce){.rvHand:before{animation:none!important}}
+#field#field #ravineTip small{display:block;width:100%;margin-top:4px;font:500 13.5px/1.25 var(--hs-text);letter-spacing:0;color:#5f4526}
+#field#field#field #ravineTip#ravineTip button{pointer-events:auto;box-shadow:none;margin:0;flex:none;min-height:44px;min-width:56px;position:relative;padding:0 14px;background:none;border:0;border-left:1px solid rgba(51,32,15,.22);border-radius:0;color:#7a311d;font:700 14.5px/1 var(--hs-text);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#field#field#field #ravineTip#ravineTip button:focus-visible{outline:2px solid #1c4230;outline-offset:-3px}
+#ravineTip.loreCard{bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(calc(100% - 24px),368px);max-width:none;max-height:46dvh;overflow-y:auto;padding:56px 18px 64px;border:solid transparent;border-width:21px 20px;border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;border-radius:0;background:linear-gradient(rgba(233,213,166,.62),rgba(233,213,166,.78) 28%,rgba(233,213,166,.78) 72%,rgba(233,213,166,.42)),url(art/menu-peaks.webp) 0 0/100% auto no-repeat,url(art/menu-hills.webp) 0 100%/100% auto no-repeat,#e9d5a6;background-clip:padding-box;box-shadow:none;filter:drop-shadow(0 6px 12px #0a140a99);pointer-events:auto}
+#ravineTip.loreCard p{display:block;padding:0;font:500 16px/1.38 var(--hs-text);text-align:left}
+#ravineTip.loreCard .rvLoreKicker{margin:0 0 4px!important;font:700 11.5px/1.2 var(--hs-text)!important;letter-spacing:.12em!important;text-transform:uppercase;color:#6c4620!important}
+#ravineTip.loreCard strong{display:block;margin:0 0 8px;font:400 24px/1.1 'Wukong Wei',Georgia,serif;color:#2c1c10}
+#ravineTip.loreCard button{display:none!important}
+.rvHand{display:none!important}
+#wvObjDone{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);z-index:8;pointer-events:none;padding:7px 14px;border-radius:5px 7px 4px 8px;background:#f4e6c2f5;border:1.5px solid #2b1d14;color:#2c1c10;font:700 14px/1.15 var(--hs-text);white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.32);transition:opacity 180ms ease-in}
+#wvObjDone.fade{opacity:0}
+#wvObjDone[hidden]{display:none}
+@media (orientation:landscape) and (max-height:500px){
+ #ravineTip:not(.loreCard){top:auto;bottom:64px;left:16px;transform:none;width:max-content;max-width:260px}
+ #ravineTip.fight{top:84px;bottom:auto;left:50%;transform:translateX(-50%)}
+ #wvObjDone{bottom:64px}
+}
+@media (prefers-reduced-motion:reduce){#wvObjDone{transition:none!important}}
+body[data-anim=off] #wvObjDone{transition:none!important}
 #ravineTip.fight{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 94px)}
 #field#field#field #ravineTip#ravineTip.fight button{display:none}
 body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
@@ -909,28 +921,21 @@ body.storyOn .tabs,body.storyOn #field>:not(canvas){visibility:hidden!important}
 #storyScene canvas{position:absolute;bottom:calc(var(--ssb) + 122px);filter:drop-shadow(0 3px 7px #0008);animation:ssUp .26s cubic-bezier(.2,1.3,.5,1)}
 #storyScene canvas.left{left:max(4px,calc(50% - 330px))}
 #storyScene canvas.right{right:max(4px,calc(50% - 330px))}
-#storyScene .ssBox{position:absolute;left:50%;bottom:var(--ssb);transform:translateX(-50%);box-sizing:border-box;width:min(680px,calc(100% - 20px));height:126px;padding:27px 34px 14px;color:#2f2114;
+#storyScene .ssBox{position:absolute;left:50%;bottom:var(--ssb);transform:translateX(-50%);box-sizing:border-box;width:min(680px,calc(100% - 20px));min-height:126px;height:auto;max-height:44dvh;overflow-y:auto;padding:27px 34px 16px;color:#2f2114;
  background:linear-gradient(90deg,#8e2a1c 0 11px,#d9ae54 11px 14px,transparent 14px calc(100% - 14px),#d9ae54 calc(100% - 14px) calc(100% - 11px),#8e2a1c calc(100% - 11px)),linear-gradient(#fdf6e2,#f1e2bf);
  border:3px solid #2b1a10;border-radius:9px;box-shadow:0 0 0 2px #d9ae54,0 8px 22px #0009}
 #storyScene .ssBox b{position:absolute;top:-17px;padding:4px 15px 5px;font:700 16px/1.25 'Loadout Sans',Georgia,serif;color:#ffeec2;background:#16352c;border:2px solid #d9ae54;border-radius:8px}
 #storyScene .ssBox.left b{left:20px}#storyScene .ssBox.right b{right:20px}
-#storyScene .ssBox p{margin:0;color:#2f2114;font:500 20px/1.28 'Loadout Sans',Georgia,serif;text-align:left}
+#storyScene .ssBox p{margin:0;color:#2f2114;font:500 19px/1.34 'Loadout Sans',Georgia,serif;text-align:left;overflow-wrap:break-word}
 #storyScene .ssBox p span{opacity:0}
 #storyScene .ssBox i{position:absolute;right:26px;bottom:9px;border:7px solid transparent;border-top-color:#8e2a1c;border-bottom:0;opacity:0}
 #storyScene.done .ssBox i{opacity:1;animation:ssBob .7s infinite alternate}
-#storyScene .ssSkip,#storyFilm .ssSkip{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:auto;margin:0;min-height:44px;padding:0 18px;font:700 15px 'Loadout Sans',Georgia,serif;color:#ffeec2;background:#16352ce0;border:1.5px solid #d9ae54;border-radius:22px}
+#storyScene .ssSkip{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:auto;margin:0;min-height:44px;padding:0 18px;font:700 15px 'Loadout Sans',Georgia,serif;color:#ffeec2;background:#16352ce0;border:1.5px solid #d9ae54;border-radius:22px}
+#storyScene .ssSkip:focus-visible{outline:2.5px solid #ffeec2;outline-offset:2px}
 @keyframes ssUp{from{transform:translateY(46px);opacity:0}}
 @keyframes ssBob{to{transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){#storyScene canvas,#storyScene.done .ssBox i{animation:none}}
-/* Opening film: the scroll, with its caption on the same paper */
-#storyFilm{position:fixed;inset:0;z-index:2147482001;background:#d6bd94;display:grid;align-items:center;touch-action:none;transition:opacity .35s}
-#storyFilm.gone{opacity:0;pointer-events:none}
-#storyFilm .sfPlay{width:min(100%,calc((100dvh - 150px)*16/9));margin:0 auto}
-#storyFilm video{display:block;width:100%;aspect-ratio:16/9;background:#d6bd94;-webkit-mask:linear-gradient(#0000,#000 5%,#000 95%,#0000);mask:linear-gradient(#0000,#000 5%,#000 95%,#0000)}
-#storyFilm p{margin:18px auto 0;padding:0 26px;max-width:560px;min-height:84px;text-align:center;font:500 22px/1.3 'Loadout Sans',Georgia,serif;color:#33230f}
-#storyFilm p.in{animation:sfIn .7s}
-@keyframes sfIn{from{opacity:0}}
-@media(orientation:portrait) and (max-width:600px){#storyFilm video{aspect-ratio:auto;height:104vw;object-fit:cover}}
+body[data-anim=off] #storyScene canvas,body[data-anim=off] #storyScene.done .ssBox i{animation:none}
 /* The game's own headline font, drawn by tools/build-wei-font.py after Northern Wei stone carving. */
 @font-face{font-family:'Wukong Wei';src:url(fonts/wukong-wei.woff2) format('woff2');font-display:swap}
 /* First-time tips (first-tips.js): plain, to match the opening screens */

@@ -96,10 +96,33 @@ const HomeScreen=(()=>{
   }
 
   if(!mat.children.length)return
-  const flip=el('button','')
-  const show=()=>{more.classList.toggle('open',open);flip.textContent=open?'Close':'More ways to play';flip.setAttribute('aria-expanded',open)}
-  flip.onclick=()=>{open=!open;show();if(open){unroll(more);window.HomeSounds?.unroll()}}
-  more.append(mat,flip);show();panel.append(more)
+  const flip=el('button','hmOpener','More ways to play')
+  const backdrop=el('div','hmBackdrop')
+  const sheet=el('div','hmSheet')
+  sheet.setAttribute('role','dialog')
+  sheet.setAttribute('aria-modal','true')
+  sheet.setAttribute('aria-label','More ways to play')
+  const headRow=el('div','hmHead','<h3>More ways to play</h3><button type="button" class="hmClose" aria-label="Close">✕</button>')
+  const closeBtn=headRow.querySelector('.hmClose')
+  sheet.append(headRow,mat)
+  const onEsc=e=>{if(e.key==='Escape'&&open){e.preventDefault();setOpen(false,true)}}
+  const setOpen=(next,restoreFocus)=>{
+   open=!!next
+   more.classList.toggle('open',open)
+   flip.setAttribute('aria-expanded',String(open))
+   if(open){
+    window.addEventListener('keydown',onEsc)
+    window.HomeSounds?.unroll()
+    requestAnimationFrame(()=>closeBtn.focus({preventScroll:true}))
+   }else{
+    window.removeEventListener('keydown',onEsc)
+    if(restoreFocus)flip.focus({preventScroll:true})
+   }
+  }
+  flip.onclick=()=>setOpen(!open,false)
+  closeBtn.onclick=e=>{e.stopPropagation();setOpen(false,true)}
+  backdrop.onclick=e=>{e.stopPropagation();setOpen(false,true)}
+  more.append(backdrop,sheet,flip);setOpen(false,false);panel.append(more)
  }
  // ---- The strip behind the clock ----
  // On an iPhone the app starts below the clock (see .strip in home-screen.css). Today and Game rest scrolled down by the
@@ -153,7 +176,18 @@ const HomeScreen=(()=>{
   clearInterval(opened);later();if(!document.hidden){unroll($('habits'));window.HomeSounds?.unroll()}
  },60)
  const was=menu
- menu=function(){place();was.apply(this,arguments);dress();rest()}
+ menu=function(){
+  place();was.apply(this,arguments);dress()
+  // Phase 08A: Ensure regular Battle/Walk Paused scroll always has an explicit Return to Home exit while bottom tabs are hidden
+  if(run&&!run.ravine&&!mountainReplay&&!panel.querySelector('#idleSpace')&&panel.querySelector('h2')&&!panel.querySelector('#wvPauseHome')){
+   const back=el('button','','Return to Home')
+   back.id='wvPauseHome';back.type='button'
+   back.onclick=()=>{if((run?.travel||run?.hall)&&!freeMode&&typeof saveQuest==='function')saveQuest(run);location.hash='today'}
+   panel.append(back)
+   panel.querySelector('button.gold')?.focus({preventScroll:true})
+  }
+  rest()
+ }
  const drew=draw
  draw=function(){place();drew.apply(this,arguments);rest()}
  addEventListener('hashchange',()=>{open=false})
