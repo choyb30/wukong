@@ -208,7 +208,7 @@ const HavocBoss=(()=>{
   // The player's running speed, for aiming ahead. A dodge or a jump does not count.
   if(dt>0&&h.seenX!=null){
    const vx=(r.x-h.seenX)/dt,vy=(r.y-h.seenY)/dt
-   if(Math.hypot(vx,vy)<280){h.vx=(h.vx||0)*.85+vx*.15;h.vy=(h.vy||0)*.85+vy*.15}
+   if(Math.hypot(vx,vy)<280){const k=1-Math.exp(-dt*9.75);h.vx=(h.vx||0)+(vx-(h.vx||0))*k;h.vy=(h.vy||0)+(vy-(h.vy||0))*k}
   }
   h.seenX=r.x;h.seenY=r.y
   const dx=r.x-f.x,dy=r.y-f.y,d=Math.hypot(dx,dy)||1,m=h.move

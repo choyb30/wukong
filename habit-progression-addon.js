@@ -208,14 +208,14 @@ const WukongHabitProgression = (() => {
       for (let i = 1; i <= 60 && !kept(dateKeyFn(i)); i++) if (!excused(dateKeyFn(i))) missed++;
     }
     const due = typeof dueVows==='function' ? dueVows(today) : null;
-    if(excused(today)||due?.length===0)return AURAS.neutral;
+    if(excused(today)||due?.length===0)return kept(today)?AURAS.cultivated:AURAS.neutral;
     // WV_QUIET_1. Clear only today's combat penalty, without altering vow history.
     let cleared = false;
     try { cleared = typeof VowFocus !== 'undefined' && VowFocus.quietClear?.(today); } catch {}
     if(missed && !cleared){
       const target=Math.ceil((due?.length??1)/2);
       const done=due?due.filter(r=>daysMap[today]?.done?.includes(r.title)).length:kept(today);
-      if(done<target)return {...AURAS.rusty,missed,target,done};
+      if(done<target)return {...(done>0?AURAS.easing:AURAS.rusty),missed,target,done};
     }
     return kept(today)?AURAS.cultivated:AURAS.neutral;
   }

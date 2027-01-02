@@ -191,13 +191,21 @@ const gameHUD=(()=>{
  function savePair(){
   try{localStorage.setItem(freeMode?PRACTICE_SLOTS:storage,JSON.stringify(current()))}catch{}
  }
- function close(){clearTimeout(hold);picker.hidden=true;row.inert=false}
+ function close(){
+  clearTimeout(hold)
+  const wasOpen=!picker.hidden
+  picker.hidden=true;row.inert=false
+  if(wasOpen&&run&&!run.travel&&!run.dying)run.inv=Math.max(run.inv||0,.45)
+ }
 
  // Ability picker for Left (slotIdx 0) or Right (slotIdx 1) Diamond
  function pickSkill(slotIdx){
   // In a camp fight an empty slot can still be filled. A filled one stays until the fight ends.
   const lockedIn=()=>run.fighter?.locked&&pair()[slotIdx]!==null&&!requirement(pair()[slotIdx])
   if(!active||!run||lockedIn()||run.animal)return
+  clearDiamondPointers()
+  if(typeof dropTouches==='function')dropTouches()
+  if(typeof keys!=='undefined'&&keys?.clear)keys.clear()
   picker.replaceChildren()
   const labels=namesForSlots()
   const heading=t=>{const h=document.createElement('strong');h.textContent=t;picker.append(h)}
@@ -534,7 +542,7 @@ const gameHUD=(()=>{
    if(materials){
     detailBody=q?.type==='fight'?body.split(' · ')[0]:body.split('Raft Materials:')[0]
    }
-   kit=f?Math.max(0,(typeof brewLimit==='function'?brewLimit():2)-f.drinks)+' heals left. '+(f.locked?'Equipped skills are locked in':'Tap + Equip to add skills'):''
+   kit=f?Math.max(0,(typeof brewLimit==='function'?brewLimit():2)-f.drinks)+' heals left. '+(f.locked?'Equipped skills are locked in':'Tap + to add skills'):''
    if(!details.hidden)refreshDetails()
   }
  }

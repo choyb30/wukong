@@ -215,8 +215,8 @@
     for (const b of root.querySelectorAll('.wgRow')) b.setAttribute('aria-pressed', isDone(b.dataset.tick))
     root.querySelector('.wgFoot').innerHTML = demo
       ? '<button type="button" class="wgMain" data-act="skip">Close</button>'
-      : won ? '<button type="button" class="wgMain" data-act="play">Enter the game</button>'
-        : '<button type="button" class="wgLink" data-act="play">Not yet, start the game</button>'
+      : won ? '<button type="button" class="wgMain" data-act="play">Enter the game</button><button type="button" class="wgLink" data-act="skip">Go to Home</button>'
+        : '<button type="button" class="wgLink" data-act="skip">Not yet, go to Home</button>'
   }
 
   function tickHabit(title) {

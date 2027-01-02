@@ -149,9 +149,17 @@ const WukongHabitsFirstW25 = (() => {
         return {...prior,title,archived:false,...(was?{was}:{})};
       });
       const used = new Set(list.map(r=>r.id));
+      const todayKey = typeof key==='function'?key():'';
+      const d = day();
+      if (typeof dueVows==='function') d.duePeak = Math.max(d.duePeak||0, dueVows().length);
       for (const r of records) if (!used.has(r.id)) {
-        day().habitProgress[r.id].started=0;
-        list.push({...r,archived:true});
+        d.habitProgress[r.id].started=0;
+        const hasPast = todayKey && typeof vowKeptOn==='function' && typeof db!=='undefined' && Object.keys(db.days).some(k=>k<todayKey&&vowKeptOn(r,k));
+        if (!hasPast && d.done.includes(r.title)) {
+          d.done = d.done.filter(t=>t!==r.title);
+          if (Array.isArray(d.focusChecks)) d.focusChecks = d.focusChecks.filter(x=>!Array.isArray(x)||x[0]!==r.title);
+        }
+        list.push({...r,archived:true,archivedAt:todayKey||r.archivedAt});
       }
       setRecords(list);
     }
@@ -230,15 +238,21 @@ const WukongHabitsFirstW25 = (() => {
           if(!title||records.some(o=>o!==r&&o!==back&&o.title===title)){err.textContent='Use a name that isn’t already on your list.';return}
           if(!Number.isSafeInteger(goal)||goal<1){err.textContent='Use a whole-number goal of 1 or more.';return}
           const sched=mode==='week'?{type:'week',times}:days.length===7?{type:'daily'}:{type:'days',days:days.slice()};
+          const todayKey=typeof key==='function'?key():'';
           const next={...current,title,type,target:goal,pillar:pillar||undefined,sched};
-          if(!next.pillar)delete next.pillar;
-          if(r&&r.title!==title){const was=oldNames(r);if(was)next.was=was}
+          if(!next.pillar){delete next.pillar;delete next.pillarFrom}
+          else if(r&&r.pillar&&r.pillar!==next.pillar&&todayKey)next.pillarFrom=todayKey;
+          if(!r&&!back&&todayKey)next.created=todayKey;
+          if(r&&r.title!==title){
+            const was=oldNames(r);if(was)next.was=was;
+            if(Array.isArray(day().focusChecks))day().focusChecks=day().focusChecks.map(x=>Array.isArray(x)&&x[0]===r.title?[title,x[1]]:x);
+          }
           if(r){
             const changed=r.type!==next.type||r.target!==goal;
             if(changed)delete day().habitProgress[r.id];
             day().done=day().done.flatMap(t=>t!==r.title?[t]:changed?[]:[title]);
           }
-          if(back){next.id=back.id;next.archived=false}
+          if(back){next.id=back.id;next.archived=false;delete next.archivedAt}
           shut();setRecords(r?records.map(o=>o===r?next:o):back?records.filter(o=>o!==back).concat(next):records.concat(next));ctx.draw();
         };
         if(!r)setTimeout(()=>{try{f.elements.namedItem('title').focus({preventScroll:true})}catch{}},280);
@@ -257,8 +271,15 @@ const WukongHabitsFirstW25 = (() => {
           if(a==='new'){editing=false;ctx.draw();return editor()}
           if(a==='no')return;
           if(ctx.current()&&records.includes(r)){
-            day().habitProgress[r.id]={value:Math.min(r.target,elapsed(progress(r))),started:0};
-            setRecords(records.map(o=>o===r?{...o,archived:true}:o));
+            const d=day(), todayKey=typeof key==='function'?key():'';
+            if(typeof dueVows==='function')d.duePeak=Math.max(d.duePeak||0,dueVows().length);
+            d.habitProgress[r.id]={value:Math.min(r.target,elapsed(progress(r))),started:0};
+            const hasPast=todayKey&&typeof vowKeptOn==='function'&&typeof db!=='undefined'&&Object.keys(db.days).some(k=>k<todayKey&&vowKeptOn(r,k));
+            if(!hasPast&&d.done.includes(r.title)){
+              d.done=d.done.filter(t=>t!==r.title);
+              if(Array.isArray(d.focusChecks))d.focusChecks=d.focusChecks.filter(x=>!Array.isArray(x)||x[0]!==r.title);
+            }
+            setRecords(records.map(o=>o===r?{...o,archived:true,archivedAt:todayKey||o.archivedAt}:o));
           }
           ctx.draw();
         }});
