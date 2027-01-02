@@ -260,12 +260,12 @@
         <button type="button" class="v2-pfLinkRow" id="v2PfEvoBtn">
           <span>Evolution &amp; Forms</span>${CHEV_SVG}
         </button>
-        <form class="v2-pfForm" id="v2PfNameForm">
-          <input type="text" maxlength="24" id="v2PfNameInput" placeholder="Display name" aria-label="Display name">
-          <button type="submit" class="v2-red-cta" id="v2PfSaveBtn" hidden>Save name</button>
-        </form>
-        <div class="v2-pfEraseFooter">
-          <button type="button" id="v2PfEraseBtn" class="v2-eraseLink">Erase progress</button>
+        <div class="v2-pfNameField">
+          <label class="v2-pfNameLabel" for="v2PfNameInput">Display name</label>
+          <form class="v2-pfForm" id="v2PfNameForm">
+            <input type="text" maxlength="24" id="v2PfNameInput" placeholder="Display name">
+            <button type="submit" class="v2-red-cta" id="v2PfSaveBtn" hidden>Save name</button>
+          </form>
         </div>
       </div>
     </details>
@@ -486,6 +486,10 @@
       </div>
       <input hidden type="file" accept=".json" id="v2RestoreFile">
       <div id="v2SetTipsSlot"></div>
+      <div class="v2-set-eraseZone">
+        <p class="v2-set-eraseNote">Save a backup before starting over.</p>
+        <button type="button" id="v2PfEraseBtn" class="v2-eraseLink">Erase progress</button>
+      </div>
     </section>
   `;
 
@@ -1895,6 +1899,10 @@
   byId('v2GraceBtn').onclick = () => { if (typeof graceSheet === 'function') graceSheet(); syncHomeVisibility(); };
 
   byId('v2PfNameInput').addEventListener('input', syncSaveNameBtn);
+  byId('v2PfNameInput').addEventListener('focus', () => {
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches && document.body.dataset.anim !== 'off';
+    setTimeout(() => byId('v2PfNameForm')?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' }), 120);
+  });
   byId('v2PfNameForm').onsubmit = e => {
     e.preventDefault();
     const val = byId('v2PfNameInput').value.trim() || 'Stone Pilgrim';

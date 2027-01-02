@@ -847,8 +847,8 @@ body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
 #loadout .loStatus small{letter-spacing:0;font-size:calc(3.1*var(--u));line-height:1.05;font-weight:700;color:#8c1f17;white-space:nowrap}
 #loadout .loStatus small[hidden]{display:none}
 #loadout .loStatus .clue{font-size:calc(3.1*var(--u));color:#51402c}
-#loadout .loActions{position:relative;display:flex;justify-content:space-between;margin-top:calc(1*var(--u))}
-#loadout .loActions button{display:grid;place-items:center;width:calc(39.4*var(--u));height:max(44px,calc(10.3*var(--u)));background:center/100% 100%;text-align:center;font-size:calc(4.1*var(--u));font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+#loadout .loActions{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin-top:calc(1.6*var(--u))}
+#loadout .loActions button{display:grid;place-items:center;width:100%;height:48px;min-height:48px;background:center/100% 100%;text-align:center;font-size:16px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
 #loadout .loActions button:active{transform:translateY(1px)}
 #loadout .loActions .loAttune{background-image:url(art/red-brush.webp)}
 #loadout .loActions .loClose{background-image:url(art/loadout-ui/close.webp)}

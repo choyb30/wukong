@@ -371,6 +371,12 @@
   let lastCheckedCount = -1;
   let lastTapPos = null;
   let lastFxAt = 0;
+  let rewardHoldTimer = 0;
+  let rewardFadeTimer = 0;
+
+  function motionReduced() {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.anim === 'off';
+  }
 
   function ensureStyles() {
     if (document.getElementById('wukongTodayFeedbackCSS')) return;
@@ -486,92 +492,64 @@
     } catch {}
   }
 
-  // --- 2. Watercolor Particles Arcing into ⚔ Game Tab ---
-  function launchParticles(originX, originY, rewardLabel) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const gameTab = document.querySelector('.tabs a[href="#game"]');
-    if (!gameTab) return;
+  // --- 2. Compact Anchored Reward Pill in Hero/Date Clearing (Phase 2) ---
+  function clearAnchoredReward(immediate = false) {
+    clearTimeout(rewardHoldTimer);
+    clearTimeout(rewardFadeTimer);
+    const pill = document.getElementById('wvRewardPill');
+    if (!pill) {
+      document.body.classList.remove('wv-reward-anchored');
+      return;
+    }
+    if (immediate || motionReduced()) {
+      pill.remove();
+      document.body.classList.remove('wv-reward-anchored');
+      return;
+    }
+    pill.classList.remove('show');
+    pill.classList.add('hiding');
+    rewardFadeTimer = setTimeout(() => {
+      pill.remove();
+      document.body.classList.remove('wv-reward-anchored');
+    }, 155);
+  }
 
-    const layer = ensureFxLayer();
-    const targetRect = gameTab.getBoundingClientRect();
-    const tx = targetRect.left + targetRect.width * 0.5;
-    const ty = targetRect.top + targetRect.height * 0.5;
+  function showAnchoredReward(rewardLabel) {
+    if (!rewardLabel) return;
+    clearAnchoredReward(true);
 
-    // Floating reward callout pill (+10 XP · +5 copper)
-    if (rewardLabel) {
-      const tag = document.createElement('div');
-      tag.className = 'vowFloatTag';
-      tag.textContent = rewardLabel;
-      layer.appendChild(tag);
-      const startTime = performance.now();
-      const dur = 950;
-      const startX = Math.max(16, Math.min(window.innerWidth - 180, originX - 55));
-      const startY = originY - 12;
-      const stepTag = (now) => {
-        const p = Math.min(1, (now - startTime) / dur);
-        const ease = 1 - Math.pow(1 - p, 3);
-        const x = startX + (tx - 60 - startX) * ease * 0.28;
-        const y = startY - 42 * ease;
-        const op = p < 0.2 ? p / 0.2 : p > 0.72 ? (1 - p) / 0.28 : 1;
-        tag.style.transform = `translate3d(${x}px,${y}px,0) scale(${0.92 + 0.1 * Math.sin(p * Math.PI)})`;
-        tag.style.opacity = String(Math.max(0, op));
-        if (p < 1) requestAnimationFrame(stepTag);
-        else tag.remove();
-      };
-      requestAnimationFrame(stepTag);
+    // Measure actual live clearing between Hero and Date row (never fixed screenshot coordinates)
+    const dateRow = document.getElementById('v2DateRow');
+    const heroEl = document.getElementById('v2Hero');
+    const todayEl = document.getElementById('today');
+    if (!dateRow || !todayEl || todayEl.hidden) return;
+
+    const dateRect = dateRow.getBoundingClientRect();
+    const heroTop = heroEl ? heroEl.getBoundingClientRect().top : 0;
+    const minTop = Math.max(heroTop + 96, 84);
+    const targetTop = Math.round(dateRect.top - 34);
+    const hasClearing = dateRect.width > 0 && targetTop >= minTop && dateRect.top <= window.innerHeight - 100;
+
+    if (!hasClearing) {
+      // Fall back to existing inline #payout status area in normal flow
+      document.body.classList.remove('wv-reward-anchored');
+      return;
     }
 
-    // 14 golden/jade watercolor motes arcing along Bezier curves to ⚔ Game
-    const colors = ['#ffe28a', '#f5bc4f', '#8ee6c0', '#fff4cc', '#e8a838'];
-    let hitTriggered = false;
-    const count = 14;
-    for (let i = 0; i < count; i++) {
-      const mote = document.createElement('span');
-      mote.className = 'vowMote';
-      const size = 4 + Math.random() * 5;
-      const col = colors[i % colors.length];
-      mote.style.width = size + 'px';
-      mote.style.height = size + 'px';
-      mote.style.background = col;
-      mote.style.boxShadow = `0 0 ${size * 2}px ${col}`;
-      layer.appendChild(mote);
+    document.body.classList.add('wv-reward-anchored');
+    const pill = document.createElement('div');
+    pill.id = 'wvRewardPill';
+    pill.setAttribute('aria-hidden', 'true'); // #payout remains the single role="status" live region
+    pill.textContent = rewardLabel;
+    pill.style.top = targetTop + 'px';
+    document.body.appendChild(pill);
 
-      const sx = originX + (Math.random() - 0.5) * 44;
-      const sy = originY + (Math.random() - 0.5) * 14;
-      const cx = (sx + tx) * 0.5 + (Math.random() - 0.5) * 130;
-      const cy = Math.min(sy, ty) - 30 - Math.random() * 65;
-      const delay = i * 24;
-      const dur = 500 + Math.random() * 220;
-      const t0 = performance.now() + delay;
-
-      const tick = (now) => {
-        if (now < t0) {
-          mote.style.opacity = '0';
-          return requestAnimationFrame(tick);
-        }
-        const p = Math.min(1, (now - t0) / dur);
-        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-        const u = 1 - e;
-        const x = u * u * sx + 2 * u * e * cx + e * e * tx;
-        const y = u * u * sy + 2 * u * e * cy + e * e * ty;
-        const scale = p < 0.25 ? p * 4 : (1 - p) * 1.35;
-        mote.style.transform = `translate3d(${x}px,${y}px,0) scale(${Math.max(0.2, scale)})`;
-        mote.style.opacity = String(p > 0.85 ? (1 - p) / 0.15 : 0.92);
-        if (p < 1) {
-          requestAnimationFrame(tick);
-        } else {
-          mote.remove();
-          if (!hitTriggered) {
-            hitTriggered = true;
-            gameTab.classList.remove('vow-game-hit');
-            void gameTab.offsetWidth;
-            gameTab.classList.add('vow-game-hit');
-            setTimeout(() => gameTab.classList.remove('vow-game-hit'), 500);
-          }
-        }
-      };
-      requestAnimationFrame(tick);
+    if (motionReduced()) {
+      pill.classList.add('show');
+    } else {
+      requestAnimationFrame(() => pill.classList.add('show'));
     }
+    rewardHoldTimer = setTimeout(() => clearAnchoredReward(false), 1400);
   }
 
   function triggerCheckJuice(rowEl) {
@@ -582,35 +560,24 @@
     const todayRec = save.days?.[dateKey(0)] || { done: [] };
     const isFull = isPerfect(todayRec);
 
-    // Brushstroke animation on the row
-    if (rowEl) {
+    // 160ms seal settle animation on the newly stamped row (respects reduced motion via CSS)
+    if (rowEl && !motionReduced()) {
       rowEl.classList.remove('vow-juiced');
       void rowEl.offsetWidth;
       rowEl.classList.add('vow-juiced');
-      setTimeout(() => rowEl.classList.remove('vow-juiced'), 650);
+      setTimeout(() => rowEl.classList.remove('vow-juiced'), 240);
     }
 
-    // Parse exact real reward from #payout if visible
+    // Acknowledge ONLY real rewards reported by #payout (never invent copper/XP on undo or recheck)
     const payoutEl = document.getElementById('payout');
-    let label = '+10 XP';
+    let label = '';
     if (payoutEl && !payoutEl.hidden && payoutEl.textContent) {
-      const m = payoutEl.textContent.match(/\+\d+\s*XP(?:\s*·\s*\+\d+\s*copper)?/i);
-      if (m) label = m[0];
-    }
-
-    let ox = window.innerWidth * 0.45;
-    let oy = window.innerHeight * 0.55;
-    if (rowEl) {
-      const r = rowEl.getBoundingClientRect();
-      ox = r.left + Math.min(r.width * 0.45, 140);
-      oy = r.top + r.height * 0.5;
-    } else if (lastTapPos) {
-      ox = lastTapPos.x;
-      oy = lastTapPos.y;
+      const m = payoutEl.textContent.match(/\+\d+\s*XP(?:\s*[·•]\s*\+\d+\s*copper)?/i);
+      label = m ? m[0].replace(/•/g, '·') : payoutEl.textContent.trim();
     }
 
     playChime(isFull);
-    launchParticles(ox, oy, label);
+    if (label) showAnchoredReward(label);
   }
 
   // --- 4. Cinnabar Seal 30-Day Vow Scroll ---
@@ -804,16 +771,39 @@
 
     const habitsEl = document.getElementById('habits');
     if (habitsEl) {
-      // Remember pointer position for counter/timer completions too
+      // Phase 2: 80ms bamboo press state (cleared on release, scroll, or pointer cancel)
+      let pressedRow = null;
+      let pressStartY = 0;
+      const clearRowPress = () => {
+        if (pressedRow) {
+          pressedRow.classList.remove('wv-vow-press');
+          pressedRow = null;
+        }
+      };
       habitsEl.addEventListener('pointerdown', (e) => {
         lastTapPos = { x: e.clientX, y: e.clientY };
+        if (habitsEl.classList.contains('editing')) return;
+        if (e.target.closest('.vowTools, .vowEdit')) return;
+        const row = e.target.closest('.vowMat > .row');
+        if (!row) return;
+        clearRowPress();
+        pressedRow = row;
+        pressStartY = e.clientY;
+        row.classList.add('wv-vow-press');
       }, { passive: true });
+      habitsEl.addEventListener('pointermove', (e) => {
+        if (pressedRow && Math.abs(e.clientY - pressStartY) > 8) clearRowPress();
+      }, { passive: true });
+      window.addEventListener('pointerup', clearRowPress, { passive: true });
+      window.addEventListener('pointercancel', clearRowPress, { passive: true });
+      window.addEventListener('scroll', clearRowPress, { passive: true });
 
       // Track baseline done count
       lastCheckedCount = readSave().days?.[dateKey(0)]?.done?.length || 0;
 
       // Checkbox completion listener (fires right after app.js checkHabit updates DOM)
       habitsEl.addEventListener('change', (e) => {
+        clearRowPress();
         if (e.target && e.target.type === 'checkbox' && e.target.checked) {
           const rowId = e.target.closest('[data-record]')?.dataset.record;
           // Wait 1 microtask for app.js draw() to finish re-rendering #habits & #payout
@@ -825,6 +815,8 @@
             lastCheckedCount = readSave().days?.[dateKey(0)]?.done?.length || 0;
           }, 20);
         } else {
+          // Undo: restore open circle cleanly with no reward or celebration
+          clearAnchoredReward(true);
           setTimeout(() => {
             lastCheckedCount = readSave().days?.[dateKey(0)]?.done?.length || 0;
           }, 20);
@@ -843,6 +835,124 @@
         });
         mo.observe(payoutEl, { attributes: true, attributeFilter: ['hidden'] });
       }
+    }
+
+    // Phase 2: Bottom nav 70ms touch preview + preserve scroll on repeat tap of active tab
+    const wireNavFeedback = () => {
+      const nav = document.getElementById('v2Nav');
+      if (!nav || nav.dataset.wvPhase2Nav) return;
+      nav.dataset.wvPhase2Nav = '1';
+      let pressedTab = null;
+      let tabStartX = 0, tabStartY = 0;
+      const clearTabPress = () => {
+        if (pressedTab) {
+          pressedTab.classList.remove('wv-tab-press');
+          pressedTab = null;
+        }
+      };
+      nav.addEventListener('pointerdown', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn || btn.disabled) return;
+        clearTabPress();
+        if (!btn.classList.contains('chosen')) {
+          pressedTab = btn;
+          tabStartX = e.clientX;
+          tabStartY = e.clientY;
+          btn.classList.add('wv-tab-press');
+        }
+      }, { passive: true });
+      nav.addEventListener('pointermove', (e) => {
+        if (pressedTab && (Math.abs(e.clientX - tabStartX) > 10 || Math.abs(e.clientY - tabStartY) > 10)) {
+          clearTabPress();
+        }
+      }, { passive: true });
+      nav.addEventListener('pointerleave', clearTabPress, { passive: true });
+      window.addEventListener('pointerup', clearTabPress, { passive: true });
+      window.addEventListener('pointercancel', clearTabPress, { passive: true });
+
+      // Tapping the already-active tab preserves current page and scroll position
+      nav.addEventListener('click', (e) => {
+        clearTabPress();
+        const btn = e.target.closest('button');
+        if (btn && btn.classList.contains('chosen')) {
+          const y = window.scrollY;
+          requestAnimationFrame(() => {
+            if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+          });
+        }
+      }, true);
+    };
+    wireNavFeedback();
+    setTimeout(wireNavFeedback, 250);
+
+    // Phase 2: Rucksack & parchment scroll dialog 200ms open / 150ms close + focus & scroll restore
+    if (!window.__wvDialogMotionPatched && typeof HTMLDialogElement !== 'undefined') {
+      window.__wvDialogMotionPatched = true;
+      const origShowModal = HTMLDialogElement.prototype.showModal;
+      const origClose = HTMLDialogElement.prototype.close;
+      const dlgState = new WeakMap();
+
+      HTMLDialogElement.prototype.showModal = function () {
+        if (this.id === '_') return origShowModal.apply(this, arguments);
+        const st = dlgState.get(this) || {};
+        clearTimeout(st.closeTimer);
+        st.closing = false;
+        st.invoker = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        st.scrollY = window.scrollY;
+        dlgState.set(this, st);
+
+        this.classList.remove('wv-dlg-closing');
+        if (!motionReduced()) {
+          this.classList.add('wv-dlg-opening');
+        }
+        origShowModal.apply(this, arguments);
+        if (!motionReduced()) {
+          void this.offsetWidth;
+          requestAnimationFrame(() => this.classList.remove('wv-dlg-opening'));
+        }
+      };
+
+      const finishClose = (dlg, args) => {
+        const st = dlgState.get(dlg);
+        if (st) {
+          clearTimeout(st.closeTimer);
+          st.closing = false;
+        }
+        dlg.classList.remove('wv-dlg-opening', 'wv-dlg-closing');
+        if (dlg.open) origClose.apply(dlg, args);
+        if (st) {
+          if (typeof st.scrollY === 'number' && Math.abs(window.scrollY - st.scrollY) > 2) {
+            window.scrollTo(0, st.scrollY);
+          }
+          if (st.invoker && document.body.contains(st.invoker) && !st.invoker.disabled) {
+            try { st.invoker.focus({ preventScroll: true }); } catch {}
+          }
+          st.invoker = null;
+        }
+      };
+
+      HTMLDialogElement.prototype.close = function () {
+        if (!this.open || this.id === '_') return origClose.apply(this, arguments);
+        const st = dlgState.get(this) || {};
+        const args = arguments;
+        if (motionReduced() || st.closing) {
+          return finishClose(this, args);
+        }
+        st.closing = true;
+        dlgState.set(this, st);
+        this.classList.remove('wv-dlg-opening');
+        this.classList.add('wv-dlg-closing');
+        st.closeTimer = setTimeout(() => finishClose(this, args), 150);
+      };
+
+      // Smooth Escape key dismissal through the same 150ms close + focus restore path
+      document.addEventListener('cancel', (e) => {
+        const dlg = e.target;
+        if (dlg instanceof HTMLDialogElement && dlg.open && dlg.id !== '_') {
+          e.preventDefault();
+          dlg.close();
+        }
+      }, true);
     }
 
     // Re-check the date row on tab switch, iOS PWA resume, focus, and calendar day rollover

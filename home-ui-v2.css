@@ -2471,3 +2471,791 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,body *::-webkit-scrollbar{
   width:0!important;
   height:0!important;
 }
+
+/* ============================================================================
+   PHASE 1 GLOBAL UI DESIGN SYSTEM
+   Shared typography, spacing scale (4/8/12/16/24/32px), 44px touch targets,
+   aligned headers, equal-height brushstroke actions, safe-area + nav clearance,
+   and high-contrast day/night readability across Home, Game, Profile, Satchel,
+   Settings, and Scroll Dialogs. (Visual-only; zero gameplay/art changes.)
+   ============================================================================ */
+:root{
+  --wv-font-title:'Wukong Wei',Georgia,serif;
+  --wv-font-ui:'Loadout Sans',system-ui,-apple-system,sans-serif;
+  --wv-title-size:clamp(28px,7.2vw,31px);
+  --wv-heading-size:21px;
+  --wv-body-size:16px;
+  --wv-hint-size:14px;
+  --wv-cta-size:17px;
+
+  --wv-sp-1:4px;
+  --wv-sp-2:8px;
+  --wv-sp-3:12px;
+  --wv-sp-4:16px;
+  --wv-sp-6:24px;
+  --wv-sp-8:32px;
+  --wv-gutter:16px;
+
+  --wv-tap:44px;
+  --wv-cta-h:50px;
+  --wv-nav-h:56px;
+  --wv-nav-bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+  --wv-nav-clear:calc(var(--wv-nav-h) + var(--wv-nav-bottom) + 16px);
+
+  --wv-ink:#2c1c10;
+  --wv-ink-soft:#5c4226;
+  --wv-ivory:#fff4d5;
+  --wv-ivory-soft:#e9d9b4;
+  --wv-rule:rgba(51,32,15,.22);
+}
+/* Defined on body so it inherits body's Dynamic Island floor (--v2-top-pad >= 66px on touch iPhones) */
+body{
+  --wv-head-top:calc(var(--v2-top-pad, env(safe-area-inset-top, 0px)) + 12px);
+}
+
+/* ---- 1. Shared Top Header Alignment & 44x44 Touch Targets ---- */
+#wvCog,
+#wvHomeBreeze{
+  top:var(--wv-head-top)!important;
+  width:var(--wv-tap)!important;
+  height:var(--wv-tap)!important;
+  min-width:var(--wv-tap)!important;
+  min-height:var(--wv-tap)!important;
+}
+#wvCog{
+  right:max(8px, env(safe-area-inset-right, 0px), calc(50% - 207px))!important;
+}
+#wvHomeBreeze{
+  left:max(8px, env(safe-area-inset-left, 0px), calc(50% - 207px))!important;
+}
+
+.v2-book{
+  padding:var(--wv-head-top) var(--wv-gutter) var(--wv-nav-clear)!important;
+  color:var(--wv-ink);
+  font-size:var(--wv-body-size);
+}
+#v2Journey .wvHead,
+#v2Settings .wvHead{
+  position:relative;
+  min-height:var(--wv-tap)!important;
+  height:var(--wv-tap);
+  margin:0 0 var(--wv-sp-4)!important;
+  display:grid;
+  place-items:center;
+}
+#v2Journey .wvHead h2,
+#v2Settings .wvHead h2{
+  margin:0!important;
+  padding:0 52px;
+  font:400 var(--wv-title-size)/1.05 var(--wv-font-title)!important;
+  color:var(--wv-ink);
+  text-align:center;
+}
+.v2-book .wvHead button{
+  top:0!important;
+  left:-4px!important;
+  min-width:var(--wv-tap);
+  min-height:var(--wv-tap)!important;
+  height:var(--wv-tap);
+  padding:0 8px 0 4px!important;
+  font:700 var(--wv-body-size)/1 var(--wv-font-ui)!important;
+  color:#7a311d;
+}
+
+/* ---- 2. Home Screen (Day & Night Readability, Even Vow Rows, Clearances) ---- */
+body:not(.playing) #today:not([hidden]){
+  padding-bottom:var(--wv-nav-clear)!important;
+}
+#today #v2Hero .v2-game-title{
+  font:400 clamp(26px,7vw,30px)/1.08 var(--wv-font-title)!important;
+}
+#today #v2Hero #v2BandTitle{
+  font:700 var(--wv-body-size)/1.2 var(--wv-font-ui)!important;
+  letter-spacing:.01em;
+}
+#today #v2Hero #v2BandBuffs{
+  font:500 var(--wv-hint-size)/1.3 var(--wv-font-ui)!important;
+}
+#today #v2ReminderPill{
+  font:600 var(--wv-hint-size)/1.2 var(--wv-font-ui)!important;
+}
+#today #v2ReminderPill button{
+  min-width:32px;
+  min-height:32px;
+  display:inline-grid;
+  place-items:center;
+}
+#today #v2DateRow{
+  padding-inline:var(--wv-gutter);
+}
+#today #v2DateRow strong{
+  font:400 clamp(24px,6.4vw,28px)/1.05 var(--wv-font-title)!important;
+}
+#today #v2HistoryBtn,
+#today #v2GraceBtn{
+  min-height:36px;
+  padding:6px 12px;
+  font:600 var(--wv-hint-size)/1 var(--wv-font-ui)!important;
+}
+/* Bamboo vow rows: clean Loadout Sans UI labels, even vertical rhythm, graceful wrap */
+#today #habits{
+  width:calc(100% - (var(--wv-gutter) * 2))!important;
+  max-width:370px!important;
+}
+#today #habits .vowMat > .row{
+  min-height:52px!important;
+  padding:12px 21% 12px 13%!important;
+}
+#today #habits .vowMat .vowName{
+  font:700 var(--wv-body-size)/1.22 var(--wv-font-ui)!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+  color:var(--wv-ink)!important;
+  overflow-wrap:break-word;
+}
+#today > .v2-qi-wrap{
+  width:calc(100% - (var(--wv-gutter) * 2))!important;
+  max-width:370px!important;
+  margin:4px auto 10px!important;
+}
+#today .v2-qi-wrap .v2-qi-label{
+  font:700 12.5px/1 var(--wv-font-ui)!important;
+}
+/* High-contrast Home Night readability */
+body[data-light=night] #today #v2Hero,
+body[data-light=night] #today #v2Hero #v2BandTitle,
+body[data-light=night] #today #v2Hero #v2BandBuffs{
+  color:var(--wv-ivory)!important;
+  text-shadow:0 1px 6px rgba(6,14,24,.78);
+}
+body[data-light=night] #today #v2DateRow strong{
+  color:var(--wv-ivory)!important;
+  text-shadow:0 2px 8px rgba(6,14,24,.82);
+}
+
+/* ---- 3. Game Tab (Day & Night Title Contrast, Equal 3 Stat Columns, Play CTA) ---- */
+body:not(.playing) #game:not([hidden]) #panel:has(#idleSpace){
+  padding-bottom:var(--wv-nav-clear)!important;
+}
+body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle{
+  top:calc(var(--wv-head-top) + 4px)!important;
+  gap:var(--wv-sp-1)!important;
+}
+body:not(.playing) #game #panel:has(#idleSpace) #wvStone .wvStageKicker{
+  font:700 12px/1.2 var(--wv-font-ui)!important;
+  letter-spacing:.16em!important;
+}
+body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle h2{
+  font:400 clamp(28px,7.8vw,34px)/1.06 var(--wv-font-title)!important;
+  color:var(--wv-ink)!important;
+}
+/* Fix Game Night title contrast (must stay warm ivory at night & thunderstorm) */
+body[data-light=night]:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle,
+body[data-light=night]:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle h2,
+body[data-weather=Thunderstorm]:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle,
+body[data-weather=Thunderstorm]:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle h2{
+  color:var(--wv-ivory)!important;
+  text-shadow:0 2px 10px rgba(6,14,24,.88)!important;
+}
+body[data-light=night]:not(.playing) #game #panel:has(#idleSpace) #wvStone .wvStageKicker,
+body[data-weather=Thunderstorm]:not(.playing) #game #panel:has(#idleSpace) #wvStone .wvStageKicker{
+  color:var(--wv-ivory-soft)!important;
+  text-shadow:0 1px 6px rgba(6,14,24,.85)!important;
+}
+/* Equal 3 stat columns inside the Game bamboo stat bar */
+body:not(.playing) #game #panel:has(#wvStone) .homeGo.wvPlay{
+  width:min(calc(100% - (var(--wv-gutter) * 2)), 360px)!important;
+}
+#game #panel:has(#wvStone) .wvPower > div{
+  display:grid!important;
+  grid-template-columns:repeat(3, minmax(0, 1fr))!important;
+  align-items:center!important;
+  min-height:52px!important;
+  padding:6px 26px!important;
+  box-sizing:border-box;
+  font-family:var(--wv-font-ui)!important;
+}
+#game #panel:has(#wvStone) .wvPower > div > span,
+#game #panel:has(#wvStone) .wvPower > div > div{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:2px;
+  min-width:0;
+  text-align:center!important;
+  border-left:1px solid rgba(57,36,19,.24);
+}
+#game #panel:has(#wvStone) .wvPower > div > :first-child{
+  border-left:0!important;
+}
+#game #panel:has(#wvStone) .wvPower b{
+  font:700 19px/1.1 var(--wv-font-ui)!important;
+  font-variant-numeric:tabular-nums;
+  color:var(--wv-ink);
+}
+/* Shared primary brushstroke Play button (50px height, Loadout Sans bold) */
+body:not(.playing) #game #panel:has(#idleSpace):has(#wvStone) .homeGo.wvPlay button.gold{
+  width:min(74%, 256px)!important;
+  height:var(--wv-cta-h)!important;
+  min-height:var(--wv-cta-h)!important;
+  margin:var(--wv-sp-4) auto 0!important;
+  font:700 18px/1 var(--wv-font-ui)!important;
+  letter-spacing:.05em!important;
+  text-transform:uppercase!important;
+  color:#fff6de!important;
+  text-shadow:0 1px 2px rgba(76,17,9,.65)!important;
+}
+body:not(.playing) #game #panel:has(#idleSpace):has(#wvStone) .homeMore{
+  margin:var(--wv-sp-2) auto 0!important;
+}
+body:not(.playing) #game #panel:has(#idleSpace):has(#wvStone) .homeMore > button{
+  min-height:var(--wv-tap)!important;
+  font:600 var(--wv-hint-size)/1 var(--wv-font-ui)!important;
+  color:var(--wv-ivory)!important;
+  text-shadow:0 1px 4px rgba(6,14,20,.8)!important;
+}
+
+/* ---- 4. Profile, Satchel & Settings Consistency ---- */
+.v2-pfHeroText small{
+  font:700 12.5px/1.2 var(--wv-font-ui)!important;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--wv-ink-soft);
+}
+.v2-pfHeroText h4{
+  font:400 26px/1.08 var(--wv-font-title)!important;
+  color:var(--wv-ink);
+}
+.v2-pfHeroText span{
+  font:500 var(--wv-hint-size)/1.3 var(--wv-font-ui)!important;
+  color:var(--wv-ink-soft);
+}
+.v2-pfStats{
+  gap:0!important;
+  margin-bottom:var(--wv-sp-4)!important;
+}
+.v2-pfStat{
+  padding:10px 0!important;
+  align-items:baseline!important;
+}
+.v2-pfStat:first-child{
+  padding-right:var(--wv-sp-3)!important;
+  border-right:1px solid var(--wv-rule)!important;
+}
+.v2-pfStat:last-child{
+  padding-left:var(--wv-sp-3)!important;
+}
+.v2-pfStat small{
+  font:500 15px/1.2 var(--wv-font-ui)!important;
+  color:var(--wv-ink-soft)!important;
+}
+.v2-pfStat b{
+  font:700 19px/1 var(--wv-font-ui)!important;
+  font-variant-numeric:tabular-nums;
+  color:var(--wv-ink)!important;
+}
+#v2ProfileCard .v2-pfAbilTitle{
+  font:400 var(--wv-heading-size)/1.12 var(--wv-font-title)!important;
+}
+#v2ProfileCard button.v2-pfLinkRow{
+  font:400 var(--wv-heading-size)/1.12 var(--wv-font-title)!important;
+  min-height:48px!important;
+}
+#v2ProfileCard .v2-pfAbilAcc > summary{
+  min-height:48px!important;
+  align-items:center!important;
+}
+.v2-pfForm input{
+  min-height:48px!important;
+  font:500 var(--wv-body-size)/1.25 var(--wv-font-ui)!important;
+}
+.v2-book button.v2-eraseLink{
+  min-height:var(--wv-tap)!important;
+  padding:8px 14px!important;
+  font:600 15px/1.2 var(--wv-font-ui)!important;
+}
+
+/* Satchel: shared section headings, even gaps, equal 50px Loadout Sans brushstroke CTAs */
+.v2-pair-cards.v2-kit-stack{
+  gap:var(--wv-sp-2)!important;
+}
+.v2-kit-card{
+  gap:var(--wv-sp-3)!important;
+  padding:var(--wv-sp-4) 0 18px!important;
+}
+.v2-kit-info strong{
+  font:400 22px/1.1 var(--wv-font-title)!important;
+  color:var(--wv-ink);
+}
+.v2-kit-info small{
+  font:500 var(--wv-hint-size)/1.3 var(--wv-font-ui)!important;
+  color:var(--wv-ink-soft);
+}
+.v2-kit-slots{
+  gap:var(--wv-sp-2)!important;
+}
+.v2-kit-cta{
+  min-height:var(--wv-cta-h)!important;
+  height:var(--wv-cta-h)!important;
+  font:700 var(--wv-cta-size)/1 var(--wv-font-ui)!important;
+  letter-spacing:.04em!important;
+  text-transform:uppercase!important;
+  color:#fff6de!important;
+  text-shadow:0 1px 2px rgba(76,17,9,.55)!important;
+}
+.v2-kit-loreAcc > summary,
+.v2-kit-link{
+  min-height:48px!important;
+  font:400 var(--wv-heading-size)/1.12 var(--wv-font-title)!important;
+}
+
+/* Settings: 21px section titles, 16px body, 14px hints, right-aligned tabular values */
+#v2Settings .v2-set-card{
+  padding:4px 0 var(--wv-sp-4)!important;
+  margin-bottom:var(--wv-sp-3)!important;
+}
+#v2Settings .v2-set-head h3{
+  font:400 var(--wv-heading-size)/1.1 var(--wv-font-title)!important;
+  color:var(--wv-ink);
+}
+#v2Settings .v2-set-head p{
+  font:500 var(--wv-hint-size)/1.3 var(--wv-font-ui)!important;
+  color:var(--wv-ink-soft);
+}
+#v2Settings .v2-set-row{
+  min-height:54px!important;
+  gap:var(--wv-sp-3)!important;
+}
+#v2Settings .v2-set-txt b,
+#v2Settings .v2-vol-head label{
+  font:700 var(--wv-body-size)/1.22 var(--wv-font-ui)!important;
+  color:var(--wv-ink)!important;
+}
+#v2Settings .v2-set-txt small{
+  font:500 var(--wv-hint-size)/1.28 var(--wv-font-ui)!important;
+  color:var(--wv-ink-soft)!important;
+}
+#v2Settings .v2-vol-head output{
+  font:700 var(--wv-hint-size)/1 var(--wv-font-ui)!important;
+  font-variant-numeric:tabular-nums;
+  color:var(--wv-ink)!important;
+}
+#v2Settings .v2-set-subhead{
+  font:400 18px/1.15 var(--wv-font-title)!important;
+  color:var(--wv-ink)!important;
+  padding-top:var(--wv-sp-3)!important;
+}
+#v2Settings .v2-set-btns{
+  gap:var(--wv-sp-3)!important;
+}
+#v2Settings .v2-set-btns button.v2-pill-btn{
+  height:48px!important;
+  min-height:48px!important;
+  font:700 15px/1 var(--wv-font-ui)!important;
+}
+
+/* Short-screen safety (iPhone SE 375x667) */
+@media (max-height: 700px){
+  body:not(.playing) #game #panel:has(#idleSpace) #wvStone{
+    height:max(258px, calc(100dvh - 246px - env(safe-area-inset-bottom, 0px)))!important;
+  }
+  body:not(.playing) #game #panel:has(#wvStone) .homeGo.wvPlay{
+    margin-top:max(-3.5dvh, -20px)!important;
+  }
+}
+
+/* ============================================================================
+   PHASE 2 INTERACTION FEEDBACK
+   Shared timings (70/80/140/150/160/200ms), tactile bamboo press & seal settle,
+   anchored clearing reward pill, bottom nav preview/highlight, menu brushstroke
+   press, and full prefers-reduced-motion + in-game data-anim=off parity.
+   ============================================================================ */
+:root{
+  --wv-t-tab-touch:70ms;
+  --wv-t-press:80ms;
+  --wv-t-tab:140ms;
+  --wv-t-close:150ms;
+  --wv-t-seal:160ms;
+  --wv-t-open:200ms;
+  --wv-ease-out:cubic-bezier(.22,1,.36,1);
+  --wv-ease-in:cubic-bezier(.4,0,1,1);
+}
+
+/* 01. Bamboo vow slat contact (80ms darken ~10% + 98.5% face scale, hit area fixed) */
+#today #habits .vowMat > .row{
+  transition:transform var(--wv-t-press) var(--wv-ease-out),filter var(--wv-t-press) var(--wv-ease-out);
+  transform-origin:center center;
+  will-change:transform,filter;
+}
+#today #habits .vowMat > .row.wv-vow-press{
+  transform:scale(.985);
+  filter:brightness(.9);
+}
+#today #habits .vowMat > .row.wv-vow-press input[type=checkbox]:not(:checked){
+  opacity:1;
+  background:radial-gradient(circle at center,rgba(158,35,25,.14) 0 46%,rgba(158,35,25,.58) 47% 55%,transparent 56%);
+}
+
+/* 01. Compact anchored reward pill in clearing between hero and date */
+#wvRewardPill{
+  position:fixed;
+  left:50%;
+  top:0;
+  z-index:86;
+  pointer-events:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:6px 14px;
+  border-radius:999px;
+  background:rgba(22,48,38,.94);
+  border:1px solid rgba(235,214,166,.44);
+  color:#fff4d5;
+  font:700 13.5px/1.15 var(--wv-font-ui);
+  letter-spacing:.01em;
+  white-space:nowrap;
+  box-shadow:0 4px 14px rgba(8,18,14,.36);
+  transform:translate3d(-50%, 4px, 0);
+  opacity:0;
+  transition:opacity var(--wv-t-seal) var(--wv-ease-out),transform var(--wv-t-seal) var(--wv-ease-out);
+}
+#wvRewardPill.show{
+  opacity:1;
+  transform:translate3d(-50%, 0, 0);
+}
+#wvRewardPill.hiding{
+  opacity:0;
+  transform:translate3d(-50%, -2px, 0);
+  transition:opacity var(--wv-t-close) var(--wv-ease-in),transform var(--wv-t-close) var(--wv-ease-in);
+}
+/* Keep #payout as the single accessibility live region without overlapping the progress bar */
+body.wv-reward-anchored #today #payout{
+  position:fixed!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  clip-path:inset(50%)!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+/* Fallback inline status flow when there is no clear space above the date row */
+body:not(.wv-reward-anchored) #today #payout:not([hidden]){
+  position:static!important;
+  display:inline-block;
+  margin:0 auto 8px!important;
+  padding:5px 12px!important;
+  border-radius:999px!important;
+  background:rgba(22,48,38,.94)!important;
+  border:1px solid rgba(235,214,166,.44)!important;
+  color:#fff4d5!important;
+  font:700 13.5px/1.2 var(--wv-font-ui)!important;
+  box-shadow:0 3px 10px rgba(8,18,14,.28)!important;
+}
+
+/* 02. Bottom navigation: 70ms touch preview + 140ms active highlight transition */
+#v2Nav button{
+  transition:background var(--wv-t-tab) var(--wv-ease-out),color var(--wv-t-tab) var(--wv-ease-out)!important;
+}
+#v2Nav button.wv-tab-press:not(.chosen){
+  transition:background var(--wv-t-tab-touch) var(--wv-ease-out),color var(--wv-t-tab-touch) var(--wv-ease-out)!important;
+  background:rgba(255,240,206,.09)!important;
+  color:#fff4d5!important;
+}
+#v2Nav button.chosen{
+  background:rgba(255,244,214,.16)!important;
+  color:#ffdf9d!important;
+}
+
+/* 03. Red brushstroke & enabled menu buttons: 80ms tactile press (combat controls excluded) */
+.v2-kit-cta,
+.v2-book button.v2-red-cta,
+body:not(.playing) #game #panel:has(#idleSpace) .homeGo button.gold,
+body dialog:not(#_) button.gold,
+#vowSheet button.gold{
+  transition:transform var(--wv-t-press) var(--wv-ease-out),filter var(--wv-t-press) var(--wv-ease-out)!important;
+}
+.v2-kit-cta:active:not(:disabled),
+.v2-book button.v2-red-cta:active:not(:disabled),
+body:not(.playing) #game #panel:has(#idleSpace) .homeGo button.gold:active:not(:disabled),
+body dialog:not(#_) button.gold:active:not(:disabled),
+#vowSheet button.gold:active:not(:disabled){
+  transform:scale(.975)!important;
+  filter:brightness(.88)!important;
+}
+.v2-kit-link,
+#v2Settings .v2-set-row,
+#v2Settings .v2-set-btns button.v2-pill-btn,
+#v2HistoryBtn,
+#v2GraceBtn,
+#wvCog,
+#wvHomeBreeze,
+#loadout .loActions button{
+  transition:transform var(--wv-t-press) var(--wv-ease-out),filter var(--wv-t-press) var(--wv-ease-out),background-color var(--wv-t-press) var(--wv-ease-out)!important;
+}
+.v2-kit-link:active:not(:disabled),
+#v2Settings .v2-set-row:active:not(:disabled),
+#v2Settings .v2-set-btns button.v2-pill-btn:active:not(:disabled),
+#v2HistoryBtn:active:not(:disabled),
+#v2GraceBtn:active:not(:disabled),
+#wvCog:active:not(:disabled),
+#wvHomeBreeze:active:not(:disabled),
+#loadout .loActions button:active:not(:disabled){
+  transform:scale(.982)!important;
+  filter:brightness(.91)!important;
+}
+#v2Journey button:disabled,
+#v2Settings button:disabled,
+#loadout button:disabled,
+body dialog button:disabled{
+  transform:none!important;
+  filter:none!important;
+}
+
+/* Reduced motion & in-game data-anim=off: show final states immediately, zero scaling/translation */
+@media (prefers-reduced-motion:reduce){
+  #today #habits .vowMat > .row,
+  #today #habits .vowMat > .row.wv-vow-press,
+  #wvRewardPill,
+  #v2Nav button,
+  .v2-kit-cta,
+  .v2-book button.v2-red-cta,
+  body:not(.playing) #game #panel:has(#idleSpace) .homeGo button.gold,
+  body dialog:not(#_) button.gold,
+  #vowSheet button.gold,
+  .v2-kit-link,
+  #v2Settings .v2-set-row,
+  #v2Settings .v2-set-btns button.v2-pill-btn,
+  #v2HistoryBtn,
+  #v2GraceBtn,
+  #wvCog,
+  #wvHomeBreeze,
+  #loadout .loActions button{
+    transition:none!important;
+    animation:none!important;
+  }
+  #today #habits .vowMat > .row.wv-vow-press,
+  .v2-kit-cta:active:not(:disabled),
+  .v2-book button.v2-red-cta:active:not(:disabled),
+  body:not(.playing) #game #panel:has(#idleSpace) .homeGo button.gold:active:not(:disabled),
+  body dialog:not(#_) button.gold:active:not(:disabled),
+  #vowSheet button.gold:active:not(:disabled),
+  .v2-kit-link:active:not(:disabled),
+  #v2Settings .v2-set-row:active:not(:disabled),
+  #v2Settings .v2-set-btns button.v2-pill-btn:active:not(:disabled),
+  #v2HistoryBtn:active:not(:disabled),
+  #v2GraceBtn:active:not(:disabled),
+  #wvCog:active:not(:disabled),
+  #wvHomeBreeze:active:not(:disabled),
+  #loadout .loActions button:active:not(:disabled){
+    transform:none!important;
+  }
+  #wvRewardPill,
+  #wvRewardPill.show,
+  #wvRewardPill.hiding{
+    transform:translate3d(-50%, 0, 0)!important;
+  }
+}
+body[data-anim=off] #today #habits .vowMat > .row,
+body[data-anim=off] #today #habits .vowMat > .row.wv-vow-press,
+body[data-anim=off] #habits .vow-juiced input:checked,
+body[data-anim=off] #wvRewardPill,
+body[data-anim=off] #v2Nav button,
+body[data-anim=off] .v2-kit-cta,
+body[data-anim=off] #loadout .loActions button{
+  transition:none!important;
+  animation:none!important;
+}
+body[data-anim=off] #today #habits .vowMat > .row.wv-vow-press,
+body[data-anim=off] .v2-kit-cta:active:not(:disabled),
+body[data-anim=off] #loadout .loActions button:active:not(:disabled){
+  transform:none!important;
+}
+body[data-anim=off] #wvRewardPill,
+body[data-anim=off] #wvRewardPill.show,
+body[data-anim=off] #wvRewardPill.hiding{
+  transform:translate3d(-50%, 0, 0)!important;
+}
+
+/* ============================================================================
+   PHASE 3 MOBILE USABILITY (3A Game, 3B Home, 3C Overlays, 3D Spirit Road)
+   Responsive vertical rhythm across 375x667, 402x874, 430x932; long-vow wrap
+   inside ropes; exact single safe-area bottom clearance; independent overlay
+   scroll & 44px tap areas; Spirit Road intro/map/book reachability.
+   ============================================================================ */
+
+/* 3A. Game layout: adapt title-to-Wukong gap to viewport height & bound wide controls */
+body:not(.playing) #game #panel:has(#idleSpace) #wvStone{
+  height:clamp(284px, calc(100dvh - 252px - env(safe-area-inset-bottom, 0px)), 590px)!important;
+}
+body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle{
+  top:calc(var(--wv-head-top) + 2px)!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(calc(100% - 104px), 340px)!important;
+}
+body:not(.playing) #game #panel:has(#wvStone) .homeGo.wvPlay{
+  width:min(calc(100% - 32px), 398px)!important;
+  max-width:398px!important;
+}
+body:not(.playing) #game #panel:has(#wvStone) .wvPower{
+  width:100%!important;
+  max-width:398px!important;
+}
+body:not(.playing) #game #panel:has(#wvStone) .homeMore{
+  margin-bottom:4px!important;
+}
+/* Compact height (375x667): give title ~40px+ breathing room above Wukong & keep 1-2 buffs reachable */
+@media (max-height: 700px){
+  body:not(.playing) #game #panel:has(#idleSpace) #wvStone{
+    height:max(296px, calc(100dvh - 238px - env(safe-area-inset-bottom, 0px)))!important;
+  }
+  body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle{
+    top:calc(var(--wv-head-top) - 2px)!important;
+  }
+  body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle h2{
+    font-size:clamp(24px, 6.4vw, 28px)!important;
+    line-height:1.04!important;
+  }
+  body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeHim{
+    width:min(52vw, 212px)!important;
+    height:min(52vw, 212px)!important;
+  }
+  body:not(.playing) #game #panel:has(#wvStone) .homeGo.wvPlay{
+    margin-top:-12px!important;
+  }
+  body:not(.playing) #game #panel:has(#idleSpace):has(#wvStone) .homeGo.wvPlay button.gold{
+    margin-top:10px!important;
+    height:48px!important;
+    min-height:48px!important;
+  }
+}
+
+/* 3B. Home: long vows wrap cleanly inside ropes, seal space reserved, single bottom clearance */
+body:not(.playing) #today:not([hidden]){
+  padding-bottom:calc(var(--wv-nav-h) + var(--wv-nav-bottom) + 12px)!important;
+}
+#today #habits .vowMat > .row{
+  height:auto!important;
+  min-height:52px!important;
+  padding:11px calc(var(--hs-tie-r) + 54px) 11px calc(var(--hs-tie) + 16px)!important;
+  box-sizing:border-box;
+}
+#today #habits .vowMat .vowName{
+  white-space:normal!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  line-height:1.25!important;
+}
+#today #habits .vowMat label{
+  min-height:44px;
+}
+
+/* 3C. Overlays: Rucksack & Loadout independent scrolling + 44x44 tap targets on 375x667 */
+#satchel{
+  max-height:calc(100dvh - var(--v2-top-pad, env(safe-area-inset-top, 0px)) - 20px - env(safe-area-inset-bottom, 0px))!important;
+  overscroll-behavior:contain;
+}
+#loadout .loSheet{
+  max-height:calc(100dvh - var(--v2-top-pad, env(safe-area-inset-top, 0px)) - 14px)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+#loadout .loActions{
+  padding-bottom:max(4px, env(safe-area-inset-bottom, 0px))!important;
+}
+
+/* 3D. Spirit Road: protect muted palette, separate 44px map targets, full book scroll clearance */
+#pilgrim #wvRoadMap .hud .journal,
+#pilgrim #wvRoadMap .hud .wind{
+  min-width:44px!important;
+  min-height:44px!important;
+}
+#pilgrim #wvRoadMap .enter{
+  bottom:calc(var(--wv-nav-h) + var(--wv-nav-bottom) + 14px)!important;
+  min-height:48px!important;
+}
+#pilgrim #wvRoadTabs button{
+  min-height:44px!important;
+}
+#pilgrim #wvRoadTabs .shut{
+  min-width:44px!important;
+  min-height:44px!important;
+}
+#pilgrim #wvRoadBook,
+#pilgrim #wvSpiritQuests,
+#pilgrim #wvRoadLore{
+  padding-bottom:calc(var(--wv-nav-h) + var(--wv-nav-bottom) + 28px)!important;
+  overscroll-behavior:contain;
+}
+#wvIntroCard,
+#pilgrim .wvRoadIntro{
+  max-height:calc(100dvh - var(--v2-top-pad, env(safe-area-inset-top, 0px)) - var(--wv-nav-h) - var(--wv-nav-bottom) - 24px)!important;
+  overflow-y:auto!important;
+}
+#wvIntroCard button[aria-label*="Close"],
+#wvIntroCard .close{
+  min-width:44px!important;
+  min-height:44px!important;
+}
+
+/* ============================================================================
+   PHASE 4 MENU CLEANUP (4A Satchel, 4B Profile, 4C Settings)
+   ============================================================================ */
+
+/* 4A. Satchel: prevent title + chapter/copper collisions when labels wrap */
+.v2-kit-titleLine{
+  flex-wrap:wrap!important;
+  gap:2px 10px!important;
+}
+@media (max-width: 410px){
+  .v2-kit-loreHead .v2-kit-titleLine{
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    gap:2px!important;
+  }
+}
+
+/* 4B. Profile: persistent Display name label + keyboard-friendly Save name row */
+.v2-pfNameField{
+  margin-top:var(--wv-sp-4);
+  margin-bottom:var(--wv-sp-3);
+}
+.v2-pfNameLabel{
+  display:block;
+  margin:0 0 6px;
+  font:700 var(--wv-hint-size)/1.2 var(--wv-font-ui);
+  color:var(--wv-ink-soft);
+}
+.v2-pfNameField .v2-pfForm{
+  margin-bottom:0!important;
+}
+.v2-book button.v2-red-cta{
+  min-height:48px!important;
+  height:48px!important;
+  padding:0 18px!important;
+  font:700 15px/1 var(--wv-font-ui)!important;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:#fff6de!important;
+}
+
+/* 4C. Settings: Save & Backup reset section cleanly separated at bottom */
+.v2-set-eraseZone{
+  margin-top:var(--wv-sp-4);
+  padding-top:var(--wv-sp-4);
+  border-top:1px solid var(--wv-rule);
+  text-align:center;
+}
+.v2-set-eraseNote{
+  margin:0 0 6px;
+  font:500 var(--wv-hint-size)/1.3 var(--wv-font-ui);
+  color:var(--wv-ink-soft);
+}
+.v2-set-eraseZone button.v2-eraseLink{
+  min-height:44px!important;
+  padding:8px 16px!important;
+}
