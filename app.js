@@ -262,7 +262,7 @@ const COUNTER_MEMORY=.9           // seconds without a blow until it starts coun
 const COUNTER_WARN=.45            // warning before it hits back, in seconds: time to roll
 const COUNTER_REST=1.7            // seconds until the same mob can hit back again
 const GORGE_BOSS_HITS=27          // plain hits the warlord of the Bamboo Gorge takes at least
-const LION_HITS=42                // plain hits the Jade Lion takes at least
+const LION_HITS=28                // plain hits the Jade Lion takes at least (below Quest 10 Havoc's 35)
 const LION_RAGE=[.72,.3,1.15]     // below half health: his warnings, seconds between two chained attacks, rest after them
 // ===== DODGE & GESTURE COMBAT TUNING (tap=Basic, hold=Heavy, drag=Dodge) =====
 // MOVING ON THE MAP: a small push of the stick walks, a big push runs (on a keyboard: arrows run, hold C to walk)
@@ -490,7 +490,14 @@ function migrateSatchel(x){
   d.bonus=[25,55,100,175,325].includes(d.bonus)&&d.full?d.bonus:0
  }
 }
-function fullDay(d){return !!d?.full&&d.done.length>=d.full}
+function fullDay(d){
+ if(!d?.full)return false
+ if(typeof db!=='undefined'&&d===db.days[key()]){
+  const due=dueVows()
+  return d.done.length>=d.full&&(!due.length||due.every(r=>d.done.includes(r.title)))
+ }
+ return d.done.length>=d.full
+}
 function fullStreak(offset=0){
  let s=0
  for(let i=offset;i<offset+STREAK_DAYS;i++){
@@ -512,7 +519,7 @@ function vowKeptOn(r,k){
  const t=vowNameOn(r,k)
  return !!db.days[k]?.done?.includes(t)&&!vowRecords().some(o=>o.id!==r.id&&o.was?.length&&vowNameOn(o,k)===t)   // another vow had that name then
 }
-function vowDays(r){return Object.keys(db.days).filter(k=>vowKeptOn(r,k)).length}
+function vowDays(r){return Object.keys(db.days).filter(k=>(!r.pillarFrom||k>=r.pillarFrom)&&vowKeptOn(r,k)).length}
 // Days kept, for life: at least half of that day's vows. Written on the day itself, so it never goes down when vows are added later.
 function stampKept(){
  for(const [k,d] of Object.entries(db.days)){
@@ -575,7 +582,7 @@ function graceToast(text){const note=$('payout');note.textContent=text;note.hidd
 function daysToGrace(){return GRACE_EVERY_DAYS-activeStreak()%GRACE_EVERY_DAYS}
 function graceSheet(){
  const today=db.days[key()],y=key(1),yd=db.days[y],g=db.grace??={scrolls:0,earned:[]}
- const restedToday=!!today?.grace,canToday=!restedToday&&!today?.done?.length
+ const restedToday=!!today?.grace,canToday=!restedToday&&!today?.done?.length&&!(today?.paid>0)
  const canYesterday=!yd?.grace&&!yd?.done?.length&&!vowExcused(y)
  const btn=(id,label,on,gold)=>'<button type=button data-g="'+id+'" class="'+(gold?'gold':'')+'" '+(on?'':'disabled')+'>'+label+'</button>'
  vowSheet('<h3>Grace Scroll</h3><div class=graceArt>'+vowIcon('scroll')+'</div>'+
@@ -649,7 +656,7 @@ function brewLimit(){try{return BASE_BREWS+pillarBonus().brews}catch{return BASE
 // Used brews stay used through a defeat, a retreat and closing the game. In the foothills they are counted in
 // fighter.drinks, later in db.brewsUsed. Replays, Unlimited and the tutorial count only in the run and never save.
 const brewsUnsaved=r=>freeMode||!!r.ravine
-const brewCap=r=>r.fighter?brewLimit():Math.max(2,WukongHabitProgression.getHealCarryCap(habitsDone()))
+const brewCap=r=>r.fighter?brewLimit():Math.max(2,WukongHabitProgression.getHealCarryCap(habitsDone()))+(typeof pillarBonus==='function'?pillarBonus().brews:0)
 const brewsUsed=r=>Math.min(brewCap(r),r.fighter?r.fighter.drinks:(brewsUnsaved(r)?r.healsUsed:db.brewsUsed)||0)
 const brewsLeft=r=>brewCap(r)-brewsUsed(r)
 function setBrewsUsed(r,n){
@@ -696,12 +703,12 @@ function rough(r){
 }
 // Damage × for an enemy that stands open: after a perfect dodge, or (after Red Ridge) after a swing that missed.
 const opening=f=>f.open>0?PERFECT_DAMAGE:f.stuck>0&&!swinging(f)&&rough(run)?PUNISH:1
-// A mob that is hit again and again without a break hits back, whoever's turn it is.
+// A mob that is hit again and again by Wukong's own strikes hits back, whoever's turn it is.
 function pressed(f,r,dt){
- const lost=(f.hpSeen??f.hp)-f.hp
- f.hpSeen=f.hp;f.calm=Math.max(0,(f.calm||0)-dt);f.unhurt=(f.unhurt||0)+dt
+ const hits=(f.directHits||0)-(f.directSeen||0)
+ f.directSeen=f.directHits||0;f.calm=Math.max(0,(f.calm||0)-dt);f.unhurt=(f.unhurt||0)+dt
  if(!rough(r)||f.boss&&!f.jade)return
- if(lost>0){f.blows=f.unhurt<COUNTER_MEMORY?(f.blows||0)+1:1;f.unhurt=0}
+ if(hits>0){f.blows=f.unhurt<COUNTER_MEMORY?(f.blows||0)+hits:hits;f.unhurt=0}
  if(f.open>0||f.stuck>0)f.blows=0
  if(f.blows>=COUNTER_HITS&&!f.calm&&!swinging(f)){f.blows=0;f.calm=COUNTER_REST;f.counter=true;f.t=0}
 }
@@ -850,6 +857,7 @@ function closeVowSheet(now){
  removeEventListener('keydown',vowSheet.esc);o.id='';o.classList.remove('open')
  if(now)o.remove();else setTimeout(()=>o.remove(),260)
 }
+const DAILY_PAID_CAP=12
 function copperRate(n){return n<=5?5:2}
 function toggle(i){checkHabit(i)}
 function checkHabit(i){
@@ -860,15 +868,15 @@ function checkHabit(i){
  if(adding)window.dispatchEvent(new CustomEvent('vow:tap',{detail:'stamp'}))
  const n=day.done.length
  let gainedQi=0,coins=0,title='Habit complete'
- if(adding&&n>day.paid){
+ if(adding&&n>day.paid&&day.paid<DAILY_PAID_CAP){
   if(n===1&&comebackDue()){day.comeback=COMEBACK_XP;db.comebackAt=key();window.VowTrees?.back()}
   day.paid=n;coins=copperRate(n);gainedQi=VowFocus.paidCheck(day,"focusQiFraction");db.habitQi+=gainedQi
   refillBrews()
   if(db.shaken){delete db.shaken;if(run?.message?.startsWith('Shaken'))run.notice=0;   // the banner must not come back after the habit cured it
    if(run?.travel)run.hp=stats.hp;else if(db.checkpoint)db.checkpoint.hp=stats.hp}
-  const due=dueVows()
-  if(due.length&&n>=due.length&&due.every(r=>day.done.includes(r.title))&&!day.full){
-   day.full=n
+  const due=dueVows(),needFull=Math.max(due.length,day.duePeak||0)
+  if(due.length&&n>=needFull&&due.every(r=>day.done.includes(r.title))&&!day.full){
+   day.full=needFull
    const streak=fullStreak()
    const [xpBonus,coinBonus]=({3:[30,30],7:[75,75],14:[150,150],30:[300,300]})[streak]||[0,0]
    day.bonus=25+xpBonus;day.focusBonus=VowFocus.award(day.bonus)-day.bonus;coins+=20+coinBonus
@@ -1197,8 +1205,8 @@ function route(){
  }
  if(valley){
   const sp=document.getElementById('wukongSplash');if(sp)sp.remove()
-  if(!run)startMountainReplay()
-  if(run&&window.PeachValley){
+  if(!run||!run.land?.wild?.peachValley){run=null;startMountainReplay()}
+  if(run&&window.PeachValley&&run.land?.wild?.peachValley){
    active=true;panel.innerHTML='';run.pvPreview=true
    const targetId=(valleyMatch[2]||'L4').toUpperCase()
    if(valleyMatch[1]&&run.land.wild.peachValley.byId[targetId]?.kind==='camp'){
@@ -4345,11 +4353,11 @@ function mapBuild(level,forts=false){
  function solid(x,y){
   if(!wild)return false
   if(cliffSolid(x-wild.falls.x,y-wild.falls.y,has(45)))return true
-  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y)||PrayerShrines.solid(wild,x,y)||RoadLife.solid(x,y))return true
+  if(MountainLedge.solid(x,y)||window.BridgeSeal?.solid(x,y)||window.OpeningTrail?.solid(x,y)||window.SnowCamp?.solid(x,y)||window.NorthRoad?.solid(x,y)||window.WolfCave?.solid(x,y)||PrayerShrines.solid(wild,x,y)||RoadLife.solid(x,y)||window.PeachValley?.solid(wild,x,y))return true
   if(shrines.some((t,i)=>Math.hypot(t.x-x,t.y-y)<(i===0?42:90)))return false
   if(wild.bridge&&(wild.inRiver(x,y,SunkWater.block)||wild.inLake(x,y))&&!onBridge(x,y)&&!onFord(x,y))return true
   const i=Math.floor(x/512),j=Math.floor(y/512)
-  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const o of solids(a,b))if(Math.hypot(o.x-x,o.y-y)<o.r+12)return pathDist(x,y,22)>19
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const o of solids(a,b))if(Math.hypot(o.x-x,o.y-y)<o.r+12)return o.pv||pathDist(x,y,22)>19
   return false
  }
  const blendTile=wild?document.createElement('canvas'):null
@@ -6927,6 +6935,7 @@ function monsterTick(f,r,dt,hurt)
   const gap=dist(f,e)||1
   if(gap<46){const push=(46-gap)*dt*4/gap;f.x=clampX(f.x+(f.x-e.x)*push);f.y=clampY(f.y+(f.y-e.y)*push)}
  }
+ if(d<28){const sep=(28-d)*dt*6/d;f.x=clampX(f.x+(f.x-r.x)*sep);f.y=clampY(f.y+(f.y-r.y)*sep)}
  if((f.t-=dt)<=0&&(remote||d<=reach*.92)){if(mayStrike(f,r))planAttack(f,r);else circle4turn(f,r,dt)}
 }
 // Burning patches lie flat on the ground, so their burn area is flat too.
@@ -7232,7 +7241,17 @@ function foeInfo(f,size){
  if(!big){c.fillStyle='#201520';c.fillRect(-size*.4,top,size*.8,5)
  c.fillStyle=wind?'#ffda60':'#ff7461';c.fillRect(-size*.4+1,top+1,(size*.8-2)*Math.max(0,f.hp/f.max),3)}
  if(f.returning){c.fillStyle='#b7ffe2';c.font='bold 14px system-ui';c.fillText('↩',-6,top-3)}
- if(wind){c.fillStyle='#ffe28e';c.scale(1,1);c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#4c1414';const wide=Math.max(56,plan.label.length*7.6+8);c.fillRect(-wide/2,top-15,wide,15);c.fillStyle='#ffe998';c.fillText(plan.label.toUpperCase(),0,top-3)}
+ if(wind){
+  c.font='bold 11px system-ui';c.textAlign='center'
+  const wide=Math.max(58,plan.label.length*7.6+10),ny=big?top-17:top-21
+  c.fillStyle='#4c1414';c.fillRect(-wide/2,ny,wide,17)
+  c.fillStyle='#ffe998';c.fillText(plan.label.toUpperCase(),0,ny+11)
+  if(plan.duration>0){
+   const prog=Math.max(0,Math.min(1,1-(plan.left||0)/plan.duration))
+   c.fillStyle='#240b0b';c.fillRect(-wide/2+1,ny+13,wide-2,3)
+   c.fillStyle='#ffda60';c.fillRect(-wide/2+1,ny+13,(wide-2)*prog,3)
+  }
+ }
 }
 function launchCloud(r){
  const first=r.foes.reduce((a,b)=>dist(a,r)<dist(b,r)?a:b)
@@ -7761,7 +7780,7 @@ function infant(r,dt,move,x){
  walkClock(r,dt,move,x,17)
  if(move&&x&&!r.pending&&!r.charging&&!attackHeld(r))r.face=Math.sign(x)
  let f=chooseTarget(r)||r.foes[0]
- if(strikeNow(r,f)&&r.tapQueued==='basic'){
+ if(strikeNow(r,f)){
   r.lockFoe=f;r.lockUntil=r.time+COMBAT_FEEL.targetStick
   let a=Math.atan2(f.y-r.y,f.x-r.x)
   r.face=Math.cos(a)<0?-1:1
@@ -7771,7 +7790,7 @@ function infant(r,dt,move,x){
   r.combo=step;r.comboAt=r.time
   r.punch={a,t:0,id:step,mult:BASIC_COMBO_POWER[step]*Gear.finish(step),foe:dist(f,r)<=strikeReach(f)+STEP_IN?f:null}
   r.slashFX={x:r.x+Math.cos(a)*28,y:r.y+Math.sin(a)*24,a,t:.20,heavy:false}
-  r.cool=r.fighter?.36:BASIC_COMBO_DELAY[step]*(stats.n>=1?.8:1)/r.speed/(r.haste>0?1.5:1)
+  r.cool=(r.fighter?.36:BASIC_COMBO_DELAY[step]*(stats.n>=1?.8:1))/r.speed/(r.haste>0?1.5:1)
   r.hitUntil=r.time+Math.max(.42,r.cool)
   r.paceUntil=r.time+ATTACK_HOLD
  }
@@ -7793,6 +7812,7 @@ function landPunch(r,dt){
    if(p.heavy?dist(e,r)>HEAVY_RADIUS+16:p.id===2&&dist(e,r)<=72?false:p.foe===e?dist(e,r)>strikeReach(e)+HIT_GRACE:p.id===2||dist(e,fist)>(e.boss?42:34)&&dist(r,e)>34)continue
    let [damage,crit]=mindStrike(opening(e)*(r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*protection(e)*(r.buff[3]>0?2:1)*stats.atk*r.power*(p.mult??power[p.id])*strikePower())
    if(fortFight(r,e))damage=Fighter.hit(r,e,damage,!p.heavy);   e.hp-=damage;r.damage=(r.damage||0)+damage
+   if(damage>0)e.directHits=(e.directHits||0)+1
    r.pop={x:e.x,y:e.y,value:damage?'+'+damage+(crit?'!':''):'Blocked',life:.52}
    e.flash=.15;landed=true
    const push=p.heavy?34:p.id===3?26:6,pa=p.heavy?Math.atan2(e.y-r.y,e.x-r.x):p.a
@@ -8230,7 +8250,7 @@ const HabitQi=(()=>{
     const d=dist(f,pObj)
     if(d<98){
      if(f.plan&&!f.boss)f.plan=null
-     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*r.power*1.35*HavocBoss.taken(f))
+     let [dmg]=mindStrike((r.combat?.playerAtkMult??headband('atkMult'))*VowFocus.combat(1)*stats.atk*r.power*strikePower()*1.95*HavocBoss.taken(f))
      if(fortFight(r,f))dmg=Fighter.hit(r,f,dmg,false)
      f.hp-=dmg;f.flash=.18;r.damage=(r.damage||0)+dmg
      const nx=d>1?(f.x-pObj.x)/d:Math.cos(a),ny=d>1?(f.y-pObj.y)/d:Math.sin(a)
@@ -8713,6 +8733,7 @@ function step(dt){
   return
  }
  if(r.fighter&&!r.roam?.pack?.pvCamp){Fighter.clock(r,dt);MobAnimator.tick(r,dt)}else if(r.roam?.pack?.pvCamp){Fighter.clock(r,dt);MobAnimator.tick(r,dt)}
+ if(!r.travel&&r.mobFX?.stop>0)return
  ArenaMist.tick(r,dt)
  if(typeof HabitQi!=='undefined')HabitQi.tick(r,dt)
  if(r.brewWait>0)r.brewWait=Math.max(0,r.brewWait-dt)
@@ -8766,7 +8787,7 @@ function step(dt){
  if(r.punch?.heavy&&r.punch.t>=HEAVY_HIT_AT-.03)speed=0   // his feet are on the ground: no sliding
  else if(!r.chase)speed*=r.hitPace
  if(speed<1)move=false
- if(r.tapQueued&&(r.dodge||r.punch?.heavy))r.tapAt=r.time
+ if(r.tapQueued&&(r.dodge||r.punch?.heavy||r.qiCast))r.tapAt=r.time
  if(r.dodge)r.stepIn=null
  if(r.stepIn){const s=r.stepIn,k=Math.min(s.left,dt*STEP_PACE);r.x=clampX(r.x+s.x*k);r.y=clampY(r.y+s.y*k);if((s.left-=k)<=0)r.stepIn=null}
  if(r.tapQueued&&!r.chase&&r.time-(r.tapAt??r.time)>TAP_KEPT)r.tapQueued=null
@@ -8789,6 +8810,7 @@ function step(dt){
   if(cliffSolid(r.x-f.x,r.y-f.y,has(45))){r.x=r.px;r.y=r.py}
  }
  // Strict 92% arena clamp for Wukong (walking + tap-and-drag dodge targets stay crisp inside golden mist rim!)
+ if(r.roam?.pack?.pvCamp&&!r.cloudTarget&&!r.stone)window.PeachValley?.resolveCombat(r,r,12)
  if(arena&&!r.cloudTarget&&!r.stone){
   leash(r,arena,clampR)
  }
@@ -8841,7 +8863,7 @@ function step(dt){
  r.swing=1;r.swingDuration=even*pace
  r.hitUntil=r.time+Math.max(.42,even*pace)
  r.paceUntil=r.time+ATTACK_HOLD
- r.cool=(r.fighter?.38:even)*pace}
+ r.cool=(r.fighter?.38/r.speed/(r.haste>0?1.5:1):even)*pace}
  if(r.pending&&r.swing<=.55){
  r.pending=false
  let hitAny=false
@@ -8851,6 +8873,7 @@ function step(dt){
  const dot=(f.x-r.x)*r.face*Math.cos(r.aim)+(f.y-r.y)*Math.sin(r.aim)
  if(formStage!==3&&!sweep&&f!==r.aimed&&dot<0)continue
  const hurt=magicHit(f,stats.atk*r.power*strikePower()*GROWN_COMBO_POWER[step]*Gear.finish(step),true);hitAny=true
+ if(hurt>0)f.directHits=(f.directHits||0)+1
  if(step===3&&hurt&&!f.boss&&!Fighter.sturdy(f))f.recoil={dx:Math.cos(a),dy:Math.sin(a),left:26,rate:26/.085}
  if(formStage===2&&!sweep)break
  }
@@ -8883,6 +8906,7 @@ function step(dt){
   const act=hurt=>foeTick(f,r,dt,()=>f.unit?Fighter.tick(f,r,dt,hurt):monsterTick(f,r,dt,hurt)),copy=HairClones.target(f,r)
   if(copy)HairClones.decoy(f,r,copy,act);else act(hurt)
  }
+ if(r.roam?.pack?.pvCamp&&!f.dash)window.PeachValley?.resolveCombat(r,f,12)
  if(arena)leash(f,arena,clampR);if(r.hall)confineDuel(r)
  stride(f,f.x-ox,f.y-oy,dt)
  }
@@ -9397,13 +9421,13 @@ const ArenaMist=(()=>{
  // Speed: the soft storm (shroud, cloud bank, plumes, streaks, mist ring) was three quarters of the work
  // of drawing a fight. It has no fine detail, so it is painted small, on its own canvas,
  // refreshed every STORM_EVERY frames and moved with the camera in between.
- const STORM_RES=1,STORM_EVERY=3,P=36   // P: spare border, in game units, for camera moves
+ const STORM_RES=1,STORM_DT=.05,P=36   // P: spare border, in game units, for camera moves
  let stormCv=null,shot=null
  function storm(out,sx,sy,sr,t){
   const left=-gameHUD.wing,W=gameHUD.width,H=gameHUD.height
   const w=Math.ceil((W+2*P)*STORM_RES),h=Math.ceil((H+2*P)*STORM_RES)
   if(!stormCv)stormCv=SeaMemory.canvas()
-  const old=!shot||stormCv.width!==w||stormCv.height!==h||++shot.age>=STORM_EVERY||
+  const old=!shot||stormCv.width!==w||stormCv.height!==h||Math.abs(t-shot.t)>=STORM_DT||
    Math.abs(sx-shot.sx)>P-6||Math.abs(sy-shot.sy)>P-6||Math.abs(sr/shot.sr-1)>.03
   if(old){
    if(stormCv.width!==w||stormCv.height!==h){stormCv.width=w;stormCv.height=h}
@@ -9460,7 +9484,7 @@ const ArenaMist=(()=>{
     const m=sr*MIST_FIT
     ctx.save();ctx.translate(sx,sy);ctx.rotate(-t*.02);ctx.drawImage(ringArt[0],-m,-m,m*2,m*2);ctx.restore()
    }
-   shot={sx,sy,sr,age:0}
+   shot={sx,sy,sr,t}
   }
   const grow=sr/shot.sr   // the camera moves in and out all the time: stretch the last picture until the next one is painted
   out.save();out.translate(sx,sy);out.scale(grow,grow);out.drawImage(stormCv,left-P-shot.sx,-P-shot.sy,w/STORM_RES,h/STORM_RES);out.restore()
@@ -9810,7 +9834,7 @@ function dodgeNow(vx,vy){
  const perfect=threats.length>0,tired=skill&&!perfect&&now>=r.rolledAt&&now-r.rolledAt<Gear.rest(DODGE_REST)
  r.rolledAt=perfect?undefined:now
  r.dodge={t:0,dx,dy,tired};r.inv=Math.max(r.inv||0,tired?TIRED_SAFE:DODGE_TIME+.08);r.dodgeWait=DODGE_COOLDOWN
- r.punch=null;r.chase=false;r.charging=0;r.tapQueued=null;r.hitUntil=0;r.paceUntil=0;r.lockFoe=null;r.lockUntil=0;if(dx)r.face=Math.sign(dx)
+ r.punch=null;r.pending=false;r.swing=0;r.aimed=null;r.chase=false;r.charging=0;r.tapQueued=null;r.hitUntil=0;r.paceUntil=0;r.lockFoe=null;r.lockUntil=0;if(dx)r.face=Math.sign(dx)
  r.heading=Math.atan2(dy,dx)
  r.dodgeTrail={ox,oy,dx,dy,t:.42}
  if(perfect){
@@ -10668,16 +10692,16 @@ const satchel=(()=>{
   const kit=document.createElement('div')
   kit.id='battleKit'
   kit.innerHTML='<b>'+r.hp+' / '+stats.hp+' HP · '+r.combat.aura.label+'</b>'+
-    '<p>Battle heals · '+left+' / '+cap+' left'+(r.fighter?.wait?' · Resume for '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
+    '<p>Camp brews · '+left+' / '+cap+' left · Rucksack supplies heal separately'+(r.fighter?.wait?' · Brew ready in '+Math.ceil(r.fighter.wait)+'s':'')+'</p>'
   const stock=inventory().filter(o=>o.heal&&o.count)
   if(!stock.length)kit.insertAdjacentHTML('beforeend','<span>Bring herbs or a tonic from the Rucksack.</span>')
   for(const o of stock){
    const b=document.createElement('button')
    b.textContent=o.name+' ×'+o.count+' · +'+o.heal+' HP'
-   b.disabled=r.hp>=stats.hp||!left;if(Fighter.blocked(r))b.disabled=true
+   b.disabled=r.hp>=stats.hp
    b.onclick=()=>{
-    if(active||run!==r||r.travel||freeMode||!r.combat||!wallet()[o.key]||r.hp>=stats.hp||Fighter.blocked(r)||!brewsLeft(r))return
-    r.hp=Math.min(stats.hp,r.hp+o.heal);if(r.fighter)Fighter.drink(r);else setBrewsUsed(r,brewsUsed(r)+1)
+    if(active||run!==r||r.travel||freeMode||!r.combat||!wallet()[o.key]||r.hp>=stats.hp)return
+    r.hp=Math.min(stats.hp,r.hp+o.heal)
     if(--wallet()[o.key]===0&&wallet().pin===o.key)wallet().pin=null
     if(r.fighter)saveQuest(r);else persist();menu()
    }

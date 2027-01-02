@@ -689,7 +689,8 @@
     const save = readSave();
     const st = getLiveStatus(save);
     const nextMile = MILESTONES.find(m => m.day > st.pStreak) || MILESTONES[MILESTONES.length - 1];
-    const buffShort = (st.aura.label + (st.aura.id === 'cultivated' ? ` · +${Math.round((st.aura.atkMult - 1) * 100)}% ATK` : st.aura.id === 'rusty' ? ' · keep 1 vow today' : ''));
+    const rustyNeed = Math.max(1, (st.aura.target || 1) - (st.aura.done || 0));
+    const buffShort = (st.aura.label + (st.aura.id === 'cultivated' ? ` · +${Math.round((st.aura.atkMult - 1) * 100)}% ATK` : st.aura.id === 'rusty' ? ` · keep ${rustyNeed} ${rustyNeed === 1 ? 'vow' : 'vows'} today` : ''));
 
     const overlay = document.createElement('div');
     overlay.id = 'vowScrollOverlay';

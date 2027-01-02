@@ -4,7 +4,7 @@ const Fighter=(()=>{
  // The Demon King of Havoc has his own numbers in havoc-boss.js.
  const STAGGER_REST=4      // seconds before the same mob can be staggered again
  const LEAVE_AT=300         // how far from the middle of a camp Retreat puts Wukong down
- const PHASE2_SPEED=1.9     // how much faster they move, think and strike
+ const PHASE2_SPEED=1.42    // how much faster they move, think and strike (keeps telegraphs reactable)
  const PHASE2_CHAIN=3       // blows in a row before they leave an opening
  const PHASE2_WARNING=.62   // warning before each chained blow, in seconds before the speed-up
  const camps=[
@@ -382,6 +382,10 @@ const Fighter=(()=>{
   for(const e of r.foes)if(e!==f){
    const gap=dist(e,f)||1,push=Math.max(0,42-gap)*dt*4/gap
    f.x+=(f.x-e.x)*push;f.y+=(f.y-e.y)*push
+  }
+  if(d<28){
+   const sep=(28-d)*dt*6/d
+   f.x+=(f.x-r.x)*sep;f.y+=(f.y-r.y)*sep
   }
   if((f.t-=dt)>0||d>reach)return
   const follow=f.combo

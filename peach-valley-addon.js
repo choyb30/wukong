@@ -574,14 +574,54 @@ const PeachValley = (() => {
  function blocks(o, list) {
   if (o.walkable || !o.solidR) return
   if (o.palFlank && o.side) {
-   for (let i = -2; i <= 2; i++) list.push({ x: o.x + i * o.side[0] / 5, y: o.y + i * o.side[1] / 5 - 6, r: 10 })
+   for (let i = -2; i <= 2; i++) list.push({ x: o.x + i * o.side[0] / 5, y: o.y + i * o.side[1] / 5 - 6, r: 10, pv: true })
    return
   }
   if (o.palWall) {
-   for (const dx of [-o.width * 0.36, 0, o.width * 0.36]) list.push({ x: o.x + dx, y: o.y - 8, r: 12 })
+   for (const dx of [-o.width * 0.36, 0, o.width * 0.36]) list.push({ x: o.x + dx, y: o.y - 8, r: 12, pv: true })
    return
   }
-  list.push({ x: o.x, y: o.y - Math.max(4, o.solidR * 0.45), r: o.solidR })
+  list.push({ x: o.x, y: o.y - Math.max(4, o.solidR * 0.45), r: o.solidR, pv: true })
+ }
+
+ // Solid water ponds in Peach Blossom Valley (L4 Blossom Pond excluding its arched bridge, L5 Spring Pond, C3 River Pond).
+ function solid(w, x, y) {
+  const pv = w?.peachValley
+  if (!pv) return false
+  const L4 = pv.byId.L4
+  if (L4) {
+   const px = L4.x + 112, py = L4.y + 42
+   const onBridge = Math.abs(x - (L4.x + 76)) < 54 && Math.abs(y - (L4.y + 44)) < 26
+   if (!onBridge && ((x - px) / 128) ** 2 + ((y - py) / 72) ** 2 < 1) return true
+  }
+  const L5 = pv.byId.L5
+  if (L5 && ((x - (L5.x - 94)) / 76) ** 2 + ((y - (L5.y + 18)) / 44) ** 2 < 1) return true
+  const C3 = pv.byId.C3
+  if (C3 && ((x - (C3.x - 118)) / 116) ** 2 + ((y - (C3.y - 98)) / 60) ** 2 < 1) return true
+  return false
+ }
+
+ // Smooth circle push-out for Valley camp barricades & props during active combat so Wukong and foes cannot walk through spikes or carts.
+ function resolveCombat(r, ent, pad = 12) {
+  const camp = r?.roam?.pack?.pvCamp
+  const feats = r?.land?.wild?.features
+  if (!camp || !feats) return
+  if (!camp._combatBlocks) {
+   const list = []
+   for (const o of feats) {
+    if (!o.pv || o.walkable || !o.solidR) continue
+    if (o.site === camp.id || Math.hypot(o.x - camp.x, o.y - camp.y) < 340) blocks(o, list)
+   }
+   camp._combatBlocks = list
+  }
+  for (const b of camp._combatBlocks) {
+   const dx = ent.x - b.x, dy = ent.y - b.y, d = Math.hypot(dx, dy), minD = b.r + pad
+   if (d < minD) {
+    const nx = d > 0.01 ? dx / d : 1, ny = d > 0.01 ? dy / d : 0
+    ent.x = b.x + nx * minD
+    ent.y = b.y + ny * minD
+   }
+  }
  }
 
  function drawProp(o, x, y, r) {
@@ -1082,7 +1122,7 @@ const PeachValley = (() => {
  BirdMap.places.push(mapPlaces)
 
  return { yards,
-  setup, ground, blocks, drawProp, drawWorld,
+  setup, ground, blocks, solid, resolveCombat, drawProp, drawWorld,
   sync, checkEntry, prompt, action, steer, afterFight,
   openGuide, walkTo, warp, startCampBattle, mapPlaces,
   clearedCount

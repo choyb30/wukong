@@ -6,7 +6,7 @@ const Ravine=(()=>{
  // ===== RAVINE TUNING =====
  const HP={scout:30,bell:46,brute:60,keeper:125}  // enemy health
  const TALL={scout:62,bell:66,brute:80,keeper:96}           // enemy height (Wukong is about 55)
- const HURT=.6              // enemy damage compared with a normal camp
+ const HURT=.38             // enemy damage compared with a normal camp (softened for tutorial pacing)
  const FOLLOW_SPEED=300     // walking speed of the Follow button
  const TAPS=3               // taps needed on the barricade
  const BRUTE_WINDUP=1.35    // seconds of warning before the Brute's crush
@@ -84,7 +84,7 @@ const Ravine=(()=>{
   fight('Ravine Scout',600,2745,pt(610,2990),[['scout',0,-60]],'<b>Tap</b> to strike. Keep tapping for a combo.'),
   fight('Crag Brute',520,2125,pt(500,2375),[['brute',0,-70]],'When <b>CRUSH</b> shows, <b>flick</b> away. Then strike.'),
   fight('Bell-Bearer Channeler',850,1255,pt(850,1530),[['bell',30,-95]],'Gold rings mean he is casting. <b>Hit him</b> to break the spell.'),
-  fight('Ravine Gatekeeper',645,560,pt(735,815),[['keeper',0,-70]],'Tap <b>+ Equip</b>, pick <b>Sunder Slam</b> and spend your Qi. <b>Brew</b> heals.')
+  fight('Ravine Gatekeeper',645,560,pt(735,815),[['keeper',0,-70]],'Tap <b>+</b>, pick <b>Sunder Slam</b> and spend your Qi. <b>Brew</b> heals.')
  ]
  // Six beats: walk out, scout and barricade, tablet and brute, bridge ambush, shrine, gatekeeper and exit.
  const LESSONS=[
@@ -710,7 +710,7 @@ const Ravine=(()=>{
   if(is(run)){
    deck();paint()
    const l=lesson(run),fighting=!run.travel
-   panel.innerHTML='<small>MISTY RAVINE · '+(run.ravine.step+1)+' / '+LESSONS.length+'</small><h2>Tutorial paused</h2><p>'+l.title+'</p><button class=gold onclick="startFight()">Resume</button>'+(fighting?'<button onclick="retreatFight()">Retreat</button>':'')+'<button onclick="Ravine.skip()">'+(run.ravine.replay?'Leave tutorial':'Skip tutorial')+'</button>'
+   panel.innerHTML='<small>MISTY RAVINE · '+(run.ravine.step+1)+' / '+LESSONS.length+'</small><h2>Tutorial paused</h2><p>'+l.title+'</p><button class=gold onclick="startFight()">Resume</button>'+(fighting?'<button onclick="retreatFight()">Retreat</button>':'')+'<button onclick="location.hash=\'today\'">Return to Home</button><button onclick="Ravine.skip()">'+(run.ravine.replay?'Leave tutorial':'Skip tutorial')+'</button>'
    panel.querySelector('button.gold')?.focus({preventScroll:true})
    return
   }

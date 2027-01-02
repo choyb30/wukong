@@ -506,7 +506,7 @@ const StoryScenes=(()=>{
  // foe: only for a scene in the middle of a fight, the one it is about.
  function play(id,then,must,foe){
   const r=run,scene=SCENES[id]
-  if(job||film||!scene||!r?.land?.route||(scene.here?r.travel||!foe:!r.travel)||(scene.zone||scene.lingtai?r.subzone!==(scene.zone||'lingtai'):!r.land.wild))return false
+  if(job||!scene||!r?.land?.route||(scene.here?r.travel||!foe:!r.travel)||(scene.zone||scene.lingtai?r.subzone!==(scene.zone||'lingtai'):!r.land.wild))return false
   build()
   const form=FORMS[formStage]?.[0]
   if(!form)own=null;else if(own?.form!==form){own=SeaMemory.image();own.form=form;own.src=''}

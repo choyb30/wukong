@@ -1317,7 +1317,7 @@ function unit(o,j){
  const [kind,name,hp,armor,skill]=encounters[o.i-5][j]
  const {x,y}=pt(o,j?63:-50,j?-58:-3),boss=o.i===8&&!j
  return {unit:kind,name,armor,skill,gorgeUnit:true,x,y,homeX:x,homeY:y,region:0,featured:boss,boss,slot:boss?3:j+1,
-  seed:j*2,kind:boss?1:0,role:'punch',hp,max:hp,cycle:0,t:.63+j*.47,faceAngle:Math.PI/2,gong:skill==='Gong'?3:0}
+  seed:j*2,kind:boss?1:0,role:'punch',hp,max:hp,cycle:0,t:.63+j*.47,faceAngle:Math.PI/2,gong:skill==='Gong'?3:0,tough:kind==='Shaman'&&!boss?.65:1}
 }
 function battle(parent,o){
  if(parent!==run||completed(parent,o)||parent.fighter?.locked||!walking(parent))return
@@ -1403,7 +1403,7 @@ Fighter.clock=function(r,dt){
     if(r.foes.length<4){
      const scout=unit(camps[0],0)
      Object.assign(scout,{...pt(z.site,-72,50),homeX:z.site.x,homeY:z.site.y,seed:2*r.foes.length+2})
-     r.foes.push(scout);MobAnimator.summon(r,f)
+     r.foes.push(scaleFoe(r,scout));MobAnimator.summon(r,f)
     }
    }
   }else if((f.gong-=dt)<=0){f.ringing=2;f.plan=null}
