@@ -150,8 +150,8 @@ body #today>#gearSummary,body #today>#cultivation,body #today>#wallet{margin-inl
 #habits.editing label{pointer-events:none}
 #today #habits .vow-juiced{animation:none}
 #today #habits .vow-juiced label::after{display:none}
-#habits .vow-juiced input:checked{animation:sealDown .2s cubic-bezier(.3,0,.8,1)}
-@keyframes sealDown{from{transform:scale(1.8) rotate(-22deg);opacity:0}60%{opacity:1}}
+#habits .vow-juiced input:checked{animation:sealDown var(--wv-t-seal,160ms) var(--wv-ease-out,cubic-bezier(.22,1,.36,1)) both}
+@keyframes sealDown{from{transform:scale(1.12) rotate(var(--turn));opacity:.7}to{transform:scale(1) rotate(var(--turn));opacity:1}}
 /* Red stamps with a Chinese character (Hayden's wish), the word small below. Order in the picture:
    vow, change, done, pillar, put away. */
 #habits .vowLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;padding:16px 12px 0}

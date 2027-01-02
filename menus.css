@@ -13,8 +13,47 @@ body{--mn-paper:#e9d5a6;--mn-ink:#33200f;--mn-soft:#5f4526;--mn-line:#33200f33;-
 body dialog:not(#satchel):not(#_),#vowSheet#vowSheet .vowPanel,#vowScrollOverlay #vowScrollSheet{box-sizing:border-box;border:solid transparent;border-width:21px 20px;border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;border-image-repeat:round stretch;border-radius:0;box-shadow:none;color:var(--mn-ink);text-shadow:none;font:500 var(--mn-text)/1.35 var(--hs-text);
  background:url(art/menu-peaks.webp) 0 0/100% auto no-repeat local,url(art/menu-hills.webp) 0 100%/100% auto no-repeat local,var(--mn-paper);background-clip:padding-box;
  scrollbar-color:#a57845 transparent;overflow:hidden auto;overscroll-behavior:contain}
-body dialog:not(#satchel):not(#_){width:min(100% - 12px,500px);max-width:none;max-height:min(92dvh,860px);margin:auto;padding:var(--mn-peaks) 16px 92px;filter:drop-shadow(0 8px 14px #0a140a99)}
+body dialog:not(#satchel):not(#_){width:min(calc(100% - 24px), 416px);max-width:none;max-height:min(calc(100dvh - var(--v2-top-pad, env(safe-area-inset-top, 0px)) - 92px - env(safe-area-inset-bottom, 0px)), 820px);margin:auto;padding:54px 16px 32px;filter:drop-shadow(0 8px 14px #0a140a99)}
 body dialog:not(#satchel):not(#_)::backdrop,#vowSheet.open,#vowScrollOverlay{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Phase 2: Parchment scroll open (200ms ease-out, 8px -> 0) and close (150ms ease-in, 0 -> 8px) */
+body dialog:not(#_){
+  transition:transform var(--wv-t-open,200ms) var(--wv-ease-out,cubic-bezier(.22,1,.36,1)),opacity var(--wv-t-open,200ms) var(--wv-ease-out,cubic-bezier(.22,1,.36,1));
+}
+body dialog:not(#_)::backdrop{
+  transition:opacity var(--wv-t-open,200ms) var(--wv-ease-out,cubic-bezier(.22,1,.36,1));
+}
+body dialog:not(#_).wv-dlg-opening{
+  transform:translateY(8px);
+  opacity:0;
+}
+body dialog:not(#_).wv-dlg-opening::backdrop{
+  opacity:0;
+}
+body dialog:not(#_).wv-dlg-closing{
+  transform:translateY(8px);
+  opacity:0;
+  transition:transform var(--wv-t-close,150ms) var(--wv-ease-in,cubic-bezier(.4,0,1,1)),opacity var(--wv-t-close,150ms) var(--wv-ease-in,cubic-bezier(.4,0,1,1));
+  pointer-events:none;
+}
+body dialog:not(#_).wv-dlg-closing::backdrop{
+  opacity:0;
+  transition:opacity var(--wv-t-close,150ms) var(--wv-ease-in,cubic-bezier(.4,0,1,1));
+}
+body:has(dialog[open]){
+  overflow:hidden;
+}
+@media (prefers-reduced-motion:reduce){
+  body dialog:not(#_),body dialog:not(#_)::backdrop,
+  body dialog:not(#_).wv-dlg-opening,body dialog:not(#_).wv-dlg-closing{
+    transition:none!important;
+    transform:none!important;
+  }
+}
+body[data-anim=off] dialog:not(#_),body[data-anim=off] dialog:not(#_)::backdrop,
+body[data-anim=off] dialog:not(#_).wv-dlg-opening,body[data-anim=off] dialog:not(#_).wv-dlg-closing{
+  transition:none!important;
+  transform:none!important;
+}
 #vowScrollOverlay#vowScrollOverlay{background:#14210fb8;-webkit-backdrop-filter:none;backdrop-filter:none}
 #vowSheet#vowSheet .vowPanel{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 62px);background-position:0 -46px,0 100%}
 #vowScrollOverlay #vowScrollSheet{width:min(100%,500px);max-height:94dvh;border-bottom-width:0;padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 64px);background-position:0 -46px,0 100%}
@@ -43,11 +82,11 @@ body dialog:not(#satchel):not(#_) :is(.setGroup,.hpCard,.codexCard,.codexMeta,.c
 
 /* Buttons: bamboo for words, the red plaque for the main one, a red stamp to close */
 body dialog:not(#satchel):not(#_) button:not(.gold,[aria-label=Close],.evoRow,.vdClose),#vowSheet#vowSheet button:not(.gold,.vowLink,.vowPillars button,.vowSeg button,.vowDays button),#vowScrollSheet#vowScrollSheet .vsNav button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:46px;min-height:0;margin:10px auto 0;padding:0 4px 0 8px;border:solid transparent;border-width:14px 17px 14px 19px;border-image:var(--bamboo) 36 42 36 48 fill/14px 17px 14px 19px;border-radius:0;background:none;box-shadow:none;font:400 18px/1 var(--hs-title);letter-spacing:0;color:var(--mn-ink);text-shadow:0 1px 0 #fbe8b8;white-space:nowrap;text-decoration:none;cursor:pointer}
-body dialog:not(#satchel):not(#_) button.gold,#vowSheet#vowSheet button.gold{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:62px;min-height:0;margin:14px auto 0;padding:2px 8px 0;border:0;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;box-shadow:none;font:400 22px/1 var(--hs-title);letter-spacing:0;color:var(--hs-on);text-shadow:none;cursor:pointer}
+body dialog:not(#satchel):not(#_) button.gold,#vowSheet#vowSheet button.gold{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:50px;min-height:50px;margin:14px auto 0;padding:0 16px;border:0;border-radius:0;background:url(art/red-brush.webp) center/100% 100% no-repeat;box-shadow:none;font:700 17px/1 var(--hs-text);letter-spacing:.04em;text-transform:uppercase;color:var(--hs-on);text-shadow:0 1px 2px rgba(76,17,9,.55);cursor:pointer}
 body :is(dialog:not(#satchel):not(#_),#vowSheet#vowSheet) button:active{transform:scale(.98)}
 body :is(dialog:not(#satchel):not(#_),#vowSheet#vowSheet) button:disabled{opacity:.5;cursor:default}
 body dialog:not(#satchel):not(#_) button:focus-visible,#vowSheet#vowSheet button:focus-visible{outline:2px solid var(--mn-pick);outline-offset:2px}
-body dialog:not(#satchel):not(#_)>button[aria-label=Close]{position:sticky;z-index:3;top:4px;float:right;width:44px;height:44px;margin:-50px -14px 0 0;padding:0;border:0;border-radius:0;outline:0!important;background:url(art/menu-close.webp) center/31px no-repeat;box-shadow:none;font-size:0;color:transparent;filter:drop-shadow(0 1px 2px #0007)}
+body dialog:not(#satchel):not(#_)>button[aria-label=Close]{position:sticky;z-index:3;top:4px;float:right;width:44px;height:44px;margin:-44px -6px 0 0;padding:0;border:0;border-radius:0;outline:0!important;background:url(art/menu-close.webp) center/30px no-repeat;box-shadow:none;font-size:0;color:transparent;filter:drop-shadow(0 1px 2px #0007)}
 #vowSheet#vowSheet .vowLink{display:block;width:auto;min-height:44px;margin:4px auto 0;padding:0 16px;border:0;background:none;font:500 17px/1 var(--hs-text);color:var(--mn-ink);text-decoration:underline;text-underline-offset:4px}
 
 /* Typing and ticking */
