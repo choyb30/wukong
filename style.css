@@ -795,7 +795,7 @@ body.inRavine #wvObjDone{bottom:calc(env(safe-area-inset-bottom,0px) + 172px)}
 body[data-anim=off] #wvObjDone{transition:none!important}
 #ravineTip.fight{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 94px)}
 #field#field#field #ravineTip#ravineTip.fight button{display:none}
-body.inRavine #field#field :is(#pillBar,#damage){display:none!important}
+body.inRavine #field#field #damage{display:none!important}
 .rvScene{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;margin:0 0 12px}
 
 /* ===== Character Loadout sheet (loadout-sheet.js) ===== */
