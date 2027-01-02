@@ -20,23 +20,32 @@
   if(window.LoadoutSheet?.toggle)LoadoutSheet.toggle()
   else armory()
  }
- const pills=make('div','pillBar','<button type="button" id="pillToggle" aria-expanded="true" aria-controls="pillList"></button><div id="pillList"></div>')
- const list=pills.lastChild,toggle=pills.firstChild
- const habitsPill=make('button','habitsPill','Habits')
- habitsPill.onclick=()=>{releaseInput();location.hash='today'}
- $('packField').textContent='Rucksack'
- list.append($('packField'))
- list.append(habitsPill)
- function expand(on){
-  pills.classList.toggle('shut',!on)
-  toggle.setAttribute('aria-expanded',String(on))
-  toggle.setAttribute('aria-label',on?'Hide menu':'Show menu')
-  toggle.textContent=on?'›':'☰'   // game-buttons.css shows a stamp instead
+ const pills=make('div','pillBar','<button type="button" id="hudSettings" aria-label="Settings"><span class="sealIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M10 2h4l.7 2.6 1.8.8 2.4-1.2 2.8 2.9-1.2 2.3.8 1.8 1.7.4v2.3l-2.4.8-.8 1.8 1.2 2.4-2.9 2.8-2.3-1.2-1.8.8-.5 1.2h-3L10 20l-1.9-.8-2.4 1.2L3 17.6l1.2-2.4-.8-1.8L1 12.7V10l2.6-.7.8-1.8L3.2 5.4 6 2.8 8.2 4l1.3-.5Z" transform="translate(1.2 1.2) scale(.9)"/></svg></span></button>')
+ const settingsBtn=pills.firstChild
+ settingsBtn.onclick=e=>{
+  e.stopPropagation();releaseInput()
+  if(active&&typeof pauseFight==='function')pauseFight()
+  const cog=$('wvCog')
+  if(cog)cog.click()
+  else if(typeof settings==='function')settings()
  }
- toggle.onclick=()=>{releaseInput();expand(pills.classList.contains('shut'))}
- list.addEventListener('click',()=>expand(false))
+ const packBtn=$('packField')
+ if(packBtn){
+  packBtn.textContent='Rucksack'
+  const taskCard=$('taskCard'),taskToggle=$('taskToggle')
+  if(taskCard&&taskToggle){
+   let row=$('taskRow')
+   if(!row){
+    row=make('div','taskRow')
+    taskCard.insertBefore(row,taskToggle)
+    row.append(taskToggle)
+   }
+   row.append(packBtn)
+  }
+  packBtn.addEventListener('pointerdown',e=>e.stopPropagation())
+ }
  for(const n of [medal,pills])n.addEventListener('pointerdown',e=>e.stopPropagation())
- crown.append(medal,pills);document.body.classList.add('pillHud');expand(false)
+ crown.append(medal,pills);document.body.classList.add('pillHud')
  // The staff stamp: takes the staff out of his ear or puts it away on the map (StaffMoves.toggle). pointerdown, not
  // click: a second finger that taps while the first one steers gives no click on a phone.
  const staffBtn=make('button','staffBtn','Take out the staff');staffBtn.hidden=true
@@ -73,7 +82,7 @@
   let can=false
   if(!r.travel&&!r.qiCast)for(const q of gameHUD.qiSkills)if(gameHUD.loadout().includes(q.id)&&(r.qi??cap)>=q.cost&&!(r.qiCd?.[q.key]>0))can=true
   if(can!==ready)qiBar.classList.toggle('ready',ready=can)
-  if(!!r.travel!==travel){travel=!!r.travel;expand(false)}
+  if(!!r.travel!==travel){travel=!!r.travel}
   if(mapBtn.textContent!==mapWord){mapWord=mapBtn.textContent;mapBtn.classList.toggle('stamp',mapWord==='Map')}   // 'Leave cave' stays in words
   const mayStaff=StaffMoves.canToggle(r)
   if(staffBtn.hidden===mayStaff)staffBtn.hidden=!mayStaff
