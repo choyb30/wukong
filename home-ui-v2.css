@@ -1349,8 +1349,20 @@ body:has(#wukongGuide) #v2Nav,
 body:has(#wukongGuide) #v2NavVeil,
 body:has(#storyScene:not([hidden])) #v2Nav,
 body:has(#storyScene:not([hidden])) #v2NavVeil,
-body:has(#storyFilm) #v2Nav,
-body:has(#storyFilm) #v2NavVeil,
+body:has(#game:not([hidden]) .homeMore.open) #v2Nav,
+body:has(#game:not([hidden]) .homeMore.open) #v2NavVeil,
+body:has(#game:not([hidden]) #panel > h2) #v2Nav,
+body:has(#game:not([hidden]) #panel > h2) #v2NavVeil,
+body:has(#game:not([hidden]) #panel .defeatOverlay) #v2Nav,
+body:has(#game:not([hidden]) #panel .defeatOverlay) #v2NavVeil,
+body:has(#game:not([hidden]) #panel .journeyCard) #v2Nav,
+body:has(#game:not([hidden]) #panel .journeyCard) #v2NavVeil,
+body:has(#game:not([hidden]) #panel .campCard) #v2Nav,
+body:has(#game:not([hidden]) #panel .campCard) #v2NavVeil,
+body:has(#game:not([hidden]) #panel .gorgePanel) #v2Nav,
+body:has(#game:not([hidden]) #panel .gorgePanel) #v2NavVeil,
+body:has(#game:not([hidden]) #panel .vgCard) #v2Nav,
+body:has(#game:not([hidden]) #panel .vgCard) #v2NavVeil,
 body:has(#logbook:not([hidden])) #v2Nav,
 body:has(#logbook:not([hidden])) #v2NavVeil,
 body:has(#loadout:not([hidden])) #v2Nav,
@@ -2897,7 +2909,7 @@ body:not(.playing) #game #panel:has(#idleSpace):has(#wvStone) .homeMore > button
   background:radial-gradient(circle at center,rgba(158,35,25,.14) 0 46%,rgba(158,35,25,.58) 47% 55%,transparent 56%);
 }
 
-/* 01. Compact anchored reward pill in clearing between hero and date */
+/* 01. Compact anchored reward tag in clearing between hero and date (cinnabar seal plaque, no green pills) */
 #wvRewardPill{
   position:fixed;
   left:50%;
@@ -2908,14 +2920,14 @@ body:not(.playing) #game #panel:has(#idleSpace):has(#wvStone) .homeMore > button
   align-items:center;
   justify-content:center;
   padding:6px 14px;
-  border-radius:999px;
-  background:rgba(22,48,38,.94);
-  border:1px solid rgba(235,214,166,.44);
+  border-radius:4px 6px 5px 7px;
+  background:#9e2319;
+  border:1.2px solid rgba(244,216,152,.55);
   color:#fff4d5;
   font:700 13.5px/1.15 var(--wv-font-ui);
   letter-spacing:.01em;
   white-space:nowrap;
-  box-shadow:0 4px 14px rgba(8,18,14,.36);
+  box-shadow:0 4px 14px rgba(18,10,6,.36);
   transform:translate3d(-50%, 4px, 0);
   opacity:0;
   transition:opacity var(--wv-t-seal) var(--wv-ease-out),transform var(--wv-t-seal) var(--wv-ease-out);
@@ -2947,12 +2959,12 @@ body:not(.wv-reward-anchored) #today #payout:not([hidden]){
   display:inline-block;
   margin:0 auto 8px!important;
   padding:5px 12px!important;
-  border-radius:999px!important;
-  background:rgba(22,48,38,.94)!important;
-  border:1px solid rgba(235,214,166,.44)!important;
+  border-radius:4px 6px 5px 7px!important;
+  background:#9e2319!important;
+  border:1.2px solid rgba(244,216,152,.55)!important;
   color:#fff4d5!important;
   font:700 13.5px/1.2 var(--wv-font-ui)!important;
-  box-shadow:0 3px 10px rgba(8,18,14,.28)!important;
+  box-shadow:0 3px 10px rgba(18,10,6,.28)!important;
 }
 
 /* 02. Bottom navigation: 70ms touch preview + 140ms active highlight transition */
@@ -3010,7 +3022,6 @@ body dialog:not(#_) button.gold:active:not(:disabled),
 #v2Settings button:disabled,
 #loadout button:disabled,
 body dialog button:disabled{
-  transform:none!important;
   filter:none!important;
 }
 
@@ -3086,9 +3097,18 @@ body[data-anim=off] #wvRewardPill.hiding{
    scroll & 44px tap areas; Spirit Road intro/map/book reachability.
    ============================================================================ */
 
-/* 3A. Game layout: adapt title-to-Wukong gap to viewport height & bound wide controls */
-body:not(.playing) #game #panel:has(#idleSpace) #wvStone{
-  height:clamp(284px, calc(100dvh - 252px - env(safe-area-inset-bottom, 0px)), 590px)!important;
+/* 3A. Game layout: adapt title-to-Wukong gap to viewport height, lock overscroll sky & bound wide controls */
+body:not(.playing) #game#game:not([hidden]) #panel:not([hidden]):has(#idleSpace):has(#wvStone){
+  padding-top:0!important;
+  overscroll-behavior:none!important;
+  background:
+    linear-gradient(var(--v2-sky-top,#fff), var(--v2-tone,#fff) 59%),
+    linear-gradient(to bottom, #f4ecd2 0%, #f4ecd2 44%, transparent 58%, rgba(14,29,20,.44) 78%, rgba(10,22,15,.84) 100%),
+    url(art/home-ui/mountain_extended.jpg) center bottom/cover no-repeat!important;
+  background-blend-mode:multiply,normal,normal!important;
+}
+body:not(.playing) #game#game #panel:has(#idleSpace) #wvStone{
+  height:clamp(284px, calc(100dvh - 284px - env(safe-area-inset-bottom, 0px)), 572px)!important;
 }
 body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle{
   top:calc(var(--wv-head-top) + 2px)!important;
@@ -3097,9 +3117,10 @@ body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle{
   transform:translateX(-50%)!important;
   width:min(calc(100% - 104px), 340px)!important;
 }
-body:not(.playing) #game #panel:has(#wvStone) .homeGo.wvPlay{
+body:not(.playing) #game#game #panel:has(#wvStone) .homeGo.wvPlay{
   width:min(calc(100% - 32px), 398px)!important;
   max-width:398px!important;
+  margin-top:-6px!important;
 }
 body:not(.playing) #game #panel:has(#wvStone) .wvPower{
   width:100%!important;
@@ -3110,8 +3131,8 @@ body:not(.playing) #game #panel:has(#wvStone) .homeMore{
 }
 /* Compact height (375x667): give title ~40px+ breathing room above Wukong & keep 1-2 buffs reachable */
 @media (max-height: 700px){
-  body:not(.playing) #game #panel:has(#idleSpace) #wvStone{
-    height:max(296px, calc(100dvh - 238px - env(safe-area-inset-bottom, 0px)))!important;
+  body:not(.playing) #game#game #panel:has(#idleSpace) #wvStone{
+    height:max(280px, calc(100dvh - 266px - env(safe-area-inset-bottom, 0px)))!important;
   }
   body:not(.playing) #game #panel:has(#idleSpace) #wvStone .homeTitle{
     top:calc(var(--wv-head-top) - 2px)!important;
@@ -3174,9 +3195,16 @@ body:not(.playing) #today:not([hidden]){
   min-width:44px!important;
   min-height:44px!important;
 }
-#pilgrim #wvRoadMap .enter{
+#pilgrim#pilgrim #wvRoadMap .enter,
+#pilgrim#pilgrim #wvRoadMap .enter:disabled{
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
   bottom:calc(var(--wv-nav-h) + var(--wv-nav-bottom) + 14px)!important;
   min-height:48px!important;
+  max-width:calc(100% - 28px)!important;
+  box-sizing:border-box!important;
+  padding:12px 26px!important;
 }
 #pilgrim #wvRoadTabs button{
   min-height:44px!important;
@@ -3258,4 +3286,233 @@ body:not(.playing) #today:not([hidden]){
 .v2-set-eraseZone button.v2-eraseLink{
   min-height:44px!important;
   padding:8px 16px!important;
+}
+
+/* ============================================================================
+   PHASES 06, 07, 08 & 10B GAMEPLAY OVERLAY POLISH
+   ============================================================================ */
+
+/* Hide top-right Settings gear during More ways to play or active pause/result scrolls (only when #game is visible!) */
+body:has(#game:not([hidden]) .homeMore.open) #wvCog,
+body:has(#game:not([hidden]) #panel > h2) #wvCog,
+body:has(#game:not([hidden]) #panel .defeatOverlay) #wvCog,
+body:has(#game:not([hidden]) #panel .journeyCard) #wvCog,
+body:has(#game:not([hidden]) #panel .campCard) #wvCog,
+body:has(#game:not([hidden]) #panel .gorgePanel) #wvCog,
+body:has(#game:not([hidden]) #panel .vgCard) #wvCog{
+  display:none!important;
+}
+
+/* Phase 06: Expanded Objective Card (#taskDetail) — single clean parchment card with kicker, action & Skip */
+#field #hud #taskDetail{
+  width:min(calc(100dvw - 24px), 344px)!important;
+  max-width:344px!important;
+  padding:14px 16px 14px!important;
+  border:1.6px solid #2e1a0c!important;
+  border-radius:12px!important;
+  background:#f4e6c2fa!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.42)!important;
+  bottom:calc(100% + 10px)!important;
+  pointer-events:auto!important;
+}
+#field #hud #taskDetail #taskKicker{
+  display:block;
+  margin:0 0 3px;
+  font:700 11.5px/1.2 var(--wv-font-ui)!important;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:#7a5228!important;
+}
+#field #hud #taskDetail > strong{
+  display:block;
+  margin:0 0 4px;
+  font:400 22px/1.1 var(--wv-font-title)!important;
+  color:#2c1c10!important;
+}
+#field #hud #taskDetail #taskBody{
+  margin:0 0 10px!important;
+  font:500 15px/1.35 var(--wv-font-ui)!important;
+  color:#3c2817!important;
+}
+#field #hud#hud #taskDetail #taskActions{
+  margin-top:6px!important;
+}
+#field #hud#hud #taskDetail #taskActions button{
+  height:44px!important;
+  min-height:44px!important;
+  border:solid transparent!important;
+  border-width:12px 16px 12px 18px!important;
+  border-image:var(--bamboo) 36 42 36 48 fill/12px 16px 12px 18px!important;
+  border-radius:0!important;
+  background:none!important;
+  font:700 15px/1 var(--wv-font-ui)!important;
+  color:#2e1a0c!important;
+  text-shadow:0 1px 0 #fbe8b8!important;
+}
+#field #hud#hud #taskDetail #taskSkip{
+  display:flex!important;
+  align-items:center;
+  justify-content:center;
+  width:100%!important;
+  min-height:44px!important;
+  margin:6px auto 0!important;
+  padding:0 16px!important;
+  border:0!important;
+  background:none!important;
+  color:#8d1c15!important;
+  font:700 15px/1 var(--wv-font-ui)!important;
+}
+#field #hud#hud #taskDetail #taskSkip[hidden]{
+  display:none!important;
+}
+
+/* Phase 07: More ways to play — content-sized parchment bottom sheet, zero nav bar collision */
+#panel .homeMore .hmBackdrop,
+#panel .homeMore .hmSheet{
+  display:none;
+}
+body:not(.playing) #game#game #panel:has(#idleSpace):has(#wvStone) .homeMore.open,
+body:not(.playing) #game #panel:has(#idleSpace):has(.wvPlay) .homeMore.open,
+body:not(.playing) #game #panel:has(#idleSpace) .homeMore.open,
+#panel .homeMore.open{
+  position:fixed!important;
+  inset:0!important;
+  z-index:120!important;
+  margin:0!important;
+  padding:0!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100dvh!important;
+  max-height:none!important;
+  background:none!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  overflow:hidden!important;
+}
+#panel .homeMore.open > .hmOpener{
+  display:none!important;
+}
+#panel .homeMore.open .hmBackdrop{
+  display:block!important;
+  position:fixed;
+  inset:0;
+  z-index:1;
+  background:rgba(14,24,16,.58);
+}
+#panel .homeMore.open .hmSheet{
+  display:flex!important;
+  flex-direction:column;
+  position:relative;
+  z-index:2;
+  width:min(calc(100% - 16px), 416px);
+  max-height:calc(100dvh - var(--v2-top-pad, env(safe-area-inset-top, 0px)) - 36px);
+  margin:0 auto max(8px, env(safe-area-inset-bottom, 0px));
+  box-sizing:border-box;
+  border:solid transparent;
+  border-width:21px 20px;
+  border-image:url(art/menu-frame.webp) 56 52/21px 20px round stretch;
+  background:url(art/menu-peaks.webp) 0 0/100% auto no-repeat,url(art/menu-hills.webp) 0 100%/100% auto no-repeat,#e9d5a6;
+  background-clip:padding-box;
+  padding:46px 16px 32px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  filter:drop-shadow(0 8px 18px rgba(8,16,10,.65));
+}
+#panel .homeMore.open .hmHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  position:sticky;
+  top:0;
+  z-index:3;
+  margin:0 0 8px;
+  padding:0 0 8px;
+  border-bottom:1px solid rgba(51,32,15,.22);
+}
+#panel .homeMore.open .hmHead h3{
+  margin:0;
+  font:400 24px/1.08 var(--wv-font-title);
+  color:#2c1c10;
+  text-align:left;
+}
+#panel .homeMore.open .hmClose{
+  flex:none;
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  min-height:44px!important;
+  margin:-10px -8px -4px 0!important;
+  padding:0!important;
+  border:0!important;
+  background:url(art/menu-close.webp) center/30px no-repeat!important;
+  font-size:0!important;
+  color:transparent!important;
+  cursor:pointer;
+}
+#panel .homeMore.open .hmClose:focus-visible{
+  outline:2.5px solid #1c4230!important;
+  outline-offset:-2px!important;
+  border-radius:6px;
+}
+#panel .homeMore.open .vowMat{
+  display:flex!important;
+  flex-direction:column;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+}
+#panel .homeMore.open .vowMat::after{
+  display:none!important;
+}
+#game #panel .homeMore.open .vowMat button:not(.gold):not(#stone):not(#attack):not(.defeatBtn){
+  position:relative;
+  display:flex!important;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  min-height:58px!important;
+  padding:11px 32px 11px 4px!important;
+  margin:0!important;
+  background:none!important;
+  border:0!important;
+  border-bottom:1px solid rgba(51,32,15,.18)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  color:#2c1c10!important;
+  text-align:left!important;
+  font:400 20px/1.12 var(--wv-font-title)!important;
+  cursor:pointer;
+}
+#game #panel .homeMore.open .vowMat button:last-child{
+  border-bottom:0!important;
+}
+#game #panel .homeMore.open .vowMat button::before{
+  display:none!important;
+}
+#game #panel .homeMore.open .vowMat button::after{
+  content:"›"!important;
+  position:absolute!important;
+  right:6px!important;
+  top:50%!important;
+  bottom:auto!important;
+  left:auto!important;
+  width:auto!important;
+  transform:translateY(-50%)!important;
+  background:none!important;
+  font:600 22px/1 var(--wv-font-ui)!important;
+  color:#7a5228!important;
+}
+#game #panel .homeMore.open .vowMat button small{
+  margin-top:3px;
+  font:500 14px/1.25 var(--wv-font-ui)!important;
+  color:#5c4226!important;
+}
+#game #panel .homeMore.open .vowMat button:focus-visible{
+  outline:2.5px solid #1c4230!important;
+  outline-offset:-2px!important;
+  border-radius:6px;
 }

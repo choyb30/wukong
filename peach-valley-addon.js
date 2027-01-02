@@ -871,13 +871,16 @@ const PeachValley = (() => {
   }
  }
 
- function afterFight(r, won, camp) {
+ function afterFight(r, won, camp, dealt) {
   if (!camp) return
   r.mobFX = null
   if (won) {
    if (!has(camp.flag)) r.collected.push(camp.flag)
    r.hp = Math.min(stats.hp, r.hp + 25)
    r.message = '✓ ' + camp.name + ' cleared · Recovered ' + camp.reward + ' (' + clearedCount() + '/4)'
+   if (typeof gameHUD !== 'undefined' && gameHUD.receipt) {
+    gameHUD.receipt(camp.name + ' Cleared', '+25 HP · ' + camp.reward + (dealt ? ' · ' + dealt + ' dmg' : ''))
+   }
   } else {
    r.message = 'Retreated from ' + camp.name + ' · Regroup'
   }

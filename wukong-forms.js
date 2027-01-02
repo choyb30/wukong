@@ -187,6 +187,7 @@ const WukongForms=(()=>{
    return {key:'attack'+(q<a?0:q<b?1:q<d?2:3),x:3*Math.sin(q*Math.PI)}
   }
   if(form&&r.legs&&(r.time||0)<(r.hitUntil||0)&&!r.hitAnim)return {key:'jab0'}   // between two hits on the move: fists up
+  if(!r.travel&&!r.walk&&!r.hitAnim&&(r.cool||0)>0&&(r.time||0)-(r.comboAt??-99)<.65)return {key:has(form,'jab0')?'jab0':'attack3',x:2}   // hold guard between standing combo hits without blocking walk animation
   if(r.hitAnim){
    const q=r.hitAnim.t/r.hitAnim.dur
    return {key:'hit'+(q<.3?0:q<.62?1:q<.85?2:3)}

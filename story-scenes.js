@@ -773,54 +773,38 @@ const StoryScenes=(()=>{
  }
  // Havoc's spell looks the same here as on the real bridges.
  const seal=(x,y,q,t,crack=0,broken=0)=>BridgeSeal.scene(c,x,y,q,t,crack,broken)
- // ---- Films: Hayden's painted scrolls, with captions under them ----
- // focus: [second, how far across the picture to look], for upright phones, where the film is enlarged.
- // lines: [second it appears, words]. The sound follows Settings > Music and wind.
- const FILMS={
-  birth:{src:'art/film/birth.mp4',focus:[[0,.4],[1.2,.72],[2.6,.62],[3.9,.62],[5,.68],[6.3,.5],[7.5,.4]],lines:[[.2,'High on Flower-Fruit Mountain sat a stone that drank the light of the sun and moon.'],[3.1,'One day it split open.'],[5.2,'Out climbed a monkey, wild and alone, who knew no master.']]},
-  raid:{src:'art/film/raid.mp4',focus:[[0,.35],[1.6,.5],[3.2,.62],[4.8,.62],[6.4,.75],[8,.45],[9.5,.45]],lines:[[.2,'Seven years he slept in the master’s halls, and dreamed of home.'],[2.7,'Then the master said: go.'],[4.6,'But the mountain was already burning.'],[7.3,'The bell rang. Only a few got away.']]},
-  peach:{src:'art/film/peach.mp4',focus:[[0,.6],[2.4,.55],[4,.8],[5.6,.55],[7.2,.4],[9.5,.6]],lines:[[.2,'East of the hills the peach trees never stop blooming.'],[3.4,'Bandits in red sashes hold the gate.'],[7.4,'They came for the peaches. They stayed for the mountain.']]},
-  bamboo:{src:'art/film/bamboo.mp4',focus:[[0,.3],[1.6,.5],[4,.75],[5.4,.6],[6.6,.7],[8,.5]],lines:[[.2,'Beyond the river the bamboo hides everything.'],[3.8,'Havoc’s soldiers wait in the mist.'],[6.6,'And far off, something hums. It has been waiting for a hand.']]}
+ // ---- Written story chronicles (Phase 10: cutscene videos removed; story text preserved in Lore) ----
+ const CHRONICLES={
+  birth:{title:'The Stone Egg',area:'Flower-Fruit Mountain',lines:['High on Flower-Fruit Mountain sat a stone that drank the light of the sun and moon.','One day it split open.','Out climbed a monkey, wild and alone, who knew no master.']},
+  raid:{title:'The Burning Mountain',area:'Mount Lingtai',lines:['Seven years he slept in the master’s halls, and dreamed of home.','Then the master said: go.','But the mountain was already burning.','The bell rang. Only a few got away.']},
+  peach:{title:'Peach Blossom Valley',area:'Peach Blossom Valley',lines:['East of the hills the peach trees never stop blooming.','Bandits in red sashes hold the gate.','They came for the peaches. They stayed for the mountain.']},
+  bamboo:{title:'Bamboo Gorge',area:'Bamboo Gorge',lines:['Beyond the river the bamboo hides everything.','Havoc’s soldiers wait in the mist.','And far off, something hums. It has been waiting for a hand.']}
  }
- let film=null
- function showFilm(id,then,must){
-  const f=FILMS[id];if(film||job||!f)return false
-  const box=document.createElement('div');box.id='storyFilm'
-  box.innerHTML='<div class="sfPlay"><video playsinline preload="auto"></video><p aria-live="polite"></p></div><button type="button" class="ssSkip">Skip</button>'
-  const v=box.querySelector('video'),p=box.querySelector('p');let shown=-1,over=false
-  function finish(){
-   if(over)return;over=true
-   remember(id)
-   removeEventListener('hashchange',leave);clearTimeout(slow);v.pause();v.removeAttribute('src');v.load();film=null
-   box.classList.add('gone');setTimeout(()=>box.remove(),350)
-   then?.()
-  }
-  const leave=()=>{if(!must)then=null;finish()}
-  // No signal: don't leave the player looking at an empty scroll.
-  const slow=setTimeout(()=>{if(v.readyState<2)finish()},6000)
-  v.ontimeupdate=()=>{const i=f.lines.findLastIndex(l=>v.currentTime>=l[0]);if(i!==shown){shown=i;p.classList.remove('in');void p.offsetWidth;p.textContent=f.lines[i]?.[1]||'';p.classList.add('in')}}
-  // Follow the action: object-position 0% shows the left of the film, 100% the right.
-  ;(function pan(){
-   if(over)return
-   const t=v.currentTime,list=f.focus,i=list.findLastIndex(q=>t>=q[0]),a=list[Math.max(0,i)],b=list[i+1]||a
-   const at=mix(a[1],b[1],b===a?0:ease((t-a[0])/(b[0]-a[0]))),seen=Math.min(1,v.clientWidth/(v.clientHeight*16/9||1))
-   v.style.objectPosition=(seen<1?Math.max(0,Math.min(1,(at-seen/2)/(1-seen)))*100:50)+'% 50%'
-   requestAnimationFrame(pan)
-  })()
-  v.onended=()=>setTimeout(finish,700);v.onerror=finish
-  box.querySelector('.ssSkip').onclick=finish
-  for(const t of ['pointerdown','touchmove'])box.addEventListener(t,e=>{e.stopPropagation();if(t==='touchmove')e.preventDefault()},{passive:false})
-  addEventListener('hashchange',leave);document.body.append(box);film=box
-  v.muted=!(window.GameMusic?.on()??true);v.poster=f.src.replace('.mp4','-first.webp')   // its first picture, so the scroll is never empty while the film loads
-  v.src=f.src
-  v.play().catch(()=>{v.muted=true;v.play().catch(finish)})
-  return true
+ const FILMS={}
+ // Phase 10: Cutscene videos removed — mark story flag once and continue directly without video, delay, or blank screen.
+ function showFilm(id,then){
+  if(CHRONICLES[id])remember(id)
+  if(typeof then==='function'){then();return true}
+  return false
  }
- // The opening film plays once, before a brand-new story starts.
+ // Preserve chronicle text inside the existing Lore archive once unlocked (no mandatory popups)
+ const loreArchiveBase=window.buildLoreArchiveHTML
+ window.buildLoreArchiveHTML=function(){
+  const base=typeof loreArchiveBase==='function'?loreArchiveBase():''
+  const unlocked=(db?.scenes||[]).filter(id=>id!=='birth'&&CHRONICLES[id])
+  if(!unlocked.length)return base
+  const extra=unlocked.map(id=>{
+   const ch=CHRONICLES[id]
+   return '<div class="loreItem"><div class="loreItemHead"><b>'+ch.title+'</b><small>'+ch.area+'</small></div><p>'+ch.lines.join(' ')+'</p></div>'
+  }).join('')
+  return base+extra
+ }
+ // Direct entry on brand-new story start: mark 'birth' seen without playing a video.
  const startWas=startFight
  startFight=function(){
-  if(film)return
-  if(!quiet&&!run&&!freeMode&&!mountainReplay&&db.wins===0&&!db.checkpoint&&!db.fighter&&!db.ravine?.done&&!db.ravine?.step&&!(db.scenes||[]).includes('birth')&&showFilm('birth',()=>startFight()))return
+  if(!quiet&&!run&&!freeMode&&!mountainReplay&&db.wins===0&&!db.checkpoint&&!db.fighter&&!db.ravine?.done&&!db.ravine?.step&&!(db.scenes||[]).includes('birth')){
+   remember('birth')
+  }
   return startWas.apply(this,arguments)
  }
  // The game is paused during a scene, but the map still fills the screen.
@@ -861,17 +845,16 @@ const StoryScenes=(()=>{
  }
  const fresh=id=>again()||!free()&&!seen(id)   // should a scene started by a quest play now?
  const due=r=>!free()&&r?.travel&&!r.ravine&&!LoadingScreen.busy&&!modal.open&&Object.keys(SCENES).find(id=>SCENES[id].due&&!seen(id)&&SCENES[id].due(r))
- // The scroll films for the first visit to a place.
+ // Mark zone visit chronicle unlocked without pausing or playing a video.
  const PLACES={'Peach Blossom Valley':'peach','Bamboo Gorge':'bamboo'}
  function visit(r){
   const id=PLACES[r?.zoneName]
   if(!id||free()||seen(id)||r.wave===8||!r.travel||r.travel.full||r.subzone||r.hall||r.ravine||LoadingScreen.busy||modal.open)return false
-  const auto=r.travel.auto
-  active=false;keys.clear();drag=null
-  return showFilm(id,()=>{if(run!==r)return;startFight();r.travel.auto=auto})
+  remember(id)
+  return false
  }
  step=function(){
-  if(job||film)return
+  if(job)return
   if(run?.fighter&&!run.travel&&run.wave===Fighter.target(run).last&&run.battleTime>LOSE_AFTER&&losing(run)){
    const left=run.foes.reduce((n,f)=>n+Math.max(0,f.hp)/f.max,0)
    if(left<=LOSE_AT*3&&lose(run))return
@@ -922,9 +905,10 @@ const StoryScenes=(()=>{
    if(play('camp',on,true))return
   }
   if(r.wave!==7||r.subzone!=='lingtai')return doneWas.apply(this,arguments)
-  // The last thing on Lingtai: he flies home, and a film shows what is waiting there.
+  // The last thing on Lingtai: continue straight home without cutscene video.
   const home=()=>{doneWas(r);active=false;drag=null;keys.clear();deck();paint();if(!lingtai.showCard(r,'The seventy-two changes · +2% power'))startFight()}
-  if(!fresh('raid')||!showFilm('raid',home,true))home()
+  if(fresh('raid'))remember('raid')
+  home()
  }
  // Only when this press really launches the raft: every camp beaten, and no older quest still to finish first.
  function launches(r){
@@ -946,14 +930,13 @@ const StoryScenes=(()=>{
  }
  // Plays one scene in a quest replay, whatever was going on. The player's own quest is saved first and not touched.
  function watch(id){
-  if(!SCENES[id]&&!FILMS[id]||film)return
+  if(!SCENES[id])return
   const m=[0,id],mine=run
   if(mine&&!freeMode&&(mine.travel||mine.hall)&&!job)saveQuest(mine)
   active=false;run=null
   if(job)close(false)
   if(mountainReplay)exitMountainReplay()
   history.replaceState(null,'','#game');$('wukongSplash')?.remove();route()
-  if(FILMS[m[1]]){showFilm(m[1]);return}
   startMountainReplay(['seal','ridge','freed','clamp','soul'].includes(m[1]))
   if(m[1]==='clamp'||m[1]==='soul'){
    const r=run;r.fighter=Fighter.normalize();r.fighter.cleared=[false,false,false,false];r.wave=2;Fighter.prepare(r);const o=Fighter.target(r);r.px=o.x;r.py=o.y+70;engage(r,o,false)
@@ -976,6 +959,6 @@ const StoryScenes=(()=>{
   play(m[1])
  }
  addEventListener('hashchange',preview);setTimeout(preview)
- return {play,watch,fresh,fight,wants,struck,film:showFilm,get filming(){return !!film},FILMS,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
+ return {play,watch,fresh,fight,wants,struck,film:showFilm,get filming(){return false},FILMS,CHRONICLES,SCENES,next,end,get busy(){return !!job},get id(){return job?.id},get step(){return job?.i??null},get phase(){return job?.phase}}
 })()
 window.StoryScenes=StoryScenes

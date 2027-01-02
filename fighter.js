@@ -242,7 +242,7 @@ const Fighter=(()=>{
   return {x:r.px,y:r.py}
  }
  function cleared(r){
-  const o=target(r),f=r.fighter
+  const o=target(r),f=r.fighter,dealt=Math.round(r.damage||0)
   o.pack=[]
   Object.assign(r,{travel:{},px:r.x,py:r.y,combat:null,mobFX:null,foes:[],stone:0,animal:null,cloudTarget:null,haste:0,punch:null,pending:false,hazards:[],swing:0,action:'',pop:null})
   r.buff.fill(0);drag=null;keys.clear()
@@ -251,6 +251,7 @@ const Fighter=(()=>{
    f.drinks=0;f.locked=null
    if(typeof ArenaMist!=='undefined')ArenaMist.leave(r)
    r.message='Recovered · '+o.item;r.notice=r.time+4
+   if(typeof gameHUD!=='undefined'&&gameHUD.receipt)gameHUD.receipt(o.name+' Cleared',o.short+(dealt?' · '+dealt+' dmg':''))
   }else{
    r.regroup=2
    r.message='Next wave · Stage '+(r.wave+1);r.notice=r.time+1.9

@@ -80,4 +80,25 @@
   if(mayStaff){const out=StaffMoves.carrying(r);if(out!==staffOut){staffOut=out;staffBtn.classList.toggle('out',out);staffBtn.textContent=out?'Put the staff away':'Take out the staff'}}
   const mine=WukongForms.face(formStage);if(form!==mine)medal.firstChild.src=form=mine
  }
+
+ // Phase 05: Restrained cached soft contrast halo behind Wukong over busy scenery (zero ctx.filter, zero per-frame allocations)
+ if(typeof heroSprite==='function'&&typeof c!=='undefined'){
+  const halo=(typeof SeaMemory!=='undefined'?SeaMemory.canvas():document.createElement('canvas'))
+  halo.width=halo.height=64
+  const hg=halo.getContext('2d'),gr=hg.createRadialGradient(32,32,6,32,32,32)
+  gr.addColorStop(0,'rgba(255,248,224,0.34)')
+  gr.addColorStop(0.55,'rgba(255,242,204,0.14)')
+  gr.addColorStop(1,'rgba(255,242,204,0)')
+  hg.fillStyle=gr;hg.fillRect(0,0,64,64)
+  const heroBase=heroSprite
+  heroSprite=function(r){
+   if(r&&!r.dying&&!r.flight&&Number.isFinite(r.x)&&Number.isFinite(r.y)){
+    c.save()
+    c.globalAlpha=.72
+    c.drawImage(halo,r.x-34,r.y-56,68,68)
+    c.restore()
+   }
+   return heroBase.apply(this,arguments)
+  }
+ }
 })()
